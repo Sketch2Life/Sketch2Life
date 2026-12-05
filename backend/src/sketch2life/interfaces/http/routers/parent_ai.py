@@ -94,7 +94,7 @@ from sketch2life.infrastructure.ai.modal_function_client import (
     prepare_drawing_input,
 )
 from sketch2life.infrastructure.ai.story_generator import to_dev_story_worker_input
-from sketch2life.infrastructure.config.settings import get_settings
+from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.lesson_library.parent_activity_catalog import (
     LessonLibraryParentActivityCatalogAdapter,
 )
@@ -155,7 +155,7 @@ def _require_parent(db: Session, principal: VerifiedPrincipal) -> AdultIdentityM
 
 def _require_modal_dev() -> None:
     settings = get_settings()
-    if settings.ai_provider != "modal_dev" or settings.env not in {"local", "test"}:
+    if settings.ai_provider != "modal_dev" or not modal_story_workers_allowed(settings):
         raise HTTPException(
             status_code=503,
             detail={"code": "MODAL_AI_NOT_ENABLED"},
@@ -226,7 +226,7 @@ def _activity_selection_service(
 def _parent_activity_ai_enabled() -> bool:
     settings = get_settings()
     return (
-        settings.env in {"local", "test"}
+        modal_story_workers_allowed(settings)
         and settings.ai_provider == "modal_dev"
         and settings.parent_topic_subject_ai_enabled
     )
