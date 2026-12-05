@@ -255,17 +255,23 @@ def test_logging_does_not_include_subject_text(caplog: pytest.LogCaptureFixture)
 
 
 @pytest.mark.parametrize(
-    ("ai_provider", "env", "expected"),
+    ("ai_provider", "env", "opted_in", "expected"),
     [
-        ("disabled", "local", False),
-        ("modal_dev", "production", False),
-        ("modal_dev", "staging", False),
-        ("modal_dev", "local", True),
-        ("modal_dev", "test", True),
+        ("disabled", "local", False, False),
+        ("disabled", "staging", True, False),
+        ("modal_dev", "production", True, False),
+        ("modal_dev", "staging", False, False),
+        ("modal_dev", "staging", True, True),
+        ("modal_dev", "local", False, True),
+        ("modal_dev", "test", False, True),
     ],
 )
-def test_composition_builder_is_fail_closed(ai_provider: str, env: str, expected: bool) -> None:
-    settings = Settings.model_construct(ai_provider=ai_provider, env=env)
+def test_composition_builder_is_fail_closed(
+    ai_provider: str, env: str, opted_in: bool, expected: bool
+) -> None:
+    settings = Settings.model_construct(
+        ai_provider=ai_provider, env=env, staging_story_pipeline_enabled=opted_in
+    )
 
     drafter = build_presentation_svg_drafter(settings)
 

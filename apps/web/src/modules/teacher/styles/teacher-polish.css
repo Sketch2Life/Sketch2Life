@@ -283,7 +283,8 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas {
   align-items: center;
   gap: 16px;
   aspect-ratio: 16 / 9;
-  min-height: max-content;
+  /* `auto` lets a slide with long text and a picture grow instead of spilling out. */
+  min-height: auto;
   width: 100%;
   max-width: 46rem;
   margin: 0 auto;

@@ -25,7 +25,7 @@ from sketch2life.infrastructure.ai.modal_function_client import (
     ModalJsonFunctionClient,
     ModalJsonFunctionResult,
 )
-from sketch2life.infrastructure.config.settings import Settings
+from sketch2life.infrastructure.config.settings import Settings, modal_story_workers_allowed
 
 WORKLOAD = "presentation.svg-draft.generate"
 INPUT_SCHEMA = "sketch2life.presentation-svg-input.v1"
@@ -85,8 +85,7 @@ class ModalPresentationSvgDrafter:
 def build_presentation_svg_drafter(settings: Settings) -> ModalPresentationSvgDrafter | None:
     # getattr keeps the gate fail-closed for partial settings objects used by composition tests.
     provider = getattr(settings, "ai_provider", None)
-    env = getattr(settings, "env", None)
-    if provider != "modal_dev" or env not in {"local", "test"}:
+    if provider != "modal_dev" or not modal_story_workers_allowed(settings):
         return None
     return ModalPresentationSvgDrafter()
 

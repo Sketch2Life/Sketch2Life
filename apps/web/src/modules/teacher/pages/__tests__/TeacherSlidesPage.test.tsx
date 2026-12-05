@@ -296,6 +296,37 @@ describe("Teacher slides page", () => {
     expect(placementSelect.value).toBe("RIGHT");
   });
 
+  it("keeps the preview and the picture target on the same slide", async () => {
+    const slides: PresentationRevision["slides"] = [
+      presentation.head.slides[0],
+      { ...presentation.head.slides[0], slide_id: "slide-2", position: 2, title: "Con chó", media: null },
+    ];
+    vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentationWithSlides(slides));
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    const slideSelect = within(mediaCard()).getByLabelText("Slide") as HTMLSelectElement;
+
+    fireEvent.click(screen.getByRole("button", { name: "Slide sau" }));
+    expect(slideSelect.value).toBe("slide-2");
+    fireEvent.change(slideSelect, { target: { value: "slide-1" } });
+    expect((screen.getByRole("button", { name: "Slide trước" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("tells the Teacher the next step after a picture upload", async () => {
+    vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentation);
+    vi.spyOn(teacherPresentationApi, "uploadImage").mockResolvedValue("asset-new");
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.change(screen.getByLabelText("Ảnh JPEG, PNG hoặc WebP"), {
+      target: { files: [new File(["image"], "cat.png", { type: "image/png" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Tải ảnh lên" }));
+
+    expect(await screen.findByText("Nhập “Mô tả hình ảnh” để bật nút đính kèm.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Mô tả hình ảnh"), { target: { value: "Mèo mới" } });
+    expect(screen.getByText("Bấm “Đính kèm vào bản nháp”, rồi “Lưu bản nháp mới” để ảnh vào slide.")).toBeTruthy();
+  });
+
   it("refreshes the placement select from saved media after reload", async () => {
     const updated = presentationWithMedia({ ...savedCatalogMedia, placement: "LEFT" });
     vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentationWithMedia(savedCatalogMedia)).mockResolvedValueOnce(updated);

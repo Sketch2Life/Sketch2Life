@@ -313,6 +313,27 @@ export function TeacherSlidesPage() {
   const saveDisabled = busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin);
   const previewSlides = previewMode === "ready" && readyRevision ? readyRevision.slides : presentation?.head.slides ?? [];
   const previewSlide = previewSlides[Math.min(previewIndex, Math.max(0, previewSlides.length - 1))] ?? null;
+  // The preview and the picture form follow the same slide, so a picture lands on the slide in view.
+  const showPreviewSlide = (index: number) => {
+    const next = Math.max(0, Math.min(previewSlides.length - 1, index));
+    setPreviewIndex(next);
+    const slideId = previewSlides[next]?.slide_id;
+    if (slideId && slides.some((slide) => slide.slide_id === slideId)) {
+      setPlacementChoice(null);
+      setSelectedSlideId(slideId);
+    }
+  };
+  const chooseMediaSlide = (slideId: string) => {
+    setPlacementChoice(null);
+    setSelectedSlideId(slideId);
+    const index = presentation?.head.slides.findIndex((slide) => slide.slide_id === slideId) ?? -1;
+    if (index >= 0) { setPreviewMode("head"); setPreviewIndex(index); }
+  };
+  const imageNextStep = selectedSlide?.slide_id.startsWith("local-")
+    ? "Slide mới thêm: hãy lưu bản nháp trước rồi mới gắn ảnh."
+    : !altText.trim()
+      ? "Nhập “Mô tả hình ảnh” để bật nút đính kèm."
+      : "Bấm “Đính kèm vào bản nháp”, rồi “Lưu bản nháp mới” để ảnh vào slide.";
   const previewHasCatalogSvg = previewSlides.some((slide) => slide.media?.kind === "SVG_CATALOG");
   const previewCatalogIds = useMemo(
     () => [...new Set(previewSlides.flatMap((slide) => slide.media?.kind === "SVG_CATALOG" ? [slide.media.catalog_entry_id] : []))],
@@ -757,8 +778,8 @@ export function TeacherSlidesPage() {
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
           slideIndex={previewIndex}
           slideCount={previewSlides.length}
-          onPrevious={() => setPreviewIndex((value) => Math.max(0, value - 1))}
-          onNext={() => setPreviewIndex((value) => Math.min(previewSlides.length - 1, value + 1))}
+          onPrevious={() => showPreviewSlide(previewIndex - 1)}
+          onNext={() => showPreviewSlide(previewIndex + 1)}
         >
           {({ isPresenting, trigger }) => (
             <section className={`s2l-data-card cozy-form-stack${isPresenting ? " tp-slide-presenter-content" : ""}`} aria-label="Xem trước slide">
@@ -792,8 +813,8 @@ export function TeacherSlidesPage() {
                 </div>
               ) : <p className="tw-sub">Chưa có slide để xem.</p>}
               <div className={`tp-slide-pager${isPresenting ? " tp-slide-presenter-pager" : ""}`} aria-hidden={isPresenting || undefined}>
-                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex <= 0} onClick={() => setPreviewIndex((value) => Math.max(0, value - 1))}>Slide trước</Button>
-                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex >= previewSlides.length - 1} onClick={() => setPreviewIndex((value) => Math.min(previewSlides.length - 1, value + 1))}>Slide sau</Button>
+                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex <= 0} onClick={() => showPreviewSlide(previewIndex - 1)}>Slide trước</Button>
+                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(previewIndex + 1)}>Slide sau</Button>
               </div>
             </section>
           )}
@@ -829,7 +850,7 @@ export function TeacherSlidesPage() {
             <h2><ImageIcon size={18} aria-hidden="true" /> Hình ảnh cho slide đang chọn</h2>
             <div className="cozy-form-grid">
               <FormField className="cozy-span-2" label="Slide" htmlFor="slide-media-target">
-                <select id="slide-media-target" className="cozy-input" value={selectedSlide?.slide_id ?? ""} onChange={(event) => { setPlacementChoice(null); setSelectedSlideId(event.target.value); }}>
+                <select id="slide-media-target" className="cozy-input" value={selectedSlide?.slide_id ?? ""} onChange={(event) => chooseMediaSlide(event.target.value)}>
                   {slides.map((slide, index) => <option key={slide.slide_id} value={slide.slide_id}>Slide {index + 1}</option>)}
                 </select>
               </FormField>
@@ -870,6 +891,7 @@ export function TeacherSlidesPage() {
                 <Button type="button" variant="secondary" disabled={!imageFile || uploading || busy} onClick={() => void uploadImage()}>{uploading ? `Đang tải ${uploadProgress ?? 0}%…` : "Tải ảnh lên"}</Button>
               </FormActionBar>
               {assetRef && <p className="s2l-note" role="status">Ảnh đã tải lên, sẵn sàng để đính kèm.</p>}
+              {assetRef && <p className="cozy-form-hint">{imageNextStep}</p>}
             </div>}
             {mediaKind === "SVG_CATALOG" && <div className="cozy-form-grid">
               <FormField className="cozy-span-3" label="Danh mục SVG" htmlFor="slide-catalog-select" help={catalogLoading ? "Đang tải danh mục SVG…" : catalogUnavailable ? "Danh mục chưa thể tải. Có thể nhập mã SVG đã biết." : undefined}>
