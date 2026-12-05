@@ -71,6 +71,25 @@ import type {
 } from '../../domain/types';
 import type { ParentPaymentProvider } from '../../application/parentQuota';
 import {
+  readContextEntryEnvelope,
+  readContextEntryPage,
+  readLessonFeedback,
+  readLessonFeedbackReplyPage,
+  readLessonFeedbackState,
+  readParentGroupMembership,
+  readParentGroupMembershipPage,
+  readSupportNeeds,
+  CONTEXT_SOURCE_KIND,
+  type ContextEntry,
+  type ContextEntryKind,
+  type ContextEntryPage,
+  type LessonFeedback,
+  type LessonFeedbackReplyPage,
+  type ParentGroupMembership,
+  type ParentGroupMembershipPage,
+  type SupportNeeds,
+} from '../../application/parentFamily';
+import {
   readParentQuotaCancelResult,
   readParentQuotaCheckoutResult,
   readParentQuotaInvoices,
@@ -623,6 +642,85 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
+  listParentGroupMemberships(): Promise<ParentGroupMembershipPage> {
+    return this.readChecked('/api/lesson-library/v1/me/parent-group-memberships?limit=50', readParentGroupMembershipPage);
+  }
+
+  declineParentGroupInvitation(membershipId: string): Promise<ParentGroupMembership> {
+    return this.readChecked(
+      `/api/lesson-library/v1/me/parent-group-invitations/${encodeURIComponent(membershipId)}/decline`,
+      readParentGroupMembership,
+      'POST',
+      undefined,
+      { 'Idempotency-Key': createIdempotencyKey() },
+    );
+  }
+
+  getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }> {
+    return this.readChecked(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}/feedback`, readLessonFeedbackState);
+  }
+
+  sendLessonFeedback(lessonId: string, feedbackText: string): Promise<LessonFeedback> {
+    return this.readChecked(
+      `/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}/feedback`,
+      readLessonFeedback,
+      'POST',
+      { feedback_text: feedbackText },
+      { 'Idempotency-Key': createIdempotencyKey() },
+    );
+  }
+
+  listLessonFeedbackReplies(lessonId: string): Promise<LessonFeedbackReplyPage> {
+    return this.readChecked(
+      `/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}/feedback/replies?limit=50`,
+      readLessonFeedbackReplyPage,
+    );
+  }
+
+  getSupportNeeds(profileId: string): Promise<SupportNeeds> {
+    return this.readChecked(`/v1/parent/profiles/${encodeURIComponent(profileId)}/support-needs`, readSupportNeeds);
+  }
+
+  putSupportNeeds(
+    profileId: string,
+    input: { expectedRevision: number; category: string | null; note: string | null },
+  ): Promise<{ profile_id: string; revision: number }> {
+    return this.readChecked(
+      `/v1/parent/profiles/${encodeURIComponent(profileId)}/support-needs`,
+      (value) => {
+        const record = value as { profile_id?: unknown; revision?: unknown } | null;
+        return record && typeof record.profile_id === 'string' && typeof record.revision === 'number'
+          ? { profile_id: record.profile_id, revision: record.revision }
+          : null;
+      },
+      'PUT',
+      { expected_revision: input.expectedRevision, category: input.category, note: input.note },
+      { 'Idempotency-Key': createIdempotencyKey() },
+    );
+  }
+
+  listContextEntries(profileId: string): Promise<ContextEntryPage> {
+    return this.readChecked(`/v1/parent/profiles/${encodeURIComponent(profileId)}/context-entries?limit=50`, readContextEntryPage);
+  }
+
+  createContextEntry(
+    profileId: string,
+    input: { kind: ContextEntryKind; text: string; approximateDate?: string | null },
+  ): Promise<ContextEntry> {
+    return this.readChecked(
+      `/v1/parent/profiles/${encodeURIComponent(profileId)}/context-entries`,
+      readContextEntryEnvelope,
+      'POST',
+      {
+        entry_kind: input.kind,
+        short_text: input.text,
+        source_kind: CONTEXT_SOURCE_KIND,
+        ...(input.approximateDate ? { approximate_date: input.approximateDate } : {}),
+      },
+      { 'Idempotency-Key': createIdempotencyKey() },
+    );
+  }
+
   getLesson(lessonId: string) {
     return this.request<LessonDetail>(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}`, 'GET');
   }
@@ -881,9 +979,21 @@ export class ParentApi implements ParentApiPort {
     return result;
   }
 
+  private async readChecked<T>(
+    path: string,
+    reader: (value: unknown) => T | null,
+    method: 'GET' | 'POST' | 'PUT' = 'GET',
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<T> {
+    const result = reader(await this.request<unknown>(path, method, body, 30_000, headers));
+    if (result === null) throw new ParentApiError('INVALID_API_RESPONSE', 'local-response', 200);
+    return result;
+  }
+
   private async request<T>(
     path: string,
-    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     body?: unknown,
     timeoutMs = 30_000,
     additionalHeaders: Record<string, string> = {},

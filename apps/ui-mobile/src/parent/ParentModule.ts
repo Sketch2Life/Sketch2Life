@@ -1,4 +1,5 @@
 import { ParentAccountUseCases } from './application/use-cases/ParentAccountUseCases';
+import { ParentFamilyUseCases } from './application/use-cases/ParentFamilyUseCases';
 import { ParentLearningUseCases } from './application/use-cases/ParentLearningUseCases';
 import { ParentLessonUseCases } from './application/use-cases/ParentLessonUseCases';
 import { ParentProfileUseCases } from './application/use-cases/ParentProfileUseCases';
@@ -22,6 +23,7 @@ export const parentModule: ParentApplicationModule = Object.freeze({
   account: new ParentAccountUseCases(identity),
   profiles: new ParentProfileUseCases(api),
   lessons: new ParentLessonUseCases(api),
+  family: new ParentFamilyUseCases(api),
   learning: new ParentLearningUseCases(api, {
     sessions: uploadSessions,
     digest: new ExpoBinaryDigest(),

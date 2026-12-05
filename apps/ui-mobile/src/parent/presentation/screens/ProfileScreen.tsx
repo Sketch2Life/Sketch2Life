@@ -34,6 +34,8 @@ type Props = {
   onOpenHistory?: () => void;
   onOpenSharing?: () => void;
   onOpenDeliveredLessons?: () => void;
+  onOpenGroups?: () => void;
+  onOpenChildNotes?: () => void;
   onSignOut?: () => void;
   onResumeRun?: () => void;
   onBackHome?: () => void;
@@ -66,6 +68,8 @@ export function ProfileScreen({
   onOpenHistory = ignoreFamilyAction,
   onOpenSharing = ignoreFamilyAction,
   onOpenDeliveredLessons = ignoreFamilyAction,
+  onOpenGroups = ignoreFamilyAction,
+  onOpenChildNotes = ignoreFamilyAction,
   onSignOut = ignoreFamilyAction,
 }: Props): React.JSX.Element {
   const selected = selectProfileById(profiles, selectedProfileId);
@@ -180,6 +184,10 @@ export function ProfileScreen({
         <ListRow icon="time-outline" label="Hoạt động" spoken="Lịch sử hoạt động" onPress={onOpenHistory} />
         <ListRow icon="book-outline" label="Bài giáo viên dạy" spoken="Bài giáo viên đã dạy" disabled={!selected} onPress={onOpenDeliveredLessons} />
         <ListRow icon="share-social-outline" label="Chia sẻ với giáo viên" spoken="Chia sẻ hồ sơ với giáo viên" disabled={!selected} onPress={onOpenSharing} />
+      </ListGroup>
+      <ListGroup>
+        <ListRow icon="create-outline" label="Ghi chú về bé" spoken="Ghi chú về bé" disabled={!selected} onPress={onOpenChildNotes} />
+        <ListRow icon="people-outline" label="Nhóm phụ huynh" onPress={onOpenGroups} />
       </ListGroup>
       <ListGroup>
         <ListRow icon="shield-checkmark-outline" label="Tài khoản" spoken="Tài khoản và bảo mật" onPress={onOpenAccount} />

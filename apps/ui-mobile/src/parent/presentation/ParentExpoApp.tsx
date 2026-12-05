@@ -43,6 +43,11 @@ import type { SceneStills } from '../domain/sceneStills';
 import { StoryScreen } from './screens/StoryScreen';
 import { StoryHistoryScreen } from './screens/StoryHistoryScreen';
 import { QuotaScreen } from './screens/QuotaScreen';
+import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
+import { ChildNotesScreen } from './screens/ChildNotesScreen';
+import { useParentGroups } from './navigation/useParentGroups';
+import { useChildNotes } from './navigation/useChildNotes';
+import { useLessonFeedback } from './navigation/useLessonFeedback';
 import { TopicScreen } from './screens/TopicScreen';
 import { UnderstandingScreen } from './screens/UnderstandingScreen';
 import { Notice, palette, ScreenFrame } from './components/ui';
@@ -70,6 +75,14 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const accountSubject = parent.currentUser?.subject ?? null;
   React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
   const runContents = useRunContents(application, platform.runs, parent.step === 'history', accountSubject);
+  // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
+  const [familyScreen, setFamilyScreen] = React.useState<'groups' | 'notes' | null>(null);
+  const familyProfile = parent.profile ?? selectedProfile;
+  const groups = useParentGroups(application, familyScreen === 'groups', accountSubject);
+  const childNotes = useChildNotes(application, familyScreen === 'notes' ? familyProfile?.profile_id ?? null : null);
+  const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
+  React.useEffect(() => { setFamilyScreen(null); }, [accountSubject]);
+  React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
   const [historyReturnStep, setHistoryReturnStep] = React.useState<'home' | 'profile'>('profile');
   const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
   // FEAT-104: where "Lượt tạo video" goes back to, and the balance shown when the video step runs out.
@@ -212,6 +225,14 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     </SafeAreaView>;
   }
 
+  if (parent.step === 'profile' && familyScreen === 'groups') {
+    return mainSection('profiles', <ParentGroupsScreen groups={groups} onBack={() => setFamilyScreen(null)} />);
+  }
+
+  if (parent.step === 'profile' && familyScreen === 'notes' && familyProfile) {
+    return mainSection('profiles', <ChildNotesScreen childName={familyProfile.display_name} notes={childNotes} onBack={() => setFamilyScreen(null)} />);
+  }
+
   if (parent.step === 'profile') {
     return mainSection('profiles', <ProfileScreen
       profiles={parent.profiles}
@@ -243,6 +264,8 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onOpenHistory={openHistory}
       onOpenSharing={openSharing}
       onOpenDeliveredLessons={openDeliveredLessons}
+      onOpenGroups={() => setFamilyScreen('groups')}
+      onOpenChildNotes={() => setFamilyScreen('notes')}
       onSignOut={() => void parent.signOut()}
     />);
   }
@@ -295,6 +318,8 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onAcceptLessonInvitation={(id) => void parent.acceptLessonInvitation(id)}
       onDeclineLessonInvitation={(id) => void parent.declineLessonInvitation(id)}
       onAcceptGroupInvitation={(id) => void parent.acceptGroupInvitation(id)}
+      feedback={lessonFeedback}
+      onOpenGroups={() => { setFamilyScreen('groups'); parent.setStep('profile'); }}
       onBack={() => parent.setStep('home')}
     />);
   }

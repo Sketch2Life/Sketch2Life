@@ -32,6 +32,11 @@ import { ActivityScreen } from './screens/ActivityScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { ContextScreen } from './screens/ContextScreen';
 import { DrawingGuideScreen } from './screens/DrawingGuideScreen';
+import { ChildNotesScreen } from './screens/ChildNotesScreen';
+import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
+import type { ChildNotesState } from './navigation/useChildNotes';
+import type { ParentGroupsState } from './navigation/useParentGroups';
+import type { LessonFeedbackState } from './navigation/useLessonFeedback';
 import { HandoffScreen } from './screens/HandoffScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IdeaScreen } from './screens/IdeaScreen';
@@ -72,6 +77,10 @@ const previewTabs = [
   { id: 'profile-edit', label: 'Sửa hồ sơ' },
   { id: 'sharing', label: 'Chia sẻ' },
   { id: 'gallery', label: 'Thư viện' },
+  { id: 'gallery-feedback', label: 'Thư viện · góp ý' },
+  { id: 'groups', label: 'Nhóm phụ huynh' },
+  { id: 'groups-empty', label: 'Nhóm · trống' },
+  { id: 'notes', label: 'Ghi chú về bé' },
   { id: 'picker', label: 'Chọn bài' },
   { id: 'topic', label: 'Chủ đề' },
   { id: 'idea', label: 'Ý tưởng buổi vẽ' },
@@ -99,6 +108,30 @@ const previewTabs = [
 ] as const;
 
 type PreviewId = (typeof previewTabs)[number]['id'];
+
+const noop = (): void => undefined;
+const previewGroups: ParentGroupsState = {
+  items: [
+    { membership_id: 'm1', parent_group_id: 'g1', organization_id: 'o1', state: 'INVITED', invited_at: '2026-11-20T08:00:00Z', expires_at: '2026-12-20T08:00:00Z', accepted_at: null, revision: 1 },
+    { membership_id: 'm2', parent_group_id: 'g2', organization_id: 'o1', state: 'ACTIVE', invited_at: '2026-10-02T08:00:00Z', expires_at: null, accepted_at: '2026-10-03T08:00:00Z', revision: 2 },
+    { membership_id: 'm3', parent_group_id: 'g3', organization_id: 'o2', state: 'DECLINED', invited_at: '2026-09-01T08:00:00Z', expires_at: null, accepted_at: null, revision: 2 },
+  ],
+  loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop,
+};
+const previewNotes: ChildNotesState = {
+  loading: false, loaded: true, error: '', category: 'Cần thêm thời gian', note: 'Bé vẽ chậm hơn khi có nhiều tiếng ồn; nhắc từng bước sẽ giúp bé.',
+  setCategory: noop, setNote: noop, supportDirty: true, supportSaved: false, supportSaving: false, supportInvalid: false, saveSupport: noop,
+  entries: [
+    { context_entry_id: 'e1', entry_kind: 'ACHIEVEMENT', short_text: 'Tự vẽ được con mèo có đủ bốn chân.', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-11-28T08:00:00Z' },
+    { context_entry_id: 'e2', entry_kind: 'OBSERVATION', short_text: 'Thích dùng màu xanh lá khi vẽ cây.', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-11-20T08:00:00Z' },
+  ],
+  entryKind: 'OBSERVATION', setEntryKind: noop, entryText: '', setEntryText: noop, entrySaving: false, entryInvalid: false, canAddEntry: false, addEntry: noop, reload: noop,
+};
+const previewFeedback: LessonFeedbackState = {
+  feedback: { feedback_id: 'f1', lesson_id: 'l', version_id: 'v', revision: 1, feedback_text: 'Bé thích phần quan sát chiếc lá, nhưng bước tô màu hơi dài.', created_at: '2026-11-30T08:00:00Z', updated_at: '2026-11-30T08:00:00Z', reply_count: 1 },
+  replies: [{ reply_id: 'r1', reply_text: 'Cảm ơn phụ huynh, cô sẽ chia nhỏ bước tô màu.', created_at: '2026-12-01T08:00:00Z' }],
+  draft: '', loading: false, saving: false, error: '', sent: false, tooLong: false, canSend: false, setDraft: noop, send: noop, reload: noop,
+};
 
 const previewActivity: Activity = {
   title: 'Mô phỏng · quan sát chiếc lá',
@@ -614,6 +647,26 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       onAcceptGroupInvitation={ignoreAction}
       onBack={ignoreAction}
     />,
+    'gallery-feedback': <LessonGalleryScreen
+      lessons={previewLessons}
+      selectedLesson={previewLesson}
+      selectedPresetVersionId={null}
+      lessonInvitations={[]}
+      groupInvitations={[]}
+      loading={false}
+      loadingId=""
+      error=""
+      feedback={previewFeedback}
+      onOpenLesson={ignoreAction}
+      onUseLesson={ignoreAction}
+      onAcceptLessonInvitation={ignoreAction}
+      onDeclineLessonInvitation={ignoreAction}
+      onAcceptGroupInvitation={ignoreAction}
+      onBack={ignoreAction}
+    />,
+    groups: <ParentGroupsScreen groups={previewGroups} onBack={ignoreAction} />,
+    'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} onBack={ignoreAction} />,
+    notes: <ChildNotesScreen childName="Bé Mai" notes={previewNotes} onBack={ignoreAction} />,
     picker: <LessonPickerScreen
       lessons={previewLessons}
       selectedId=""
