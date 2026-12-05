@@ -29,7 +29,6 @@ import { TranscriptReviewScreen } from './screens/TranscriptReviewScreen';
 import { VideoScreen } from './screens/VideoScreen';
 import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
-import { LessonHistoryScreen } from './screens/LessonHistoryScreen';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
 import { LearningPathScreen } from './screens/LearningPathScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
@@ -38,11 +37,18 @@ import { ParentVisualPreviewHarness } from './ParentVisualPreviewHarness';
 import { ProfileFormScreen } from './screens/ProfileFormScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { ProfileSharingScreen } from './screens/ProfileSharingScreen';
 import type { SceneStills } from '../domain/sceneStills';
 import { StoryScreen } from './screens/StoryScreen';
 import { StoryHistoryScreen } from './screens/StoryHistoryScreen';
 import { QuotaScreen } from './screens/QuotaScreen';
+import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
+import { ChildNotesScreen } from './screens/ChildNotesScreen';
+import { useParentGroups } from './navigation/useParentGroups';
+import { useChildNotes } from './navigation/useChildNotes';
+import { useProfileShares, useShareDeliveries } from './navigation/useProfileShares';
+import { ShareGrantsScreen } from './screens/ShareGrantsScreen';
+import { ShareDeliveriesScreen } from './screens/ShareDeliveriesScreen';
+import { useLessonFeedback } from './navigation/useLessonFeedback';
 import { TopicScreen } from './screens/TopicScreen';
 import { UnderstandingScreen } from './screens/UnderstandingScreen';
 import { Notice, palette, ScreenFrame } from './components/ui';
@@ -70,6 +76,18 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const accountSubject = parent.currentUser?.subject ?? null;
   React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
   const runContents = useRunContents(application, platform.runs, parent.step === 'history', accountSubject);
+  // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
+  const [familyScreen, setFamilyScreen] = React.useState<'groups' | 'notes' | null>(null);
+  const familyProfile = parent.profile ?? selectedProfile;
+  const groups = useParentGroups(application, familyScreen === 'groups', accountSubject);
+  const childNotes = useChildNotes(application, familyScreen === 'notes' ? familyProfile?.profile_id ?? null : null);
+  // FEAT-110: sharing a child's profile with a teacher and the lessons the teacher taught.
+  const shareProfileId = familyProfile?.profile_id ?? null;
+  const profileShares = useProfileShares(application, shareProfileId, parent.step === 'profile-sharing');
+  const shareDeliveries = useShareDeliveries(application, shareProfileId, parent.step === 'lesson-history');
+  const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
+  React.useEffect(() => { setFamilyScreen(null); }, [accountSubject]);
+  React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
   const [historyReturnStep, setHistoryReturnStep] = React.useState<'home' | 'profile'>('profile');
   const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
   // FEAT-104: where "Lượt tạo video" goes back to, and the balance shown when the video step runs out.
@@ -132,7 +150,6 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }
     parent.selectProfile(selected);
     parent.setStep('profile-sharing');
-    void platform.loadShares(selected.profile_id);
   }
 
   function openDeliveredLessons(): void {
@@ -143,7 +160,6 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }
     parent.selectProfile(selected);
     parent.setStep('lesson-history');
-    void platform.loadDeliveries(selected.profile_id);
   }
 
   function openNotifications(): void {
@@ -212,6 +228,14 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     </SafeAreaView>;
   }
 
+  if (parent.step === 'profile' && familyScreen === 'groups') {
+    return mainSection('profiles', <ParentGroupsScreen groups={groups} onBack={() => setFamilyScreen(null)} />);
+  }
+
+  if (parent.step === 'profile' && familyScreen === 'notes' && familyProfile) {
+    return mainSection('profiles', <ChildNotesScreen childName={familyProfile.display_name} notes={childNotes} onBack={() => setFamilyScreen(null)} />);
+  }
+
   if (parent.step === 'profile') {
     return mainSection('profiles', <ProfileScreen
       profiles={parent.profiles}
@@ -243,6 +267,8 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onOpenHistory={openHistory}
       onOpenSharing={openSharing}
       onOpenDeliveredLessons={openDeliveredLessons}
+      onOpenGroups={() => setFamilyScreen('groups')}
+      onOpenChildNotes={() => setFamilyScreen('notes')}
       onSignOut={() => void parent.signOut()}
     />);
   }
@@ -295,6 +321,8 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onAcceptLessonInvitation={(id) => void parent.acceptLessonInvitation(id)}
       onDeclineLessonInvitation={(id) => void parent.declineLessonInvitation(id)}
       onAcceptGroupInvitation={(id) => void parent.acceptGroupInvitation(id)}
+      feedback={lessonFeedback}
+      onOpenGroups={() => { setFamilyScreen('groups'); parent.setStep('profile'); }}
       onBack={() => parent.setStep('home')}
     />);
   }
@@ -366,28 +394,16 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     onWatch={(id) => void parent.watchHistoryRun(id)}
     onBack={() => parent.setStep(historyReturnStep)}
   />);
-  if (parent.step === 'profile-sharing') return mainSection('profiles', <ProfileSharingScreen
-    profile={parent.profile ?? selectedProfile}
-    grants={platform.shares}
-    loading={platform.sharesBusy}
-    error={platform.sharesError}
-    capability={platform.shareCapability}
-    inviteState={platform.shareInviteState}
-    revokeState={platform.shareRevokeState}
-    onInvite={platform.inviteTeacher}
-    onRevoke={platform.revokeShare}
+  if (parent.step === 'profile-sharing') return mainSection('profiles', <ShareGrantsScreen
+    childName={familyProfile?.display_name ?? 'bé'}
+    shares={profileShares}
+    onOpenLessons={() => parent.setStep('lesson-history')}
     onBack={() => parent.setStep('profile')}
   />);
-  if (parent.step === 'lesson-history') return mainSection('profiles', <LessonHistoryScreen
-    capability={platform.capabilities.deliveries}
-    deliveries={platform.deliveries}
-    loading={platform.deliveriesBusy}
-    error={platform.deliveriesError}
-    hasMore={Boolean(platform.deliveriesCursor)}
-    onLoad={() => void platform.loadDeliveries(parent.profile?.profile_id ?? '')}
-    onLoadMore={() => void platform.loadDeliveries(parent.profile?.profile_id ?? '', platform.deliveriesCursor)}
-    onSubmitFeedback={(id, text) => platform.submitFeedback(id, text).then(() => undefined)}
-    onBack={() => parent.setStep('profile')}
+  if (parent.step === 'lesson-history') return mainSection('profiles', <ShareDeliveriesScreen
+    childName={familyProfile?.display_name ?? 'bé'}
+    deliveries={shareDeliveries}
+    onBack={() => parent.setStep('profile-sharing')}
   />);
 
   return <View style={{ flex: 1 }}>

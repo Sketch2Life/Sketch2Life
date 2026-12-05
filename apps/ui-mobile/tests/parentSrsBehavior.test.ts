@@ -826,9 +826,9 @@ describe('R4 absent delivery and lifecycle contracts', () => {
 
   it('does not present empty-success states or lifecycle actions when history routes are absent', () => {
     expect(parentExpoAppSource).toContain('<StoryHistoryScreen');
-    expect(parentExpoAppSource).toContain('<LessonHistoryScreen');
+    // FEAT-110: the delivered-lessons list is now served by the share-grant routes, through its own screen.
+    expect(parentExpoAppSource).toContain('<ShareDeliveriesScreen');
     expect(parentExpoAppSource).toContain('capability={platform.capabilities.runs}');
-    expect(parentExpoAppSource).toContain('capability={platform.capabilities.deliveries}');
     expect(storyHistoryScreenSource.indexOf("if (props.capability.state === 'unavailable')"))
       .toBeLessThan(storyHistoryScreenSource.indexOf('const canCancel'));
     expect(storyHistoryScreenSource).toContain('Dịch vụ chưa có hợp đồng được xác nhận.');

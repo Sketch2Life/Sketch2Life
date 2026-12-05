@@ -111,6 +111,12 @@ from sketch2life.infrastructure.persistence.parent_story_repository import (
 from sketch2life.infrastructure.svg.parent_guide import (
     ParentSvgGuideUnavailable,
     build_parent_svg_guide,
+    build_parent_svg_guide_from_catalog,
+    catalog_topic_key,
+)
+from sketch2life.infrastructure.catalog.svg_assets import (
+    SqlSvgCatalogRepository,
+    SvgCatalogPersistenceError,
 )
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.lesson_library import get_lesson_library_service
@@ -316,6 +322,45 @@ def _fail_story_run(
         raise
 
 
+def _catalog_guide(
+    request: Request, db: Session, payload: SvgTopicStrokeGuideRequestV1, request_id: str
+) -> dict[str, object] | None:
+    """The approved catalog drawing (read from object storage) for the subject named, else None.
+
+    None sends the caller to the drawings bundled with the service, and says so in the log.
+    """
+    topic_key = catalog_topic_key(topic=payload.topic, intended_subject=payload.intended_subject)
+    if topic_key is None:
+        return None
+    storage = getattr(request.app.state, "lesson_library_storage", None)
+    if storage is None:
+        _SAFE_LOGGER.warning(
+            "parent_svg_guide_catalog_unavailable request_id=%s reason=no_object_storage",
+            request_id,
+        )
+        return None
+    try:
+        page = SqlSvgCatalogRepository(db, storage).list_parent_guides(
+            topic_key=topic_key, limit=1
+        )
+    except SvgCatalogPersistenceError as exc:
+        _SAFE_LOGGER.warning(
+            "parent_svg_guide_catalog_unavailable request_id=%s reason=%s", request_id, exc.code
+        )
+        return None
+    if not page["items"]:
+        _SAFE_LOGGER.warning(
+            "parent_svg_guide_catalog_miss request_id=%s topic_key=%s", request_id, topic_key
+        )
+        return None
+    return build_parent_svg_guide_from_catalog(
+        topic=payload.topic,
+        intended_subject=payload.intended_subject,
+        item=page["items"][0],
+        request_id=request_id,
+    )
+
+
 @router.post(
     "/sketch-guides",
     response_model=SvgTopicStrokeGuideSourceDraftResponseV1,
@@ -332,11 +377,13 @@ def generate_sketch_guide(
     request_id = getattr(request.state, "be1_request_id", str(uuid4()))
     response.headers["X-Request-ID"] = request_id
     try:
-        result = build_parent_svg_guide(
-            topic=payload.topic,
-            intended_subject=payload.intended_subject,
-            request_id=request_id,
-        )
+        result = _catalog_guide(request, db, payload, request_id)
+        if result is None:
+            result = build_parent_svg_guide(
+                topic=payload.topic,
+                intended_subject=payload.intended_subject,
+                request_id=request_id,
+            )
     except ParentSvgGuideUnavailable as exc:
         code = str(exc)
         _SAFE_LOGGER.warning(

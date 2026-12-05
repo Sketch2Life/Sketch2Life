@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { LessonDetail, LessonInvitation, LessonSummary, ParentGroupInvitation } from '../../domain/types';
+import { LessonFeedbackSection } from '../components/LessonFeedbackSection';
 import { LessonSearchField } from '../components/LessonSearchField';
+import type { LessonFeedbackState } from '../navigation/useLessonFeedback';
 import { Card, Notice, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette } from '../components/ui';
 import { ALL_LESSONS_TOPIC, buildLessonCatalogViewModel } from './catalogViewModel';
 
@@ -23,6 +25,9 @@ type Props = {
   onBack: () => void;
   onRetry?: () => void;
   mode?: 'gallery' | 'picker';
+  /** The conversation with the teacher about the open lesson; shown in the gallery, not in the picker. */
+  feedback?: LessonFeedbackState;
+  onOpenGroups?: () => void;
 };
 
 function lessonInvitationStateLabel(state: string): string {
@@ -234,6 +239,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
         disabled={selectedVersion}
         onPress={() => props.onUseLesson(props.selectedLesson!)}
       />
+      {props.feedback && !isPicker ? <LessonFeedbackSection state={props.feedback} /> : null}
     </Card>
   ) : null;
   const openRowShown = catalog.visibleLessons.some((lesson) => props.selectedLesson?.lesson_id === lesson.lesson_id
@@ -303,6 +309,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
               </View>
             );
           })}
+          {props.onOpenGroups ? <TextButton label="Xem các nhóm của bạn" onPress={props.onOpenGroups} /> : null}
         </Card>
       </ScreenFrame>
     );

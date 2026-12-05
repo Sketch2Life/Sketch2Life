@@ -1,4 +1,15 @@
 import type {
+  ContextEntry,
+  ContextEntryKind,
+  ContextEntryPage,
+  LessonFeedback,
+  LessonFeedbackReplyPage,
+  ParentGroupMembership,
+  ParentGroupMembershipPage,
+  SupportNeeds,
+} from '../parentFamily';
+import type { ShareDeliveryPage, ShareField, ShareGrant, ShareGrantPage } from '../parentShares';
+import type {
   ConsentPolicy,
   LessonDetail,
   LessonSummary,
@@ -118,6 +129,25 @@ export interface ParentApiPort {
   declineLessonInvitation(invitationId: string): Promise<unknown>;
   listParentGroupInvitations(): Promise<{ contract: string; items: ParentGroupInvitation[]; next_cursor: string | null }>;
   acceptParentGroupInvitation(membershipId: string): Promise<unknown>;
+  listParentGroupMemberships(): Promise<ParentGroupMembershipPage>;
+  declineParentGroupInvitation(membershipId: string): Promise<ParentGroupMembership>;
+  getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }>;
+  sendLessonFeedback(lessonId: string, feedbackText: string): Promise<LessonFeedback>;
+  listLessonFeedbackReplies(lessonId: string): Promise<LessonFeedbackReplyPage>;
+  listShareGrants(profileId: string, cursor?: string | null): Promise<ShareGrantPage>;
+  createShareGrant(profileId: string, fields: ShareField[]): Promise<ShareGrant>;
+  revokeShareGrant(grantId: string, revision: number): Promise<ShareGrant>;
+  listShareDeliveries(grantId: string, cursor?: string | null): Promise<ShareDeliveryPage>;
+  getSupportNeeds(profileId: string): Promise<SupportNeeds>;
+  putSupportNeeds(
+    profileId: string,
+    input: { expectedRevision: number; category: string | null; note: string | null },
+  ): Promise<{ profile_id: string; revision: number }>;
+  listContextEntries(profileId: string): Promise<ContextEntryPage>;
+  createContextEntry(
+    profileId: string,
+    input: { kind: ContextEntryKind; text: string; approximateDate?: string | null },
+  ): Promise<ContextEntry>;
   listTopicSuggestions(draftId: string, excludedSetIds: string[], requestId: string): Promise<ParentTopicSuggestionSetV1>;
   listDrawingSubjectSuggestions(input: {
     draftId: string;

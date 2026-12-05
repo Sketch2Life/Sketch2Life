@@ -1,0 +1,3 @@
+# FEAT-110 status
+
+**State:** PARTLY IMPLEMENTED, LOCALLY COMMITTED, NOT PUSHED (2026-12-05). Items 3 to 5 open.

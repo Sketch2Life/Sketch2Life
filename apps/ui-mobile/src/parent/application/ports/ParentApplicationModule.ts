@@ -1,5 +1,6 @@
 import type { ParentAccountUseCases } from '../use-cases/ParentAccountUseCases';
 import type { ParentLearningUseCases } from '../use-cases/ParentLearningUseCases';
+import type { ParentFamilyUseCases } from '../use-cases/ParentFamilyUseCases';
 import type { ParentLessonUseCases } from '../use-cases/ParentLessonUseCases';
 import type { ParentProfileUseCases } from '../use-cases/ParentProfileUseCases';
 import type { ParentPlatformUseCases } from '../use-cases/ParentPlatformUseCases';
@@ -40,6 +41,7 @@ export interface ParentApplicationModule {
     | 'declineInvitation'
     | 'listGroupInvitations'
     | 'acceptGroupInvitation'>;
+  family: ParentFamilyUseCases;
   learning: Pick<ParentLearningUseCases,
     | 'getRunV1'
     | 'createRunAfterPhotoV1'
