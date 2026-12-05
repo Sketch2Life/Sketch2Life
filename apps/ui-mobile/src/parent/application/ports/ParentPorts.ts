@@ -8,6 +8,7 @@ import type {
   ParentGroupMembershipPage,
   SupportNeeds,
 } from '../parentFamily';
+import type { ShareDeliveryPage, ShareField, ShareGrant, ShareGrantPage } from '../parentShares';
 import type {
   ConsentPolicy,
   LessonDetail,
@@ -133,6 +134,10 @@ export interface ParentApiPort {
   getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }>;
   sendLessonFeedback(lessonId: string, feedbackText: string): Promise<LessonFeedback>;
   listLessonFeedbackReplies(lessonId: string): Promise<LessonFeedbackReplyPage>;
+  listShareGrants(profileId: string, cursor?: string | null): Promise<ShareGrantPage>;
+  createShareGrant(profileId: string, fields: ShareField[]): Promise<ShareGrant>;
+  revokeShareGrant(grantId: string, revision: number): Promise<ShareGrant>;
+  listShareDeliveries(grantId: string, cursor?: string | null): Promise<ShareDeliveryPage>;
   getSupportNeeds(profileId: string): Promise<SupportNeeds>;
   putSupportNeeds(
     profileId: string,

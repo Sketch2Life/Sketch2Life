@@ -90,6 +90,15 @@ import {
   type SupportNeeds,
 } from '../../application/parentFamily';
 import {
+  readShareDeliveryPage,
+  readShareGrant,
+  readShareGrantPage,
+  type ShareDeliveryPage,
+  type ShareField,
+  type ShareGrant,
+  type ShareGrantPage,
+} from '../../application/parentShares';
+import {
   readParentQuotaCancelResult,
   readParentQuotaCheckoutResult,
   readParentQuotaInvoices,
@@ -679,6 +688,41 @@ export class ParentApi implements ParentApiPort {
 
   getSupportNeeds(profileId: string): Promise<SupportNeeds> {
     return this.readChecked(`/v1/parent/profiles/${encodeURIComponent(profileId)}/support-needs`, readSupportNeeds);
+  }
+
+  listShareGrants(profileId: string, cursor?: string | null): Promise<ShareGrantPage> {
+    const query = new URLSearchParams({ profile_id: profileId, limit: '25' });
+    if (cursor) query.set('cursor', cursor);
+    return this.readChecked(`/v1/parent/share-grants?${query.toString()}`, readShareGrantPage);
+  }
+
+  createShareGrant(profileId: string, fields: ShareField[]): Promise<ShareGrant> {
+    return this.readChecked(
+      '/v1/parent/share-grants',
+      readShareGrant,
+      'POST',
+      { profile_id: profileId, granted_fields: fields },
+      { 'Idempotency-Key': createIdempotencyKey() },
+    );
+  }
+
+  revokeShareGrant(grantId: string, revision: number): Promise<ShareGrant> {
+    return this.readChecked(
+      `/v1/parent/share-grants/${encodeURIComponent(grantId)}/revoke`,
+      readShareGrant,
+      'POST',
+      undefined,
+      { 'Idempotency-Key': createIdempotencyKey(), 'If-Match': `"${revision}"` },
+    );
+  }
+
+  listShareDeliveries(grantId: string, cursor?: string | null): Promise<ShareDeliveryPage> {
+    const query = new URLSearchParams({ limit: '25' });
+    if (cursor) query.set('cursor', cursor);
+    return this.readChecked(
+      `/v1/parent/share-grants/${encodeURIComponent(grantId)}/deliveries?${query.toString()}`,
+      readShareDeliveryPage,
+    );
   }
 
   putSupportNeeds(

@@ -32,6 +32,9 @@ import { ActivityScreen } from './screens/ActivityScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { ContextScreen } from './screens/ContextScreen';
 import { DrawingGuideScreen } from './screens/DrawingGuideScreen';
+import { ShareGrantsScreen } from './screens/ShareGrantsScreen';
+import { ShareDeliveriesScreen } from './screens/ShareDeliveriesScreen';
+import type { ProfileSharesState, ShareDeliveriesState } from './navigation/useProfileShares';
 import { ChildNotesScreen } from './screens/ChildNotesScreen';
 import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
 import type { ChildNotesState } from './navigation/useChildNotes';
@@ -78,6 +81,9 @@ const previewTabs = [
   { id: 'sharing', label: 'Chia sẻ' },
   { id: 'gallery', label: 'Thư viện' },
   { id: 'gallery-feedback', label: 'Thư viện · góp ý' },
+  { id: 'share-grants', label: 'Chia sẻ giáo viên' },
+  { id: 'share-code', label: 'Chia sẻ · mã mời' },
+  { id: 'share-lessons', label: 'Bài đã dạy' },
   { id: 'groups', label: 'Nhóm phụ huynh' },
   { id: 'groups-empty', label: 'Nhóm · trống' },
   { id: 'notes', label: 'Ghi chú về bé' },
@@ -131,6 +137,24 @@ const previewFeedback: LessonFeedbackState = {
   feedback: { feedback_id: 'f1', lesson_id: 'l', version_id: 'v', revision: 1, feedback_text: 'Bé thích phần quan sát chiếc lá, nhưng bước tô màu hơi dài.', created_at: '2026-11-30T08:00:00Z', updated_at: '2026-11-30T08:00:00Z', reply_count: 1 },
   replies: [{ reply_id: 'r1', reply_text: 'Cảm ơn phụ huynh, cô sẽ chia nhỏ bước tô màu.', created_at: '2026-12-01T08:00:00Z' }],
   draft: '', loading: false, saving: false, error: '', sent: false, tooLong: false, canSend: false, setDraft: noop, send: noop, reload: noop,
+};
+
+const previewShares: ProfileSharesState = {
+  grants: [
+    { share_grant_id: 's1', profile_id: 'p', state: 'ACTIVE', granted_fields: ['DISPLAY_NAME', 'AGE_BAND'], created_at: '2026-11-01T08:00:00Z', invitation_expires_at: '2026-11-08T08:00:00Z', accepted_at: '2026-11-02T08:00:00Z', expires_at: '2027-02-01T08:00:00Z', revoked_at: null, revision: 2, invitation_code: null },
+    { share_grant_id: 's2', profile_id: 'p', state: 'INVITED', granted_fields: ['INTERESTS_SUMMARY'], created_at: '2026-12-03T08:00:00Z', invitation_expires_at: '2026-12-10T08:00:00Z', accepted_at: null, expires_at: null, revoked_at: null, revision: 1, invitation_code: null },
+    { share_grant_id: 's3', profile_id: 'p', state: 'REVOKED', granted_fields: ['DISPLAY_NAME'], created_at: '2026-09-01T08:00:00Z', invitation_expires_at: '2026-09-08T08:00:00Z', accepted_at: '2026-09-02T08:00:00Z', expires_at: null, revoked_at: '2026-10-01T08:00:00Z', revision: 3, invitation_code: null },
+  ],
+  loading: false, loaded: true, error: '', busy: false, fields: ['DISPLAY_NAME', 'AGE_BAND'], toggleField: noop,
+  code: null, dismissCode: noop, create: noop, revoke: noop, reload: noop,
+};
+const previewShareLessons: ShareDeliveriesState = {
+  lessons: [
+    { key: 'a', delivered_at: '2026-12-02T08:00:00Z', title: 'Quan sát chiếc lá', ended: false },
+    { key: 'b', delivered_at: '2026-11-18T08:00:00Z', title: 'Vẽ con mèo bằng hình tròn', ended: false },
+    { key: 'c', delivered_at: '2026-09-20T08:00:00Z', title: null, ended: true },
+  ],
+  loading: false, loaded: true, error: '', hasOpenShare: true, reload: noop,
 };
 
 const previewActivity: Activity = {
@@ -664,6 +688,9 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       onAcceptGroupInvitation={ignoreAction}
       onBack={ignoreAction}
     />,
+    'share-grants': <ShareGrantsScreen childName="Bé Mai" shares={previewShares} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
+    'share-code': <ShareGrantsScreen childName="Bé Mai" shares={{ ...previewShares, code: { grantId: 's2', value: 'k3Jf9xQmV2pLzR8aT5wY' } }} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
+    'share-lessons': <ShareDeliveriesScreen childName="Bé Mai" deliveries={previewShareLessons} onBack={ignoreAction} />,
     groups: <ParentGroupsScreen groups={previewGroups} onBack={ignoreAction} />,
     'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} onBack={ignoreAction} />,
     notes: <ChildNotesScreen childName="Bé Mai" notes={previewNotes} onBack={ignoreAction} />,

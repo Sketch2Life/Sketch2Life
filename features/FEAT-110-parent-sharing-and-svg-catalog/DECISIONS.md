@@ -1,0 +1,7 @@
+# FEAT-110 decisions
+
+- The sketch guide matches the adult's words with the authored aliases, then reads the drawing and its guide from the approved catalog entry of that subject. If storage is not configured, unavailable, or holds no approved entry, the bundled recipe is used and the log says `parent_svg_guide_catalog_unavailable` or `parent_svg_guide_catalog_miss`. A subject no alias names still returns 404, so a brand-new topic gets no drawing guide.
+- Item 3 is not built. The live delivery items carry only `delivered_at` and `title`, with no lesson or occurrence id, so feedback cannot be attached to them. The routes that would (`/api/lesson-library/v1/me/deliveries/...`) exist in code but are not mounted and use a second delivery model. Lesson feedback by lesson id already exists in FEAT-109. A backend decision is needed: add ids to the live delivery items, or mount the second model.
+- Item 4 is not built. It needs a Firebase Cloud Messaging service account on the server (a secret the repository must not hold), a route to register a mobile token, a sender, and a native rebuild with a push module and `google-services.json`.
+- Item 5 is not built. Deleting an account is irreversible and touches invoices, videos in R2, Firebase and retention rules. The owner must decide what is deleted, what is kept, and the export format first.
+- Old sharing and lesson-history screens, API stubs and their tests stay as they were; the app now routes to the new screens.
