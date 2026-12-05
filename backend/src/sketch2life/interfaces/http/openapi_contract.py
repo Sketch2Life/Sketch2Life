@@ -14100,7 +14100,8 @@ MOUNTED_OPERATIONS[(
     'request_inputs': 'path `organization_id*`: string; path `parent_group_id*`: string; '
                       'header `Idempotency-Key`: string; application/json (required): '
                       'InviteParentToGroupRequestV1 {contract:string, '
-                      'parent_principal_ref*:string}',
+                      'parent_principal_ref:string|null, parent_email:string|null} '
+                      '(exactly one of parent_principal_ref or parent_email)',
     'surface': 'Lesson Library',
     'tag': 'School Manager — Sharing & Parent Groups',
     'handler': 'lesson_library.py::invite_parent_to_group',

@@ -1,15 +1,21 @@
 export const MAX_PARENT_GROUP_INVITATIONS = 50;
 
-export function parseParentPrincipalRefs(value: string): string[] {
+const parentEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function isParentEmail(value: string): boolean {
+  return value.length <= 254 && parentEmailPattern.test(value);
+}
+
+export function parseParentEmails(value: string): string[] {
   const seen = new Set<string>();
-  const refs: string[] = [];
+  const emails: string[] = [];
 
   for (const token of value.split(/[\s,;]+/)) {
-    const ref = token.trim();
-    if (!ref || seen.has(ref)) continue;
-    seen.add(ref);
-    refs.push(ref);
+    const email = token.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    emails.push(email);
   }
 
-  return refs;
+  return emails;
 }

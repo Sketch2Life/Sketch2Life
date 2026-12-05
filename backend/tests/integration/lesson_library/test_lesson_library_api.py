@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import MetaData, Table, and_, delete, func, insert, inspect, or_, select, update
 from sqlalchemy.sql.elements import ColumnElement
 
-from sketch2life.application.ports.identity import VerifiedPrincipal
+from sketch2life.application.ports.identity import ProvisionedIdentity, VerifiedPrincipal
 from sketch2life.application.ports.lesson_documents import (
     LessonDocumentExtraction,
     MalwareScanResult,
@@ -1130,6 +1130,63 @@ def test_manager_inviting_unknown_parent_returns_generic_404_body(
         "field_errors": None,
         "request_id": request_id,
     }
+
+
+class _EmailDirectory:
+    """Synthetic identity provider lookup; addresses exist only inside this test."""
+
+    def __init__(self, accounts: dict[str, ProvisionedIdentity]) -> None:
+        self.accounts = accounts
+
+    def find_account_by_email(self, email: str) -> ProvisionedIdentity | None:
+        return self.accounts.get(email)
+
+
+def test_manager_invites_an_existing_parent_by_email_only(
+    lesson_api_acceptance: LessonApiAcceptance,
+) -> None:
+    accepted = lesson_api_acceptance
+    client = accepted.client
+    with accepted.app.state.be1_runtime.session_factory() as db:
+        issuers = {
+            subject: db.get(AdultIdentityModel, subject).issuer
+            for subject in (accepted.parent, accepted.teacher)
+        }
+    accepted.app.state.identity_account_provisioner = _EmailDirectory({
+        "parent@example.test": ProvisionedIdentity(accepted.parent, issuers[accepted.parent]),
+        "teacher@example.test": ProvisionedIdentity(accepted.teacher, issuers[accepted.teacher]),
+    })
+    group = client.post(
+        f"/api/lesson-library/v1/organizations/{accepted.organization_id}/parent-groups",
+        json={"contract": "CreateParentGroupRequestV1", "display_name": "Synthetic email group"},
+        headers=_headers(accepted.manager, **{"Idempotency-Key": f"email-group-{uuid4()}"}),
+    )
+    assert group.status_code == 201, group.text
+    path = (
+        f"/api/lesson-library/v1/organizations/{accepted.organization_id}/parent-groups/"
+        f"{group.json()['parent_group_id']}/invitations"
+    )
+
+    def invite(body: dict[str, str]):
+        return client.post(
+            path,
+            json={"contract": "InviteParentToGroupRequestV1", **body},
+            headers=_headers(accepted.manager, **{"Idempotency-Key": f"email-invite-{uuid4()}"}),
+        )
+
+    for email in ("nobody@example.test", "teacher@example.test"):
+        refused = invite({"parent_email": email})
+        assert refused.status_code == 404, refused.text
+        assert refused.json()["code"] == "PARENT_NOT_FOUND"
+    assert invite({}).status_code in {400, 422}
+    both = {"parent_email": "parent@example.test", "parent_principal_ref": accepted.parent}
+    assert invite(both).status_code in {400, 422}
+
+    created = invite({"parent_email": "Parent@Example.test"})
+    assert created.status_code == 201, created.text
+    assert "example.test" not in created.text
+    repeated = invite({"parent_email": "parent@example.test"})
+    assert repeated.status_code == 409, repeated.text
 
 
 def test_parent_group_accept_replays_legacy_receipt_without_repeating_effects(

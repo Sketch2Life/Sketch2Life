@@ -4,7 +4,7 @@ import { PageHeading } from "../../../../shared/components/FeatureAvailability";
 import { Alert, Button, ConfirmDialog, FormField, StatusBadge, type StatusTone } from "../../../../shared/ui";
 import { AdminBe1Error } from "../services/be1Client";
 import { managerBusinessService, type ParentGroup, type ParentGroupMember, type ParentGroupMemberCounts, type ParentGroupMemberFilter } from "../services/managerBusinessService";
-import { MAX_PARENT_GROUP_INVITATIONS, parseParentPrincipalRefs } from "./parentGroupInvitationBatch";
+import { MAX_PARENT_GROUP_INVITATIONS, isParentEmail, parseParentEmails } from "./parentGroupInvitationBatch";
 
 function errorMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : "Không hoàn tất được yêu cầu nhóm phụ huynh.";
@@ -70,7 +70,7 @@ function failureRetryable(cause: unknown) {
 type ParentInvitationResultStatus = "sent" | "already" | "not-found" | "invalid" | "error" | "not-sent";
 
 interface ParentInvitationResult {
-  parentPrincipalRef: string;
+  parentEmail: string;
   status: ParentInvitationResultStatus;
   message: string;
 }
@@ -100,22 +100,22 @@ function invitationStopMessage(cause: unknown) {
   return null;
 }
 
-function parentInvitationFailure(parentPrincipalRef: string, cause: unknown): ParentInvitationResult {
+function parentInvitationFailure(parentEmail: string, cause: unknown): ParentInvitationResult {
   const status = failureStatus(cause);
   const code = failureCode(cause);
   if (status === 409 && code === "INVITATION_EXISTS") {
-    return { parentPrincipalRef, status: "already", message: "Đã được mời hoặc đang là thành viên." };
+    return { parentEmail, status: "already", message: "Đã được mời hoặc đang là thành viên." };
   }
   if (status === 404 && code === "PARENT_NOT_FOUND") {
-    return { parentPrincipalRef, status: "not-found", message: "Không tìm thấy phụ huynh với mã này" };
+    return { parentEmail, status: "not-found", message: "Không tìm thấy phụ huynh với email này" };
   }
   if (status === 422 || (status === 400 && code === "INVALID_REQUEST")) {
-    return { parentPrincipalRef, status: "invalid", message: "Mã tài khoản phụ huynh chưa hợp lệ." };
+    return { parentEmail, status: "invalid", message: "Email phụ huynh chưa hợp lệ." };
   }
   if (invitationOutcomeUnknown(cause)) {
-    return { parentPrincipalRef, status: "error", message: "Chưa xác định được kết quả. Mã này được giữ lại để thử lại." };
+    return { parentEmail, status: "error", message: "Chưa xác định được kết quả. Email này được giữ lại để thử lại." };
   }
-  return { parentPrincipalRef, status: "error", message: "Không thể gửi lời mời cho mã này. Hãy thử lại sau." };
+  return { parentEmail, status: "error", message: "Không thể gửi lời mời cho email này. Hãy thử lại sau." };
 }
 
 function invitationBatchSummary(results: ParentInvitationResult[], total: number, stopMessage: string | null) {
@@ -123,13 +123,13 @@ function invitationBatchSummary(results: ParentInvitationResult[], total: number
   const sent = count("sent");
   if (stopMessage) {
     const processed = results.filter((result) => result.status !== "not-sent").length;
-    return `Đã dừng lô sau ${processed}/${total} mã; ${sent} lời mời đã gửi. ${stopMessage}`;
+    return `Đã dừng lô sau ${processed}/${total} email; ${sent} lời mời đã gửi. ${stopMessage}`;
   }
-  return `Đã xử lý ${total} mã: ${sent} lời mời đã gửi, ${count("already")} đã được mời hoặc là thành viên, ${count("not-found")} không tìm thấy, ${count("invalid")} mã không hợp lệ, ${count("error")} lỗi.`;
+  return `Đã xử lý ${total} email: ${sent} lời mời đã gửi, ${count("already")} đã được mời hoặc là thành viên, ${count("not-found")} không tìm thấy, ${count("invalid")} email không hợp lệ, ${count("error")} lỗi.`;
 }
 
-function parentInvitationSignature(groupId: string, parentPrincipalRef: string) {
-  return JSON.stringify([groupId, parentPrincipalRef]);
+function parentInvitationSignature(groupId: string, parentEmail: string) {
+  return JSON.stringify([groupId, parentEmail]);
 }
 
 export function ParentGroupsPage() {
@@ -153,9 +153,10 @@ export function ParentGroupsPage() {
   const [membersLoading, setMembersLoading] = useState(false);
   const [memberError, setMemberError] = useState("");
   const [memberSuccess, setMemberSuccess] = useState("");
-  const [parentPrincipalRefs, setParentPrincipalRefs] = useState("");
+  const [parentEmails, setParentEmails] = useState("");
   const [invitationResults, setInvitationResults] = useState<ParentInvitationResult[]>([]);
   const [inviteSummary, setInviteSummary] = useState("");
+  const [emailsTouched, setEmailsTouched] = useState(false);
   const [copyMessage, setCopyMessage] = useState("");
   const [inviting, setInviting] = useState(false);
   const [revokingSignature, setRevokingSignature] = useState<string | null>(null);
@@ -348,8 +349,12 @@ export function ParentGroupsPage() {
   const inviteParent = async (event: FormEvent) => {
     event.preventDefault();
     const groupId = selectedGroupId;
-    const refs = parseParentPrincipalRefs(parentPrincipalRefs);
+    const refs = parseParentEmails(parentEmails);
     if (!groupId || selectedGroup?.state !== "ACTIVE" || inviting || !refs.length || refs.length > MAX_PARENT_GROUP_INVITATIONS) return;
+    if (!refs.every(isParentEmail)) {
+      setEmailsTouched(true);
+      return;
+    }
     setInviting(true);
     setMemberError("");
     setMemberSuccess("");
@@ -361,17 +366,17 @@ export function ParentGroupsPage() {
 
     try {
       for (let index = 0; index < refs.length; index += 1) {
-        const parentPrincipalRef = refs[index];
-        const signature = parentInvitationSignature(groupId, parentPrincipalRef);
+        const parentEmail = refs[index];
+        const signature = parentInvitationSignature(groupId, parentEmail);
         const idempotencyKey = inviteKeys.current.get(signature) ?? createIdempotencyKey();
         inviteKeys.current.set(signature, idempotencyKey);
 
         try {
-          const invitation = await managerBusinessService.inviteParentToGroup(groupId, parentPrincipalRef, idempotencyKey);
+          const invitation = await managerBusinessService.inviteParentToGroup(groupId, parentEmail, idempotencyKey);
           inviteKeys.current.delete(signature);
-          sentRefs.add(parentPrincipalRef);
+          sentRefs.add(parentEmail);
           results.push({
-            parentPrincipalRef,
+            parentEmail,
             status: "sent",
             message: `Đã gửi lời mời · Hết hạn ngày ${formatDate(invitation.expires_at)}`,
           });
@@ -379,19 +384,19 @@ export function ParentGroupsPage() {
           stopMessage = invitationStopMessage(cause);
           if (stopMessage) {
             inviteKeys.current.delete(signature);
-            results.push({ parentPrincipalRef, status: "error", message: stopMessage });
+            results.push({ parentEmail, status: "error", message: stopMessage });
             for (const unsentRef of refs.slice(index + 1)) {
-              results.push({ parentPrincipalRef: unsentRef, status: "not-sent", message: "Chưa gửi vì lô đã dừng." });
+              results.push({ parentEmail: unsentRef, status: "not-sent", message: "Chưa gửi vì lô đã dừng." });
             }
             break;
           }
 
           if (!invitationOutcomeUnknown(cause)) inviteKeys.current.delete(signature);
-          results.push(parentInvitationFailure(parentPrincipalRef, cause));
+          results.push(parentInvitationFailure(parentEmail, cause));
         }
       }
 
-      setParentPrincipalRefs(refs.filter((ref) => !sentRefs.has(ref)).join("\n"));
+      setParentEmails(refs.filter((ref) => !sentRefs.has(ref)).join("\n"));
       setInvitationResults(results);
       setInviteSummary(invitationBatchSummary(results, refs.length, stopMessage));
       const nextFilter = sentRefs.size > 0 ? "INVITED" : memberFilter;
@@ -420,7 +425,8 @@ export function ParentGroupsPage() {
   const selectGroup = (groupId: string) => {
     setSelectedGroupId(groupId);
     setMemberFilter("ALL");
-    setParentPrincipalRefs("");
+    setParentEmails("");
+    setEmailsTouched(false);
     setInvitationResults([]);
     setInviteSummary("");
     setCopyMessage("");
@@ -445,8 +451,12 @@ export function ParentGroupsPage() {
   const requestOutcomeUnknown = retryKey !== null;
   const pageNumber = cursorHistory.length;
   const selectedGroup = groups.find((group) => group.parent_group_id === selectedGroupId);
-  const parsedParentPrincipalRefs = parseParentPrincipalRefs(parentPrincipalRefs);
-  const inviteBatchOverLimit = parsedParentPrincipalRefs.length > MAX_PARENT_GROUP_INVITATIONS;
+  const parsedParentEmails = parseParentEmails(parentEmails);
+  const invalidEmails = parsedParentEmails.filter((email) => !isParentEmail(email));
+  const emailError = emailsTouched && invalidEmails.length
+    ? `Email chưa đúng định dạng: ${invalidEmails.join(", ")}. Chưa gửi lời mời nào.`
+    : undefined;
+  const inviteBatchOverLimit = parsedParentEmails.length > MAX_PARENT_GROUP_INVITATIONS;
   const pendingRevokeMemberIndex = activePendingRevoke
     ? members.findIndex((member) => member.membership_id === activePendingRevoke.member.membership_id)
     : -1;
@@ -635,34 +645,36 @@ export function ParentGroupsPage() {
               </div>
               <form className="cozy-form-stack manager-business-parent-groups-invite-form" onSubmit={(event) => void inviteParent(event)}>
               <FormField
-                label="Mã tài khoản phụ huynh"
-                htmlFor="parent-group-principal-refs"
+                label="Gmail phụ huynh"
+                htmlFor="parent-group-emails"
                 required
-                help="Nhập mã tài khoản phụ huynh, mỗi mã một dòng. Không dùng email."
+                help="Nhập Gmail phụ huynh đã dùng để đăng ký, mỗi địa chỉ một dòng."
+                error={emailError}
               >
                 <textarea
-                  id="parent-group-principal-refs"
+                  id="parent-group-emails"
                   className="cozy-input"
                   rows={3}
-                  value={parentPrincipalRefs}
+                  value={parentEmails}
                   onChange={(event) => {
-                    setParentPrincipalRefs(event.target.value);
+                    setParentEmails(event.target.value);
                     setInvitationResults([]);
                     setInviteSummary("");
                     setMemberError("");
                     setMemberSuccess("");
                   }}
+                  onBlur={() => setEmailsTouched(true)}
                   required
                   autoComplete="off"
                   disabled={inviteFormDisabled}
                 />
               </FormField>
               <p className="manager-business-parent-groups-invite-count" aria-live="polite">
-                {parsedParentPrincipalRefs.length} mã duy nhất · Tối đa {MAX_PARENT_GROUP_INVITATIONS} mã mỗi lần.
+                {parsedParentEmails.length} email duy nhất · Tối đa {MAX_PARENT_GROUP_INVITATIONS} email mỗi lần.
               </p>
               {inviteBatchOverLimit && (
                 <p className="manager-business-parent-groups-invite-limit" role="alert">
-                  Tối đa {MAX_PARENT_GROUP_INVITATIONS} mã mỗi lần. Hiện có {parsedParentPrincipalRefs.length}; chưa gửi lời mời nào.
+                  Tối đa {MAX_PARENT_GROUP_INVITATIONS} email mỗi lần. Hiện có {parsedParentEmails.length}; chưa gửi lời mời nào.
                 </p>
               )}
               {selectedGroup?.state === "ARCHIVED" && (
@@ -673,10 +685,10 @@ export function ParentGroupsPage() {
                   type="submit"
                   variant="primary"
                   loading={inviting}
-                  disabled={inviteFormDisabled || !parsedParentPrincipalRefs.length}
+                  disabled={inviteFormDisabled || !parsedParentEmails.length}
                   iconLeft={<Plus size={16} aria-hidden="true" />}
                 >
-                  {inviting ? "Đang gửi lời mời…" : parsedParentPrincipalRefs.length === 1 && invitationResults.some((result) => result.status === "error" && result.message.startsWith("Chưa xác định")) ? "Gửi lại cùng yêu cầu" : "Mời phụ huynh"}
+                  {inviting ? "Đang gửi lời mời…" : parsedParentEmails.length === 1 && invitationResults.some((result) => result.status === "error" && result.message.startsWith("Chưa xác định")) ? "Gửi lại cùng yêu cầu" : "Mời phụ huynh"}
                 </Button>
               </div>
               </form>
@@ -684,8 +696,8 @@ export function ParentGroupsPage() {
               {invitationResults.length > 0 && (
                 <ul className="manager-business-parent-groups-invite-results" aria-label="Kết quả lời mời">
                   {invitationResults.map((result) => (
-                    <li key={result.parentPrincipalRef} data-status={result.status}>
-                      <code>{result.parentPrincipalRef}</code>
+                    <li key={result.parentEmail} data-status={result.status}>
+                      <code>{result.parentEmail}</code>
                       <span>{result.message}</span>
                     </li>
                   ))}

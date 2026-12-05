@@ -1,3 +1,4 @@
+import { isParentEmail } from "../pages/parentGroupInvitationBatch";
 import { CURSOR_PAGE_LIMIT, collectCursorPages, pageQuery } from "../../../../shared/api/cursorPages";
 import { feedbackAuthorRole, feedbackDisplayName, type FeedbackAuthorRole } from "../../../../shared/api/feedbackLabels";
 import { AdminBe1Error, adminApiRequest, adminBe1Request, adminOrganizationId } from "./be1Client";
@@ -142,7 +143,6 @@ const MANAGER_CONSENT_STATES: Exclude<Be1ManagerConsentState, "unknown">[] = ["p
 const DATA_REQUEST_TYPES: Be1DataRequestType[] = ["export", "delete"];
 const DATA_REQUEST_STATES: Be1DataRequestState[] = ["requested", "running", "awaiting_external_purge", "completed", "exception"];
 const visibleAscii = /^[\x21-\x7E]{1,128}$/;
-const parentPrincipalRefPattern = /^[A-Za-z0-9._:-]{1,256}$/;
 
 function invalidManagerResponse(message: string) {
   return new AdminBe1Error(message, 502, "INVALID_RESPONSE");
@@ -335,8 +335,8 @@ function safeInvitationError(cause: unknown) {
   let message: string | undefined;
   if (source.status === 409 && source.code === "INVITATION_EXISTS") message = "Phụ huynh này đã được mời hoặc đang là thành viên.";
   else if (source.status === 409 && source.code === "INVALID_TRANSITION") message = "Nhóm đã lưu trữ; không thể mời thành viên.";
-  else if (source.status === 404 && source.code === "PARENT_NOT_FOUND") message = "Không tìm thấy phụ huynh với mã này";
-  else if (source.status === 400 || source.status === 422 || source.code === "INVALID_REQUEST") message = "Mã tài khoản phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại.";
+  else if (source.status === 404 && source.code === "PARENT_NOT_FOUND") message = "Không tìm thấy phụ huynh với email này";
+  else if (source.status === 400 || source.status === 422 || source.code === "INVALID_REQUEST") message = "Email phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại.";
   else if (source.code === "INVALID_RESPONSE") message = "Không thể xác nhận kết quả lời mời. Hãy làm mới danh sách.";
   if (message === undefined) return safeMembershipError(cause);
   return new AdminBe1Error(message, source.status, source.code, source.requestId, source.retryable);
@@ -733,15 +733,15 @@ export const managerBusinessService = {
 
   inviteParentToGroup: async (
     groupId: string,
-    parentPrincipalRef: string,
+    parentEmail: string,
     idempotencyKey: string,
   ): Promise<ParentGroupInvitation> => {
-    const trimmedPrincipalRef = parentPrincipalRef.trim();
+    const normalizedEmail = parentEmail.trim().toLowerCase();
     if (!groupId.trim()) {
       throw new AdminBe1Error("Không thể mời vào nhóm này.", 400, "INVALID_REQUEST");
     }
-    if (!parentPrincipalRefPattern.test(trimmedPrincipalRef)) {
-      throw new AdminBe1Error("Mã tài khoản phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại.", 422, "INVALID_REQUEST");
+    if (!isParentEmail(normalizedEmail)) {
+      throw new AdminBe1Error("Email phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại.", 422, "INVALID_REQUEST");
     }
     if (!visibleAscii.test(idempotencyKey)) {
       throw new AdminBe1Error("Khóa yêu cầu không hợp lệ. Hãy thử lại thao tác.", 400, "INVALID_IDEMPOTENCY_KEY");
@@ -754,7 +754,7 @@ export const managerBusinessService = {
           headers: { "Idempotency-Key": idempotencyKey },
           body: JSON.stringify({
             contract: "InviteParentToGroupRequestV1",
-            parent_principal_ref: trimmedPrincipalRef,
+            parent_email: normalizedEmail,
           }),
         },
       );

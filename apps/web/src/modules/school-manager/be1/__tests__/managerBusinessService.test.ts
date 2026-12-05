@@ -323,7 +323,7 @@ describe("School Manager business API adapter", () => {
       parent_principal_ref: "must be dropped",
     });
 
-    await expect(managerBusinessService.inviteParentToGroup("group /1", " parent.ref ", "invite-key"))
+    await expect(managerBusinessService.inviteParentToGroup("group /1", " Parent.One@Gmail.com ", "invite-key"))
       .resolves.toEqual({
         contract: "ParentGroupMembershipV1",
         membership_id: "membership-1",
@@ -339,16 +339,16 @@ describe("School Manager business API adapter", () => {
       {
         method: "POST",
         headers: { "Idempotency-Key": "invite-key" },
-        body: JSON.stringify({ contract: "InviteParentToGroupRequestV1", parent_principal_ref: "parent.ref" }),
+        body: JSON.stringify({ contract: "InviteParentToGroupRequestV1", parent_email: "parent.one@gmail.com" }),
       },
     );
     expect(mocks.adminApiRequest.mock.calls[0][1]).not.toHaveProperty("headers.If-Match");
   });
 
-  it("rejects malformed Parent refs before sending an invitation", async () => {
-    await expect(managerBusinessService.inviteParentToGroup("group-1", "bad ref", "invite-key"))
-      .rejects.toMatchObject({ status: 422, code: "INVALID_REQUEST", message: "Mã tài khoản phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại." });
-    await expect(managerBusinessService.inviteParentToGroup("group-1", "x".repeat(257), "invite-key"))
+  it("rejects malformed Parent e-mails before sending an invitation", async () => {
+    await expect(managerBusinessService.inviteParentToGroup("group-1", "not-an-email", "invite-key"))
+      .rejects.toMatchObject({ status: 422, code: "INVALID_REQUEST", message: "Email phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại." });
+    await expect(managerBusinessService.inviteParentToGroup("group-1", "x".repeat(250) + "@gmail.com", "invite-key"))
       .rejects.toMatchObject({ status: 422, code: "INVALID_REQUEST" });
     expect(mocks.adminApiRequest).not.toHaveBeenCalled();
   });
@@ -356,16 +356,16 @@ describe("School Manager business API adapter", () => {
   it.each([
     [409, "INVITATION_EXISTS", "Phụ huynh này đã được mời hoặc đang là thành viên."],
     [409, "INVALID_TRANSITION", "Nhóm đã lưu trữ; không thể mời thành viên."],
-    [400, "INVALID_REQUEST", "Mã tài khoản phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại."],
-    [422, "INVALID_REQUEST", "Mã tài khoản phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại."],
-    [404, "PARENT_NOT_FOUND", "Không tìm thấy phụ huynh với mã này"],
+    [400, "INVALID_REQUEST", "Email phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại."],
+    [422, "INVALID_REQUEST", "Email phụ huynh chưa hợp lệ. Hãy kiểm tra và thử lại."],
+    [404, "PARENT_NOT_FOUND", "Không tìm thấy phụ huynh với email này"],
     [404, "RESOURCE_NOT_FOUND", "Không tìm thấy nhóm hoặc membership yêu cầu."],
     [503, "PROVIDER_UNAVAILABLE", "Dịch vụ tạm thời chưa sẵn sàng. Hãy thử lại sau."],
     [403, "ACTION_NOT_ALLOWED", "Tài khoản không có quyền thực hiện thao tác này."],
   ])("maps invitation refusal %s %s to safe Vietnamese copy", async (status, code, message) => {
     mocks.adminApiRequest.mockRejectedValueOnce(new mocks.AdminBe1Error("raw server body and token", status as number, code as string));
 
-    await expect(managerBusinessService.inviteParentToGroup("group-1", "parent:ref", "invite-key"))
+    await expect(managerBusinessService.inviteParentToGroup("group-1", "ref@gmail.com", "invite-key"))
       .rejects.toMatchObject({ status, code, message });
   });
 
@@ -387,7 +387,7 @@ describe("School Manager business API adapter", () => {
       { ...valid, expires_at: "not-a-date" },
     ]) {
       mocks.adminApiRequest.mockResolvedValueOnce(response);
-      await expect(managerBusinessService.inviteParentToGroup("group-1", "parent:ref", "invite-key"))
+      await expect(managerBusinessService.inviteParentToGroup("group-1", "ref@gmail.com", "invite-key"))
         .rejects.toMatchObject({ status: 502, code: "INVALID_RESPONSE" });
     }
   });

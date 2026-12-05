@@ -633,7 +633,7 @@ describe("Parent group memberships", () => {
     expect(screen.queryByText("INVITED")).toBeNull();
   });
 
-  it("invites the typed Parent ref, shows the expiry date, and reloads members and counts", async () => {
+  it("invites the typed Parent e-mail, shows the expiry date, and reloads members and counts", async () => {
     vi.stubGlobal("crypto", { randomUUID: () => "manager-invite-key" });
     vi.spyOn(managerBusinessService, "parentGroups").mockResolvedValue({ contract: "ParentGroupPageV1", items: [group], next_cursor: null });
     const refreshedPage = {
@@ -647,12 +647,12 @@ describe("Parent group memberships", () => {
 
     render(<MemoryRouter><ParentGroupsPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Nhóm Lá/ }));
-    const input = await screen.findByLabelText("Mã tài khoản phụ huynh") as HTMLTextAreaElement;
-    expect(screen.getByText("Nhập mã tài khoản phụ huynh, mỗi mã một dòng. Không dùng email.")).toBeTruthy();
-    fireEvent.change(input, { target: { value: "parent:opaque-ref" } });
+    const input = await screen.findByLabelText("Gmail phụ huynh") as HTMLTextAreaElement;
+    expect(screen.getByText("Nhập Gmail phụ huynh đã dùng để đăng ký, mỗi địa chỉ một dòng.")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "opaque-ref@gmail.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Mời phụ huynh" }));
 
-    await waitFor(() => expect(invite).toHaveBeenCalledWith("group-1", "parent:opaque-ref", "manager-invite-key"));
+    await waitFor(() => expect(invite).toHaveBeenCalledWith("group-1", "opaque-ref@gmail.com", "manager-invite-key"));
     expect(await screen.findByText(`Đã gửi lời mời · Hết hạn ngày ${new Date(invitation.expires_at).toLocaleDateString("vi-VN")}`)).toBeTruthy();
     await waitFor(() => expect(members).toHaveBeenCalledTimes(2));
     expect(members).toHaveBeenLastCalledWith("group-1", { state: "INVITED", cursor: undefined, signal: undefined });
@@ -660,7 +660,7 @@ describe("Parent group memberships", () => {
     expect(input.value).toBe("");
   });
 
-  it("reuses an invitation key for retry and creates a new key after the ref changes", async () => {
+  it("reuses an invitation key for retry and creates a new key after the e-mail changes", async () => {
     let minted = 0;
     vi.stubGlobal("crypto", { randomUUID: () => `manager-invite-${++minted}` });
     vi.spyOn(managerBusinessService, "parentGroups").mockResolvedValue({ contract: "ParentGroupPageV1", items: [group], next_cursor: null });
@@ -672,19 +672,19 @@ describe("Parent group memberships", () => {
 
     render(<MemoryRouter><ParentGroupsPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Nhóm Lá/ }));
-    const input = await screen.findByLabelText("Mã tài khoản phụ huynh") as HTMLTextAreaElement;
-    fireEvent.change(input, { target: { value: "parent:first" } });
+    const input = await screen.findByLabelText("Gmail phụ huynh") as HTMLTextAreaElement;
+    fireEvent.change(input, { target: { value: "first@gmail.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Mời phụ huynh" }));
     fireEvent.click(await screen.findByRole("button", { name: "Gửi lại cùng yêu cầu" }));
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(2));
-    fireEvent.change(input, { target: { value: "parent:second" } });
+    fireEvent.change(input, { target: { value: "second@gmail.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Mời phụ huynh" }));
 
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(3));
     expect(invite.mock.calls).toEqual([
-      ["group-1", "parent:first", "manager-invite-1"],
-      ["group-1", "parent:first", "manager-invite-1"],
-      ["group-1", "parent:second", "manager-invite-2"],
+      ["group-1", "first@gmail.com", "manager-invite-1"],
+      ["group-1", "first@gmail.com", "manager-invite-1"],
+      ["group-1", "second@gmail.com", "manager-invite-2"],
     ]);
     expect(await screen.findByText(/^Đã gửi lời mời · Hết hạn ngày/)).toBeTruthy();
   });
@@ -697,7 +697,7 @@ describe("Parent group memberships", () => {
 
     const { unmount } = render(<MemoryRouter><ParentGroupsPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Nhóm Lá/ }));
-    const archivedInput = await screen.findByLabelText("Mã tài khoản phụ huynh") as HTMLTextAreaElement;
+    const archivedInput = await screen.findByLabelText("Gmail phụ huynh") as HTMLTextAreaElement;
     expect(archivedInput.disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Mời phụ huynh" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Nhóm đã lưu trữ; không thể mời thành viên.")).toBeTruthy();
@@ -713,8 +713,8 @@ describe("Parent group memberships", () => {
 
     render(<MemoryRouter><ParentGroupsPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /Nhóm Lá/ }));
-    const activeInput = await screen.findByLabelText("Mã tài khoản phụ huynh") as HTMLTextAreaElement;
-    fireEvent.change(activeInput, { target: { value: "parent:opaque-ref" } });
+    const activeInput = await screen.findByLabelText("Gmail phụ huynh") as HTMLTextAreaElement;
+    fireEvent.change(activeInput, { target: { value: "opaque-ref@gmail.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Mời phụ huynh" }));
     await waitFor(() => expect(pendingService).toHaveBeenCalledOnce());
     expect(activeInput.disabled).toBe(true);

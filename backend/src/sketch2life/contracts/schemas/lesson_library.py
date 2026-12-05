@@ -130,7 +130,17 @@ class CreateParentGroupRequestV1(StrictLessonModel):
 
 class InviteParentToGroupRequestV1(StrictLessonModel):
     contract: Literal["InviteParentToGroupRequestV1"] = "InviteParentToGroupRequestV1"
-    parent_principal_ref: OpaqueId
+    parent_principal_ref: OpaqueId | None = None
+    parent_email: (
+        Annotated[str, Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def exactly_one_parent(self) -> InviteParentToGroupRequestV1:
+        if (self.parent_principal_ref is None) == (self.parent_email is None):
+            raise ValueError("exactly one of parent_principal_ref or parent_email is required")
+        return self
 
 
 class ModerateLessonRequestV1(StrictLessonModel):

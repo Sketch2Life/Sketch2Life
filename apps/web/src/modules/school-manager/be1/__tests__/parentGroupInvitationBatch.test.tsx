@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 import { AdminBe1Error } from "../services/be1Client";
 import { ParentGroupsPage } from "../pages/ParentGroupsPage";
-import { parseParentPrincipalRefs } from "../pages/parentGroupInvitationBatch";
+import { parseParentEmails } from "../pages/parentGroupInvitationBatch";
 import { managerBusinessService, type ParentGroupMemberPage, type ParentGroupPage, type ParentGroupInvitation } from "../services/managerBusinessService";
 
 const group = {
@@ -52,7 +52,7 @@ async function renderSelectedGroup() {
   const members = vi.spyOn(managerBusinessService, "parentGroupMembers").mockResolvedValue(emptyMemberPage);
   render(<MemoryRouter><ParentGroupsPage /></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: /Nhóm Lá/ }));
-  const input = await screen.findByLabelText("Mã tài khoản phụ huynh") as HTMLTextAreaElement;
+  const input = await screen.findByLabelText("Gmail phụ huynh") as HTMLTextAreaElement;
   await waitFor(() => expect(members).toHaveBeenCalledTimes(1));
   return { input, members };
 }
@@ -68,18 +68,29 @@ function invitationSummaryElement() {
 }
 
 describe("Parent group invitation batch parsing", () => {
-  it("splits lines, commas, semicolons, and spaces while trimming and dropping duplicates", () => {
-    expect(parseParentPrincipalRefs(" parent:a, parent:b;\nparent:a\t parent:c "))
-      .toEqual(["parent:a", "parent:b", "parent:c"]);
+  it("splits lines, commas, semicolons, and spaces while lower-casing and dropping duplicates", () => {
+    expect(parseParentEmails(" A@gmail.com, b@gmail.com;\na@GMAIL.com\t c@gmail.com "))
+      .toEqual(["a@gmail.com", "b@gmail.com", "c@gmail.com"]);
   });
 
-  it("shows the 50 ID cap and sends nothing when there are 51 unique IDs", async () => {
+  it("shows an inline error and sends nothing while one address is malformed", async () => {
+    const { input } = await renderSelectedGroup();
+    const invite = vi.spyOn(managerBusinessService, "inviteParentToGroup");
+    fireEvent.change(input, { target: { value: "a@gmail.com\nnot-an-email" } });
+    submitInvitationBatch();
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Email chưa đúng định dạng: not-an-email. Chưa gửi lời mời nào.");
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(invite).not.toHaveBeenCalled();
+  });
+
+  it("shows the 50 address cap and sends nothing when there are 51 unique addresses", async () => {
     const { input, members } = await renderSelectedGroup();
     const invite = vi.spyOn(managerBusinessService, "inviteParentToGroup");
-    const refs = Array.from({ length: 51 }, (_, index) => `parent:${index + 1}`);
+    const refs = Array.from({ length: 51 }, (_, index) => `parent${index + 1}@gmail.com`);
     fireEvent.change(input, { target: { value: refs.join("\n") } });
 
-    expect(screen.getByText("51 mã duy nhất · Tối đa 50 mã mỗi lần.")).toBeTruthy();
+    expect(screen.getByText("51 email duy nhất · Tối đa 50 email mỗi lần.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Mời phụ huynh" }));
 
     expect((await screen.findByRole("alert")).textContent).toContain("chưa gửi lời mời nào");
@@ -97,21 +108,21 @@ describe("Parent group invitation batch behavior", () => {
     let finishFirst!: (value: ParentGroupInvitation) => void;
     const firstRequest = new Promise<ParentGroupInvitation>((resolve) => { finishFirst = resolve; });
     const invite = vi.spyOn(managerBusinessService, "inviteParentToGroup").mockImplementation((_groupId, ref) =>
-      ref === "parent:first" ? firstRequest : Promise.resolve(invitationFor("group-1")),
+      ref === "first@gmail.com" ? firstRequest : Promise.resolve(invitationFor("group-1")),
     );
-    fireEvent.change(input, { target: { value: "parent:first, parent:second; parent:first\nparent:third" } });
+    fireEvent.change(input, { target: { value: "first@gmail.com, second@gmail.com; first@gmail.com\nthird@gmail.com" } });
     submitInvitationBatch();
 
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(1));
     expect(input.disabled).toBe(true);
-    expect(invite.mock.calls[0]).toEqual(["group-1", "parent:first", "batch-key-1"]);
+    expect(invite.mock.calls[0]).toEqual(["group-1", "first@gmail.com", "batch-key-1"]);
     finishFirst(invitationFor("group-1"));
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(3));
 
     expect(invite.mock.calls).toEqual([
-      ["group-1", "parent:first", "batch-key-1"],
-      ["group-1", "parent:second", "batch-key-2"],
-      ["group-1", "parent:third", "batch-key-3"],
+      ["group-1", "first@gmail.com", "batch-key-1"],
+      ["group-1", "second@gmail.com", "batch-key-2"],
+      ["group-1", "third@gmail.com", "batch-key-3"],
     ]);
     await waitFor(() => expect(invitationSummaryElement().textContent).toContain("3 lời mời đã gửi"));
     expect(input.value).toBe("");
@@ -127,7 +138,7 @@ describe("Parent group invitation batch behavior", () => {
       .mockRejectedValueOnce(new AdminBe1Error("raw", 503, "SERVER_ERROR"))
       .mockRejectedValueOnce(new AdminBe1Error("raw", 422, "INVALID_REQUEST"))
       .mockResolvedValueOnce(invitationFor("group-1"));
-    fireEvent.change(input, { target: { value: "parent:retry" } });
+    fireEvent.change(input, { target: { value: "retry@gmail.com" } });
 
     submitInvitationBatch();
     fireEvent.click(await screen.findByRole("button", { name: "Gửi lại cùng yêu cầu" }));
@@ -136,9 +147,9 @@ describe("Parent group invitation batch behavior", () => {
     await waitFor(() => expect(invite).toHaveBeenCalledTimes(3));
 
     expect(invite.mock.calls).toEqual([
-      ["group-1", "parent:retry", "retry-key-1"],
-      ["group-1", "parent:retry", "retry-key-1"],
-      ["group-1", "parent:retry", "retry-key-2"],
+      ["group-1", "retry@gmail.com", "retry-key-1"],
+      ["group-1", "retry@gmail.com", "retry-key-1"],
+      ["group-1", "retry@gmail.com", "retry-key-2"],
     ]);
     expect(await screen.findByText(/Đã gửi lời mời · Hết hạn ngày/)).toBeTruthy();
     expect(input.value).toBe("");
@@ -147,27 +158,27 @@ describe("Parent group invitation batch behavior", () => {
   it("shows per-ID results, removes only sent IDs, and refreshes once at the end", async () => {
     const { input, members } = await renderSelectedGroup();
     vi.spyOn(managerBusinessService, "inviteParentToGroup").mockImplementation(async (groupId, ref) => {
-      if (ref === "parent:already") throw new AdminBe1Error("raw", 409, "INVITATION_EXISTS");
-      if (ref === "parent:missing") throw new AdminBe1Error("raw", 404, "PARENT_NOT_FOUND");
-      if (ref === "parent:bad") throw new AdminBe1Error("raw", 422, "INVALID_REQUEST");
-      if (ref === "parent:unknown") throw new AdminBe1Error("raw", 503, "SERVER_ERROR");
-      if (ref === "parent:other") throw new AdminBe1Error("raw", 400, "UNEXPECTED_ERROR");
+      if (ref === "already@gmail.com") throw new AdminBe1Error("raw", 409, "INVITATION_EXISTS");
+      if (ref === "missing@gmail.com") throw new AdminBe1Error("raw", 404, "PARENT_NOT_FOUND");
+      if (ref === "bad@gmail.com") throw new AdminBe1Error("raw", 422, "INVALID_REQUEST");
+      if (ref === "unknown@gmail.com") throw new AdminBe1Error("raw", 503, "SERVER_ERROR");
+      if (ref === "other@gmail.com") throw new AdminBe1Error("raw", 400, "UNEXPECTED_ERROR");
       return invitationFor(groupId);
     });
-    fireEvent.change(input, { target: { value: "parent:sent, parent:already; parent:missing\nparent:bad parent:unknown parent:other" } });
+    fireEvent.change(input, { target: { value: "sent@gmail.com, already@gmail.com; missing@gmail.com\nbad@gmail.com unknown@gmail.com other@gmail.com" } });
     submitInvitationBatch();
 
     const results = await screen.findByRole("list", { name: "Kết quả lời mời" });
-    expect(within(results).getByText("parent:sent")).toBeTruthy();
+    expect(within(results).getByText("sent@gmail.com")).toBeTruthy();
     expect(within(results).getByText(`Đã gửi lời mời · Hết hạn ngày ${new Date("2026-12-25T10:00:00Z").toLocaleDateString("vi-VN")}`)).toBeTruthy();
     expect(within(results).getByText("Đã được mời hoặc đang là thành viên.")).toBeTruthy();
-    expect(within(results).getByText("Không tìm thấy phụ huynh với mã này")).toBeTruthy();
-    expect(within(results).getByText("Mã tài khoản phụ huynh chưa hợp lệ.")).toBeTruthy();
-    expect(within(results).getByText("Chưa xác định được kết quả. Mã này được giữ lại để thử lại.")).toBeTruthy();
-    expect(within(results).getByText("Không thể gửi lời mời cho mã này. Hãy thử lại sau.")).toBeTruthy();
+    expect(within(results).getByText("Không tìm thấy phụ huynh với email này")).toBeTruthy();
+    expect(within(results).getByText("Email phụ huynh chưa hợp lệ.")).toBeTruthy();
+    expect(within(results).getByText("Chưa xác định được kết quả. Email này được giữ lại để thử lại.")).toBeTruthy();
+    expect(within(results).getByText("Không thể gửi lời mời cho email này. Hãy thử lại sau.")).toBeTruthy();
     expect(results.textContent).not.toContain("PARENT_NOT_FOUND");
-    expect(input.value).toBe("parent:already\nparent:missing\nparent:bad\nparent:unknown\nparent:other");
-    await waitFor(() => expect(invitationSummaryElement().textContent).toContain("Đã xử lý 6 mã: 1 lời mời đã gửi"));
+    expect(input.value).toBe("already@gmail.com\nmissing@gmail.com\nbad@gmail.com\nunknown@gmail.com\nother@gmail.com");
+    await waitFor(() => expect(invitationSummaryElement().textContent).toContain("Đã xử lý 6 email: 1 lời mời đã gửi"));
     await waitFor(() => expect(members).toHaveBeenCalledTimes(2));
   });
 
@@ -181,12 +192,12 @@ describe("Parent group invitation batch behavior", () => {
     const invite = vi.spyOn(managerBusinessService, "inviteParentToGroup")
       .mockRejectedValueOnce(new AdminBe1Error("raw server detail", status, code))
       .mockResolvedValueOnce(invitationFor("group-1"));
-    fireEvent.change(input, { target: { value: "parent:first parent:second" } });
+    fireEvent.change(input, { target: { value: "first@gmail.com second@gmail.com" } });
     submitInvitationBatch();
 
     await waitFor(() => expect(invitationSummaryElement().textContent).toContain(message));
     expect(invite).toHaveBeenCalledTimes(1);
-    expect(input.value).toBe("parent:first\nparent:second");
+    expect(input.value).toBe("first@gmail.com\nsecond@gmail.com");
     expect(screen.getByRole("list", { name: "Kết quả lời mời" }).textContent).toContain("Chưa gửi vì lô đã dừng.");
     expect(document.body.textContent).not.toContain(code);
     await waitFor(() => expect(members).toHaveBeenCalledTimes(2));

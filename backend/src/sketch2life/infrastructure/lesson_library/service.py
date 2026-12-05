@@ -2263,13 +2263,29 @@ class LessonLibraryService:
             "next_cursor": next_cursor,
         }
 
+    def require_active_parent_group(self, *, organization_id: str, group_id: str) -> None:
+        group = self._load_group(group_id, organization_id)
+        if group["state"] != "active":
+            fail(409, "INVALID_TRANSITION", "Parent group is not active")
+
+    def parent_ref_for_identity(self, *, subject: str, issuer: str) -> str:
+        """Accept a provider identity only when it is an active Parent account."""
+
+        identity = self.db.get(AdultIdentityModel, subject)
+        if (
+            identity is None
+            or identity.issuer != issuer
+            or identity.state != "active"
+            or identity.account_role != "parent"
+        ):
+            fail(404, "PARENT_NOT_FOUND", _PARENT_INVITATION_NOT_FOUND_MESSAGE)
+        return identity.subject
+
     def invite_parent_to_group(
         self, *, organization_id: str, group_id: str, actor: str,
         parent_principal_ref: str, idempotency_key: str,
     ) -> dict[str, Any]:
-        group = self._load_group(group_id, organization_id)
-        if group["state"] != "active":
-            fail(409, "INVALID_TRANSITION", "Parent group is not active")
+        self.require_active_parent_group(organization_id=organization_id, group_id=group_id)
         if self.db.scalar(
             select(OrganizationAssignmentModel.assignment_id).where(
                 OrganizationAssignmentModel.subject == parent_principal_ref,

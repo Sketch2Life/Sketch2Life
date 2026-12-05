@@ -14,7 +14,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sketch2life.application.ports.identity import VerifiedPrincipal
+from sketch2life.application.ports.identity import (
+    IdentityAccountProvisioningUnavailable,
+    VerifiedPrincipal,
+)
 from sketch2life.contracts.schemas.lesson_library import (
     CreateLessonAccessGrantRequestV1,
     CreateLessonRequestV1,
@@ -106,6 +109,22 @@ def _call[T](function: Callable[[], T]) -> T:
             status_code=exc.status_code,
             detail=detail,
         ) from None
+
+
+def _parent_ref_by_email(request: Request, service: LessonLibraryService, email: str) -> str:
+    """Resolve a Manager-supplied e-mail to an existing Parent; the address is not stored."""
+
+    try:
+        found = request.app.state.identity_account_provisioner.find_account_by_email(
+            email.strip().lower()
+        )
+    except IdentityAccountProvisioningUnavailable:
+        raise HTTPException(
+            status_code=503, detail={"code": "IDENTITY_PROVIDER_UNAVAILABLE"}
+        ) from None
+    return _call(lambda: service.parent_ref_for_identity(
+        subject=found.subject if found else "", issuer=found.issuer if found else ""
+    ))
 
 
 def _strong_revision(if_match: str | None) -> int:
@@ -811,15 +830,23 @@ def invite_parent_to_group(
     organization_id: str,
     parent_group_id: str,
     payload: InviteParentToGroupRequestV1,
+    request: Request,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)] = ...,
 ) -> dict[str, object]:
     _manager(db, principal, organization_id)
+    parent_ref = payload.parent_principal_ref
+    if parent_ref is None:
+        # The group is checked first so a bad group never triggers an e-mail lookup.
+        _call(lambda: service.require_active_parent_group(
+            organization_id=organization_id, group_id=parent_group_id
+        ))
+        parent_ref = _parent_ref_by_email(request, service, str(payload.parent_email))
     return _call(lambda: service.invite_parent_to_group(
         organization_id=organization_id, group_id=parent_group_id,
-        actor=principal.subject, parent_principal_ref=payload.parent_principal_ref,
+        actor=principal.subject, parent_principal_ref=parent_ref,
         idempotency_key=idempotency_key,
     ))
 
