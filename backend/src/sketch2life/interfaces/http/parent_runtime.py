@@ -138,7 +138,12 @@ def get_parent_profile_service(
     db: Session = Depends(get_parent_db),
     runtime: Be1Runtime = Depends(get_runtime),
 ) -> ParentProfileService:
-    enabled = runtime.settings.env in {"local", "test"} and runtime.settings.synthetic_pilot_enabled
+    settings = runtime.settings
+    # Synthetic child profiles only: local and test with the pilot switch, or staging with the staging
+    # switch (FEAT-107; settings refuse that switch in production).
+    enabled = (settings.env in {"local", "test"} and settings.synthetic_pilot_enabled) or (
+        settings.env == "staging" and settings.staging_synthetic_profiles_enabled is True
+    )
     return ParentProfileService(SqlParentProfileRepository(db), synthetic_enabled=enabled)
 
 
