@@ -770,6 +770,9 @@ export function backendMessage(error: unknown): string {
     const request = error.requestId ? ` Mã yêu cầu: ${error.requestId}.` : "";
     if (error.code === "CONSENT_NOT_EFFECTIVE") return `Consent chưa được xác minh nên dữ liệu trẻ đang bị khóa.${request}`;
     if (error.code === "STALE_SESSION_REVISION" || error.code === "RESOURCE_CONFLICT") return `Dữ liệu đã thay đổi. Tải lại trước khi thao tác tiếp.${request}`;
+    if (error.code === "OCR_NOT_SUPPORTED") return `Tài liệu chỉ có ảnh quét, chưa trích xuất được chữ. Hãy dùng bản có chữ chọn được.${request}`;
+    if (error.code === "ENCRYPTED_DOCUMENT_UNSUPPORTED") return `Tệp đang đặt mật khẩu hoặc bị bảo vệ. Hãy gỡ mật khẩu rồi tải lại.${request}`;
+    if (error.code === "DOCUMENT_PAGE_LIMIT_EXCEEDED") return `Tài liệu vượt quá 100 trang/slide. Hãy tách nhỏ tệp rồi tải lại.${request}`;
     if (error.status === 401) return `Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Đăng nhập lại.${request}`;
     if (error.status === 403) return `Tài khoản này không có quyền xem hoặc sửa dữ liệu.${request}`;
     if (error.status === 503) return `Backend hoặc PostgreSQL hiện chưa sẵn sàng.${request}`;

@@ -782,3 +782,11 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-source-documents > h3
 html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-source-documents .teacher-import-upload { display:flex; flex-direction:column; gap:12px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-item.teacher-lesson-activity-item { padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-item.teacher-lesson-activity-item + .teacher-lesson-activity-item { margin-top:18px; padding-top:18px; border-top:1px solid var(--s2l-ui-rule); }
+
+/* Slides page: the preview and editor stacks hold cards of different heights, so they must not be stretched to equal rows. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:has(.teacher-slide-preview),
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:has(.teacher-slide-editor) { grid-auto-rows:auto; align-content:start; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:has(.teacher-slide-preview) > :is(.teacher-directory,.teacher-panel) { height:auto; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack.teacher-slide-tools { grid-auto-rows:auto; align-content:start; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:has(.teacher-slide-editor) > :is(.teacher-directory,.teacher-panel),
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack.teacher-slide-tools > :is(.teacher-directory,.teacher-panel) { height:auto; }

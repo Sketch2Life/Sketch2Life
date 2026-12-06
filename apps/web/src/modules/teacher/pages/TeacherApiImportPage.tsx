@@ -438,7 +438,7 @@ export function TeacherApiImportPage({ lessonId: fixedLessonId, embedded = false
               <span className="teacher-file-picker-name">{file?.name ?? "Chưa chọn tệp"}</span>
               <input id="teacher-source-file" className="teacher-file-picker-input" type="file" accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation" aria-labelledby="teacher-source-file-label" aria-describedby="teacher-file-help" aria-required="true" disabled={uploading} onChange={(event) => { setFile(event.target.files?.[0] ?? null); setError(null); }} />
             </label>
-            <p className="teacher-file-help" id="teacher-file-help">Tối đa 25 MB.</p>
+            <p className="teacher-file-help" id="teacher-file-help">Tối đa 25 MB và 100 trang/slide. Không nhận tệp đặt mật khẩu.</p>
           </div>
         </div>
         {resume && <BackendNotice title="Đã lưu phiên tải lên tạm trong thẻ trình duyệt này" tone="warn">Chọn lại đúng tệp đã bắt đầu{resumeLessonTitle ? ` cho giáo án "${resumeLessonTitle}"` : ""}. Tên và nội dung tệp không bị lưu trong trình duyệt.</BackendNotice>}

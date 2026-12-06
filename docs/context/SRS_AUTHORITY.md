@@ -8,7 +8,7 @@ For all **current product requirements and target architecture**, use only:
 
 - Version recorded in the document: `2.7-draft`, self-described as the Rev57 base with Rev58–Rev69 documentation updates and as-built notes in §32 through 2026-11-15. The file is the owner-supplied copy adopted by D-209 on 2026-11-17: 701810 bytes / SHA-256 443A3CA37272D2FE96127564BAF400461F394E098724A6BD999D723A4E504021, after the D-219 FR-C-08 wording edit of 2026-11-19 (13 lines, no line moved; before it 701157 bytes / `B9B1F42D…`). Its header date (2026-11-13) is stale and the owner accepted it as is. It replaces the Rev67 selection of D-203 and the Rev68 working copy reconciled under D-208; those remain historical provenance and are no longer requirement references. The adopted copy is unsigned.
 - Authority: the project's canonical **working baseline** for current product intent and target architecture.
-- Approval state: still a draft awaiting formal owner sign-off. Calling it canonical does not claim it has been signed or approved as a final SRS.
+- Approval state: signed off as final (v2.7-final, Rev81) by the product owner on 2026-12-06 (D-226). See the pointer after Rev81 at the end of this file.
 - Companion: `features/FEAT-063-system-architecture-rearchitecture/artifacts/DATA_TABLE_REGISTER.md` is the matching v2.7-draft data-model companion. It supports the SRS; it is not another product SRS.
 
 If an older SRS, feature context, plan, decision, screenshot, or generated artifact conflicts with the current product intent in this SRS, use the FEAT-063 v2.7-draft SRS. Treat §32 as dated, environment-specific implementation/source evidence, not as a replacement for target requirements in §§1–31. Record unresolved or missing requirements as open questions; do not silently import an older value or imply formal approval.
@@ -74,3 +74,7 @@ As of 2026-11-29, the canonical working product source is the same path with 732
 ## Current FEAT-063 pointer after Rev80
 
 As of 2026-12-01, the canonical working product source is the same path with 736752 bytes / SHA-256 9B4178063BD9D9CE48EE75C65F942B54271B7863084CBC2AD726B206A638F21C (before this edit: 732811 bytes / SHA-256 188F53547A6816399CA4FE3D4E838C7A655B32AF20D79E124FB29102F6EB782E). Rev80 records four owner decisions of 2026-12-01 in new section 31.23: marking a video unsuitable hides it at once; MoMo is removed and VNPAY is the only payment method; the internal story quality fix does not count toward the three rewrites; a safety failure on a rewrite keeps the previous story (exception to Rev73). The copy was supplied by the owner and adopted unchanged on the owner's instruction. The English copy beside it and `DATA_TABLE_REGISTER.md` were not updated. The document remains a draft awaiting formal owner sign-off. Earlier sections that pin earlier bytes stay as historical text.
+
+## Current FEAT-063 pointer after Rev81 (final sign-off)
+
+As of 2026-12-06, the canonical product source is the same path with 740313 bytes / SHA-256 E862FC7E650B43D66C386C54E63E4F703AA02DD7136E6E3228604B2CE4AFDB51 (before this edit: 739656 bytes). Rev81 records the product owner sign-off of the SRS as final (D-226) and carries the web-versus-SRS alignment D-221 to D-225. DATA_TABLE_REGISTER.md is not signed with it.

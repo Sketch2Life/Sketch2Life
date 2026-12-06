@@ -159,7 +159,7 @@ describe("Teacher import page", () => {
 
   it("shows only the maximum file size and selected file size", async () => {
     const { container } = renderPage();
-    expect(screen.getByText("Tối đa 25 MB.")).toBeTruthy();
+    expect(screen.getByText("Tối đa 25 MB và 100 trang/slide. Không nhận tệp đặt mật khẩu.")).toBeTruthy();
     const fileInput = container.querySelector("#teacher-source-file") as HTMLInputElement;
     const file = new File([new Uint8Array(2 * 1024 * 1024)], "lesson.pdf", { type: "application/pdf" });
     fireEvent.change(fileInput, { target: { files: [file] } });
