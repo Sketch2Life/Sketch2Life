@@ -1,3 +1,0 @@
-# Use the existing backend dev environment; no model runtime dependencies.
-# Test against the dependency ranges already declared in backend/pyproject.toml.
--e ../../backend[dev,whiteboard-renderer]

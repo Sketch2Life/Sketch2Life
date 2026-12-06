@@ -232,3 +232,6 @@ ui-debug.log
 firestore-debug.log
 # local seed account helper (credentials-bearing, never published)
 scripts/dev-seed-parent-account.ps1
+
+# Chromium/Electron GPU log dropped in the cwd by browser runs
+/debug.log
