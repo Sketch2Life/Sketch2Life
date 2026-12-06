@@ -1,3 +1,4 @@
+import { ModalPortal } from "../../../shared/ui/ModalPortal";
 import { useEffect, useState } from "react";
 import { teacherWorkspaceApi, type TeacherAccountProfile } from "../../../shared/api/teacherWorkspaceApi";
 import { TeacherNameForm } from "./TeacherNameForm";
@@ -27,10 +28,11 @@ export function TeacherNamePopup({ hidden }: { hidden: boolean }) {
     return () => window.removeEventListener("keydown", keydown);
   }, [missing, deferred, hidden]);
   if (!missing || deferred || hidden) return null;
-  return <div className="tw-modal-backdrop">
-    <div className="tw-modal" role="dialog" aria-modal="true" aria-labelledby="teacher-name-title">
-      <h2 id="teacher-name-title">Nhập họ tên của bạn</h2>
+  return <ModalPortal>
+    <div className="s2l-dialog-overlay" aria-hidden="true" />
+    <div className="s2l-dialog-content teacher-name-dialog" role="dialog" aria-modal="true" aria-labelledby="teacher-name-title">
+      <h2 id="teacher-name-title" className="s2l-dialog-title">Nhập họ tên của bạn</h2>
       <TeacherNameForm cancelLabel="Để sau" onCancel={dismiss} onSaved={() => setMissing(false)} />
     </div>
-  </div>;
+  </ModalPortal>;
 }

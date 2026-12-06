@@ -43,9 +43,9 @@ describe("sample run page", () => {
  it("shows one session picker when no occurrence is selected", () => {
   render(<MemoryRouter initialEntries={["/teacher/t06-sample-story-run"]}><TeacherSampleRunPage /></MemoryRouter>);
   expect(screen.getByRole("heading", { name: "Video mẫu" })).toBeTruthy();
-  const chooseSession = screen.getByRole("link", { name: "Chọn buổi dạy" });
-  expect(chooseSession.getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
-  expect(screen.getAllByRole("link", { name: "Chọn buổi dạy" })).toHaveLength(1);
+  expect(screen.getAllByRole("region", { name: "Chọn buổi dạy" })).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: /Buổi dạy/ }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
  });
  it("places the quota chip inside the run header card without an extra card", async () => {
   setup({ active: { request_id: "r", story_run: run({ run_state: "DRAFT" }) } });

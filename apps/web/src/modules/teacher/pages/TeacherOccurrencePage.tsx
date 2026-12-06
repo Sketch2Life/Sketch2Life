@@ -1,9 +1,11 @@
 import { entryLinks } from "../services/teacherRunLogic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { RefreshCw, Upload, FileText, ClipboardList, CalendarDays } from "lucide-react";
+import { History, RefreshCw, Upload, FileText, ClipboardList, CalendarDays } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Button, DateField, FormField, Select, StatusBadge, formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { Alert, EmptyState, Button, DataTable, DateField, FormField, Select, StatusBadge, formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";
 import { PlanActivityPicker } from "../components/PlanActivityPicker";
 import { TeacherSketchDeckPanel } from "../components/TeacherSketchDeckPanel";
@@ -602,6 +604,8 @@ export function TeacherOccurrencePage() {
     await refreshOccurrence(occurrence.occurrence_id);
   });
 
+  const [sessionQuery, setSessionQuery] = useState("");
+
   const refreshAll = () => runAction(async () => {
     await refreshClasses();
     const currentClassId = classIdRef.current;
@@ -611,12 +615,15 @@ export function TeacherOccurrencePage() {
   });
 
   return (
-    <div className="s2l-page s2l-data-page teacher-occurrence-page">
+    <div className="s2l-page teacher-workspace teacher-occurrence-page">
       <PageHeading
         eyebrow="Giáo viên · Buổi dạy"
         title="Buổi dạy"
         description="Tạo buổi dạy trong lớp được phân công, rà soát tài liệu và quản lý các bản kế hoạch."
-        action={<button type="button" className="s2l-button" onClick={() => void refreshAll()} disabled={busy}><RefreshCw size={16} aria-hidden="true" />Làm mới</button>}
+        action={<div className="teacher-page-actions">
+          <Button type="button" variant="ghost" className="is-ghost" onClick={() => navigate("/teacher/t09-history")}><History size={16} aria-hidden="true" />Lịch sử buổi dạy</Button>
+          <Button type="button" onClick={() => void refreshAll()} disabled={busy}><RefreshCw size={16} aria-hidden="true" />Làm mới</Button>
+        </div>}
       />
       {error && !(diagnostic?.method === "POST" && diagnostic.path === "/v1/lesson-occurrences") && <div className="s2l-alert teacher-occurrence-error" role="alert">
         {diagnostic && <p className="teacher-occurrence-error-context"><strong>Bước lỗi:</strong> {diagnostic.step}</p>}
@@ -633,12 +640,15 @@ export function TeacherOccurrencePage() {
         </details>}
       </div>}
       {unmappedIssues.length > 0 && <ul className="s2l-alert" aria-label="Trường chưa hợp lệ">{unmappedIssues.map((issue) => <li key={`${issue.field}:${issue.code}`}>{fieldIssueText(issue)}</li>)}</ul>}
-      {notice && <div className="s2l-note" role="status">{notice}</div>}
-      {!hasFirebaseAuthBridge() && <div className="s2l-alert" role="alert">Chưa có phiên đăng nhập giáo viên.</div>}
-      {loading ? <p className="s2l-data-card" role="status">Đang tải lớp và giáo án được cấp quyền…</p> : (
-        <div className="teacher-occurrence-layout">
-          <div className="teacher-occurrence-top">
-            <section className="s2l-data-card teacher-occurrence-sidebar" aria-label="Danh sách buổi dạy">
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {!hasFirebaseAuthBridge() && <Alert tone="danger">Chưa có phiên đăng nhập giáo viên.</Alert>}
+      {loading ? <Alert>Đang tải lớp và giáo án được cấp quyền…</Alert> : (
+        <div className="teacher-session-workspace teacher-split">
+          <div className="teacher-panel-stack">
+            <section className="teacher-directory" aria-label="Danh sách buổi dạy">
+              <TeacherPanelHeading title="Buổi dạy gần đây" />
+              <div className="teacher-toolbar teacher-session-toolbar">
+              <TeacherSearch label="Tìm buổi dạy" value={sessionQuery} onChange={setSessionQuery} />
               <FormField label="Lớp được phân công" htmlFor="occurrence-class">
                 <Select id="occurrence-class" value={selectedClassId} disabled={busy} onChange={(event) => {
                   const nextClassId = event.target.value;
@@ -649,28 +659,39 @@ export function TeacherOccurrencePage() {
                   setOccurrence(null);
                   setOccurrences([]);
                   setNextCursor(null);
+                  setSessionQuery("");
                 }}>
                   <option value="">Chọn lớp</option>{classes.map((item) => <option key={item.class_id} value={item.class_id}>{item.display_name}</option>)}
                 </Select>
               </FormField>
-              {classes.length === 0 && <p className="s2l-note">Tài khoản chưa có lớp được phân công.</p>}
-              <h2>Buổi dạy gần đây</h2>
-              {occurrences.length === 0 ? <p className="s2l-note">Chưa có buổi dạy trong lớp này.</p> : <ul className="teacher-occurrence-list">{occurrences.map((item) => <li key={item.occurrence_id}><button type="button" disabled={busy} aria-current={item.occurrence_id === occurrenceId ? "true" : undefined} onClick={() => void selectOccurrence(item)}><strong>{item.title}</strong><small>{item.scheduled_date ? formatDateDdMmYyyy(item.scheduled_date) : "Chưa đặt ngày"} · {OCCURRENCE_STATE_LABEL[item.state]}</small></button></li>)}</ul>}
-              {nextCursor && <Button type="button" variant="secondary" disabled={busy} onClick={() => void runAction(() => refreshOccurrences(selectedClassId, nextCursor))}>Tải thêm buổi dạy</Button>}
+              </div>
+              {classes.length === 0 && <div className="teacher-directory-status"><p className="s2l-note">Tài khoản chưa có lớp được phân công.</p></div>}
+              <DataTable className="teacher-table" caption="Buổi dạy gần đây" density="dense"
+                rows={occurrences.filter((item) => matchesTeacherSearch(sessionQuery, item.title))}
+                getRowKey={(item) => item.occurrence_id}
+                columns={[
+                  { key: "title", header: "Buổi dạy", render: (item) => <button type="button" className="teacher-row-action" disabled={busy}
+                    aria-current={item.occurrence_id === occurrenceId ? "true" : undefined} onClick={() => void selectOccurrence(item)}>{item.title}</button> },
+                  { key: "date", header: "Ngày dự kiến", render: (item) => item.scheduled_date ? formatDateDdMmYyyy(item.scheduled_date) : "Chưa đặt ngày" },
+                  { key: "state", header: "Trạng thái", render: (item) => <StatusBadge size="sm" tone={teacherStatusMeta(item.state, "session").tone} dot>{OCCURRENCE_STATE_LABEL[item.state]}</StatusBadge> },
+                ]}
+                emptyState={<EmptyState title={occurrences.length ? "Không có buổi dạy phù hợp." : "Chưa có buổi dạy trong lớp này."} />}
+              />
+              {nextCursor && <div className="teacher-directory-footer"><Button type="button" variant="secondary" disabled={busy} onClick={() => void runAction(() => refreshOccurrences(selectedClassId, nextCursor))}>Tải thêm buổi dạy</Button></div>}
             </section>
 
-            <details className="teacher-occurrence-create-disclosure"><summary>Tạo buổi dạy</summary>
-            <form onSubmit={(event) => { event.preventDefault(); void createOccurrence(); }} className="s2l-data-card cozy-form-card cozy-form-card--wide teacher-occurrence-create cozy-form-stack">
+            <details className="teacher-panel teacher-occurrence-create-disclosure"><summary>Tạo buổi dạy</summary>
+            <form onSubmit={(event) => { event.preventDefault(); void createOccurrence(); }} className="teacher-occurrence-create cozy-form-stack">
               <div className="tp-form-column">
                 <h2><CalendarDays size={18} aria-hidden="true" /> Tạo buổi dạy</h2>
                 <div className="cozy-form-grid">
-                  <FormField className="cozy-span-6" label="Tên buổi dạy" htmlFor="occurrence-title" required help="Tên ngắn giúp dễ nhận biết buổi học." error={issueFor("title")}>
+                  <FormField className="cozy-span-2" label="Tên buổi dạy" htmlFor="occurrence-title" required help="Tên ngắn giúp dễ nhận biết buổi học." error={issueFor("title")}>
                     <input id="occurrence-title" className="cozy-input" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Ví dụ: Buổi vẽ lá cây" />
                   </FormField>
-                  <FormField className="cozy-span-6" label="Ngày dự kiến" htmlFor="occurrence-date" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("scheduled_date")}>
+                  <FormField className="cozy-span-2" label="Ngày dự kiến" htmlFor="occurrence-date" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("scheduled_date")}>
                     <DateField id="occurrence-date" type="date" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} />
                   </FormField>
-                  <FormField className="cozy-span-6" label="Ghim giáo án đã duyệt" htmlFor="occurrence-lesson" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("lesson_version_ref")}>
+                  <FormField className="cozy-span-2" label="Ghim giáo án đã duyệt" htmlFor="occurrence-lesson" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("lesson_version_ref")}>
                     <Select id="occurrence-lesson" value={selectedLessonId} onChange={(event) => setSelectedLessonId(event.target.value)}>
                       <option value="">Không ghim giáo án</option>{lessons.map((item) => <option key={item.lesson_id} value={item.lesson_id}>{item.title}</option>)}
                     </Select>
@@ -678,7 +699,7 @@ export function TeacherOccurrencePage() {
                 </div>
                 {lessonLabel && <p className="s2l-note">Đã chọn: {lessonLabel}. Buổi dạy giữ đúng phiên bản hiện tại của giáo án.</p>}
                 {error && diagnostic?.method === "POST" && diagnostic.path === "/v1/lesson-occurrences" && (
-                  <div className="s2l-alert" role="alert">{error}</div>
+                  <Alert tone="danger">{error}</Alert>
                 )}
                 <FormActionBar hint={!busy && (!selectedClassId || !title.trim()) ? "Nhập tên buổi dạy để bật nút tạo buổi." : undefined}>
                   <Button type="submit" variant="primary" loading={busy} disabled={busy || !selectedClassId || !title.trim()} className="teacher-occurrence-submit">Tạo buổi dạy</Button>
@@ -687,8 +708,8 @@ export function TeacherOccurrencePage() {
             </form></details>
           </div>
 
-          {occurrence ? <div className="teacher-occurrence-main">
-            <section className="s2l-data-card koi-teacher-band" aria-label="Chi tiết buổi dạy">
+          {occurrence ? <div className="teacher-panel-stack teacher-occurrence-main">
+            <section className="teacher-panel" aria-label="Chi tiết buổi dạy">
               <div className="teacher-occurrence-heading">
                 <div>
                   <p className="teacher-occurrence-eyebrow">{selectedClass?.display_name ?? "Lớp"}</p>
@@ -713,7 +734,7 @@ export function TeacherOccurrencePage() {
               </nav>
             </section>
 
-            <section hidden={activeStep > 0} id="teacher-occurrence-documents" className="s2l-data-card" aria-label="Tài liệu của buổi dạy">
+            <section hidden={activeStep > 0} id="teacher-occurrence-documents" className="teacher-panel" aria-label="Tài liệu của buổi dạy">
               <p className="teacher-occurrence-eyebrow teacher-occurrence-step-label">Bước 1 · Chuẩn bị tài liệu</p>
               <div className="teacher-occurrence-section-title"><h2><FileText size={18} aria-hidden="true" /> Tài liệu và văn bản trích xuất</h2></div>
               <form onSubmit={(event) => { event.preventDefault(); void uploadAndAttach(); }} className="teacher-occurrence-upload cozy-form-stack">
@@ -763,7 +784,7 @@ export function TeacherOccurrencePage() {
               </div>}
             </section>
 
-            <section hidden={activeStep !== 1} id="teacher-occurrence-plan" className="s2l-data-card" aria-label="Kế hoạch buổi dạy">
+            <section hidden={activeStep !== 1} id="teacher-occurrence-plan" className="teacher-panel" aria-label="Kế hoạch buổi dạy">
               <p className="teacher-occurrence-eyebrow teacher-occurrence-step-label">Bước 2 · Lập và xác nhận kế hoạch</p>
               <div className="teacher-occurrence-section-title"><h2><ClipboardList size={18} aria-hidden="true" /> Kế hoạch buổi dạy</h2></div>
               <div className="teacher-occurrence-plan-layout">
@@ -851,7 +872,7 @@ export function TeacherOccurrencePage() {
               occurrenceId={occurrence.occurrence_id}
               approvedRevisionNo={occurrence.approved_plan?.revision_no ?? null}
             /></div>
-          </div> : <section className="s2l-data-card teacher-occurrence-empty"><h2>Chọn buổi dạy</h2><p>Chọn một buổi dạy trong lớp hoặc tạo buổi mới để quản lý tài liệu và kế hoạch.</p></section>}
+          </div> : <section className="teacher-panel teacher-session-empty"><EmptyState title="Chọn buổi dạy" description="Chọn một buổi dạy trong lớp hoặc tạo buổi mới để quản lý tài liệu và kế hoạch." /></section>}
         </div>
       )}
     </div>

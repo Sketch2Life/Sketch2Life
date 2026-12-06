@@ -19,9 +19,10 @@ describe("Teacher workspace pages", () => {
       title: "Vẽ cùng nhau", objective: "Quan sát", activity_kind: "indoor", materials_text: "Giấy", preparation_text: null, instructions_text: "Vẽ", observation_notes: null, safety_notes: null,
     }] });
     render(<TeacherActivitiesPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Xem chi tiết Vẽ cùng nhau" }));
     expect(await screen.findByRole("heading", { name: /Vẽ cùng nhau/ })).toBeTruthy();
     expect(screen.getByText("Hoạt động trong các giáo án đã duyệt.")).toBeTruthy();
-    expect(screen.getByText("Trong lớp")).toBeTruthy();
+    expect(screen.getAllByText("Trong lớp").length).toBeGreaterThan(0);
     expect(screen.queryByText("Trong nhà")).toBeNull();
     expect(screen.getByText("Vẽ")).toBeTruthy();
   });
@@ -40,11 +41,10 @@ describe("Teacher workspace pages", () => {
     expect(screen.getByRole("option", { name: "Rà soát tài liệu" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Rà soát kế hoạch" })).toBeTruthy();
     expect(screen.getByRole("option", { name: "Có thể tạo video mẫu" })).toBeTruthy();
-    expect(screen.getByText("Buổi vẽ").closest("li")?.querySelector(".s2l-status-badge")?.textContent).toContain("Có thể tạo video mẫu");
-    const presentationLink = screen.getByRole("link", { name: "Mở trình bày" });
-    expect(presentationLink.className).toContain("s2l-card-link");
+    expect(screen.getByText("Buổi vẽ").closest("tr")?.querySelector(".s2l-status-badge")?.textContent).toContain("Có thể tạo video mẫu");
+    const presentationLink = screen.getByRole("link", { name: /Mở trình bày/ });
+    expect(presentationLink.className).toContain("teacher-row-action");
     expect(presentationLink.className).not.toContain("s2l-button");
-    expect(presentationLink.style.minHeight).toBe("44px");
     expect(presentationLink.getAttribute("href")).toBe("/teacher/t02-presentation?occurrence=occ-1");
     expect(screen.getByRole("button", { name: "Tải lại" }).className).not.toContain("is-primary");
   });

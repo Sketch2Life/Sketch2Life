@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { BackendApiError, configuredOrganizationId } from "../../../shared/api/backendApi";
 import type { OccurrenceState } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherWorkspaceApi } from "../../../shared/api/teacherWorkspaceApi";
-import { formatDateDdMmYyyy, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, DataTable, EmptyState, formatDateDdMmYyyy, StatusBadge } from "../../../shared/ui";
 import { teacherStatusMeta } from "../services/teacherStatus";
+
+import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { TeacherBackLink } from "../components/TeacherBackLink";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 
 const states: Array<{ value: OccurrenceState | ""; label: string }> = [
   { value: "", label: "Tất cả trạng thái" }, { value: "DRAFT", label: "Bản nháp" },
@@ -26,6 +30,7 @@ function safeHistoryError(cause: unknown): string {
 }
 
 export function TeacherHistoryPage() {
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<OccurrenceState | "">("");
   const [items, setItems] = useState<Awaited<ReturnType<typeof teacherWorkspaceApi.history>>["items"]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -58,27 +63,34 @@ export function TeacherHistoryPage() {
   const reset = (value: OccurrenceState | "") => { setFilter(value); setCursor(null); setItems([]); setReload((n) => n + 1); };
 
   return (
-    <div className="s2l-page s2l-data-page">
-      <PageHeading eyebrow="Lên lớp" title="Lịch sử buổi dạy" description="Các buổi dạy trong những lớp bạn hiện được phân công." action={<button type="button" className="s2l-button" disabled={loading} onClick={() => { setCursor(null); setItems([]); setReload((value) => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>} />
-      <div className="cozy-form-field tp-history-filter">
-        <label className="cozy-form-label" htmlFor="teacher-history-state">Trạng thái</label>
-        <select id="teacher-history-state" className="cozy-input" value={filter} disabled={loading} onChange={(event) => reset(event.target.value as OccurrenceState | "")}>
-          {states.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-        </select>
-      </div>
-      {loading && <p className="s2l-data-card" role="status">Đang tải lịch sử…</p>}
-      {error && <div className="s2l-alert" role="alert">{error}</div>}
-      {!loading && !error && items.length === 0 && <p className="s2l-data-card">Chưa có buổi dạy trong phạm vi này.</p>}
-      {!error && items.length > 0 && <ul className="tp-history-list">{items.map((item) => {
-        const stateMeta = teacherStatusMeta(item.state, "session");
-        return (
-          <li key={item.occurrence_id} className="tp-history-row">
-            <span className="tp-history-copy"><strong>{item.title}</strong><span className="tp-chip-row"><small>{formatDateDdMmYyyy(item.scheduled_date ?? item.created_at)}</small><StatusBadge tone={stateMeta.tone}>{stateLabel[item.state]}</StatusBadge></span></span>
-            <Link className="s2l-card-link tp-compact" style={{ minHeight: 44, marginTop: 0 }} to={`/teacher/t02-presentation?occurrence=${encodeURIComponent(item.occurrence_id)}`}>Mở trình bày</Link>
-          </li>
-        );
-      })}</ul>}
-      {!error && nextCursor && <button type="button" className="s2l-button" disabled={loading} onClick={() => setCursor(nextCursor)}>Tải thêm</button>}
+    <div className="s2l-page teacher-workspace">
+      <PageHeading eyebrow="Lên lớp" title="Lịch sử buổi dạy" description="Các buổi dạy trong những lớp bạn hiện được phân công." action={<div className="teacher-page-actions"><TeacherBackLink to="/teacher/t04-session-sketch-deck" label="Buổi dạy" /><Button type="button" disabled={loading} onClick={() => { setCursor(null); setItems([]); setReload((value) => value + 1); }}><RefreshCw size={16} aria-hidden="true" />Tải lại</Button></div>} />
+      <section className="teacher-directory" aria-label="Danh sách buổi dạy">
+        <TeacherPanelHeading title="Danh sách buổi dạy" />
+        <div className="teacher-toolbar">
+          <TeacherSearch label="Tìm buổi dạy" value={query} onChange={setQuery} />
+          <TeacherFilter label="Trạng thái" value={filter} disabled={loading} onChange={(value) => reset(value as OccurrenceState | "")}>
+            {states.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+          </TeacherFilter>
+        </div>
+        {loading && <div className="teacher-directory-status"><Alert>Đang tải lịch sử…</Alert></div>}
+        {error && <div className="teacher-directory-status"><Alert tone="danger">{error}</Alert></div>}
+        {!error && <DataTable className="teacher-table teacher-clickable-rows" caption="Lịch sử buổi dạy" density="dense"
+          rows={items.filter((item) => matchesTeacherSearch(query, item.title, formatDateDdMmYyyy(item.scheduled_date ?? item.created_at)))}
+          getRowKey={(item) => item.occurrence_id} loading={loading && items.length === 0}
+          columns={[
+            { key: "title", header: "Buổi dạy", render: (item) => <strong className="teacher-row-title">{item.title}</strong> },
+            { key: "date", header: "Ngày", render: (item) => formatDateDdMmYyyy(item.scheduled_date ?? item.created_at) },
+            { key: "state", header: "Trạng thái", render: (item) => {
+              const state = teacherStatusMeta(item.state, "session");
+              return <StatusBadge tone={state.tone}>{stateLabel[item.state] ?? state.label}</StatusBadge>;
+            } },
+            { key: "open", header: <span className="sr-only">Thao tác</span>, className: "teacher-row-chevron-cell", render: (item) => <Link className="teacher-row-action teacher-row-chevron" aria-label={`Mở trình bày ${item.title}`} to={`/teacher/t02-presentation?occurrence=${encodeURIComponent(item.occurrence_id)}`}><ChevronRight size={18} aria-hidden="true" /></Link> },
+          ]}
+          emptyState={<EmptyState title={items.length ? "Không có buổi dạy phù hợp." : "Chưa có buổi dạy trong phạm vi này."} />}
+        />}
+        {!error && nextCursor && <div className="teacher-directory-footer"><Button type="button" disabled={loading} onClick={() => setCursor(nextCursor)}>Tải thêm</Button></div>}
+      </section>
     </div>
   );
 }

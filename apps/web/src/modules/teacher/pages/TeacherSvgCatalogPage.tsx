@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   createSvgCatalogAsset,
@@ -16,7 +17,7 @@ import {
 import { configuredOrganizationId } from "../../../shared/api/backendApi";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { SvgDrawing } from "../../../shared/components/SvgDrawing";
-import { Button, Select, StatusBadge } from "../../../shared/ui";
+import { Alert, EmptyState, Button, Select, StatusBadge } from "../../../shared/ui";
 import { SvgAssetList, svgReadinessMeta } from "../components/SvgAssetList";
 import { SvgGuideAuthoring } from "../components/SvgGuideAuthoring";
 import { SvgGuidePlayer } from "../components/SvgGuidePlayer";
@@ -252,22 +253,37 @@ export function TeacherSvgCatalogPage() {
   }
 
   return (
-    <div className="s2l-page s2l-data-page" style={{ display: "grid", gap: 24, paddingBottom: 40 }}>
+    <div className="s2l-page teacher-workspace">
       <PageHeading
         eyebrow="Giáo viên · Học liệu"
         title="Danh mục SVG"
-        description="Danh sách gồm hình của Sketch2Life, hình đã duyệt của trường, hình công khai đã duyệt của trường khác và hình do bạn tạo. Hình mới chỉ bạn nhìn thấy cho đến khi quản trị viên nội dung duyệt."
+        description="Quản lý hình vẽ SVG để sử dụng trong giáo án."
       />
-      <p style={{ margin: 0 }}><StatusBadge tone="neutral">Bản nháp AI chưa khả dụng.</StatusBadge></p>
+      <p className="teacher-svg-note">Nguồn: hình của Sketch2Life, hình đã duyệt của trường, hình công khai đã duyệt của trường khác và hình do bạn tạo. Hình mới chỉ bạn nhìn thấy cho đến khi quản trị viên nội dung duyệt.</p>
 
+      {selectedAssetId && <p style={{ margin: 0 }}><StatusBadge tone="neutral">Bản nháp AI chưa khả dụng.</StatusBadge></p>}
       {!selectedAssetId && (
         <>
-          <form role="search" onSubmit={search} style={filterBarStyle}>
-            <label style={{ display: "grid", gap: 6, flex: "1 1 240px", minWidth: 0 }}>
-              <span className="cozy-form-label">Tìm theo tiêu đề hoặc mã chủ đề</span>
-              <input className="cozy-input" type="search" maxLength={120} value={searchText} onChange={(event) => setSearchText(event.currentTarget.value)} />
+
+
+          {loadingAssets && <Alert>Đang tải danh mục SVG…</Alert>}
+          {assetError && (
+            <Alert tone="danger"><div className="cozy-form-stack">
+              <strong>{assetError.status === 503 ? "Dịch vụ đang tạm thời chưa sẵn sàng." : "Chưa thể tải danh mục SVG."}</strong>
+              <span>{assetError.message}</span>
+              <div><Button type="button" variant="secondary" size="sm" onClick={() => void refreshAssets(true)}>Thử lại</Button></div>
+            </div></Alert>
+          )}
+
+          <SvgAssetList
+            headingBadge={<StatusBadge tone="neutral">Bản nháp AI chưa khả dụng.</StatusBadge>}
+            toolbar={
+          <form role="search" onSubmit={search} className="teacher-toolbar teacher-svg-toolbar">
+            <label className="teacher-search">
+              <Search size={17} aria-hidden="true" />
+              <input className="cozy-input" type="search" aria-label="Tìm theo tiêu đề hoặc mã chủ đề" placeholder="Tìm theo tiêu đề hoặc mã chủ đề" maxLength={120} value={searchText} onChange={(event) => setSearchText(event.currentTarget.value)} />
             </label>
-            <div style={{ flex: "0 1 220px", minWidth: 180 }}>
+            <div className="teacher-svg-filter">
               <Select aria-label="Lọc theo trạng thái duyệt" value={reviewFilter} onChange={(event) => { setPage(0); setReviewFilter(event.target.value); }}>
                 <option value="">Mọi trạng thái duyệt</option>
                 <option value="NOT_SUBMITTED">Chưa gửi duyệt</option>
@@ -276,26 +292,16 @@ export function TeacherSvgCatalogPage() {
                 <option value="REJECTED">Bị từ chối</option>
               </Select>
             </div>
-            <div style={{ flex: "0 1 200px", minWidth: 160 }}>
+            <div className="teacher-svg-filter">
               <Select aria-label="Lọc theo nguồn" value={sourceFilter} onChange={(event) => { setPage(0); setSourceFilter(event.target.value as SvgVisibilityScope | ""); }}>
                 <option value="">Mọi nguồn</option>
                 <option value="PLATFORM">Sketch2Life</option>
                 <option value="ORGANIZATION">Trường học</option>
               </Select>
             </div>
-            <Button type="submit" variant="secondary">Tìm kiếm</Button>
+            <Button type="submit" variant="primary">Tìm kiếm</Button>
           </form>
-
-          {loadingAssets && <p role="status" style={noticeStyle}>Đang tải danh mục SVG…</p>}
-          {assetError && (
-            <div role="alert" style={{ ...noticeStyle, borderColor: "#e7c3bd", color: "#8a3530" }}>
-              <strong>{assetError.status === 503 ? "Dịch vụ đang tạm thời chưa sẵn sàng." : "Chưa thể tải danh mục SVG."}</strong>
-              <span>{assetError.message}</span>
-              <div><Button type="button" variant="secondary" size="sm" onClick={() => void refreshAssets(true)}>Thử lại</Button></div>
-            </div>
-          )}
-
-          <SvgAssetList
+            }
             assets={assets}
             loading={loadingAssets}
             filtered={Boolean(query || reviewFilter || sourceFilter)}
@@ -316,13 +322,13 @@ export function TeacherSvgCatalogPage() {
       {selectedAssetId && (
         <section aria-label="Chi tiết hình vẽ SVG" style={{ display: "grid", gap: 18, minWidth: 0 }}>
           <div><Button type="button" variant="secondary" size="sm" onClick={backToList}>Quay lại danh sách</Button></div>
-          {!selectedAsset && !detailError && <p role="status" style={noticeStyle}>Đang tải hình vẽ…</p>}
+          {!selectedAsset && !detailError && <Alert>Đang tải hình vẽ…</Alert>}
           {!selectedAsset && detailError && (
-            <div role="alert" style={{ ...noticeStyle, borderColor: "#e7c3bd", color: "#8a3530" }}>
+            <Alert tone="danger"><div className="cozy-form-stack">
               <strong>Chưa thể tải hình vẽ.</strong>
               <span>{detailError.message}</span>
               <div><Button type="button" variant="secondary" size="sm" onClick={() => setDetailVersion((value) => value + 1)}>Thử lại</Button></div>
-            </div>
+            </div></Alert>
           )}
 
           {selectedAsset && (() => {
@@ -331,7 +337,7 @@ export function TeacherSvgCatalogPage() {
             const ownDrawing = selectedAsset.owned_by_viewer === true;
             return (
               <>
-                <article style={detailCardStyle}>
+                <article className="teacher-panel">
                   <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
                     <div>
                       <h2 id="svg-asset-detail-heading" style={{ margin: 0, fontSize: 24 }}>{selectedAsset.title_vi}</h2>
@@ -339,7 +345,8 @@ export function TeacherSvgCatalogPage() {
                     <StatusBadge tone={assetReview.tone}>{assetReview.label}</StatusBadge>
                   </div>
                   <p style={{ margin: 0, color: "var(--s2l-ui-ink-soft)", lineHeight: 1.55 }}>{selectedAsset.alt_text_vi}</p>
-                  <dl style={metadataStyle}>
+                  <div className="teacher-svg-meta-layout">
+                  <dl className="tp-profile-list">
                     <div><dt>Chủ đề</dt><dd>{selectedAsset.topic_key}</dd></div>
                     <div><dt>Đơn vị</dt><dd>{selectedAsset.source_label}</dd></div>
                     <div><dt>Mức độ sẵn sàng</dt><dd><StatusBadge tone={assetReadiness.tone}>{assetReadiness.label}</StatusBadge></dd></div>
@@ -348,10 +355,11 @@ export function TeacherSvgCatalogPage() {
                     <div><dt>Phạm vi</dt><dd>{scopeLabel(selectedAsset.visibility_scope)}</dd></div>
                     <div><dt>Hiển thị cho</dt><dd>{audienceLabel(selectedAsset)}</dd></div>
                   </dl>
-                  {selectedAsset.readiness_reasons.length > 0 && <p style={{ margin: 0, color: "var(--s2l-ui-ink-soft)" }}>Ghi chú kiểm tra: {readinessReasonCopy(selectedAsset.readiness_reasons)}</p>}
                   {selectedDetail?.document && (
                     <div className="s2l-svg-detail-preview" style={drawingStyle}><SvgDrawing document={selectedDetail.document} label={"Bản xem trước: " + selectedAsset.title_vi} /></div>
                   )}
+                  </div>
+                  {selectedAsset.readiness_reasons.length > 0 && <p style={{ margin: 0, color: "var(--s2l-ui-ink-soft)" }}>Ghi chú kiểm tra: {readinessReasonCopy(selectedAsset.readiness_reasons)}</p>}
                   {selectedAsset.review_reason && <p style={{ margin: 0 }}>Lý do từ chối: {selectedAsset.review_reason}</p>}
                   {ownDrawing && selectedAsset.review_state === "NOT_SUBMITTED" && (
                     <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
@@ -371,24 +379,24 @@ export function TeacherSvgCatalogPage() {
                   )}
                   {ownDrawing && selectedAsset.review_state === "PENDING_REVIEW" && <p role="status" style={{ margin: 0 }}>Đã gửi, đang chờ quản trị viên nội dung duyệt.</p>}
                   {!ownDrawing && selectedAsset.visibility_scope === "ORGANIZATION" && <p style={{ margin: 0 }}>Hình do giáo viên khác tạo: bạn chỉ xem và trình chiếu.</p>}
-                  {submitError?.assetId === selectedAsset.catalog_entry_id && <p role="alert" style={{ margin: 0, color: "#8a3530" }}>{submitError.message}</p>}
+                  {submitError?.assetId === selectedAsset.catalog_entry_id && <Alert tone="danger">{submitError.message}</Alert>}
                 </article>
 
                 {detailError && (
-                  <div role="alert" style={{ ...noticeStyle, borderColor: "#e7c3bd", color: "#8a3530" }}>
+                  <Alert tone="danger"><div className="cozy-form-stack">
                     <strong>Chưa thể tải hình vẽ.</strong>
                     <span>{detailError.message}</span>
                     <div><Button type="button" variant="secondary" size="sm" onClick={() => setDetailVersion((value) => value + 1)}>Thử lại</Button></div>
-                  </div>
+                  </div></Alert>
                 )}
 
-                {loadingGuides && <p role="status" style={noticeStyle}>Đang tải các phiên bản hướng dẫn…</p>}
+                {loadingGuides && <Alert>Đang tải các phiên bản hướng dẫn…</Alert>}
                 {guideError && (
-                  <div role="alert" style={{ ...noticeStyle, borderColor: "#e7c3bd", color: "#8a3530" }}>
+                  <Alert tone="danger"><div className="cozy-form-stack">
                     <strong>{guideError.status === 503 ? "Dịch vụ hướng dẫn đang tạm thời chưa sẵn sàng." : "Chưa thể tải hướng dẫn."}</strong>
                     <span>{guideError.message}</span>
                     <div><Button type="button" variant="secondary" size="sm" onClick={() => void refreshGuides(selectedAsset.catalog_entry_id, true)}>Thử lại</Button></div>
-                  </div>
+                  </div></Alert>
                 )}
 
                 {!loadingGuides && !guideError && (
@@ -397,12 +405,12 @@ export function TeacherSvgCatalogPage() {
                       <h3 id="svg-revisions-heading" style={{ margin: 0, fontSize: 20 }}>Các phiên bản hướng dẫn</h3>
                     </div>
                     {currentRevisions.length === 0 ? (
-                      <p style={{ ...noticeStyle, margin: 0 }}>{ownDrawing ? "Chưa có phiên bản hướng dẫn. Biên soạn hướng dẫn mới bên dưới." : "Chưa có phiên bản hướng dẫn."}</p>
+                      <EmptyState title={ownDrawing ? "Chưa có phiên bản hướng dẫn. Biên soạn hướng dẫn mới bên dưới." : "Chưa có phiên bản hướng dẫn."} />
                     ) : currentRevisions.map((revision) => {
                       const revStatus = teacherStatusMeta(revision.review_state);
                       return (
-                        <article key={revision.guide_revision_id} style={detailCardStyle}>
-                          <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start" }}>
+                        <article key={revision.guide_revision_id} className="teacher-panel">
+                          <div className="tp-svg-detail-heading">
                             <div>
                               <strong style={{ fontSize: 17 }}>{revision.guide.title_vi}</strong>
                               <p style={{ margin: "4px 0 0", color: "var(--s2l-ui-ink-soft)" }}>Phiên bản {revision.guide_revision} · {revision.guide.stages.length} bước</p>
@@ -438,30 +446,7 @@ export function TeacherSvgCatalogPage() {
   );
 }
 
-const noticeStyle = {
-  display: "grid",
-  gap: 8,
-  margin: 0,
-  padding: 16,
-  border: "1px solid var(--s2l-ui-rule)",
-  borderRadius: 16,
-  background: "var(--s2l-ui-paper-muted)",
-  color: "var(--s2l-ui-ink-soft)",
-};
-
-const filterBarStyle = { display: "flex", flexWrap: "wrap" as const, gap: 12, alignItems: "end" };
-
 const audienceFieldStyle = { display: "grid", gap: 4, margin: 0, padding: 14, border: "1px solid var(--s2l-ui-rule)", borderRadius: 14, minWidth: 0 };
-
-const detailCardStyle = {
-  display: "grid",
-  gap: 14,
-  padding: 18,
-  border: "1px solid var(--s2l-ui-rule)",
-  borderRadius: 18,
-  background: "var(--s2l-ui-paper)",
-  color: "var(--s2l-ui-ink)",
-};
 
 const drawingStyle = {
   display: "grid",
@@ -474,5 +459,3 @@ const drawingStyle = {
   color: "#203228",
   overflow: "hidden",
 };
-
-const metadataStyle = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10, margin: 0 };

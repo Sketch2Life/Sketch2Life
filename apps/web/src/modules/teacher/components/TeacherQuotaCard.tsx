@@ -1,3 +1,4 @@
+import { Alert, Button } from "../../../shared/ui";
 import { useEffect, useState } from "react";
 import { ArrowRight, Clapperboard } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -34,10 +35,10 @@ export function TeacherQuotaCard({ reloadKey }: { reloadKey: number }) {
   const error = !organizationId ? "Chưa cấu hình tổ chức để tải số dư hạn mức." : current?.status === "error" ? current.message : "";
   const quota = current?.status === "success" ? current.quota : null;
 
-  return <article className="s2l-data-card s2l-dashboard-card">
-    <div className="s2l-dashboard-card-title"><span className="s2l-summary-icon"><Clapperboard size={19} aria-hidden="true" /></span><div><h2>Hạn mức video cá nhân</h2><p>Lượt được phân bổ từ hạn mức của tổ chức</p></div></div>
-    {loading && <p role="status">Đang tải số dư lượt tạo video…</p>}
-    {!loading && error && <div className="s2l-alert" role="alert">{error} <button type="button" className="s2l-button" onClick={() => setRetry((value) => value + 1)}>Thử lại</button></div>}
+  return <article className="teacher-panel">
+    <div className="s2l-dashboard-card-title"><span className="s2l-summary-icon"><Clapperboard size={19} aria-hidden="true" /></span><div><h2>Hạn mức video cá nhân</h2><p className="teacher-panel-copy">Lượt được phân bổ từ hạn mức của tổ chức</p></div></div>
+    {loading && <Alert>Đang tải số dư lượt tạo video…</Alert>}
+    {!loading && error && <Alert tone="danger"><div className="cozy-form-stack">{error}<div><Button type="button" onClick={() => setRetry((value) => value + 1)}>Thử lại</Button></div></div></Alert>}
     {!loading && !error && (!quota?.allocation || !quota.allocation.active) && <p className="teacher-quota-balance is-empty">Chưa được cấp lượt tạo video</p>}
     {!loading && !error && quota?.allocation?.active && <p className="teacher-quota-balance"><span>Số dư lượt tạo video:</span> <strong>{quota.allocation.available_units}</strong></p>}
     <Link className="s2l-card-link" to="/teacher/t06-sample-story-run">Mở video mẫu <ArrowRight size={15} aria-hidden="true" /></Link>

@@ -23,7 +23,7 @@ function setup(o: unknown = occurrence, r: unknown = run, byId: unknown = run) {
 }
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.sketch2lifeAuth = undefined; });
 describe("class projection", () => {
-  it("shows an empty state with a session picker for a missing occurrence", () => { render(<MemoryRouter><TeacherProjectionPage /></MemoryRouter>); expect(screen.getByText(/Hãy chọn một buổi dạy/)).toBeTruthy(); expect(screen.getByRole("link", { name: "Chọn buổi dạy" }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck"); });
+  it("shows an empty state with a session picker for a missing occurrence", () => { render(<MemoryRouter><TeacherProjectionPage /></MemoryRouter>); expect(screen.getByRole("region", { name: "Chọn buổi dạy" })).toBeTruthy(); expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy(); expect(screen.getByRole("link", { name: /Buổi dạy/ }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck"); });
   it.each([null, { ...run, occurrence_id: "another" }, { ...run, run_state: "DRAFT" }, { ...run, video: { ...run.video, playback: { state: "PENDING" } } }])("does not offer confirmation for an ineligible run %#", async value => { setup(occurrence, value); await screen.findByText(text.unavailable); expect(screen.queryByRole("button", { name: text.confirm })).toBeNull(); });
   it.each(["DRAFT", "ARCHIVED"])("does not offer confirmation for occurrence %s", async state => { setup({ ...occurrence, state }); await screen.findByText(text.unavailable); expect(screen.queryByRole("button", { name: text.confirm })).toBeNull(); });
   it("requires acknowledgement and re-reads the claim after confirmation", async () => { const { get, confirm } = setup(); const button = await screen.findByRole("button", { name: text.confirm }) as HTMLButtonElement; expect(button.disabled).toBe(true); fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(button); await screen.findByText(text.planNote); expect(confirm).toHaveBeenCalledWith(id, 1, runId, generation, expect.any(String)); await waitFor(() => expect(get).toHaveBeenCalledTimes(2)); expect(screen.queryByText(runId)).toBeNull(); });
@@ -66,7 +66,7 @@ describe("TeacherProjectionPage after completion without a confirmation", () => 
     const { getRun } = setup(occurrence, null);
     getRun.mockRejectedValue(new BackendApiError("", "RESOURCE_NOT_FOUND", 404));
     expect(await screen.findByText(text.unavailable)).toBeTruthy();
-    expect(screen.getByText("Buổi học")).toBeTruthy();
+    expect(screen.getAllByText("Buổi học").length).toBeGreaterThan(0);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });

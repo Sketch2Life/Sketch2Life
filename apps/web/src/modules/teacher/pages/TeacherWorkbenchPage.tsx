@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BookOpen, RefreshCw, Users } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarDays, RefreshCw, School, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { KoiHero } from "../../../shared/koi/KoiHero";
 import { TeacherQuotaCard } from "../components/TeacherQuotaCard";
-import { StatusBadge } from "../../../shared/ui";
+import { Alert, DataTable, EmptyState, StatCard, StatusBadge } from "../../../shared/ui";
+import { TeacherPanelHeading } from "../components/TeacherDirectory";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import {
   BackendApiError,
@@ -64,44 +64,69 @@ export function TeacherWorkbenchPage() {
   }, [reload]);
 
   return (
-    <div className="s2l-page koi-teacher-overview">
-      <PageHeading eyebrow="Giáo viên · Không gian làm việc" title="Tổng quan" description="Lớp được phân công và giáo án trong tổ chức." action={<button type="button" className="s2l-button" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>} />
-
-      {error && <div className="s2l-alert" role="alert">{error}</div>}
-      {loading && <div className="s2l-data-card" role="status">Đang tải dữ liệu lớp và giáo án…</div>}
-
-      <section className="s2l-hero" aria-labelledby="teacher-hero-title">
-        <div className="s2l-hero-copy">
-          <p className="s2l-hero-eyebrow">Buổi dạy</p>
-          <h2 id="teacher-hero-title">Trình chiếu cho lớp</h2>
-          <p>Lên lịch và theo dõi buổi dạy theo lớp</p>
-          <Link className="s2l-button is-primary s2l-hero-action" to="/teacher/t04-session-sketch-deck">Mở buổi dạy <ArrowRight size={17} aria-hidden="true" /></Link>
+    <div className="s2l-page teacher-workspace">
+      <PageHeading eyebrow="Giáo viên · Không gian làm việc" title="Tổng quan" description="Lớp được phân công và giáo án trong tổ chức." action={
+        <div className="teacher-page-actions">
+          <button type="button" className="s2l-button" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>
+          <Link className="s2l-button is-primary" to="/teacher/t04-session-sketch-deck">Mở buổi dạy <ArrowRight size={16} aria-hidden="true" /></Link>
         </div>
-        <div className="s2l-hero-stage"><KoiHero /></div>
-        <ol className="teacher-overview-steps" aria-label="Trình tự một buổi dạy">
-          <li><b aria-hidden="true">1</b><span>Chọn lớp và tạo buổi dạy</span></li>
-          <li><b aria-hidden="true">2</b><span>Đính kèm tài liệu, xác nhận kế hoạch</span></li>
-          <li><b aria-hidden="true">3</b><span>Trình chiếu cho lớp</span></li>
-        </ol>
+      } />
+
+      {error && <Alert tone="danger">{error}</Alert>}
+      {loading && <Alert>Đang tải dữ liệu lớp và giáo án…</Alert>}
+
+      <section className="teacher-dashboard-metrics" aria-label="Tóm tắt công việc">
+        <StatCard label="Giáo án đã tải" value={snapshot?.lessons.length ?? "—"} loading={loading} icon={<BookOpen size={19} />} />
+        <StatCard label="Lớp được phân công" value={snapshot?.classes.length ?? "—"} loading={loading} icon={<Users size={19} />} accent="sky" />
+        <StatCard label="Lớp đang hoạt động" value={snapshot?.classes.filter((item) => item.state === "active").length ?? "—"} loading={loading} icon={<School size={19} />} accent="mint" />
       </section>
 
-      <section className="s2l-dashboard-grid" aria-label="Tóm tắt công việc">
-        <article className="s2l-data-card s2l-dashboard-card">
-          <div className="s2l-dashboard-card-title"><span className="s2l-summary-icon"><BookOpen size={19} aria-hidden="true" /></span><div><h2>Giáo án</h2><p>Giáo án trong tổ chức</p></div></div>
-          {snapshot && snapshot.lessons.length > 0 ? <ul className="s2l-record-list">{snapshot.lessons.slice(0, 4).map((item) => <li key={item.lesson_id}><Link to="/teacher/t02-lesson-authoring"><span><strong>{item.title}</strong><small style={{ display: "inline-flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>Phiên bản {item.current_version_no} <StatusBadge tone={teacherStatusMeta(item.review_state).tone}>{teacherStatusMeta(item.review_state).label}</StatusBadge></small></span><ArrowRight size={16} aria-hidden="true" /></Link></li>)}</ul> : <p className="s2l-empty-copy">{snapshot ? "Chưa có giáo án trong phạm vi tài khoản." : error ? "Giáo án chưa thể hiển thị khi dữ liệu chưa tải được." : "Đang chờ xác minh tài khoản."}</p>}
-          <Link className="s2l-card-link" to="/teacher/t02-lesson-authoring">Mở giáo án <ArrowRight size={15} aria-hidden="true" /></Link>
-        </article>
-        <div className="teacher-overview-side">
-        <article className="s2l-data-card s2l-dashboard-card">
-          <div className="s2l-dashboard-card-title"><span className="s2l-summary-icon"><Users size={19} aria-hidden="true" /></span><div><h2>Lớp được phân công</h2><p>Danh sách lớp bạn đang phụ trách</p></div></div>
-          {snapshot && snapshot.classes.length > 0 ? <ul className="s2l-record-list">{snapshot.classes.slice(0, 4).map((item) => <li key={item.class_id}><Link to={"/teacher/t05-classes-and-children/" + encodeURIComponent(item.class_id)}><span className="koi-class-row-icon" aria-hidden="true"><Users size={18} /></span><span><strong>{item.display_name}</strong><small>{item.state === "suspended" ? "Tạm ngưng · chỉ đọc" : item.state === "active" ? "Đang hoạt động" : item.state}</small></span><ArrowRight size={16} aria-hidden="true" /></Link></li>)}</ul> : <p className="s2l-empty-copy">{snapshot ? "Hiện chưa có lớp được phân công." : error ? "Lớp chưa thể hiển thị khi dữ liệu chưa tải được." : "Đang chờ xác minh tài khoản."}</p>}
-          <Link className="s2l-card-link" to="/teacher/t05-classes-and-children">Mở danh sách lớp <ArrowRight size={15} aria-hidden="true" /></Link>
-        </article>
+      <div className="teacher-dashboard-panels">
+        <div className="teacher-panel-stack">
+          <section className="teacher-directory" aria-labelledby="teacher-overview-lessons">
+            <TeacherPanelHeading id="teacher-overview-lessons" title="Giáo án">
+              <Link className="teacher-row-action" to="/teacher/t02-lesson-authoring">Mở giáo án <ArrowRight size={15} aria-hidden="true" /></Link>
+            </TeacherPanelHeading>
+            <DataTable className="teacher-table" caption="Giáo án trong tổ chức" density="dense" rows={snapshot?.lessons.slice(0, 4) ?? []} loading={loading} getRowKey={(item) => item.lesson_id}
+              columns={[
+                { key: "lesson", header: "Giáo án", render: (item) => <strong className="teacher-row-title">{item.title}</strong> },
+                { key: "version", header: "Phiên bản", render: (item) => item.current_version_no },
+                { key: "review", header: "Trạng thái", render: (item) => {
+                  const status = teacherStatusMeta(item.review_state);
+                  return <StatusBadge tone={status.tone}>{status.label}</StatusBadge>;
+                } },
+              ]}
+              emptyState={snapshot ? <EmptyState title="Chưa có giáo án trong phạm vi tài khoản." /> : <EmptyState title={error ? "Giáo án chưa thể hiển thị khi dữ liệu chưa tải được." : "Đang chờ xác minh tài khoản."} />}
+            />
+          </section>
 
+          <section className="teacher-directory" aria-labelledby="teacher-overview-classes">
+            <TeacherPanelHeading id="teacher-overview-classes" title="Lớp được phân công">
+              <Link className="teacher-row-action" to="/teacher/t05-classes-and-children">Mở danh sách lớp <ArrowRight size={15} aria-hidden="true" /></Link>
+            </TeacherPanelHeading>
+            <DataTable className="teacher-table" caption="Danh sách lớp bạn đang phụ trách" density="dense" rows={snapshot?.classes.slice(0, 4) ?? []} loading={loading} getRowKey={(item) => item.class_id}
+              columns={[
+                { key: "class", header: "Lớp", render: (item) => <Link className="teacher-row-action" to={"/teacher/t05-classes-and-children/" + encodeURIComponent(item.class_id)}>{item.display_name}</Link> },
+                { key: "state", header: "Trạng thái", render: (item) => <StatusBadge tone={teacherStatusMeta(item.state).tone}>{item.state === "suspended" ? "Tạm ngưng · chỉ đọc" : item.state === "active" ? "Đang hoạt động" : item.state}</StatusBadge> },
+              ]}
+              emptyState={snapshot ? <EmptyState title="Hiện chưa có lớp được phân công." /> : <EmptyState title={error ? "Lớp chưa thể hiển thị khi dữ liệu chưa tải được." : "Đang chờ xác minh tài khoản."} />}
+            />
+          </section>
+        </div>
+
+        <div className="teacher-panel-stack">
+          <section className="teacher-panel" aria-labelledby="teacher-overview-session">
+            <TeacherPanelHeading id="teacher-overview-session" title="Buổi dạy"><CalendarDays size={19} aria-hidden="true" /></TeacherPanelHeading>
+            <p className="teacher-panel-copy">Lên lịch và theo dõi buổi dạy theo lớp</p>
+            <ol className="teacher-steps" aria-label="Trình tự một buổi dạy">
+              <li>Chọn lớp và tạo buổi dạy</li>
+              <li>Đính kèm tài liệu, xác nhận kế hoạch</li>
+              <li>Trình chiếu cho lớp</li>
+            </ol>
+          </section>
           <TeacherQuotaCard reloadKey={reload} />
         </div>
-      </section>
-
+      </div>
     </div>
   );
 }

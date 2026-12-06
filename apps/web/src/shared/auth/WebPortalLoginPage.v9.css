@@ -21,7 +21,7 @@
   display: grid;
   width: min(100%, 1440px);
   min-height: 100dvh;
-  grid-template-columns: minmax(0, 1fr) minmax(380px, 470px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: clamp(24px, 4vw, 64px);
   margin: 0 auto;
@@ -105,8 +105,9 @@
   position: relative;
   z-index: 2;
   display: block;
-  width: 100%;
+  width: min(100%, 520px);
   min-width: 0;
+  justify-self: center;
   margin: 0;
   padding: clamp(24px, 3.4vh, 36px) clamp(22px, 2.4vw, 34px) clamp(22px, 3vh, 30px);
   border: 1px solid rgb(255 255 255 / 90%);
@@ -237,3 +238,4 @@
   .s2l-login-v9 .s2l-login-role-link { font-size: 11px; }
   .s2l-login-v9 .s2l-login-stage { height: 180px; }
 }
+

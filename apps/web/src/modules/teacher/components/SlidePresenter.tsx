@@ -1,3 +1,4 @@
+import { Button } from "../../../shared/ui";
 import { createPortal, flushSync } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
@@ -146,29 +147,30 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
         <>
           <div className="tp-slide-presenter-topbar">
             <h2>Trình chiếu · {revisionLabel}</h2>
-            <button ref={exitRef} type="button" className="s2l-button" onClick={close}>Thoát</button>
+            <Button ref={exitRef} type="button" className="tp-presenter-control" onClick={close}>Thoát</Button>
           </div>
           <div className="tp-slide-presenter-controls">
-            <button type="button" className="s2l-button" disabled={slideIndex <= 0} onClick={onPrevious}>Slide trước</button>
+            <Button type="button" className="tp-presenter-control" disabled={slideIndex <= 0} onClick={onPrevious}>Slide trước</Button>
             <span aria-live="polite">Slide {slideIndex + 1} / {slideCount}</span>
-            <button type="button" className="s2l-button" disabled={slideIndex >= slideCount - 1} onClick={onNext}>Slide sau</button>
+            <Button type="button" className="tp-presenter-control" disabled={slideIndex >= slideCount - 1} onClick={onNext}>Slide sau</Button>
           </div>
         </>
       )}
       {children({
         isPresenting,
         trigger: (
-          <button
+          <Button
             ref={triggerRef}
             type="button"
-            className="s2l-button tp-presenter-trigger"
+            variant="primary"
+            className="tp-presenter-trigger"
             aria-hidden={isPresenting || undefined}
             tabIndex={isPresenting ? -1 : undefined}
             disabled={slideCount === 0}
             onClick={open}
           >
             Trình chiếu
-          </button>
+          </Button>
         ),
       })}
     </div>

@@ -117,7 +117,6 @@ html[data-portal="teacher"] .tw-top {
 html[data-portal="teacher"] .tw-top-title { color: var(--tw-ink) !important; font-size: 16px; }
 html[data-portal="teacher"] .tw-top > .tw-row:last-child { flex-wrap: wrap; justify-content: flex-end; gap: 8px !important; }
 html[data-portal="teacher"] .tw-main { width: 100%; max-width: 1440px; padding: 25px 30px 48px; }
-html[data-portal="teacher"] .tw-page { gap: 18px; }
 html[data-portal="teacher"] .tw-title { color: var(--tw-ink) !important; font-size: clamp(25px, 2.4vw, 31px); }
 html[data-portal="teacher"] .tw-sub, html[data-portal="teacher"] .tw-meta { color: var(--tw-sub-ink) !important; }
 html[data-portal="teacher"] .tw-card:not(.cozy-form-card) {
@@ -301,77 +300,6 @@ html[data-portal="teacher"][data-theme="dark"] .s2l-dashboard-empty { color: var
 @media (prefers-reduced-motion: reduce) {
   html[data-portal="teacher"] .tw-nav-item, html[data-portal="teacher"] .tw-btn, html[data-portal="teacher"] .tw-card.is-lift, html[data-portal="teacher"] .s2l-dashboard-row { transition: none !important; }
 }
-/* Higher-specificity page rules replace the shared cobalt dashboard art on Teacher only. */
-html[data-portal="teacher"] .tw-page.s2l-dashboard { gap: 16px !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-head {
-  min-height: 0;
-  align-items: flex-start;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--s2l-ui-butter-300) !important;
-  border-top: 3px solid var(--s2l-ui-primary-500) !important;
-  border-radius: 20px;
-  background: var(--s2l-ui-paper-muted) !important;
-}
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-head::after { display: none !important; content: none !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-heading h1 { color: var(--s2l-ui-ink) !important; font-size: clamp(27px, 3vw, 38px); }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-heading p { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary {
-  overflow: visible;
-  gap: 12px;
-  border: 0 !important;
-  border-radius: 0;
-  background: transparent !important;
-}
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item {
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 7px;
-  min-height: 92px;
-  padding: 15px 17px;
-  border: 1px solid var(--s2l-ui-butter-300) !important;
-  border-top: 3px solid var(--s2l-ui-primary-500) !important;
-  border-radius: 15px;
-  background: var(--s2l-ui-paper) !important;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--s2l-ui-shadow-tint) 3%, transparent);
-}
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item:nth-child(2) { border-top-color: var(--s2l-ui-mint-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item:nth-child(3) { border-top-color: var(--s2l-ui-butter-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item:nth-child(4) { border-top-color: var(--s2l-ui-butter-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-value { color: var(--s2l-ui-ink) !important; font-size: 27px; line-height: 1; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-label { color: var(--s2l-ui-ink) !important; font-size: 12px; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-feature {
-  padding: 20px 22px;
-  border: 1px solid var(--s2l-ui-primary-300) !important;
-  border-left: 4px solid var(--s2l-ui-primary-500) !important;
-  border-radius: 16px;
-  background: var(--s2l-ui-paper) !important;
-}
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-feature h2 { color: var(--s2l-ui-primary-hover) !important; font-size: 13px; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-feature strong { color: var(--s2l-ui-ink) !important; font-size: 18px; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-feature p { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-panel { border: 1px solid var(--s2l-ui-butter-300) !important; border-radius: 18px; background: var(--s2l-ui-paper) !important; box-shadow: 0 5px 16px color-mix(in srgb, var(--s2l-ui-shadow-tint) 4%, transparent) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-panel-head h2 { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-panel-head p { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-row-title { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-row-sub { color: var(--s2l-ui-ink) !important; }
-html[data-portal="teacher"] .tw-page.s2l-dashboard .s2l-dashboard-row-value { color: var(--s2l-ui-primary-hover) !important; }
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard > .s2l-dashboard-head { border-color: var(--s2l-ui-ink) !important; background: var(--s2l-ui-paper-muted) !important; }
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard .s2l-dashboard-heading h1,
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-value,
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard > .s2l-dashboard-feature strong,
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard .s2l-dashboard-panel-head h2,
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard .s2l-dashboard-row-title { color: var(--s2l-ui-on-primary) !important; }
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item,
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard .s2l-dashboard-panel { border-color: var(--s2l-ui-ink) !important; background: var(--s2l-ui-paper-muted) !important; }
-html[data-portal="teacher"][data-theme="dark"] .tw-page.s2l-dashboard > .s2l-dashboard-feature { border-color: var(--s2l-ui-primary-hover) !important; background: var(--s2l-ui-primary-soft) !important; }
-@media (max-width: 620px) {
-  html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-head { padding: 20px; }
-  html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary { gap: 9px; }
-  html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary > .s2l-dashboard-summary-item { min-height: 78px; padding: 12px; }
-  html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-value { font-size: 24px; }
-  html[data-portal="teacher"] .tw-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-label { font-size: 11px; }
-}
-
 html[data-cozy="1"][data-portal="teacher"] .teacher-occurrence-create .teacher-occurrence-field { display: grid; min-width: 0; gap: 6px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-occurrence-create .teacher-occurrence-field > label,
 html[data-cozy="1"][data-portal="teacher"] .teacher-occurrence-create .teacher-occurrence-field-heading > label { color: var(--s2l-ui-ink); font-size: 13px; font-weight: 650; }

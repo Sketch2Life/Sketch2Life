@@ -126,7 +126,7 @@ describe("Teacher AI navigation continuity", () => {
   it("sends the retired AI suggestion address to the lesson form", async () => {
     renderTeacher("/teacher/t13-ai-lesson-workflow");
     expect(await screen.findByRole("button", { name: "Gợi ý giáo án bằng AI" })).toBeTruthy();
-    expect(screen.getByTestId("current-route").textContent).toBe("/teacher/t02-lesson-authoring");
+    expect(screen.getByTestId("current-route").textContent).toBe("/teacher/t02-lesson-authoring?new=1");
   });
 
   it("registers one leave warning while any task is pending and removes it afterwards", async () => {

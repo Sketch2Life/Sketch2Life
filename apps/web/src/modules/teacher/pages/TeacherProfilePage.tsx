@@ -1,3 +1,4 @@
+import { Alert, Button } from "../../../shared/ui";
 import { useEffect, useState } from "react";
 import { GraduationCap, RefreshCw } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
@@ -5,6 +6,7 @@ import { BackendApiError } from "../../../shared/api/backendApi";
 import { teacherWorkspaceApi, type TeacherAccountProfile } from "../../../shared/api/teacherWorkspaceApi";
 
 import { TeacherNameForm } from "../components/TeacherNameForm";
+import { TeacherBackLink } from "../components/TeacherBackLink";
 
 function safeProfileError(cause: unknown): string {
   if (cause instanceof BackendApiError) {
@@ -35,24 +37,29 @@ export function TeacherProfilePage() {
   }, [reload]);
 
   return (
-    <div className="s2l-page s2l-data-page">
-      <PageHeading eyebrow="Tài khoản" title="Hồ sơ cá nhân" description="Thông tin tài khoản của bạn." action={<button type="button" className="s2l-button" disabled={loading} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>} />
-      {loading && <p className="s2l-data-card" role="status">Đang tải hồ sơ…</p>}
-      {error && <div className="s2l-alert" role="alert">{error}</div>}
-      {profile && !error && <section className="s2l-data-card" aria-label="Thông tin tài khoản">
-        <div className="tp-profile-head">
-          <span className="tp-profile-avatar" aria-hidden="true">{(profile.display_name ?? profile.email ?? "?").trim().slice(0, 1).toUpperCase()}</span>
-          <div className="tp-profile-name">
-            <h2 className="tp-profile-heading"><GraduationCap size={18} aria-hidden="true" /> <span>{profile.display_name ?? "Chưa có tên hiển thị"}</span></h2>
+    <div className="s2l-page teacher-workspace">
+      <PageHeading eyebrow="Tài khoản" title="Hồ sơ cá nhân" description="Thông tin tài khoản của bạn." action={<div className="teacher-page-actions"><TeacherBackLink to="/teacher/t01-lesson-workspace" label="Tổng quan" /><Button type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</Button></div>} />
+      {loading && <Alert>Đang tải hồ sơ…</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {profile && !error && <div className="teacher-profile-workspace">
+        <section className="teacher-panel" aria-label="Thông tin tài khoản">
+          <div className="tp-profile-head">
+            <span className="tp-profile-avatar" aria-hidden="true">{(profile.display_name ?? profile.email ?? "?").trim().slice(0, 1).toUpperCase()}</span>
+            <div className="tp-profile-name">
+              <h2 className="tp-profile-heading"><GraduationCap size={18} aria-hidden="true" /> <span>{profile.display_name ?? "Chưa có tên hiển thị"}</span></h2>
+            </div>
           </div>
-        </div>
-        {editing ? <TeacherNameForm initialName={profile.display_name ?? ""} onCancel={() => setEditing(false)} onSaved={(value) => { setProfile(value); setEditing(false); }} /> :
-          <button type="button" className="s2l-button" style={{ alignSelf: "flex-start", marginBottom: 12 }} onClick={() => setEditing(true)}>{profile.display_name?.trim() ? "Đổi tên" : "Đặt tên"}</button>}
-        <dl className="tp-profile-list">
-          <div><dt>Thư điện tử</dt><dd>{profile.email ?? "Chưa có thông tin"}</dd></div>
-          <div><dt>Vai trò</dt><dd>Giáo viên</dd></div>
-        </dl>
-      </section>}
+          <dl className="teacher-properties">
+            <div><dt>Thư điện tử</dt><dd>{profile.email ?? "Chưa có thông tin"}</dd></div>
+            <div><dt>Vai trò</dt><dd>Giáo viên</dd></div>
+          </dl>
+        </section>
+        <section className="teacher-panel" aria-label="Tên hiển thị">
+          <h2>Tên hiển thị</h2>
+          {editing ? <TeacherNameForm initialName={profile.display_name ?? ""} onCancel={() => setEditing(false)} onSaved={(value) => { setProfile(value); setEditing(false); }} /> :
+            <div><Button type="button" variant="secondary" onClick={() => setEditing(true)}>{profile.display_name?.trim() ? "Đổi tên" : "Đặt tên"}</Button></div>}
+        </section>
+      </div>}
     </div>
   );
 }

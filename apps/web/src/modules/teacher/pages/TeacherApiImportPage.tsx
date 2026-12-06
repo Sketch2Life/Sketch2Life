@@ -22,6 +22,7 @@ import { Button, FormField, Select, StatusBadge } from "../../../shared/ui";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import { abortUploadWithRevision } from "../services/uploadAbort";
 import { ImportToVersionPanel } from "../components/ImportToVersionPanel";
+import { TeacherBackLink } from "../components/TeacherBackLink";
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
 
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -392,16 +393,17 @@ export function TeacherApiImportPage() {
   const revisionStatus = revision ? teacherStatusMeta(revision.review_state) : null;
 
   return (
-    <div className="tw-page">
-      <PageHeading eyebrow="Giáo viên · Học liệu" title="Nhập tài liệu" description="Tải PDF, DOCX hoặc PPTX; rà soát bản trích xuất trước khi đưa nội dung vào giáo án." />
+    <div className="s2l-page teacher-workspace">
+      <PageHeading eyebrow="Giáo viên · Học liệu" title="Nhập tài liệu" description="Tải PDF, DOCX hoặc PPTX; rà soát bản trích xuất trước khi đưa nội dung vào giáo án." action={<TeacherBackLink to="/teacher/t02-lesson-authoring" label="Giáo án" />} />
       {!hasFirebaseAuthBridge() && <BackendModeNotice roleLabel="Giáo viên" />}
       {loading && <BackendNotice title="Đang tải giáo án">Đang tải danh sách giáo án đang hoạt động.</BackendNotice>}
       {!loading && lessons.length === 0 && <BackendNotice title="Cần có giáo án trước">Tạo giáo án trong màn Quản lý giáo án, sau đó quay lại để đính kèm tài liệu nguồn.</BackendNotice>}
 
-      <section className="tw-card cozy-form-card cozy-form-card--wide cozy-form-stack tp-form-column">
+      <div className={sourceDocument ? "teacher-split teacher-import-workspace" : "teacher-import-workspace"}>
+      <section className="teacher-panel teacher-import-upload">
         <h2 className="tw-h2">Tệp nguồn</h2>
-        <div className="cozy-form-grid">
-          <div className="cozy-span-3 cozy-form-stack">
+        <div className="teacher-import-fields">
+          <div className="cozy-form-stack teacher-import-field">
             <FormField label="Giáo án đích" htmlFor="teacher-import-lesson" required>
               <Select id="teacher-import-lesson" aria-label="Giáo án đích" value={lessonId} disabled={uploading || Boolean(resume) || lessons.length === 0} onChange={(event) => { setLessonId(event.target.value); setSourceDocument(null); setRevision(null); }}>
                 {lessons.map((item) => <option key={item.lesson_id} value={item.lesson_id}>{item.title} · {item.topic} · Phiên bản {item.current_version_no}</option>)}
@@ -416,7 +418,7 @@ export function TeacherApiImportPage() {
               </div>
             )}
           </div>
-          <div className="teacher-file-field cozy-span-3">
+          <div className="teacher-file-field teacher-import-field">
             <span id="teacher-source-file-label" className="cozy-form-label">
               {resume ? "Chọn lại đúng tệp đã bắt đầu" : "Tệp nguồn · PDF, DOCX hoặc PPTX"}{" "}
               <span className="cozy-form-required" aria-hidden="true">*</span>
@@ -463,13 +465,14 @@ export function TeacherApiImportPage() {
         {(uploading || progress > 0) && <div className="cozy-form-field"><div className="tw-row tw-between"><span className="tw-meta">Tiến trình tải lên</span><span className="tw-meta" style={{ fontVariantNumeric: "tabular-nums" }}>{progress}%</span></div><progress className="cozy-progress" value={progress} max={100} /></div>}
       </section>
 
-      {sourceDocument && sourceStatus && <section className="tw-card cozy-form-card cozy-form-card--wide cozy-form-stack tp-form-column">
+      {sourceDocument && <div className="teacher-panel-stack">
+      {sourceStatus && <section className="teacher-panel teacher-import-results">
         <div className="tw-row tw-between tw-wrap"><h2 className="tw-h2">Kết quả xử lý tài liệu</h2><Button type="button" variant="secondary" size="sm" disabled={uploading} onClick={() => void refreshStatus()}>Tải lại trạng thái</Button></div>
-        <div className="tw-grid-2">
-          <div className="tw-item"><span className="tw-meta">Trạng thái</span><div style={{ marginTop: 4 }}><StatusBadge tone={sourceStatus.tone}>{sourceStatus.label}</StatusBadge></div></div>
-          <div className="tw-item"><span className="tw-meta">Tệp an toàn</span><strong style={{ display: "block" }}>{sourceDocument.safe_file_name}</strong></div>
-          <div className="tw-item"><span className="tw-meta">Số trang / slide</span><strong style={{ display: "block" }}>{sourceDocument.page_or_slide_count ?? "Chưa có"}</strong></div>
-        </div>
+        <dl className="teacher-properties">
+          <div><dt>Trạng thái</dt><dd><StatusBadge tone={sourceStatus.tone}>{sourceStatus.label}</StatusBadge></dd></div>
+          <div><dt>Tệp an toàn</dt><dd>{sourceDocument.safe_file_name}</dd></div>
+          <div><dt>Số trang / slide</dt><dd>{sourceDocument.page_or_slide_count ?? "Chưa có"}</dd></div>
+        </dl>
         {sourceDocument.warnings.length > 0 && <BackendNotice title="Cần kiểm tra kết quả trích xuất" tone="warn">Có lưu ý từ quá trình xử lý. Hãy rà soát kỹ các trường bên dưới trước khi xác nhận.</BackendNotice>}
         {revision && revisionStatus && <>
           <details className="tp-collapsible">
@@ -516,7 +519,9 @@ export function TeacherApiImportPage() {
           />
         </>}
       </section>}
-      {sourceDocument && lessonId && <LessonVersionsPanel organizationId={organizationId} lessonId={lessonId} refreshToken={versionsRefreshToken} />}
+      {lessonId && <LessonVersionsPanel organizationId={organizationId} lessonId={lessonId} refreshToken={versionsRefreshToken} />}
+      </div>}
+      </div>
     </div>
   );
 }

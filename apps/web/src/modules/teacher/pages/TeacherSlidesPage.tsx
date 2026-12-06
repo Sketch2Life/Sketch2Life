@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Alert, Button, EmptyState, FormField, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
+import { Alert, Button, FormField, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
 import { FormActionBar } from "../components/FormActionBar";
 import { SlidePresenter } from "../components/SlidePresenter";
+import { TeacherBackLink } from "../components/TeacherBackLink";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, useSvgDraftCooldownUntil, useSvgDraftRequest } from "../services/svgDraftRequests";
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
@@ -713,26 +715,20 @@ export function TeacherSlidesPage() {
     : teacherStatusMeta(presentation?.head.state ?? "DRAFT", "lesson");
 
   return (
-    <div className="s2l-page s2l-data-page">
+    <div className="s2l-page teacher-workspace teacher-slides-workspace">
       <PageHeading
         eyebrow="Giáo viên · Buổi dạy"
         title="Trình bày giáo án"
         description="Soạn và trình bày các slide gắn với kế hoạch đã duyệt của buổi dạy. Mỗi lần lưu tạo một phiên bản mới."
-        action={<button type="button" className="s2l-button" disabled={loading || busy} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>}
+        action={<div className="teacher-page-actions"><TeacherBackLink to="/teacher/t04-session-sketch-deck" label="Buổi dạy" /><Button type="button" disabled={loading || busy} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</Button></div>}
       />
-      {!occurrenceId && (
-        <EmptyState
-          title="Chưa chọn buổi dạy"
-          description="Chọn một buổi dạy để mở phần trình bày tương ứng."
-          action={<Link className="s2l-button" to="/teacher/t04-session-sketch-deck">Chọn buổi dạy</Link>}
-        />
-      )}
-      {loading && <p className="s2l-data-card" role="status">Đang tải buổi dạy và bản trình bày…</p>}
+      {!occurrenceId && <OccurrencePicker description="Chọn buổi dạy để chuẩn bị và trình bày giáo án." />}
+      {loading && <Alert>Đang tải buổi dạy và bản trình bày…</Alert>}
       {error && <Alert role="alert" tone="danger">{error}</Alert>}
-      {notice && <p className="s2l-note" role="status">{notice}</p>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      {occurrence && !presentation && (
-        <section className="s2l-data-card cozy-form-stack" aria-label="Buổi dạy">
+      {occurrence && !presentation && <div className="teacher-split teacher-slide-setup">
+        <section className="teacher-panel" aria-label="Buổi dạy">
           <div className="tw-row tw-between tw-wrap">
             <div>
               <h2>{occurrence.title}</h2>
@@ -743,22 +739,20 @@ export function TeacherSlidesPage() {
           {!occurrence.approved_plan && <p className="s2l-alert">Cần có kế hoạch đã duyệt trước khi tạo trình bày.</p>}
           {occurrence.approved_plan && <p>Kế hoạch đã duyệt · Phiên bản {occurrence.approved_plan.revision_no}</p>}
         </section>
-      )}
 
-      {occurrence && !presentation && !loading && !error && (
-        <section className="s2l-data-card cozy-form-stack" aria-label="Tạo trình bày">
+        {!loading && !error && <section className="teacher-panel" aria-label="Tạo trình bày">
           <h2>Tạo bản trình bày</h2>
           <p>Mỗi buổi dạy có một bộ slide trình bày. Bản tạo từ hoạt động sẽ lấy các hoạt động của kế hoạch đã duyệt.</p>
           <FormActionBar hint={!occurrence.approved_plan ? "Cần xác nhận kế hoạch của buổi dạy trước khi tạo trình bày." : undefined}>
             <Button type="button" variant="secondary" disabled={busy || !occurrence.approved_plan} onClick={() => void createPresentation("BLANK")}>Tạo slide trống</Button>
             <Button type="button" variant="primary" disabled={busy || !occurrence.approved_plan} onClick={() => void createPresentation("PLAN_ACTIVITIES")}>Tạo từ hoạt động kế hoạch</Button>
           </FormActionBar>
-        </section>
-      )}
+        </section>}
+      </div>}
 
       {presentation && !loading && <>
-        {isStale && <div className="s2l-alert" role="status"><strong>Nguồn đã thay đổi.</strong> Bản sẵn sàng hiện không còn mới nhất. Hãy lưu phiên bản mới và ghim lại kế hoạch trước khi đánh dấu sẵn sàng.</div>}
-        <section className="s2l-data-card cozy-form-stack" aria-label="Tình trạng bản trình bày">
+        {isStale && <Alert tone="warning"><strong>Nguồn đã thay đổi.</strong> Bản sẵn sàng hiện không còn mới nhất. Hãy lưu phiên bản mới và ghim lại kế hoạch trước khi đánh dấu sẵn sàng.</Alert>}
+        <section className="teacher-panel teacher-slide-status" aria-label="Tình trạng bản trình bày">
           <div className="s2l-section-heading">
             <div>
               <h2>{occurrence?.title ?? "Trình bày buổi dạy"}</h2>
@@ -774,6 +768,8 @@ export function TeacherSlidesPage() {
           </p>
         </section>
 
+        <div className="teacher-split teacher-slide-workspace">
+        <div className="teacher-panel-stack">
         <SlidePresenter
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
           slideIndex={previewIndex}
@@ -782,12 +778,12 @@ export function TeacherSlidesPage() {
           onNext={() => showPreviewSlide(previewIndex + 1)}
         >
           {({ isPresenting, trigger }) => (
-            <section className={`s2l-data-card cozy-form-stack${isPresenting ? " tp-slide-presenter-content" : ""}`} aria-label="Xem trước slide">
+            <section className={isPresenting ? "s2l-data-card cozy-form-stack tp-slide-presenter-content" : "teacher-panel teacher-slide-preview"} aria-label="Xem trước slide">
               <div className={`s2l-section-heading${isPresenting ? " tp-slide-presenter-heading" : ""}`}>
                 <h2>Xem trước 16:9</h2>
                 <div className="tp-actions" aria-hidden={isPresenting || undefined}>
-                  <button type="button" className={previewMode === "ready" ? "s2l-button is-primary" : "s2l-button"} disabled={!readyRevision} aria-pressed={previewMode === "ready"} onClick={() => { setPreviewMode("ready"); setPreviewIndex(0); }}>Bản sẵn sàng</button>
-                  <button type="button" className={previewMode === "head" ? "s2l-button is-primary" : "s2l-button"} aria-pressed={previewMode === "head"} onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Bản mới nhất</button>
+                  <Button type="button" variant={previewMode === "ready" ? "primary" : "secondary"} disabled={!readyRevision} aria-pressed={previewMode === "ready"} onClick={() => { setPreviewMode("ready"); setPreviewIndex(0); }}>Bản sẵn sàng</Button>
+                  <Button type="button" variant={previewMode === "head" ? "primary" : "secondary"} aria-pressed={previewMode === "head"} onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Bản mới nhất</Button>
                 </div>
                 {trigger}
               </div>
@@ -820,16 +816,16 @@ export function TeacherSlidesPage() {
           )}
         </SlidePresenter>
 
-        <section className="s2l-data-card cozy-form-stack" aria-label="Chỉnh sửa slide">
+        <section className="teacher-panel teacher-slide-editor" aria-label="Chỉnh sửa slide">
           <div className="tp-form-column">
             <div className="s2l-section-heading"><h2>Chỉnh sửa bản nháp</h2>{operations.length >= 40 && <span className="tp-value-chip">{operations.length} / 50 thao tác</span>}</div>
             {isStale && <label className="cozy-form-checkbox-card"><input type="checkbox" checked={repin} onChange={(event) => setRepin(event.target.checked)} /><span>Ghim phiên bản kế hoạch hiện tại khi tạo bản nháp mới</span></label>}
             <ol className="tp-slide-list">
-              {slides.map((slide, index) => <li key={slide.slide_id} className="cozy-form-section cozy-form-stack tp-run-section">
-                <div className="s2l-section-heading"><h3>Slide {index + 1}</h3><div className="tp-actions">
-                  <button type="button" className="s2l-button" aria-label={`Đưa slide ${index + 1} lên`} disabled={busy || index === 0} onClick={() => moveSlide(slide.slide_id, -1)}><ArrowUp size={15} aria-hidden="true" /></button>
-                  <button type="button" className="s2l-button" aria-label={`Đưa slide ${index + 1} xuống`} disabled={busy || index === slides.length - 1} onClick={() => moveSlide(slide.slide_id, 1)}><ArrowDown size={15} aria-hidden="true" /></button>
-                  <button type="button" className="s2l-button tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></button>
+              {slides.map((slide, index) => <li key={slide.slide_id} className="teacher-slide-edit-row">
+                <div className="s2l-section-heading"><h3>Slide {index + 1}</h3><div className="tp-chip-row">
+                  <Button type="button" aria-label={`Đưa slide ${index + 1} lên`} disabled={busy || index === 0} onClick={() => moveSlide(slide.slide_id, -1)}><ArrowUp size={15} aria-hidden="true" /></Button>
+                  <Button type="button" aria-label={`Đưa slide ${index + 1} xuống`} disabled={busy || index === slides.length - 1} onClick={() => moveSlide(slide.slide_id, 1)}><ArrowDown size={15} aria-hidden="true" /></Button>
+                  <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></Button>
                 </div></div>
                 <FormField label="Tiêu đề" htmlFor={`slide-title-${index}`}><input id={`slide-title-${index}`} className="cozy-input" maxLength={200} value={slide.title} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "title", event.target.value)} /></FormField>
                 <FormField label="Nội dung" htmlFor={`slide-body-${index}`}><textarea id={`slide-body-${index}`} className="cozy-textarea" maxLength={2000} rows={4} value={slide.body_text} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "body_text", event.target.value)} /></FormField>
@@ -845,7 +841,9 @@ export function TeacherSlidesPage() {
           </div>
         </section>
 
-        <section className="s2l-data-card cozy-form-stack" aria-label="Đính kèm hình ảnh minh họa">
+        </div>
+        <div className="teacher-panel-stack teacher-slide-tools">
+        <section className="teacher-panel" aria-label="Đính kèm hình ảnh minh họa">
           <div className="tp-form-column">
             <h2><ImageIcon size={18} aria-hidden="true" /> Hình ảnh cho slide đang chọn</h2>
             <div className="cozy-form-grid">
@@ -918,7 +916,7 @@ export function TeacherSlidesPage() {
           </div>
         </section>
 
-        <section className="s2l-data-card cozy-form-stack" aria-label="Bản SVG minh họa do AI tạo">
+        <section className="teacher-panel" aria-label="Bản SVG minh họa do AI tạo">
           <div className="tp-form-column">
             <h2>SVG minh họa · chỉ tạo khi bạn yêu cầu</h2>
             <p className="tw-sub">Yêu cầu chỉ dùng tiêu đề hoạt động trong kế hoạch và chủ thể bạn nhập.</p>
@@ -951,6 +949,8 @@ export function TeacherSlidesPage() {
             {draft?.state === "DISCARDED" && <p className="s2l-note" role="status">Bản SVG nháp đã được bỏ.</p>}
           </div>
         </section>
+        </div>
+        </div>
       </>}
     </div>
   );

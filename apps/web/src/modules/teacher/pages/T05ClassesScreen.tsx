@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronDown, LockKeyhole, RefreshCw, UserPlus, Users } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Alert, Button, FormField, Select, StatusBadge } from "../../../shared/ui";
+import { EmptyState, Alert, Button, DataTable, FormField, Select, StatusBadge } from "../../../shared/ui";
+import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";
 import { TeacherProfilePanels } from "../components/TeacherProfilePanels";
 import { TeacherPortfolioCard } from "../components/TeacherPortfolioCard";
@@ -74,6 +76,8 @@ function commandOutcome(cause: unknown): { text: string; reload: boolean } {
 
 export function TeacherApiClassesPage() {
   const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [state, setState] = useState("");
   const [classes, setClasses] = useState<Be1Class[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -112,34 +116,40 @@ export function TeacherApiClassesPage() {
   }, [reload]);
 
   return (
-    <div className="s2l-page s2l-data-page">
+    <div className="s2l-page teacher-workspace">
       <PageHeading
         eyebrow="Giáo viên · Lớp học"
         title="Lớp được phân công"
         description="Danh sách các lớp học bạn đang phụ trách."
-        action={<button type="button" className="s2l-button" disabled={loading} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>}
+        action={<Button type="button" disabled={loading} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</Button>}
       />
       {!hasFirebaseAuthBridge() && <NoBackendSession />}
-      {loading && <p className="s2l-data-card" role="status">Đang tải danh sách lớp được phân công…</p>}
-      {error && <div className="s2l-alert" role="alert">{error}</div>}
-      {!loading && !error && classes.length === 0 && <p className="s2l-data-card">Bạn chưa được phân công phụ trách lớp học nào.</p>}
-      {!loading && !error && classes.map((item) => {
-        const meta = teacherStatusMeta(item.state, "default");
-        return (
-          <button key={item.class_id} type="button" className="s2l-class-row" onClick={() => navigate("/teacher/t05-classes-and-children/" + encodeURIComponent(item.class_id))}>
-            <span className="s2l-class-mark"><Users size={18} aria-hidden="true" /></span>
-            <span className="s2l-class-copy">
-              <strong>{item.display_name}</strong>
-              <span className="tp-chip-row">
-                <StatusBadge tone={item.state === "active" ? "success" : "warn"} size="sm" dot>
-                  {item.state === "suspended" ? stateLabel(item.state) : meta.label}
-                </StatusBadge>
-              </span>
-            </span>
-            <span className="s2l-class-open">Xem danh sách lớp <ArrowRight size={15} aria-hidden="true" /></span>
-          </button>
-        );
-      })}
+      {loading && <Alert>Đang tải danh sách lớp được phân công…</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
+      {!error && <section className="teacher-directory" aria-label="Danh sách lớp">
+        <TeacherPanelHeading title="Danh sách lớp" />
+        <div className="teacher-toolbar">
+          <TeacherSearch label="Tìm lớp theo tên" value={query} onChange={setQuery} />
+          <TeacherFilter label="Trạng thái lớp" value={state} onChange={setState}>
+            <option value="">Tất cả trạng thái</option>
+            {[...new Set(classes.map((item) => item.state))].map((value) => <option key={value} value={value}>{stateLabel(value)}</option>)}
+          </TeacherFilter>
+        </div>
+        <DataTable className="teacher-table" caption="Lớp được phân công" density="dense" loading={loading}
+          rows={classes.filter((item) => (!state || item.state === state) && matchesTeacherSearch(query, item.display_name))}
+          getRowKey={(item) => item.class_id}
+          columns={[
+            { key: "name", header: "Lớp", render: (item) => <span className="teacher-class-name"><Users size={18} aria-hidden="true" /><strong>{item.display_name}</strong></span> },
+            { key: "state", header: "Trạng thái", render: (item) => {
+              const meta = teacherStatusMeta(item.state, "default");
+              return <StatusBadge tone={item.state === "active" ? "success" : "warn"} size="sm" dot>{item.state === "suspended" ? stateLabel(item.state) : meta.label}</StatusBadge>;
+            } },
+            { key: "open", header: "Thao tác", render: (item) => <button type="button" className="teacher-row-action"
+              aria-label={item.display_name + " · Xem danh sách lớp"} onClick={() => navigate("/teacher/t05-classes-and-children/" + encodeURIComponent(item.class_id))}>Xem danh sách lớp <ArrowRight size={15} aria-hidden="true" /></button> },
+          ]}
+          emptyState={<EmptyState title={classes.length ? "Không có lớp phù hợp." : "Bạn chưa được phân công phụ trách lớp học nào."} />}
+        />
+      </section>}
       <p className="s2l-muted-copy">Chỉ hiển thị hồ sơ thử nghiệm hoặc hồ sơ đã có sự đồng ý của phụ huynh còn hiệu lực.</p>
     </div>
   );
@@ -153,6 +163,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
   const [classItem, setClassItem] = useState<Be1Class | null>(null);
   const [moveTargets, setMoveTargets] = useState<Be1Class[]>([]);
   const [isClassTeacher, setIsClassTeacher] = useState(false);
+  const [rosterQuery, setRosterQuery] = useState("");
   const [profiles, setProfiles] = useState<TeacherProfile[]>([]);
   const [activeProfileCount, setActiveProfileCount] = useState(0);
   const [consents, setConsents] = useState<TeacherConsent[]>([]);
@@ -252,6 +263,8 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
 
   // The roster endpoint already returns only synthetic or effectively consented profiles.
   const visibleProfiles = profiles;
+  const matchingProfiles = visibleProfiles.filter((profile) => matchesTeacherSearch(rosterQuery, profile.display_name, String(profile.age_months)));
+  const matchingIds = new Set(matchingProfiles.map((profile) => profile.child_id));
   const classRevision = classItem?.class_revision;
   const writable = classItem?.state === "active" && classRevision !== undefined;
   const consentChildId = consentManualChildId.trim() || consentRosterChildId;
@@ -399,51 +412,65 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
   };
 
   return (
-    <div className="s2l-page s2l-data-page">
+    <div className="s2l-page teacher-workspace">
       <PageHeading
         eyebrow="Giáo viên · Danh sách lớp"
         title={classItem?.display_name ?? "Chi tiết lớp"}
         description="Danh sách học sinh, hồ sơ và sự đồng ý của phụ huynh trong lớp học này."
-        action={<button type="button" className="s2l-button" disabled={loading || busy} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>}
+        action={<Button type="button" disabled={loading || busy} onClick={() => setReload((value) => value + 1)}><RefreshCw size={16} aria-hidden="true" />Tải lại</Button>}
       />
       <button type="button" className="s2l-secondary-link" onClick={() => navigate("/teacher/t05-classes-and-children")}><ArrowLeft size={16} aria-hidden="true" />Danh sách lớp</button>
-      {loading && <p className="s2l-data-card" role="status">Đang tải danh sách lớp và sự đồng ý của phụ huynh…</p>}
-      {error && <div className="s2l-alert" role="alert">{error}</div>}
+      {loading && <Alert>Đang tải danh sách lớp và sự đồng ý của phụ huynh…</Alert>}
+      {error && <Alert tone="danger">{error}</Alert>}
       {classItem && !error && classItem.state !== "active" && <div className="s2l-note" role="status"><LockKeyhole size={15} aria-hidden="true" />{CLASS_READ_ONLY}</div>}
       {notice && <p className="s2l-note" role="status">{notice}</p>}
-      {classItem && !error && profileError && <div className="s2l-alert" role="alert">{profileHasPartialData ? "Danh sách hồ sơ chỉ tải được một phần: " : "Hồ sơ chưa thể hiển thị: "}{profileError}</div>}
-      {classItem && !error && consentError && <div className="s2l-alert" role="alert">Chi tiết trạng thái đồng ý của phụ huynh chưa thể tải; danh sách lớp vẫn hiển thị theo quyền hiện tại.</div>}
+      {classItem && !error && profileError && <Alert tone="danger">{profileHasPartialData ? "Danh sách hồ sơ chỉ tải được một phần: " : "Hồ sơ chưa thể hiển thị: "}{profileError}</Alert>}
+      {classItem && !error && consentError && <Alert tone="danger">Chi tiết trạng thái đồng ý của phụ huynh chưa thể tải; danh sách lớp vẫn hiển thị theo quyền hiện tại.</Alert>}
+      <div className="teacher-split teacher-roster-workspace">
       {classItem && !loading && !error && (
-        <section className="s2l-data-card" aria-labelledby="teacher-roster-title">
-          <div className="s2l-section-heading">
+        <section className="teacher-directory" aria-labelledby="teacher-roster-title">
+          <div className="teacher-panel-heading">
             <div>
               <h2 id="teacher-roster-title">Danh sách học sinh</h2>
               <p>Hiển thị hồ sơ thử nghiệm hoặc hồ sơ đã có sự đồng ý của phụ huynh còn hiệu lực.</p>
             </div>
             <StatusBadge tone="success" size="sm" dot>{visibleProfiles.length} hồ sơ</StatusBadge>
           </div>
+          <div className="teacher-toolbar">
+            <TeacherSearch label="Tìm hồ sơ theo tên hoặc tuổi" value={rosterQuery} onChange={setRosterQuery} />
+          </div>
           {visibleProfiles.length === 0
             ? profileError && !profileHasPartialData
               ? null
               : activeProfileCount > 0
                 ? <p className="s2l-note">Lớp có {activeProfileCount} hồ sơ đang hoạt động nhưng chưa có hồ sơ nào đủ điều kiện hiển thị.</p>
-                : <p className="s2l-note">Chưa có hồ sơ có sự đồng ý còn hiệu lực cho lớp này.</p>
+                : <EmptyState title="Chưa có hồ sơ có sự đồng ý còn hiệu lực cho lớp này." />
             : (
-            <ul className="s2l-roster-list tp-roster">
+            <div className="teacher-roster-table">
+            {matchingProfiles.length === 0 && <EmptyState title="Không có hồ sơ phù hợp." />}
+            <table hidden={matchingProfiles.length === 0}>
+              <caption className="sr-only">Danh sách học sinh</caption>
+              <thead><tr><th scope="col">Học sinh</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr></thead>
+              <tbody>
               {visibleProfiles.map((profile) => {
                 const childConsents = consents.filter((consent) => consent.child_id === profile.child_id && consent.effective);
                 const moving = moveDraft?.childId === profile.child_id;
                 return (
-                  <li key={profile.child_id}>
-                    <span className="s2l-roster-avatar" aria-hidden="true">{profile.display_name.trim().slice(0, 1) || "•"}</span>
-                    <span className="s2l-class-copy"><strong>{profile.display_name}</strong><small>{profile.age_months} tháng</small></span>
-                    <span className="tp-chip-row">
+                  <Fragment key={profile.child_id}>
+                  <tr hidden={!matchingIds.has(profile.child_id)}>
+                    <td><span className="teacher-class-name"><span className="s2l-roster-avatar" aria-hidden="true">{profile.display_name.trim().slice(0, 1) || "•"}</span>
+                      <span className="teacher-row-title"><strong>{profile.display_name}</strong><small>{profile.age_months} tháng</small></span></span></td>
+                    <td><span className="tp-chip-row">
                       {childConsents.map((consent) => <span key={consent.consent_id} className="tp-value-chip">{purposeLabel(consent.purpose_ref)}</span>)}
                       <StatusBadge tone="success" size="sm" dot>Đủ điều kiện</StatusBadge>
-                    </span>
-                    {writable && moveTargets.length > 0 && !moving && (
-                      <button type="button" className="s2l-button" disabled={busy} onClick={() => { setMoveDraft({ childId: profile.child_id, targetClassId: "" }); setCommandError(null); }}>Chuyển lớp</button>
+                    </span></td>
+                    <td>{writable && moveTargets.length > 0 && !moving && (
+                      <Button type="button" disabled={busy} onClick={() => { setMoveDraft({ childId: profile.child_id, targetClassId: "" }); setCommandError(null); }}>Chuyển lớp</Button>
                     )}
+                    </td>
+                  </tr>
+                  <tr className="teacher-roster-details-row" hidden={!matchingIds.has(profile.child_id)}>
+                    <td colSpan={3}><div className="teacher-roster-details">
                     {moving && (
                       <div className="teacher-roster-move" role="group" aria-label={`Chuyển lớp cho ${profile.display_name}`}>
                         <FormField label="Lớp đích" htmlFor={`move-target-${profile.child_id}`} required help="Khi chuyển lớp, lịch sử lớp trước đó được đóng và lưu lại.">
@@ -470,17 +497,22 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
                     />
                     {isClassTeacher && <TeacherPortfolioCard organizationId={organizationId ?? ""} classId={classId} childId={profile.child_id} />}
                     {isClassTeacher && <TeacherParentSharePanel organizationId={organizationId ?? ""} classId={classId} childId={profile.child_id} canAccept={writable && !busy} />}
-                  </li>
+                    </div></td>
+                  </tr>
+                  </Fragment>
                 );
               })}
-            </ul>
+              </tbody>
+            </table>
+            </div>
           )}
         </section>
       )}
-      {classItem && !error && <section className="s2l-data-card cozy-form-stack" aria-labelledby="teacher-consent-title">
+      {classItem && !error && <div className="teacher-panel-stack teacher-roster-tools">
+      <section className="teacher-panel" aria-labelledby="teacher-consent-title">
         <h2 id="teacher-consent-title">Sự đồng ý của phụ huynh</h2>
         {!consentError && (consents.length === 0
-          ? <p className="tw-sub">Chưa có bản ghi đồng ý nào cho lớp này.</p>
+          ? <EmptyState title="Chưa có bản ghi đồng ý nào cho lớp này." />
           : <ul className="s2l-consent-list tp-consent-list">{consents.map((consent) => {
             const revoked = consent.state === "revoked";
             const pending = consent.state === "pending" && !consent.effective;
@@ -517,9 +549,9 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
           })}</ul>
         )}
         {consentNotice && <p className="s2l-muted-copy" role="status">{consentNotice}</p>}
-      </section>}
-      {classItem && !error && writable && (
-        <details className="s2l-data-card cozy-form-card cozy-form-card--wide tp-collapsible" open={consentDisclosureOpen}>
+      </section>
+      {writable && (
+        <details className="teacher-panel tp-collapsible" open={consentDisclosureOpen}>
           <summary
             className="tp-collapsible-summary"
             onClick={(event) => {
@@ -572,8 +604,8 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
           </div>
         </details>
       )}
-      {classItem && !loading && !error && writable && (
-        <details className="s2l-data-card cozy-form-card cozy-form-card--wide tp-collapsible">
+      {!loading && writable && (
+        <details className="teacher-panel tp-collapsible">
           <summary className="tp-collapsible-summary">
             <span className="tp-collapsible-title">
               <UserPlus size={17} aria-hidden="true" />
@@ -602,9 +634,9 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
           </div>
         </details>
       )}
-      {classItem && !error && (
         <p className="cozy-form-hint">Chỉnh sửa danh sách chỉ khả dụng khi lớp đang hoạt động.</p>
-      )}
+      </div>}
+      </div>
     </div>
   );
 }

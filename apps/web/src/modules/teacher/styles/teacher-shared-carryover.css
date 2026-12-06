@@ -7,9 +7,6 @@
 
 /* Lesson authoring, import, roster, session and AI editor cards. */
 html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); align-items: start; gap: 18px; }
-html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .tw-page > form.tw-card:not(.cozy-form-card--wide) { width: 100%; max-width: 40rem; padding: var(--s2l-form-card-padding); }
-html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .tw-page form.tw-card.cozy-form-card--wide { width: 100%; max-width: none; padding: var(--s2l-form-card-padding); }
-html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .tw-page > :is(form.tw-card, section.tw-card.cozy-form-card) > :is(h2, .tw-h2):first-child { margin: 0; }
 html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-file-field { display: grid; min-width: 0; gap: var(--s2l-form-helper-gap); margin-top: 0; }
 html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-file-help { margin: var(--s2l-form-helper-gap) 0 0; font-size: var(--s2l-form-helper-size); }
 html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-activities { display: grid; gap: var(--s2l-form-section-gap); padding: 0; }
@@ -66,28 +63,4 @@ html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-ai-workflow >
     .s2l-hero h2 { font-size: clamp(28px, 8vw, 36px); }
     .s2l-hero-stage { position: relative; inset: auto; height: 190px; margin-top: 6px; }
   }
-}
-
-/* Presentation: must read from the back of a room. */
-:root[data-cozy="1"][data-portal="teacher"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 {
-  .tp-presenter-root.is-open { background: var(--s2l-ui-stage); }
-  /* Long slides scroll instead of being cut; short ones stay centred. */
-  .tp-slide-presenter-canvas { justify-content: safe center; overflow-x: hidden; overflow-y: auto; background: var(--s2l-ui-cream); color: var(--s2l-ui-ink); }
-  .tp-slide-presenter-canvas .tp-slide-preview-title { color: var(--s2l-ui-stage-ink); font-family: var(--s2l-font-display); font-size: clamp(14px, 6.4cqi, 112px); font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
-  .tp-slide-presenter-canvas.has-media .tp-slide-preview-title { font-size: clamp(12px, 4.8cqi, 84px); }
-  .tp-slide-presenter-canvas .tp-slide-preview-body { max-width: 46ch; color: var(--s2l-ui-ink); font-size: clamp(11px, 4cqi, 70px); font-weight: 500; line-height: 1.38; }
-  .tp-slide-presenter-canvas.has-media .tp-slide-preview-body { max-width: 60ch; font-size: clamp(9px, 2.9cqi, 52px); }
-  /* Give the drawing more of the slide; video keeps its own 16:9 rules. */
-  .tp-slide-presenter-canvas .tp-slide-media-preview:not(.tp-slide-video-preview),
-  .tp-slide-presenter-canvas .tp-slide-media-preview:not(.tp-slide-video-preview) .tp-slide-media-preview-inner { max-height: 46cqh; }
-  .tp-slide-presenter-canvas .tp-slide-media-preview:not(.tp-slide-video-preview) .tp-slide-media-preview-inner > img { max-height: 46cqh !important; }
-  :is(.tp-slide-presenter-topbar, .tp-slide-presenter-controls) { border-color: rgb(255 255 255 / 18%); border-radius: var(--s2l-radius-md); background: rgb(255 255 255 / 7%); }
-  .tp-slide-presenter-topbar h2 { font-family: var(--s2l-font-display); font-weight: 700; }
-  :is(.tp-slide-presenter-topbar, .tp-slide-presenter-controls) .s2l-button { min-height: 44px; padding-inline: 18px; border-color: rgb(255 255 255 / 30%); background: rgb(255 255 255 / 10%); color: var(--s2l-ui-on-primary); font-size: var(--s2l-text-md); }
-  :is(.tp-slide-presenter-topbar, .tp-slide-presenter-controls) .s2l-button:hover:not(:disabled) { border-color: rgb(255 255 255 / 60%); background: rgb(255 255 255 / 20%); color: var(--s2l-ui-on-primary); }
-  :is(.tp-slide-presenter-topbar, .tp-slide-presenter-controls) .s2l-button:disabled { border-color: rgb(255 255 255 / 14%); background: transparent; color: rgb(255 255 255 / 45%); }
-  .tp-slide-presenter-controls [aria-live="polite"] { font-size: 15px; font-weight: 700; }
-  /* The in-page 16:9 preview uses the same title voice. */
-  .tp-slide-preview-canvas { border-radius: var(--s2l-radius-lg); }
-  .tp-slide-preview-title { font-family: var(--s2l-font-display); letter-spacing: -.02em; }
 }

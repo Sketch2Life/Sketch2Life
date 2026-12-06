@@ -30,9 +30,7 @@ describe("Teacher settings route", () => {
     render(<MemoryRouter initialEntries={["/teacher/t08-settings"]}><TeacherPortalApp /></MemoryRouter>);
 
     expect(await screen.findByRole("heading", { name: "Hồ sơ cá nhân" })).toBeTruthy();
-    const profileLink = screen.getByRole("link", { name: "Hồ sơ cá nhân" });
-    expect(profileLink.getAttribute("href")).toBe("/teacher/t11-profile");
-    expect(profileLink.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("Hồ sơ cá nhân", { selector: '[aria-current="page"]' })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Cài đặt" })).toBeNull();
     expect(TEACHER_NAVIGATION.flatMap((group) => group.items).some((item) => item.href === "/teacher/t08-settings")).toBe(false);
   });

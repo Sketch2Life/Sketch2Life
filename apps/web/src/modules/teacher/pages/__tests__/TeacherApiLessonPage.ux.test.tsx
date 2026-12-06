@@ -310,9 +310,9 @@ describe("TeacherApiLessonPage UX restructure", () => {
     const titleInput = screen.getByLabelText(/Tiêu đề/) as HTMLInputElement;
     fireEvent.change(titleInput, { target: { value: "Giáo án một đã chỉnh" } });
 
-    // Save actions live in the editor header while Nội dung is active.
+    // Save actions live in the persistent action bar while Nội dung is active.
     const saveButton = screen.getByRole("button", { name: "Lưu cập nhật" });
-    expect(saveButton.closest(".teacher-lesson-heading")).toBeTruthy();
+    expect(saveButton.closest(".teacher-lesson-sticky-bar")).toBeTruthy();
 
     // Switch to Chia sẻ -> Nội dung panel and save bar are hidden, start in-flight share request
     fireEvent.click(shareTab);
@@ -355,7 +355,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     expect(screen.getByRole("tab", { name: "Phiên bản" }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /Giáo án mới/ }));
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(container.querySelector(".teacher-lesson-layout")).toBeTruthy();
+    expect(container.querySelector(".teacher-lesson-editor")).toBeTruthy();
   });
 
   it("keeps save errors and stale revision notices visible in whichever tab the user is on", async () => {
@@ -404,8 +404,9 @@ describe("TeacherApiLessonPage UX restructure", () => {
     expect(details).toBeTruthy();
     expect(details.open).toBe(false);
     expect(screen.getByRole("button", { name: "Nhập tài liệu" }).className).toContain("is-ghost");
-    expect(screen.getByRole("button", { name: "Giáo án mới" }).className).toContain("is-ghost");
+    expect(screen.getByRole("button", { name: "Giáo án mới" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Giáo án của tôi" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Giáo án mới" }));
     expect(within(container.querySelector("form.teacher-lesson-form") as HTMLFormElement).getByRole("combobox", { name: /Nhóm tuổi/ })).toBeTruthy();
     // Outside the main lesson <form> element
     const lessonForm = container.querySelector("form.teacher-lesson-form");
@@ -491,7 +492,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     );
 
     const { container } = render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={["/teacher/t02-lesson-authoring?new=1"]}>
         <PortalSessionProvider>
           <TeacherApiLessonPage />
         </PortalSessionProvider>
@@ -536,13 +537,13 @@ describe("TeacherApiLessonPage UX restructure", () => {
 
     // Loaded created lesson has materials_text -> "Thêm chi tiết" is open automatically
     await waitFor(() => expect(teacherLesson).toHaveBeenCalledWith("org-test", "lesson-created"));
-    expect(await within(stickyBar as HTMLElement).findByRole("button", { name: "Lưu cập nhật" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Lưu cập nhật" })).toBeTruthy();
     const populatedDetails = container.querySelector("details.teacher-activity-details") as HTMLDetailsElement;
     expect(populatedDetails.open).toBe(true);
 
     // Edit title and submit update via sticky save bar
     fireEvent.change(formQueries.getByLabelText(/Tiêu đề/), { target: { value: "Giáo án vừa cập nhật" } });
-    fireEvent.click(within(stickyBar as HTMLElement).getByRole("button", { name: "Lưu cập nhật" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu cập nhật" }));
 
     await waitFor(() => expect(updateLesson).toHaveBeenCalledTimes(1));
     expect(updateLesson).toHaveBeenCalledWith(

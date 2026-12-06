@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 const renderPage = () => render(
-  <MemoryRouter><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>,
+  <MemoryRouter initialEntries={["/teacher/t02-lesson-authoring?new=1"]}><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>,
 );
 
 // The public lesson search on the same page has its own "Chủ đề" field.

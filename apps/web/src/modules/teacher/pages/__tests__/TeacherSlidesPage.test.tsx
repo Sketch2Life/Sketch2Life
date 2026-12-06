@@ -91,11 +91,12 @@ describe("Teacher slides page", () => {
     expect(warning.defaultPrevented).toBe(false);
   });
 
-  it("shows a shared empty state linking to Buổi dạy when no session is selected", () => {
+  it("shows an inline class and session picker when no session is selected", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation"]}><TeacherSlidesPage /></MemoryRouter>);
 
-    expect(screen.getByRole("heading", { name: "Chưa chọn buổi dạy" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Chọn buổi dạy" }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
+    expect(screen.getByRole("region", { name: "Chọn buổi dạy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Buổi dạy/ }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
   });
 
   it("shows one version without repeating readiness or an absent date", async () => {

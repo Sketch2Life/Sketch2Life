@@ -73,7 +73,7 @@ describe("TeacherApiLessonPage lesson library wiring", () => {
     const result = remixResult();
     library.remixLesson.mockResolvedValue(result);
 
-    render(<MemoryRouter><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/teacher/t02-lesson-authoring?new=1"]}><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText("Từ khóa"), { target: { value: "Public" } });
     fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sao chép thành bản của tôi" }));

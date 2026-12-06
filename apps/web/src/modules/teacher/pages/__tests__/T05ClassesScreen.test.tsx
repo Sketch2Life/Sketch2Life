@@ -50,7 +50,7 @@ describe("Teacher class list", () => {
   it("lists every visible state and labels a suspended class read-only", async () => {
     const { classes } = mockApis({ classes: [klass("k1"), klass("k2", "suspended")] });
     render(<MemoryRouter><TeacherApiClassesPage /></MemoryRouter>);
-    expect(await screen.findByText(/Tạm ngưng · chỉ đọc/)).toBeTruthy();
+    expect((await screen.findAllByText(/Tạm ngưng · chỉ đọc/)).length).toBeGreaterThan(0);
     const consentCopy = screen.getByText("Chỉ hiển thị hồ sơ thử nghiệm hoặc hồ sơ đã có sự đồng ý của phụ huynh còn hiệu lực.");
     expect(consentCopy.tagName).toBe("P");
     expect(consentCopy.className).toContain("s2l-muted-copy");

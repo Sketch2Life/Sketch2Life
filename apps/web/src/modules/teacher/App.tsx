@@ -4,6 +4,7 @@ import "./styles/teacher-paper-crayon.css";
 import "./styles/teacher-rebuild.css";
 import "./styles/teacher-cozy.css";
 import "./styles/teacher-polish.css";
+import "./styles/teacher-workspace.css";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { WebAppShell, TEACHER_NAVIGATION } from "../../shared/navigation/WebAppShell";
 import { usePortalSession } from "../../shared/auth/PortalSessionContext";
@@ -26,7 +27,7 @@ import { InboxPage } from "../../shared/notifications/InboxPage";
 import { clearAiWorkflowSession } from "./services/aiWorkflowSession";
 import { clearSvgDraftRequests } from "./services/svgDraftRequests";
 import { getAiTaskAggregateStatus, useAiTaskAggregateStatus } from "./services/aiTaskStatus";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const ROLE_HOME = "/teacher/t01-lesson-workspace";
 const ROLE = "TEACHER" as const;
@@ -43,7 +44,7 @@ function renderTeacherPage(pathname: string) {
   if (pathname === "/teacher/t03-document-import-review") return <TeacherApiImportPage />;
   if (pathname === "/teacher/t02-presentation") return <TeacherPresentationPage />;
   // The AI suggestion moved into the new-lesson form; old links keep working.
-  if (pathname === "/teacher/t13-ai-lesson-workflow") return <Navigate to="/teacher/t02-lesson-authoring" replace />;
+  if (pathname === "/teacher/t13-ai-lesson-workflow") return <Navigate to="/teacher/t02-lesson-authoring?new=1" replace />;
   if (pathname === "/teacher/svg-catalog") return <TeacherSvgCatalogPage />;
   if (pathname === "/teacher/t04-session-sketch-deck") return <TeacherOccurrencePage />;
   if (pathname === "/teacher/t06-sample-story-run") return <TeacherSampleRunPage />;
@@ -60,6 +61,7 @@ function renderTeacherPage(pathname: string) {
 export function TeacherPortalApp() {
   const location = useLocation();
   const navigate = useNavigate();
+  const shell = useRef<HTMLDivElement>(null);
   const { currentRole, isAuthenticated, toast, logout } = usePortalSession();
   const navAiStatus = useAiTaskAggregateStatus();
   const hasPendingAiTask = navAiStatus === "pending";
@@ -83,20 +85,22 @@ export function TeacherPortalApp() {
   if (location.pathname === "/teacher" || location.pathname === "/teacher/") return <Navigate to={ROLE_HOME} replace />;
 
   return (
-    <WebAppShell
-      portal="teacher"
-      roleLabel="Giáo viên"
-      roleSubtitle="Lớp được phân công · học liệu · buổi dạy"
-      navigation={TEACHER_NAVIGATION}
-      navStatus={{ "/teacher/t02-lesson-authoring": navAiStatus }}
-      loginHref="/login?role=teacher"
-      modeLabel="Phiên đã xác minh"
-      toast={toast}
-      onLogout={() => { logoutAndClearAiState(); navigate("/login?role=teacher"); }}
-    >
-      <TeacherNamePopup hidden={location.pathname === "/teacher/t11-profile" || location.pathname === "/teacher/t08-settings"} />
-      {renderTeacherPage(location.pathname)}
-    </WebAppShell>
+    <div className="teacher-portal" ref={shell}>
+      <WebAppShell
+        portal="teacher"
+        roleLabel="Giáo viên"
+        roleSubtitle="Lớp được phân công · học liệu · buổi dạy"
+        navigation={TEACHER_NAVIGATION}
+        navStatus={{ "/teacher/t02-lesson-authoring": navAiStatus }}
+        loginHref="/login?role=teacher"
+        modeLabel="Phiên đã xác minh"
+        toast={toast}
+        onLogout={() => { logoutAndClearAiState(); navigate("/login?role=teacher"); }}
+      >
+        <TeacherNamePopup hidden={location.pathname === "/teacher/t11-profile" || location.pathname === "/teacher/t08-settings"} />
+        {renderTeacherPage(location.pathname)}
+      </WebAppShell>
+    </div>
   );
 }
 

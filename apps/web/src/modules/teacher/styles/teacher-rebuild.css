@@ -128,7 +128,6 @@ html[data-portal="teacher"] .teacher-mobile-menu svg { width: 19px; height: 19px
 html[data-portal="teacher"] .teacher-main { width: 100%; max-width: 1440px; margin: 0 auto; padding: clamp(20px, 3vw, 38px) clamp(16px, 3vw, 38px) 52px; }
 html[data-portal="teacher"] .teacher-page { display: grid; gap: 19px; min-width: 0; }
 html[data-portal="teacher"] .teacher-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-html[data-portal="teacher"] .teacher-main .tw-page { display: grid; gap: 17px; min-width: 0; }
 html[data-portal="teacher"] .teacher-main .tw-title { color: var(--teacher-ink) !important; font-size: clamp(25px, 3vw, 32px); letter-spacing: -.03em; }
 html[data-portal="teacher"] .teacher-main .tw-sub, html[data-portal="teacher"] .teacher-main .tw-meta { color: var(--teacher-muted) !important; }
 html[data-portal="teacher"] .teacher-main .tw-card:not(.cozy-form-card) { border: 1px solid var(--teacher-rule) !important; border-radius: 16px; background: var(--teacher-sheet) !important; box-shadow: 0 3px 12px color-mix(in srgb, var(--s2l-ui-shadow-tint) 3%, transparent) !important; }
@@ -233,7 +232,7 @@ html[data-portal="teacher"] .teacher-frame :focus-visible { outline: 3px solid v
   html[data-portal="teacher"] .teacher-main { padding: 22px 15px 36px; }
   html[data-portal="teacher"] .teacher-main .tw-grid-2, html[data-portal="teacher"] .teacher-main .tw-grid-3 { grid-template-columns: minmax(0, 1fr); gap: 12px !important; }
   html[data-portal="teacher"] .teacher-page-actions { width: 100%; }
-  html[data-portal="teacher"] .teacher-page-actions .tw-btn { flex: 1 1 auto; }
+  html[data-portal="teacher"] .teacher-page-actions .s2l-ui-button { flex: 1 1 auto; }
   html[data-portal="teacher"] .teacher-file-picker { align-items: flex-start; flex-direction: column; }
   html[data-portal="teacher"] .teacher-file-picker-button { min-height: 40px; }
   html[data-portal="teacher"] .teacher-page { gap: 15px; }

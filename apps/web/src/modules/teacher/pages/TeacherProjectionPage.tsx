@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { EmptyState, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { Alert, Button, formatDateTimeDdMmYyyy } from "../../../shared/ui";
 import { FormActionBar } from "../components/FormActionBar";
 import { BackendApiError } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence } from "../../../shared/api/teacherOccurrenceApi";
@@ -103,7 +104,7 @@ function ProjectionForOccurrence({ id }: { id: string }) {
   }
   const deadEnd = !!occ && !!run && run.occurrence_id === id && claimBeforeComplete;
   return (
-    <div className="s2l-page s2l-data-page">
+    <div className="s2l-page teacher-workspace teacher-projection-page">
       <PageHeading
         eyebrow="Giáo viên · Buổi dạy"
         title={text.title}
@@ -111,30 +112,24 @@ function ProjectionForOccurrence({ id }: { id: string }) {
         action={<Link className="s2l-button" to="/teacher/t04-session-sketch-deck">{copy.back}</Link>}
       />
       {!valid && (
-        <section className="s2l-data-card">
-          <EmptyState
-            title="Chưa chọn buổi dạy"
-            description={copy.missing}
-            action={<Link className="s2l-button is-primary" to="/teacher/t04-session-sketch-deck">Chọn buổi dạy</Link>}
-          />
-        </section>
+        <OccurrencePicker description="Chọn lớp và buổi dạy để chiếu video mẫu cho cả lớp." />
       )}
-      {error && <p className="s2l-alert" role="alert">{error}</p>}
+      {error && <Alert tone="danger">{error}</Alert>}
       {occ && (
-        <section className="s2l-data-card cozy-form-stack">
-          <div className="tp-form-column">
+        <div className="teacher-split teacher-projection-workspace">
+          <section className="teacher-panel" aria-label="Chiếu cho lớp">
             <h2>{occ.title}</h2>
             {deadEnd ? (
-              <p className="s2l-alert">{text.deadEnd}</p>
+              <Alert tone="warning">{text.deadEnd}</Alert>
             ) : !ready ? (
               <div className="cozy-form-stack">
-                <p className="s2l-note">{videoPending ? text.waiting : text.unavailable}</p>
-                {videoPending && <button type="button" className="s2l-button" disabled={busy} onClick={() => void refresh()}>{busy ? text.refreshing : text.refresh}</button>}
+                <Alert>{videoPending ? text.waiting : text.unavailable}</Alert>
+                {videoPending && <Button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? text.refreshing : text.refresh}</Button>}
               </div>
             ) : (
-              <div className="cozy-form-stack">
+              <div className="teacher-panel-stack">
                 {!confirmed && (
-                  <div className="cozy-form-section">
+                  <div className="teacher-projection-gate cozy-form-stack">
                     <div className="tp-form-section-intro">
                       <h3>1. Xác nhận video hiện tại</h3>
                       <p>{text.confirmationRequired}</p>
@@ -144,31 +139,36 @@ function ProjectionForOccurrence({ id }: { id: string }) {
                       <span>{text.acknowledgement}</span>
                     </label>
                     <FormActionBar hint={!ack ? "Đánh dấu xác nhận ở trên để bật nút chiếu cho lớp." : undefined}>
-                      <button type="button" className="s2l-button is-primary" disabled={!ack || busy} onClick={() => void confirm()}>{text.confirm}</button>
+                      <Button type="button" variant="primary" disabled={!ack || busy} onClick={() => void confirm()}>{text.confirm}</Button>
                     </FormActionBar>
                   </div>
                 )}
                 {confirmed && (
-                  <div className="cozy-form-section" data-s2l-presenting="true">
+                  <div className="teacher-projection-gate cozy-form-stack" data-s2l-presenting="true">
                     <div className="tp-form-section-intro">
                       <h3>Phát video cho lớp</h3>
                     </div>
                     {receipt && (
                       <div className="cozy-form-stack">
                         <p className="s2l-note">{text.confirmedCurrent} {formatDateTimeDdMmYyyy(receipt.confirmed_at)}</p>
-                        {!receipt.plan.is_current && <p className="s2l-alert">{text.planNote}</p>}
+                        {!receipt.plan.is_current && <Alert tone="warning">{text.planNote}</Alert>}
                       </div>
                     )}
                     <FormActionBar>
-                      <button type="button" className="s2l-button is-primary" disabled={busy} onClick={() => void play()}>{text.play}</button>
+                      <Button type="button" variant="primary" disabled={busy} onClick={() => void play()}>{text.play}</Button>
                     </FormActionBar>
                   </div>
                 )}
                 {url && <video className="tp-run-video" controls controlsList="nodownload noremoteplayback" disablePictureInPicture src={url} />}
               </div>
             )}
-          </div>
-        </section>
+          </section>
+          <aside className="teacher-panel">
+            <h2>Buổi dạy</h2>
+            <p className="teacher-panel-copy">{occ.title}</p>
+            <Link className="teacher-row-action" to="/teacher/t04-session-sketch-deck">{copy.back}</Link>
+          </aside>
+        </div>
       )}
     </div>
   );

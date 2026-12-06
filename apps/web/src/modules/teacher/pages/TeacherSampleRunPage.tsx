@@ -5,8 +5,9 @@ import { TeacherRunWaiting } from "../components/TeacherRunWaiting";
 import { FormActionBar } from "../components/FormActionBar";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { ConfirmDialog, EmptyState, FormField, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, ConfirmDialog, FormField, StatusBadge } from "../../../shared/ui";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import { BackendApiError, configuredOrganizationId } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
@@ -341,34 +342,30 @@ function SampleRunForOccurrence({ id }: { id: string }) {
   const isOwnRun = run?.occurrence_id === id;
   const runStatusTone = run ? teacherStatusMeta(run.run_state, "job").tone : "neutral";
   const destructiveAction = run && runActions.cancel
-    ? <button type="button" className="s2l-button tp-quiet-danger" disabled={busy || Boolean(activePendingRunAction)} onClick={requestCancel}>{copy.cancel}</button>
+    ? <Button type="button" variant="danger" className="tp-quiet-danger" disabled={busy || Boolean(activePendingRunAction)} onClick={requestCancel}>{copy.cancel}</Button>
     : run && runActions.delete
-      ? <button type="button" className="s2l-button tp-quiet-danger" disabled={busy || Boolean(activePendingRunAction)} onClick={requestDeleteRun}>{copy.delete}</button>
+      ? <Button type="button" variant="danger" className="tp-quiet-danger" disabled={busy || Boolean(activePendingRunAction)} onClick={requestDeleteRun}>{copy.delete}</Button>
       : undefined;
 
   return (
-    <div className="s2l-page s2l-data-page">
+    <div className="s2l-page teacher-workspace teacher-sample-page">
       <PageHeading
         eyebrow="Giáo viên · Buổi dạy"
         title={copy.title}
         description="Chọn bé, xem kịch bản và tạo video mẫu cho buổi dạy."
-        action={valid ? <Link className="s2l-button" to="/teacher/t04-session-sketch-deck">{copy.back}</Link> : undefined}
+        action={<Link className="s2l-button" to="/teacher/t04-session-sketch-deck">{copy.back}</Link>}
       />
+      <div className={valid && !run ? "teacher-split teacher-sample-setup" : "teacher-panel-stack"}>
       {!valid ? (
-        <section className="s2l-data-card">
-          <EmptyState
-            title="Chưa chọn buổi dạy"
-            description={copy.missing}
-            action={<Link className="s2l-button is-primary" to="/teacher/t04-session-sketch-deck">Chọn buổi dạy</Link>}
-          />
-        </section>
+        <OccurrencePicker description="Chọn lớp và buổi dạy để tạo video mẫu." />
       ) : !run ? (
-        <section className="s2l-data-card cozy-form-stack">
+        <section className="teacher-panel teacher-sample-balance">
+          <h2>Hạn mức video cá nhân</h2>
           <div className="tw-row tw-between tw-wrap">
             <span className="tp-value-chip" role="status">{quotaBalance}</span>
           </div>
           {loading && <p className="s2l-muted-copy" role="status">{copy.loading}</p>}
-          {error && <p className="s2l-alert" role="alert">{error}</p>}
+          {error && <Alert tone="danger">{error}</Alert>}
           {lifecycle && (
             <div className="cozy-form-stack">
               <StatusBadge tone="neutral" dot>{stateLabel(lifecycle)}</StatusBadge>
@@ -378,12 +375,12 @@ function SampleRunForOccurrence({ id }: { id: string }) {
           )}
         </section>
       ) : (
-        error && <p className="s2l-alert" role="alert">{error}</p>
+        error && <Alert tone="danger">{error}</Alert>
       )}
 
       {run && (
-        <div className="cozy-form-stack">
-          <section className="s2l-data-card cozy-form-stack" aria-label="Trạng thái lượt video mẫu">
+        <div className="teacher-panel-stack">
+          <section className="teacher-panel teacher-run-status" aria-label="Trạng thái lượt video mẫu">
             <div className="s2l-section-heading">
               <div>
                 <h2>{occ?.title ?? "Lượt video mẫu"}</h2>
@@ -413,21 +410,25 @@ function SampleRunForOccurrence({ id }: { id: string }) {
               {run.occurrence_id === id && (
                 <Link className="s2l-button" to={`/teacher/t07-video-presentation-confirmation?occurrence=${encodeURIComponent(id)}`}>Chiếu cho lớp</Link>
               )}
-              <button type="button" className="s2l-button" onClick={() => { if (isOwnRun) void refreshRun(run.run_id); else void active().catch(fail); void loadOccurrence().catch(fail); }}>{copy.refresh}</button>
+              <Button type="button" onClick={() => { if (isOwnRun) void refreshRun(run.run_id); else void active().catch(fail); void loadOccurrence().catch(fail); }}>{copy.refresh}</Button>
             </FormActionBar>
           </section>
 
           {isOwnRun && drawingRefusal(run) && <p className="s2l-note" role="alert">{drawingRefusal(run)}</p>}
           {isOwnRun && storyRefusal(run) && <p className="s2l-note" role="alert">{storyRefusal(run)}</p>}
 
-          {isOwnRun && <><TeacherRunInputs key={run.run_id} run={run} refresh={async () => { await refreshRun(run.run_id); }} fail={fail} lifecycle={applyRun} />
+          {isOwnRun && <div className="teacher-panel-stack teacher-run-workspace">
+          <TeacherRunInputs key={run.run_id} run={run} refresh={async () => { await refreshRun(run.run_id); }} fail={fail} lifecycle={applyRun} />
+          <div className="teacher-split teacher-run-review">
           <TeacherRunStory key={`story-${run.run_id}`} run={run} execute={storyVideoCommand} planFenced={planFenceRunId === run.run_id} />
-          <TeacherRunVideo key={`video-${run.run_id}`} run={run} fail={fail} execute={storyVideoCommand} planFenced={planFenceRunId === run.run_id} /></>}
+          <TeacherRunVideo key={`video-${run.run_id}`} run={run} fail={fail} execute={storyVideoCommand} planFenced={planFenceRunId === run.run_id} />
+          </div>
+          </div>}
         </div>
       )}
 
       {!loading && !run && sampleExists && (
-        <section className="s2l-data-card cozy-form-stack">
+        <section className="teacher-panel teacher-sample-content">
           <p className="s2l-note">Buổi này đã có video mẫu nên không tạo thêm được.</p>
           <FormActionBar>
             <Link className="s2l-button is-primary" to={`/teacher/t07-video-presentation-confirmation?occurrence=${encodeURIComponent(id)}`}>Chiếu cho lớp</Link>
@@ -436,7 +437,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
       )}
 
       {!loading && !run && !lifecycle && !sampleExists && occ && (
-        <section className="s2l-data-card cozy-form-stack">
+        <section className="teacher-panel teacher-sample-content">
           <div className="tp-form-column">
             {!canDraw ? (
               <p className="s2l-note">{!occ.approved_plan ? copy.noPlan : occ.sample_video.slot_state !== "AVAILABLE" ? copy.used : copy.unavailable}</p>
@@ -447,7 +448,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                   <p>Hệ thống chọn ngẫu nhiên một trẻ đủ điều kiện trong lớp để tạo video mẫu.</p>
                 </div>
                 <FormActionBar>
-                  <button type="button" className="s2l-button is-primary" disabled={busy} onClick={() => void draw()}>{copy.draw}</button>
+                  <Button type="button" variant="primary" disabled={busy} onClick={() => void draw()}>{copy.draw}</Button>
                 </FormActionBar>
               </div>
             ) : (
@@ -462,7 +463,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                     <p className="s2l-muted-copy">{copy.until} {new Date((selection.state === "CONFIRMED" ? selection.confirmation_expires_at : selection.expires_at) ?? "").toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</p>
                     {selection.state === "OPEN" && (
                       <FormActionBar>
-                        <button type="button" className="s2l-button is-primary" disabled={busy || !selectionReady} onClick={() => void confirm()}>{copy.confirm}</button>
+                        <Button type="button" variant="primary" disabled={busy || !selectionReady} onClick={() => void confirm()}>{copy.confirm}</Button>
                       </FormActionBar>
                     )}
                   </div>
@@ -484,7 +485,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                       </FormField>
                     )}
                     <FormActionBar hint={!activity && options.length > 0 ? "Chọn hoạt động ở trên để bật nút bắt đầu." : undefined}>
-                      <button type="button" className="s2l-button is-primary" disabled={busy || !activity || !selection.confirmation_expires_at || Date.parse(selection.confirmation_expires_at) <= now} onClick={() => void create()}>{copy.create}</button>
+                      <Button type="button" variant="primary" disabled={busy || !activity || !selection.confirmation_expires_at || Date.parse(selection.confirmation_expires_at) <= now} onClick={() => void create()}>{copy.create}</Button>
                     </FormActionBar>
                   </div>
                 )}
@@ -492,7 +493,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                   <div className="cozy-form-stack">
                     <p className="s2l-alert">{selection.state === "STALE" ? copy.stale : copy.expired}</p>
                     <FormActionBar>
-                      <button type="button" className="s2l-button is-primary" disabled={busy} onClick={() => void draw()}>{copy.reselect}</button>
+                      <Button type="button" variant="primary" disabled={busy} onClick={() => void draw()}>{copy.reselect}</Button>
                     </FormActionBar>
                   </div>
                 )}
@@ -503,7 +504,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                     <p className="s2l-note">{copy.consumed}</p>
                     {selection.consumed_run_ref && (
                       <FormActionBar>
-                        <button type="button" className="s2l-button is-primary" onClick={() => void refreshRun(selection.consumed_run_ref!)}>{copy.openRun}</button>
+                        <Button type="button" variant="primary" onClick={() => void refreshRun(selection.consumed_run_ref!)}>{copy.openRun}</Button>
                       </FormActionBar>
                     )}
                   </div>
@@ -513,6 +514,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
           </div>
         </section>
       )}
+      </div>
       <ConfirmDialog
         open={Boolean(activePendingRunAction)}
         onOpenChange={(open) => {

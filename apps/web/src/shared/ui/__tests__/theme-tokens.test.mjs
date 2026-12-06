@@ -6,13 +6,13 @@ const theme = readFileSync(resolve(process.cwd(), "src/shared/styles/tokens.css"
 const customProperties = new Set(theme.match(/--s2l-ui-[a-z0-9-]+(?=\s*:)/g) ?? []);
 
 describe("cozy portal palette tokens", () => {
-  it("binds the visible teacher header band to both real page headers", () => {
-    const css = readFileSync(resolve(process.cwd(), "src/shared/styles/koi-wave1.css"), "utf8");
+  it("gives both real Teacher page headers the shared page heading like School Manager and Admin", () => {
     const session = readFileSync(resolve(process.cwd(), "src/modules/teacher/pages/TeacherOccurrencePage.tsx"), "utf8");
     const lesson = readFileSync(resolve(process.cwd(), "src/modules/teacher/pages/TeacherApiLessonPage.tsx"), "utf8");
-    expect(session).toMatch(/className="s2l-data-card koi-teacher-band"/);
-    expect(lesson).toMatch(/className="tw-row tw-between tw-wrap koi-teacher-band teacher-lesson-heading"/);
-    expect(css).toMatch(/\.koi-teacher-band\.koi-teacher-band\s*\{[^}]*background:\s*var\(--s2l-ui-hero-wash\)\s*!important/);
+    expect(session).toMatch(/<PageHeading/);
+    expect(lesson).toMatch(/<PageHeading/);
+    expect(session).not.toMatch(/koi-teacher-band/);
+    expect(lesson).not.toMatch(/koi-teacher-band/);
   });
   it("keeps key control foreground and background token pairs at WCAG AA", () => {
     const value = (name) => {

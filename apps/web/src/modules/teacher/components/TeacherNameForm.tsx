@@ -1,3 +1,4 @@
+import { Alert, Button, FormField } from "../../../shared/ui";
 import { useState, type FormEvent } from "react";
 import { teacherWorkspaceApi, type TeacherAccountProfile } from "../../../shared/api/teacherWorkspaceApi";
 
@@ -20,11 +21,14 @@ export function TeacherNameForm({ initialName = "", onSaved, onCancel, cancelLab
     catch { setError("Không thể lưu họ tên. Vui lòng thử lại sau."); }
     finally { setSaving(false); }
   }
-  return <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-    <label htmlFor="teacher-display-name">Họ tên</label>
-    <input id="teacher-display-name" className="tw-input" autoFocus value={name} onChange={(event) => setName(event.target.value)} disabled={saving} />
-    {error && <p role="alert">{error}</p>}
-    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 6 }}><button className="s2l-button is-primary" type="submit" disabled={saving}>Lưu</button>
-      <button className="s2l-button" type="button" disabled={saving} onClick={onCancel}>{cancelLabel}</button></div>
+  return <form onSubmit={submit} className="cozy-form-stack">
+    <FormField label="Họ tên" htmlFor="teacher-display-name">
+      <input id="teacher-display-name" className="cozy-input" autoFocus value={name} onChange={(event) => setName(event.target.value)} disabled={saving} />
+    </FormField>
+    {error && <Alert tone="danger">{error}</Alert>}
+    <div className="cozy-form-actions">
+      <Button type="submit" variant="primary" disabled={saving}>Lưu</Button>
+      <Button type="button" disabled={saving} onClick={onCancel}>{cancelLabel}</Button>
+    </div>
   </form>;
 }

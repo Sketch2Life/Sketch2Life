@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Bell,
-  ArrowUpRight,
   BookOpen,
   BookOpenCheck,
   CalendarDays,
@@ -17,10 +16,8 @@ import {
   Eye,
   EyeOff,
   FileClock,
-  FileUp,
   Gauge,
   GraduationCap,
-  History,
   Inbox,
   KeyRound,
   LayoutDashboard,
@@ -53,6 +50,8 @@ export type PortalNavigationItem = {
   icon: LucideIcon;
   state?: "available" | "waiting";
   matchPrefix?: boolean;
+  /** Other paths that belong to this item, so it stays highlighted. */
+  alsoActive?: string[];
 };
 
 export type PortalNavigationGroup = {
@@ -73,31 +72,11 @@ export const TEACHER_NAVIGATION: PortalNavigationGroup[] = [
     label: "",
     items: [
       { href: "/teacher/t01-lesson-workspace", label: "Tổng quan", icon: LayoutDashboard, state: "available" },
-    ],
-  },
-  {
-    label: "Học liệu",
-    items: [
-      { href: "/teacher/t02-lesson-authoring", label: "Giáo án", icon: BookOpen, state: "available" },
-      { href: "/teacher/t03-document-import-review", label: "Nhập tài liệu", icon: FileUp, state: "available" },
-      { href: "/teacher/t12-activities", label: "Hoạt động", icon: Puzzle, state: "available" },
+      { href: "/teacher/t02-lesson-authoring", label: "Giáo án", icon: BookOpen, state: "available", alsoActive: ["/teacher/t03-document-import-review", "/teacher/t12-activities"] },
       { href: "/teacher/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
       { href: "/teacher/t14-feedback", label: "Phản hồi giáo án", icon: MessageSquareText, state: "available" },
-    ],
-  },
-  {
-    label: "Lên lớp",
-    items: [
       { href: "/teacher/t05-classes-and-children", label: "Lớp được phân công", icon: Users, state: "available", matchPrefix: true },
-      { href: "/teacher/t04-session-sketch-deck", label: "Buổi dạy", icon: CalendarDays, state: "available" },
-      { href: "/teacher/t09-history", label: "Lịch sử buổi dạy", icon: History, state: "available" },
-    ],
-  },
-  {
-    label: "Tài khoản",
-    items: [
-      { href: "/teacher/t10-inbox", label: "Hộp thư", icon: Inbox, state: "available" },
-      { href: "/teacher/t11-profile", label: "Hồ sơ cá nhân", icon: UserRound, state: "available" },
+      { href: "/teacher/t04-session-sketch-deck", label: "Buổi dạy", icon: CalendarDays, state: "available", alsoActive: ["/teacher/t09-history"] },
     ],
   },
 ];
@@ -209,12 +188,21 @@ function navigationMatches(href: string, pathname: string, search: string, match
   return itemParams.toString() === currentParams.toString();
 }
 
+function itemMatches(item: PortalNavigationItem, pathname: string, search: string) {
+  return navigationMatches(item.href, pathname, search, item.matchPrefix) || !!item.alsoActive?.includes(pathname);
+}
+
 function pageTitle(groups: PortalNavigationGroup[], pathname: string, search: string) {
   for (const group of groups) {
     for (const item of group.items) {
       if (navigationMatches(item.href, pathname, search, item.matchPrefix)) return item.label;
     }
   }
+  if (pathname.startsWith("/teacher/t03-document-import-review")) return "Nhập tài liệu";
+  if (pathname.startsWith("/teacher/t12-activities")) return "Hoạt động";
+  if (pathname.startsWith("/teacher/t09-history")) return "Lịch sử buổi dạy";
+  if (pathname.startsWith("/teacher/t10-inbox")) return "Hộp thư";
+  if (pathname.startsWith("/teacher/t11-profile") || pathname.startsWith("/teacher/t08-settings")) return "Hồ sơ cá nhân";
   if (pathname.startsWith("/teacher/t02-presentation")) return "Trình bày giáo án";
   if (pathname.startsWith("/teacher/t06-sample-story-run")) return "Video mẫu";
   if (pathname.startsWith("/teacher/t07-video-presentation-confirmation")) return "Chiếu cho lớp";
@@ -246,7 +234,8 @@ export function WebAppShell({
 }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const hasInbox = navigation.some((group) => group.items.some((item) => item.href === "/teacher/t10-inbox" || item.href === "/school/inbox"));
+  const isTeacher = portal === "teacher";
+  const hasInbox = isTeacher || navigation.some((group) => group.items.some((item) => item.href === "/school/inbox"));
   const unreadCount = useUnreadCount(hasInbox, location.pathname + location.search + location.hash);
   const unreadLabel = unreadCount === null ? null : unreadCount > 99 ? "hơn 99 thông báo chưa đọc" : `${unreadCount} thông báo chưa đọc`;
   const badge = unreadCount === null ? null : <span className="s2l-nav-unread" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>;
@@ -262,13 +251,15 @@ export function WebAppShell({
   const [passwordBusy, setPasswordBusy] = useState(false);
   const isPlatformAdmin = portal === "platform";
   const isSchoolManager = portal === "manager";
-  const hasAccountMenu = isPlatformAdmin || isSchoolManager;
+  const hasAccountMenu = isPlatformAdmin || isSchoolManager || isTeacher;
   const [account, setAccount] = useState({ displayName: "", email: "" });
   useEffect(() => {
     if (!hasAccountMenu) return;
     return authService.observe((user) => setAccount({ displayName: user?.displayName ?? "", email: user?.email ?? "" }));
   }, [hasAccountMenu]);
-  const accountRoleName = isSchoolManager ? "Quản lý trường" : "Quản trị viên";
+  const accountRoleName = isSchoolManager ? "Quản lý trường" : isTeacher ? "Giáo viên" : "Quản trị viên";
+  const inboxHref = isTeacher ? "/teacher/t10-inbox" : "/school/inbox";
+  const accountProfileHref = isTeacher ? "/teacher/t11-profile" : "/school/account";
   const accountDisplayName = account.displayName || accountRoleName;
   const managerSection = SCHOOL_MANAGER_SECTIONS.find((section) => section.tabs.some((tab) => tab.href === location.pathname));
   const managerMenuOrder = ["/school", "/school/classes", "/school/teacher-directory", "/school/parent-groups", "/school/review-content", "/school/capacity", "/school/data-requests"];
@@ -277,7 +268,7 @@ export function WebAppShell({
     .sort((a, b) => managerMenuOrder.indexOf(a.href) - managerMenuOrder.indexOf(b.href))
     .map((item) => ({ ...item, label: SCHOOL_MANAGER_SECTIONS.find((section) => section.href === item.href)?.label ?? item.label })) }] : navigation;
   const activeGroup = navigation.find((group) =>
-    group.items.some((item) => navigationMatches(item.href, location.pathname, location.search, item.matchPrefix)),
+    group.items.some((item) => itemMatches(item, location.pathname, location.search)),
   )?.label ?? navigation[0]?.label;
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const topAccountDetails = useRef<HTMLDetailsElement>(null);
@@ -402,7 +393,7 @@ export function WebAppShell({
               ) : null}
               <div className="s2l-nav-group-items" id={groupId} hidden={isCollapsed}>
               {group.items.map((item, index) => {
-                const active = navigationMatches(item.href, location.pathname, location.search, item.matchPrefix) || (isSchoolManager && managerSection?.href === item.href);
+                const active = itemMatches(item, location.pathname, location.search) || (isSchoolManager && managerSection?.href === item.href);
                 const Icon = item.icon;
                 const isInbox = item.href === "/teacher/t10-inbox" || item.href === "/school/inbox";
                 const hasNavStatus = navStatus !== undefined && Object.prototype.hasOwnProperty.call(navStatus, item.href);
@@ -457,14 +448,14 @@ export function WebAppShell({
             </nav>
           </div>
           <div className="s2l-topbar-tools">
-            {isSchoolManager && <Link className="s2l-manager-inbox" to="/school/inbox" aria-label={unreadLabel ? `Hộp thư, ${unreadLabel}` : "Hộp thư"} aria-current={location.pathname === "/school/inbox" ? "page" : undefined}>
+            {(isSchoolManager || isTeacher) && <Link className="s2l-manager-inbox" to={inboxHref} aria-label={unreadLabel ? `Hộp thư, ${unreadLabel}` : "Hộp thư"} aria-current={location.pathname === inboxHref ? "page" : undefined}>
               <Bell size={20} aria-hidden="true" />
               {badge}
             </Link>}
             {hasAccountMenu ? <details className="s2l-topbar-account" ref={topAccountDetails}>
-              <summary aria-label={isSchoolManager ? "Mở tài khoản quản lý trường" : "Mở tài khoản quản trị viên"}>
-                <span className="s2l-account-avatar" aria-hidden="true">{isSchoolManager ? "QL" : "PA"}</span>
-                <span className="s2l-topbar-account-name">{isSchoolManager ? accountRoleName : accountDisplayName}</span>
+              <summary aria-label={isSchoolManager ? "Mở tài khoản quản lý trường" : isTeacher ? "Mở tài khoản giáo viên" : "Mở tài khoản quản trị viên"}>
+                <span className="s2l-account-avatar" aria-hidden="true">{isSchoolManager ? "QL" : isTeacher ? "GV" : "PA"}</span>
+                <span className="s2l-topbar-account-name">{isSchoolManager || isTeacher ? accountRoleName : accountDisplayName}</span>
                 <ChevronDown size={15} aria-hidden="true" />
               </summary>
               <div className="s2l-account-popover s2l-topbar-popover">
@@ -474,16 +465,11 @@ export function WebAppShell({
                   {accountDisplayName !== accountRoleName && <span>{accountRoleName}</span>}
                 </div>
                 {modeLabel && <div className="s2l-account-session"><span aria-hidden="true" />{modeLabel}</div>}
-                {isSchoolManager && <Link className="s2l-account-menu-action" to="/school/account" aria-current={location.pathname === "/school/account" ? "page" : undefined} onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; }}><UserRound size={17} aria-hidden="true" />Thông tin tài khoản</Link>}
+                {(isSchoolManager || isTeacher) && <Link className="s2l-account-menu-action" to={accountProfileHref} aria-current={location.pathname === accountProfileHref ? "page" : undefined} onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; }}><UserRound size={17} aria-hidden="true" />Thông tin tài khoản</Link>}
                 <button type="button" className="s2l-account-menu-action" onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; setPasswordMessage(""); setPasswordDialogOpen(true); }}><KeyRound size={17} aria-hidden="true" />Đổi mật khẩu</button>
                 <button type="button" className="s2l-account-menu-action s2l-account-logout" onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; logout(); }}><LogOut size={17} aria-hidden="true" />Đăng xuất</button>
               </div>
-            </details> : (
-              <button type="button" className="s2l-account-button" onClick={() => navigate("/teacher/t11-profile")}>
-                <span className="s2l-account-avatar" aria-hidden="true">GV</span>
-                <span>{roleLabel}</span><ArrowUpRight size={15} aria-hidden="true" />
-              </button>
-            )}
+            </details> : null}
           </div>
         </header>
         {toast && <div className={"s2l-toast is-" + toast.kind} role="status" aria-live="polite">{toast.text}</div>}

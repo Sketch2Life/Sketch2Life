@@ -44,10 +44,25 @@ describe("Teacher lesson feedback", () => {
     expect(screen.getByText("Bạn · Giáo viên")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/luồng/i);
     const date = screen.getByText("25/11/2026");
-    expect(date.className).toContain("tp-muted");
-    expect(date.className).toContain("cozy-form-hint");
+    expect(date).toBeTruthy();
     expect(date.closest(".s2l-status-badge")).toBeNull();
     expect("createThread" in teacherFeedbackApi).toBe(false);
+  });
+
+  it("shows the lesson name with a muted version line and a chevron row button", async () => {
+    setup();
+    const open = await screen.findByRole("button", { name: /Giáo án Khoa học vui/ });
+    const row = open.closest("tr");
+    expect(row?.closest(".teacher-clickable-rows")).toBeTruthy();
+    expect(row?.querySelector(".teacher-row-title strong")?.textContent).toBe("Khoa học vui");
+    expect(row?.querySelector(".teacher-row-title small")?.textContent).toBe("Phiên bản 2");
+    expect(row?.querySelector(".teacher-date-cell")).toBeTruthy();
+    expect(open.textContent).toBe("");
+    expect(open.querySelector("svg")).toBeTruthy();
+    expect(open.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(open);
+    await screen.findByText("Good lesson");
+    expect(open.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("keeps typed reply text after a stale revision and reloads the thread", async () => {

@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { ChevronRight } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { feedbackAuthorLabel } from "../../../shared/api/feedbackLabels";
 import { teacherFeedbackApi, type TeacherFeedbackListPage, type TeacherFeedbackThreadPage, type TeacherFeedbackSummary } from "../../../shared/api/teacherFeedbackApi";
-import { Alert, Button, FormField, formatDateDdMmYyyy } from "../../../shared/ui";
+import { EmptyState, Alert, Button, DataTable, FormField, formatDateDdMmYyyy } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "../components/FormActionBar";
+
+import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 
 const PAGE_SIZE = 25;
 
@@ -34,6 +38,8 @@ function dateLabel(value: string): string {
 export function TeacherFeedbackPage() {
   const touchedFields = useTouchedFields();
   const organizationId = configuredOrganizationId();
+  const [query, setQuery] = useState("");
+  const [version, setVersion] = useState("");
   const [threads, setThreads] = useState<TeacherFeedbackSummary[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
@@ -156,38 +162,52 @@ export function TeacherFeedbackPage() {
     }
   };
 
+  const filtered = threads.filter((item) => (!version || String(item.version_no ?? "") === version) &&
+    matchesTeacherSearch(query, item.lesson_title, dateLabel(item.created_at)));
+  const versions = [...new Set(threads.flatMap((item) => item.version_no ? [item.version_no] : []))].sort((a, b) => a - b);
   const lessonHeading = (title: string | null | undefined, versionNo: number | null | undefined) => {
     return <>Giáo án {title?.trim() || "Chưa rõ tiêu đề"}{versionNo ? ` · Phiên bản ${versionNo}` : ""}</>;
   };
 
-  return <div className="s2l-page">
+  return <div className="s2l-page teacher-workspace">
     <PageHeading eyebrow="Giáo viên · Trao đổi" title="Phản hồi giáo án" description="Phụ huynh gửi phản hồi; bạn xem và trả lời tại đây." />
-    <section className="s2l-data-card" aria-labelledby="teacher-feedback-list-title">
-      <h2 id="teacher-feedback-list-title">Danh sách phản hồi</h2>
-      <p>{total} phản hồi</p>
-      {listError && <Alert role="alert" tone="danger">{listError} <Button type="button" variant="secondary" onClick={() => void loadList()}>Tải lại</Button></Alert>}
-      {listLoading && <p role="status">Đang tải phản hồi…</p>}
-      {!listLoading && !listError && threads.length === 0 && <p>Chưa có phản hồi nào.</p>}
-      <ul className="tp-thread-list">{threads.map((item) => <li key={item.thread_id}>
-        <button type="button" className={"tp-thread-row" + (selected === item.thread_id ? " is-selected" : "")} aria-pressed={selected === item.thread_id} onClick={() => select(item.thread_id)}>
-          <span className="tp-thread-main"><strong>{lessonHeading(item.lesson_title, item.version_no)}</strong><span className="tp-muted cozy-form-hint">{dateLabel(item.created_at)}</span></span>
-          <span className="tp-thread-open" aria-hidden="true">{selected === item.thread_id ? "Đang xem" : "Mở ›"}</span>
-        </button>
-      </li>)}</ul>
-      {next && <Button type="button" variant="secondary" disabled={listLoading} onClick={() => void loadList(next)}>Tải thêm</Button>}
+    <div className={selected ? "teacher-split teacher-feedback-workspace" : ""}>
+    <section className="teacher-directory" aria-labelledby="teacher-feedback-list-title">
+      <TeacherPanelHeading id="teacher-feedback-list-title" title="Danh sách phản hồi"><span className="tp-value-chip">{total} phản hồi</span></TeacherPanelHeading>
+      <div className="teacher-toolbar">
+        <TeacherSearch label="Tìm phản hồi theo giáo án" value={query} onChange={setQuery} />
+        <TeacherFilter label="Phiên bản giáo án" value={version} onChange={setVersion}>
+          <option value="">Tất cả phiên bản</option>
+          {versions.map((value) => <option key={value} value={value}>Phiên bản {value}</option>)}
+        </TeacherFilter>
+      </div>
+      {listError && <div className="teacher-directory-status"><Alert role="alert" tone="danger">{listError} <Button type="button" variant="secondary" onClick={() => void loadList()}>Tải lại</Button></Alert></div>}
+      {listLoading && <div className="teacher-directory-status"><Alert>Đang tải phản hồi…</Alert></div>}
+      <DataTable className="teacher-table teacher-clickable-rows" caption="Danh sách phản hồi" density="dense" rows={filtered} getRowKey={(item) => item.thread_id} loading={listLoading && threads.length === 0}
+        columns={[
+          { key: "lesson", header: "Giáo án", render: (item) => <span className="teacher-row-title"><strong>{item.lesson_title?.trim() || "Chưa rõ tiêu đề"}</strong>{item.version_no ? <small>Phiên bản {item.version_no}</small> : null}</span> },
+          { key: "date", header: "Ngày gửi", className: "teacher-date-cell", render: (item) => dateLabel(item.created_at) },
+          { key: "open", header: <span className="sr-only">Thao tác</span>, className: "teacher-row-chevron-cell", render: (item) => <button type="button" className="teacher-row-action teacher-row-chevron" aria-pressed={selected === item.thread_id}
+            aria-label={`Mở Giáo án ${item.lesson_title?.trim() || "Chưa rõ tiêu đề"}`} onClick={() => select(item.thread_id)}>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button> },
+        ]}
+        emptyState={!listError && <EmptyState title={threads.length ? "Không có phản hồi phù hợp." : "Chưa có phản hồi nào."} />}
+      />
+      {next && <div className="teacher-directory-footer"><Button type="button" variant="secondary" disabled={listLoading} onClick={() => void loadList(next)}>Tải thêm</Button></div>}
     </section>
-    {selected && <section className="s2l-data-card cozy-form-card cozy-form-card--wide cozy-form-stack tp-form-column" aria-labelledby="teacher-feedback-thread-title">
-      <h2 id="teacher-feedback-thread-title">Nội dung phản hồi</h2>
+    {selected && <section className="teacher-panel" aria-labelledby="teacher-feedback-thread-title">
+      <TeacherPanelHeading id="teacher-feedback-thread-title" title="Nội dung phản hồi" />
       {thread && <p className="tp-muted">{lessonHeading(thread.lesson_title, thread.version_no)} · {dateLabel(threads.find((item) => item.thread_id === selected)?.created_at ?? "")}</p>}
-      {threadLoading && <p role="status">Đang tải nội dung…</p>}
+      {threadLoading && <Alert>Đang tải nội dung…</Alert>}
       {threadError && <Alert role="alert" tone="danger">{threadError} <Button type="button" variant="secondary" onClick={() => void loadThread(selected)}>Tải lại</Button></Alert>}
-      {thread && <div className="cozy-form-stack">
-        <div className="cozy-form-stack">
-          {thread.items.length === 0 && <p>Chưa có tin nhắn phản hồi.</p>}
+      {thread && <div className="teacher-panel-stack">
+        <div className="cozy-span-3 cozy-form-stack">
+          {thread.items.length === 0 && <EmptyState title="Chưa có tin nhắn phản hồi." />}
           <ol className="s2l-record-list tp-feedback-messages">{thread.items.map((item) => <li key={item.message_id} className="tp-feedback-message"><strong>{feedbackAuthorLabel(item.author_role, item.author_display_name, item.from_you)}</strong><p>{item.body}</p></li>)}</ol>
           {thread.next_cursor && <div><Button type="button" variant="secondary" disabled={threadLoading || busy} onClick={() => void loadThread(selected, thread.next_cursor ?? undefined)}>Tải thêm tin nhắn</Button></div>}
         </div>
-        <form className="cozy-form-stack" style={{ marginTop: 0 }} onSubmit={(event) => void submit(event)}>
+        <form className="cozy-span-3 cozy-form-stack" onSubmit={(event) => void submit(event)}>
           <FormField error={touchedFields.errorFor("reply", !body.trim(), "Nhập nội dung phản hồi.")} label="Nội dung phản hồi" htmlFor="teacher-feedback-reply" required labelAction={<span className="cozy-form-counter">{body.length}/2000</span>}>
             <textarea onBlur={() => touchedFields.touch("reply")} id="teacher-feedback-reply" className="cozy-textarea" rows={3} maxLength={2000} value={body} disabled={busy} onChange={(event) => setBody(event.target.value)} />
           </FormField>
@@ -199,5 +219,6 @@ export function TeacherFeedbackPage() {
         </form>
       </div>}
     </section>}
+    </div>
   </div>;
 }

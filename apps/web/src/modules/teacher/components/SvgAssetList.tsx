@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useState, type ChangeEvent, type FormEvent, type ReactNode, useRef } from "react";
 import {
   type SvgCatalogAssetCreateRequestV1,
   type SvgCatalogAssetResponseV1,
@@ -8,6 +8,9 @@ import { Button, DataTable, EmptyState, FormField, StatusBadge, type DataTableCo
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "./FormActionBar";
 import { teacherStatusMeta } from "../services/teacherStatus";
+
+import { AccessibleDialog } from "../../../shared/components/ui";
+import { TeacherPanelHeading } from "./TeacherDirectory";
 
 const MAX_SOURCE_CHARS = 1_000_000;
 const TOPIC_KEY = /^[a-z0-9-]+$/;
@@ -88,10 +91,14 @@ export interface SvgAssetListProps {
   /** A search or filter is active, so an empty list does not mean an empty catalog. */
   filtered?: boolean;
   pagination?: ReactNode;
+  toolbar?: ReactNode;
+  headingBadge?: ReactNode;
 }
 
-export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating = false, loading = false, filtered = false, pagination }: SvgAssetListProps) {
+export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating = false, loading = false, filtered = false, pagination, toolbar, headingBadge }: SvgAssetListProps) {
   const touchedFields = useTouchedFields();
+  const [createOpen, setCreateOpen] = useState(false);
+  const createButton = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<AssetForm>(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -141,7 +148,7 @@ export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating =
     setError(null);
     try {
       await onCreate({ contract: "SvgCatalogAssetCreateRequestV1", ...normalized });
-      setForm(emptyForm); touchedFields.reset();
+      setForm(emptyForm); touchedFields.reset(); setCreateOpen(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tạo SVG lúc này.");
     } finally {
@@ -181,12 +188,15 @@ export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating =
   ];
 
   return (
-    <section aria-labelledby="svg-assets-heading" style={{ display: "grid", gap: 14 }}>
-      <div>
-        <h2 id="svg-assets-heading" style={{ margin: 0, fontSize: 22 }}>SVG hiện có</h2>
-      </div>
-      <div className="s2l-data-card" style={{ minWidth: 0, padding: 0, overflow: "hidden" }}>
+    <section className="teacher-directory" aria-labelledby="svg-assets-heading">
+      <TeacherPanelHeading id="svg-assets-heading" title="SVG hiện có">
+        {headingBadge}
+        <Button ref={createButton} type="button" variant="primary" onClick={() => setCreateOpen(true)}>Thêm SVG cho tổ chức</Button>
+      </TeacherPanelHeading>
+      {toolbar}
         <DataTable
+          className="teacher-svg-table teacher-table"
+          density="dense"
           caption="Danh sách hình vẽ SVG"
           columns={columns}
           rows={assets}
@@ -194,13 +204,12 @@ export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating =
           loading={loading}
           emptyState={filtered
             ? <EmptyState title="Không có hình phù hợp" description="Thử từ khóa khác hoặc bỏ bớt bộ lọc." />
-            : <EmptyState title="Chưa có hình vẽ SVG nào" description="Thêm hình vẽ nguồn bằng biểu mẫu bên dưới." />}
+            : <EmptyState title="Chưa có hình vẽ SVG nào. Bấm “Thêm SVG cho tổ chức” để thêm." />}
         />
-      </div>
-      {pagination}
-
-      <details className="tw-card tp-collapsible tp-form-column" style={{ padding: 20 }}>
-        <summary style={{ cursor: "pointer", fontSize: 16, fontWeight: 750, minHeight: 28 }}>Thêm SVG cho tổ chức</summary>
+      {pagination && <div className="teacher-directory-footer">{pagination}</div>}
+      <AccessibleDialog open={createOpen} onOpenChange={(open) => { if (!busy && !creating) setCreateOpen(open); }}
+        title="Thêm SVG cho tổ chức" showTitle showClose={!busy && !creating} className="teacher-svg-create-dialog"
+        onCloseAutoFocus={(event) => { event.preventDefault(); createButton.current?.focus(); }}>
         <form onSubmit={(event) => void submit(event)} className="cozy-form-stack" style={{ paddingTop: 16, marginTop: 12, borderTop: "1px solid var(--s2l-ui-rule)" }}>
           <section className="cozy-form-stack">
             <div className="tp-form-section-intro">
@@ -285,7 +294,7 @@ export function SvgAssetList({ assets, onSelect, onCreate, loadAsset, creating =
             </Button>
           </FormActionBar>
         </form>
-      </details>
+      </AccessibleDialog>
     </section>
   );
 }

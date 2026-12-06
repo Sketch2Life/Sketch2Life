@@ -101,13 +101,13 @@ describe("TeacherSvgCatalogPage", () => {
   it("loads the organization catalog, presents an approved guide, and makes no AI call", async () => {
     const { container } = render(<TeacherSvgCatalogPage />);
     expect(container.querySelector("main")).toBeNull();
-    expect(container.querySelector(".s2l-page.s2l-data-page")?.tagName).toBe("DIV");
+    expect(container.querySelector(".s2l-page.teacher-workspace")?.tagName).toBe("DIV");
     expect(await screen.findByRole("heading", { name: "Danh mục SVG" })).toBeTruthy();
     expect(screen.getByText(/hình công khai đã duyệt của trường khác và hình do bạn tạo/)).toBeTruthy();
     expect(screen.queryByText("Thư viện tổ chức")).toBeNull();
     expect(screen.getByText("Bản nháp AI chưa khả dụng.").closest(".s2l-page-heading-action")).toBeNull();
-    expect(screen.getByText("Thêm SVG cho tổ chức").closest("details")?.open).toBe(false);
-    expect(screen.getByRole("heading", { name: "1. Nội dung" }).parentElement?.className).toContain("tp-form-section-intro");
+    expect(screen.queryByRole("dialog", { name: "Thêm SVG cho tổ chức" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Thêm SVG cho tổ chức" })).toBeTruthy();
     expect(api.getSvgCatalogAsset).toHaveBeenCalledTimes(0);
     await openDetail();
     expect(screen.queryByRole("table")).toBeNull();

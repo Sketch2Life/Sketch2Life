@@ -45,7 +45,8 @@ describe("SvgAssetList", () => {
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Hình", "Tiêu đề", "Chủ đề", "Nguồn", "Khả năng hướng dẫn", "Trạng thái duyệt"]);
     // The unknown readiness and review codes each get one neutral chip.
     expect(screen.getAllByText("Đang xử lý")).toHaveLength(2);
-    expect(container.querySelector("details")?.open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Thêm SVG cho tổ chức" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Trường Mầm Non A" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Con mèo" }));
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ catalog_entry_id: "asset-1" }));
@@ -75,6 +76,7 @@ describe("SvgAssetList", () => {
 
   it("uses a valid topic pattern that accepts a hyphen", () => {
     render(<SvgAssetList assets={[]} onSelect={vi.fn()} onCreate={vi.fn(async () => undefined)} loadAsset={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Thêm SVG cho tổ chức" }));
     const topicInput = screen.getByLabelText("Mã chủ đề") as HTMLInputElement;
     expect(topicInput.pattern).toBe("[a-z0-9\\-]+");
     topicInput.value = "valid-topic";
@@ -86,6 +88,7 @@ describe("SvgAssetList", () => {
   it("trims text fields before validation and sending the asset", async () => {
     const onCreate = vi.fn(async () => undefined);
     render(<SvgAssetList assets={[]} onSelect={vi.fn()} onCreate={onCreate} loadAsset={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Thêm SVG cho tổ chức" }));
     fireEvent.change(screen.getByLabelText("Tên tiếng Việt"), { target: { value: "  Con mèo  " } });
     fireEvent.change(screen.getByLabelText("Mã chủ đề"), { target: { value: " animals " } });
     fireEvent.change(screen.getByLabelText("Mô tả thay thế"), { target: { value: "  Một con mèo  " } });

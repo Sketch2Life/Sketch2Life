@@ -1,5 +1,6 @@
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import React, { useEffect, useId, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   BackendApiError,
   BackendModeNotice,
@@ -18,7 +19,7 @@ import { usePortalSession } from "../../../shared/auth/PortalSessionContext";
 import { Icon } from "../components/Icon";
 import { FormActionBar } from "../components/FormActionBar";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Button, ConfirmDialog, FormField, Select, StatusBadge, Tabs, type TabItem } from "../../../shared/ui";
+import { Alert, EmptyState, Button, DataTable, ConfirmDialog, FormField, Select, StatusBadge, Tabs, type TabItem } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
 import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";
@@ -63,10 +64,17 @@ function withoutArchivedLessons(items: LessonSummary[], hiddenIds: ReadonlySet<s
   });
 }
 
+import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
+
 export function TeacherApiLessonPage() {
   const touchedFields = useTouchedFields();
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = usePortalSession();
+  const [query, setQuery] = useState("");
+  const [reviewFilter, setReviewFilter] = useState("");
+  const [showEditor, setShowEditor] = useState<boolean | null>(() => new URLSearchParams(location.search).get("new") === "1" ? true : null);
   const [items, setItems] = useState<LessonSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<TeacherLessonDetail | null>(null);
@@ -104,6 +112,7 @@ export function TeacherApiLessonPage() {
   const content = selectedId ? editContent : draft;
   const hasUnsavedContent = Boolean(selectedId) && JSON.stringify(editContent) !== JSON.stringify(detail?.current_version.content ?? blankContent());
   const hasNewDraft = JSON.stringify(draft) !== JSON.stringify(BLANK_LESSON);
+  const editorOpen = showEditor ?? (hasNewDraft || Boolean(aiBusy));
   const suggesting = !selectedId && aiBusy === "suggestion";
   const needsReview = !selectedId && aiReview === "pending";
   const ageBand = TEACHER_AGE_BANDS.find((band) => band.ref === content.target_age_band_ref && band.version === content.target_age_band_version);
@@ -260,15 +269,28 @@ export function TeacherApiLessonPage() {
   const startNewDraft = () => {
     clearAiWorkflowDraft();
     newLesson();
+    setShowEditor(true);
   };
 
   const requestNewLesson = () => {
     if (hasUnsavedContent || (!selectedId && hasNewDraft)) setConfirmReset(true);
-    else newLesson();
+    else { newLesson(); setShowEditor(true); }
+  };
+
+  const openLesson = (id: string) => {
+    const open = () => {
+      setRemixProvenance(null);
+      setActiveTab("content");
+      setSelectedId(id);
+      setShowEditor(true);
+    };
+    if (id === selectedId) open();
+    else leave.ask(open);
   };
 
   const openRemixedLesson = (result: RemixLessonResult, hit: PublicLessonHit) => {
     const remixed = result.lesson;
+    setShowEditor(true);
     skipNextDetailLoad.current = remixed.lesson_id;
     setSelectedId(remixed.lesson_id);
     setDetail(remixed);
@@ -426,6 +448,7 @@ export function TeacherApiLessonPage() {
       hiddenArchivedLessonIds.current.add(target.detail.lesson_id);
       setItems((current) => current.filter((item) => item.lesson_id !== target.detail.lesson_id));
       newLesson();
+      setShowEditor(false);
       setReload((value) => value + 1);
     } catch (cause) {
       setDetailError(backendMessage(cause));
@@ -465,107 +488,95 @@ export function TeacherApiLessonPage() {
         ? "Giáo án đang chờ quản lý nhà trường duyệt công khai."
         : undefined;
 
+  const filteredLessons = items.filter((item) => (!reviewFilter || item.review_state === reviewFilter) &&
+    matchesTeacherSearch(query, item.title, item.topic));
+  const reviewStates = [...new Set(items.map((item) => item.review_state))];
+  const showList = () => leave.ask(() => {
+    if (selectedId) newLesson();
+    setShowEditor(false);
+  });
+
   return (
-    <div className="tw-page">
+    <div className="s2l-page teacher-workspace">
       <PageHeading
         eyebrow="Giáo viên · Học liệu"
         title="Giáo án"
         description="Soạn thảo giáo án, mục tiêu học tập và các hoạt động thực hành cho lớp học."
         action={
           <div className="teacher-page-actions">
-            <button type="button" className="tw-btn is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t03-document-import-review"))}>
+            <Button type="button" variant="ghost" className="is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t03-document-import-review"))}>
               <Icon name="upload" size={16} /> Nhập tài liệu
-            </button>
-            <button type="button" className="tw-btn is-ghost" onClick={requestNewLesson}>
+            </Button>
+            <Button type="button" variant="ghost" className="is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t12-activities"))}>
+              <Icon name="sparkle" size={16} /> Hoạt động
+            </Button>
+            <Button type="button" variant="primary" onClick={requestNewLesson}>
               <Icon name="plus" size={16} /> Giáo án mới
-            </button>
+            </Button>
           </div>
         }
       />
       {!hasAuthBridge && <BackendModeNotice roleLabel="Giáo viên" />}
       {pageError && <BackendNotice title="Không tải được danh sách giáo án" tone="error">{pageError}</BackendNotice>}
-      <div className="teacher-lesson-layout">
-        <section className="tw-card teacher-lesson-list-card">
-          <div className="tw-row tw-between">
-            <h2 className="tw-h2">Giáo án của tôi</h2>
-            <button type="button" className="tw-btn is-ghost is-sm" disabled={loading} onClick={() => setReload((value) => value + 1)}>
-              Tải lại
-            </button>
-          </div>
-          {loading && <p className="tw-sub">Đang tải danh sách…</p>}
-          {!loading && items.length === 0 && <p className="tw-sub">Chưa có giáo án trong tài khoản.</p>}
-          <div style={{ display: "grid", gap: 8 }}>
-            {items.map((item) => {
-              const reviewMeta = teacherStatusMeta(item.review_state, "lesson");
-              const visMeta = teacherStatusMeta(item.visibility, "visibility");
-              return (
-                <button
-                  key={item.lesson_id}
-                  type="button"
-                  className={`tw-item tw-row tw-between${item.lesson_id === selectedId ? " is-selected" : ""}`}
-                  style={{ width: "100%", textAlign: "left" }}
-                  onClick={() => {
-                    const open = () => {
-                      setRemixProvenance(null);
-                      setActiveTab("content");
-                      setSelectedId(item.lesson_id);
-                    };
-                    if (item.lesson_id === selectedId) open();
-                    else leave.ask(open);
-                  }}
-                  aria-pressed={selectedId === item.lesson_id}
-                >
-                  <span style={{ minWidth: 0, display: "grid", gap: 4 }}>
-                    <strong style={{ display: "block" }}>{item.title}</strong>
-                    <span className="tw-meta">{item.topic} · Phiên bản {item.current_version_no}</span>
-                    <span className="tp-chip-row">
-                      <StatusBadge tone={reviewMeta.tone} size="sm" dot>{reviewMeta.label}</StatusBadge>
-                      <StatusBadge tone={visMeta.tone} size="sm">{visMeta.label}</StatusBadge>
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {moreError && <BackendNotice title="Không tải được giáo án tiếp theo" tone="error">{moreError}</BackendNotice>}
-          {nextCursor && (
-            <button type="button" className="tw-btn is-ghost is-sm" style={{ width: "100%", marginTop: 10 }} disabled={loadingMore} onClick={() => void loadMoreLessons()}>
-              {loadingMore ? "Đang tải…" : "Tải thêm giáo án"}
-            </button>
-          )}
-        </section>
+      {!editorOpen && <section className="teacher-directory" aria-labelledby="teacher-lesson-list-title">
+        <TeacherPanelHeading id="teacher-lesson-list-title" title="Giáo án của tôi">
+          <Button type="button" variant="secondary" size="sm" disabled={loading} onClick={() => setReload((value) => value + 1)}>Tải lại</Button>
+        </TeacherPanelHeading>
+        <div className="teacher-toolbar">
+          <TeacherSearch label="Tìm giáo án theo tên hoặc chủ đề" value={query} onChange={setQuery} />
+          <TeacherFilter label="Trạng thái duyệt" value={reviewFilter} onChange={setReviewFilter}>
+            <option value="">Tất cả trạng thái duyệt</option>
+            {reviewStates.map((state) => <option key={state} value={state}>{teacherStatusMeta(state, "lesson").label}</option>)}
+          </TeacherFilter>
+          {hasNewDraft && <Button type="button" onClick={() => setShowEditor(true)}>Tiếp tục bản nháp</Button>}
+        </div>
+        {loading && <div className="teacher-directory-status"><Alert>Đang tải danh sách…</Alert></div>}
+        <DataTable className="teacher-table teacher-clickable-rows" caption="Giáo án của tôi" density="dense" rows={filteredLessons} getRowKey={(item) => item.lesson_id} loading={loading && items.length === 0}
+          columns={[
+            { key: "title", header: "Giáo án", render: (item) => <strong className="teacher-row-title">{item.title}</strong> },
+            { key: "topic", header: "Chủ đề", render: (item) => item.topic },
+            { key: "version", header: "Phiên bản", render: (item) => item.current_version_no },
+            { key: "review", header: "Trạng thái duyệt", render: (item) => {
+              const review = teacherStatusMeta(item.review_state, "lesson");
+              return <StatusBadge tone={review.tone} size="sm" dot>{review.label}</StatusBadge>;
+            } },
+            { key: "visibility", header: "Phạm vi", render: (item) => {
+              const visibility = teacherStatusMeta(item.visibility, "visibility");
+              return <StatusBadge tone={visibility.tone} size="sm">{visibility.label}</StatusBadge>;
+            } },
+            { key: "open", header: <span className="sr-only">Thao tác</span>, className: "teacher-row-chevron-cell", render: (item) => <button type="button" className="teacher-row-action teacher-row-chevron" aria-label={"Mở " + item.title}
+              aria-pressed={item.lesson_id === selectedId} onClick={() => openLesson(item.lesson_id)}><ChevronRight size={18} aria-hidden="true" /></button> },
+          ]}
+          emptyState={<EmptyState title={items.length ? "Không có giáo án phù hợp." : "Chưa có giáo án trong tài khoản."} />}
+        />
+        {moreError && <div className="teacher-directory-status"><BackendNotice title="Không tải được giáo án tiếp theo" tone="error">{moreError}</BackendNotice></div>}
+        {nextCursor && <div className="teacher-directory-footer">
+          <Button type="button" variant="secondary" size="sm" disabled={loadingMore} onClick={() => void loadMoreLessons()}>{loadingMore ? "Đang tải…" : "Tải thêm giáo án"}</Button>
+        </div>}
+      </section>}
 
-        <section className="tw-card cozy-form-card cozy-form-card--wide teacher-lesson-card">
-          <div className="tp-form-column">
-            <div className="tw-row tw-between tw-wrap koi-teacher-band teacher-lesson-heading">
-              <h2 className="tw-h2" style={{ margin: 0 }}>{detail ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>
+      <section className="teacher-lesson-editor" hidden={!editorOpen} aria-label="Soạn giáo án">
+        <div className="teacher-lesson-editor-nav">
+          <Button type="button" variant="secondary" onClick={showList} iconLeft={<ArrowLeft size={16} aria-hidden="true" />}>Quay lại danh sách</Button>
+          {items.length > 0 && <details className="teacher-lesson-switcher">
+            <summary>Giáo án của tôi</summary>
+            <div className="teacher-lesson-switcher-items">
+              {items.map((item) => <button key={item.lesson_id} type="button" className="teacher-row-action" aria-pressed={item.lesson_id === selectedId} onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                openLesson(item.lesson_id);
+              }}>{item.title}</button>)}
+            </div>
+          </details>}
+        </div>
+          <div className="teacher-panel teacher-lesson-editor-body">
+            <div className="teacher-panel-heading teacher-lesson-editor-title">
+              <h2>{selectedId ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>
               {detail && detailReviewMeta && detailVisibilityMeta && (
                 <div className="tp-chip-row">
                   <span className="tp-value-chip">Phiên bản {detail.revision}</span>
                   <StatusBadge tone={detailReviewMeta.tone} dot>{detailReviewMeta.label}</StatusBadge>
                   <StatusBadge tone={detailVisibilityMeta.tone}>{detailVisibilityMeta.label}</StatusBadge>
                 </div>
-              )}
-              {(!detail || activeTab === "content") && (
-                  <FormActionBar
-                    className="teacher-lesson-sticky-bar"
-                    hint={needsReview ? "Rà soát bản nháp AI rồi đánh dấu xác nhận ở cuối form để tạo giáo án." : actionHint}
-                    danger={detail && (
-                      <Button type="button" variant="danger" className="tp-quiet-danger" disabled={saving || Boolean(activePendingArchive)} onClick={requestArchive}>
-                        Lưu trữ giáo án
-                      </Button>
-                    )}
-                  >
-                    {canRequestPublic && (
-                      <Button type="button" variant="secondary" disabled={saving} iconLeft={<Icon name="share" size={16} />} onClick={() => void requestPublic()}>
-                        Gửi duyệt công khai
-                      </Button>
-                    )}
-                    <Button ref={preview.buttonRef} type="button" variant="secondary" disabled={!preview.deck.slides.length} onClick={preview.openPreview}>Xem thử slide</Button>
-                    <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
-                      {saving ? "Đang lưu…" : detail ? "Lưu cập nhật" : "Tạo giáo án"}
-                    </Button>
-                  </FormActionBar>
               )}
             </div>
             {remixProvenance && detail?.lesson_id === selectedId && (
@@ -632,7 +643,7 @@ export function TeacherApiLessonPage() {
                 <fieldset className="tp-form-column lesson-ai-lock" disabled={suggesting}>
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-general">
                     <div className="tp-form-section-intro">
-                      <h3 id="lesson-sec-general"><span className="teacher-lesson-section-number">1.</span> Thông tin chung</h3>
+                      <h3 id="lesson-sec-general">Thông tin chung</h3>
                       <p>Tên giáo án, chủ đề, nhóm tuổi, đối tượng trẻ sẽ vẽ và mục tiêu học tập.</p>
                     </div>
                     <div className="cozy-form-grid">
@@ -673,7 +684,7 @@ export function TeacherApiLessonPage() {
 
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-script">
                     <div className="tp-form-section-intro">
-                      <h3 id="lesson-sec-script"><span className="teacher-lesson-section-number">2.</span> Vẽ và kịch bản</h3>
+                      <h3 id="lesson-sec-script">Vẽ và kịch bản</h3>
                       <p>Các bước trẻ thực hiện nét vẽ, ghi chú kiến thức và định hướng lời kể.</p>
                     </div>
                     <div className="cozy-form-grid">
@@ -696,7 +707,7 @@ export function TeacherApiLessonPage() {
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-activities">
                     <div className="cozy-form-section-head">
                       <div className="tp-form-section-intro" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                        <h3 id="lesson-sec-activities"><span className="teacher-lesson-section-number">3.</span> Hoạt động thực hành</h3>
+                        <h3 id="lesson-sec-activities">Hoạt động thực hành</h3>
                         <p>Các hoạt động gợi mở, chuẩn bị vật liệu và lưu ý an toàn cho trẻ.</p>
                       </div>
                       <Button type="button" variant="secondary" size="sm" disabled={content.activities.length >= 24} iconLeft={<Icon name="plus" size={15} />} onClick={() => updateContent({ activities: [...content.activities, blankActivityDraft()] })}>
@@ -813,8 +824,28 @@ export function TeacherApiLessonPage() {
               </div>
             )}
           </div>
-        </section>
-      </div>
+              {(!detail || activeTab === "content") && (
+                  <FormActionBar
+                    className="teacher-lesson-sticky-bar"
+                    hint={needsReview ? "Rà soát bản nháp AI rồi đánh dấu xác nhận ở cuối form để tạo giáo án." : actionHint}
+                    danger={detail && (
+                      <Button type="button" variant="danger" className="tp-quiet-danger" disabled={saving || Boolean(activePendingArchive)} onClick={requestArchive}>
+                        Lưu trữ giáo án
+                      </Button>
+                    )}
+                  >
+                    {canRequestPublic && (
+                      <Button type="button" variant="secondary" disabled={saving} iconLeft={<Icon name="share" size={16} />} onClick={() => void requestPublic()}>
+                        Gửi duyệt công khai
+                      </Button>
+                    )}
+                    <Button ref={preview.buttonRef} type="button" variant="secondary" disabled={!preview.deck.slides.length} onClick={preview.openPreview}>Xem thử slide</Button>
+                    <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
+                      {saving ? "Đang lưu…" : detail ? "Lưu cập nhật" : "Tạo giáo án"}
+                    </Button>
+                  </FormActionBar>
+              )}
+      </section>
       <ConfirmDialog
         open={Boolean(activePendingArchive)}
         onOpenChange={(open) => {
