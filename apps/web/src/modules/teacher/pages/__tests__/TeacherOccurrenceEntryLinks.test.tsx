@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render as testRender, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as testRender, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { TeacherOccurrencePage } from "../TeacherOccurrencePage";
@@ -23,6 +23,7 @@ it.each([
  vi.spyOn(teacherOccurrenceApi,"listDocuments").mockResolvedValue({items:[],next_cursor:null} as never);
  vi.spyOn(teacherOccurrenceApi,"listPlans").mockResolvedValue({items:[],next_cursor:null} as never);
  render(<TeacherOccurrencePage />); await screen.findByRole("heading",{name:"Buổi dạy"});
+ fireEvent.click((await screen.findByText("Slide và video", {selector:"summary strong"})).closest("summary")!);
  await waitFor(() => expect(Boolean(screen.queryByRole("link",{name:"Video mẫu"}))).toBe(sample));
  await waitFor(() => expect(Boolean(screen.queryByRole("link",{name:"Chiếu cho lớp"}))).toBe(projection));
 });
