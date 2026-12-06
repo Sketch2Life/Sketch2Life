@@ -155,6 +155,61 @@ def _has_pale_body(sample: Image.Image, fallback: Image.Image) -> bool:
     return pale_area >= core_area * 0.20
 
 
+def _attached_yellow_fill(
+    sample: Image.Image,
+    blurred: Image.Image,
+    fallback: Image.Image,
+    selected: Image.Image,
+    close: int,
+) -> Image.Image:
+    from sketch2life.infrastructure.story_video.layers.cutout import _labelled, _painted, binary
+
+    paper_red, paper_green, paper_blue = _paper_colour(sample)
+    paper_yellow = max(0, min(paper_red, paper_green) - paper_blue - abs(paper_red - paper_green))
+
+    def yellowness(picture: Image.Image) -> Image.Image:
+        red, green, blue = picture.split()
+        return ImageChops.subtract(
+            ImageChops.subtract(ImageChops.darker(red, green), blue),
+            ImageChops.difference(red, green),
+        )
+
+    local_yellow = yellowness(blurred)
+    strong = local_yellow.point(lambda value: 255 if value > paper_yellow + 45 else 0)
+    strong = ImageChops.subtract(strong, selected)
+    attached = Image.new("L", sample.size)
+    if strong.getbbox() is None:
+        return attached
+
+    # Use the photo mask to bound the recovery. A wider average bridges paper
+    # gaps in the crayon fill, and the paper-relative threshold rejects tint.
+    warm = yellowness(sample).point(lambda value: max(0, value - paper_yellow - 6))
+    faint = warm.filter(ImageFilter.GaussianBlur(close * 1.8)).point(
+        lambda value: 255 if value > 6 else 0
+    )
+    support = binary(fallback.resize(sample.size, Image.Resampling.BOX))
+    for runs in _labelled(ImageChops.darker(faint, support)):
+        patch = _painted(sample.size, runs)
+        # A small edge or compression artefact cannot recover a whole patch.
+        if (
+            ImageChops.darker(patch, selected).getbbox()
+            and ImageChops.darker(patch, strong).histogram()[255] >= close * close
+        ):
+            attached = ImageChops.lighter(attached, patch)
+    if attached.getbbox() is None:
+        return attached
+
+    # Where the fill and outline do not meet, photo contrast from the outline
+    # can support the paper in the gap. Keep that gap open.
+    pigment = local_yellow.point(lambda value: 255 if value > paper_yellow + 12 else 0)
+    contact = ImageChops.darker(selected, pigment.filter(ImageFilter.MaxFilter(15)))
+    edge_blur = ImageFilter.BoxBlur(min(close, 12))
+    near_outline = selected.filter(edge_blur).point(lambda value: 255 if value else 0)
+    near_contact = contact.filter(edge_blur).point(lambda value: 255 if value else 0)
+    gap = ImageChops.subtract(near_outline, ImageChops.lighter(near_contact, pigment))
+    return ImageChops.subtract(attached, gap)
+
+
 def outlined_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.Image:
     """Prefer a substantial connected dark outline when it encloses a subject.
 
@@ -216,8 +271,11 @@ def outlined_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.
     colour = Image.new("L", sample.size)
     colour.putdata([255 if max(pixel) - min(pixel) > 25 else 0 for pixel in blurred.getdata()])
     kept = ImageChops.lighter(enclosed, ImageChops.lighter(colour, ImageChops.lighter(marks, rim)))
+    # Bright yellow fill can reach beyond the connected dark outline.
+    yellow_fill = _attached_yellow_fill(sample, blurred, fallback, selected, close)
     if not repair_pale_body:
-        return ImageChops.darker(selected, kept).resize(drawing.size, Image.Resampling.NEAREST)
+        mask = ImageChops.lighter(ImageChops.darker(selected, kept), yellow_fill)
+        return mask.resize(drawing.size, Image.Resampling.NEAREST)
 
     # Keep the thick core where the outline encloses a body. Closing can also join
     # thin strokes outside that body, such as whiskers extending from the face.
@@ -225,7 +283,7 @@ def outlined_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.
         core = selected.filter(ImageFilter.MinFilter(close))
         kept.paste(255, body_box, core.crop(body_box))
 
-    mask = ImageChops.darker(selected, kept)
+    mask = ImageChops.lighter(ImageChops.darker(selected, kept), yellow_fill)
     # The native-resolution photo mask can keep the ends of light crayon strokes
     # that fade on downsampling. Allow it within three sample pixels of the cutout
     # and only near the lighter ink admitted by the outline threshold.

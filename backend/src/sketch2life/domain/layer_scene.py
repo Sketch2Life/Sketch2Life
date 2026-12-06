@@ -41,6 +41,7 @@ _MOVE_WORDS: Final = {
     "bay": "float",
     "bơi": "float",
     "nhảy": "hop",
+    "đi dạo": "travel",
     "đi bộ": "travel",
     "bước đi": "travel",
     "đi lại": "travel",
@@ -203,8 +204,11 @@ def _event_for(beat: Beat, subject: Subject, age_months: int) -> tuple[str, Even
     moving = text
     for noun in _NOT_MOVING:
         moving = moving.replace(noun, " ")
-    word = next((word for word in _MOVE_WORDS if _said(moving, word)), None)
-    if word and beat.kind in ("PART", "USE"):
+    word = (
+        "đi dạo" if beat.kind is None and _said(moving, "đi dạo")
+        else next((word for word in _MOVE_WORDS if _said(moving, word)), None)
+    )
+    if word and (beat.kind in ("PART", "USE") or (beat.kind is None and word == "đi dạo")):
         return made("move", word, label=word, motion=_MOVE_WORDS[word])
     if beat.kind == "PART":
         if boxes:
@@ -261,7 +265,7 @@ def plan_scene(
 
     events = []
     for beat in beats:
-        if beat.kind is None:
+        if beat.kind is None and not _said(beat.text, "đi dạo"):
             continue
         trigger, event = _event_for(beat, subject, age_months)
         start = min(_trigger_ms(beat, trigger), duration_ms)
