@@ -3,8 +3,8 @@ import { TeacherRunStory } from "../components/TeacherRunStory";
 import { TeacherRunVideo } from "../components/TeacherRunVideo";
 import { TeacherRunWaiting } from "../components/TeacherRunWaiting";
 import { FormActionBar } from "../components/FormActionBar";
-import runner from "../assets/video-loading-runner.gif";
-import runnerStill from "../assets/video-loading-runner-static.png";
+import runner from "../assets/import-runner.gif";
+import runnerStill from "../assets/import-runner-static.png";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { OccurrencePicker } from "../components/OccurrencePicker";
@@ -383,7 +383,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
       />
       {valid && <nav className="teacher-sample-progress" aria-label="Tiến trình tạo video">
         {[
-          { label: "Chọn bé", done: !!run || selection?.state === "CONFIRMED", summary: selection?.state === "CONFIRMED" ? selection.child && shownChildName(selection.child.display_name) : undefined },
+          { label: "Chọn bé", done: !!run || selection?.state === "CONFIRMED", summary: selection?.state === "CONFIRMED" ? selection.child?.display_name : undefined },
           { label: "Hoạt động", done: !!run || !!activity, summary: options.find((option) => option.plan_activity_id === activity)?.title },
           { label: "Kịch bản", done: !!run?.story && (run.story_status === "CONFIRMED" || ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING", "VIDEO_READY", "COMPLETED"].includes(run.run_state)), summary: run?.story ? `${run.story.scenes.length} cảnh` : undefined },
           { label: "Video", done: run?.run_state === "VIDEO_READY" || run?.run_state === "COMPLETED", summary: run?.video ? stateLabel(run.run_state) : undefined },
@@ -457,18 +457,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
           <TeacherRunInputs key={run.run_id} run={run} refresh={async () => { await refreshRun(run.run_id); }} fail={fail} lifecycle={applyRun} />
           </div>}
         </div>
-        <aside className="teacher-panel teacher-sample-run-todo"><h2>Việc cần làm</h2>
-          {pollExpired && pollingRunId ? <p role="status">Đang lâu hơn dự kiến</p> : <p>{isOwnRun ? ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? "Video đang được tạo. Bạn có thể chờ trong lúc các cảnh được hoàn thành." : "Theo dõi tiến trình tạo video mẫu." : copy.other}</p>}
-          {isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <Button type="button" variant="primary" disabled>Đang tạo video</Button>}
-          <Button type="button" onClick={() => {
-            if (pollExpired) {
-              pollStart.current = null;
-              setPollExpired(false);
-            }
-            if (isOwnRun) void refreshRun(run.run_id);
-            else void active().catch(fail);
-            void loadOccurrence().catch(fail);
-          }}>{copy.refresh}</Button>{destructiveAction}</aside>
+        <aside className="teacher-panel teacher-sample-run-todo"><h2>Việc cần làm</h2><p>{isOwnRun ? ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? "Video đang được tạo. Bạn có thể chờ trong lúc các cảnh được hoàn thành." : "Theo dõi tiến trình tạo video mẫu." : copy.other}</p>{isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <Button type="button" variant="primary" disabled>Đang tạo video</Button>}<Button type="button" onClick={() => { if (isOwnRun) void refreshRun(run.run_id); else void active().catch(fail); void loadOccurrence().catch(fail); }}>{copy.refresh}</Button>{destructiveAction}</aside>
         </div>
       )}
 
@@ -504,7 +493,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                       <h3>{selection.state === "CONFIRMED" ? "1. Bé đã xác nhận" : "1. Thông tin bé được chọn"}</h3>
                       <p>{selection.state === "CONFIRMED" ? "Bé này sẽ xuất hiện trong video mẫu." : copy.offer}</p>
                     </div>
-                    <p className="teacher-sample-child"><span className="teacher-sample-avatar" aria-hidden="true">{shownChildName(selection.child.display_name).trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toLocaleUpperCase("vi-VN")}</span><span><strong>{shownChildName(selection.child.display_name)}</strong> · {ageLabel(selection.child.age_months)}</span></p>
+                    <p className="teacher-sample-child"><span className="teacher-sample-avatar" aria-hidden="true">{selection.child.display_name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toLocaleUpperCase("vi-VN")}</span><span><strong>{selection.child.display_name}</strong> · {ageLabel(selection.child.age_months)}</span></p>
                     <p className="s2l-muted-copy">{copy.until} {new Date((selection.state === "CONFIRMED" ? selection.confirmation_expires_at : selection.expires_at) ?? "").toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</p>
                     {selection.state === "OPEN" && (
                       <FormActionBar>

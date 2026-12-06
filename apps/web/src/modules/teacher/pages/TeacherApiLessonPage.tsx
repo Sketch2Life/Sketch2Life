@@ -32,10 +32,6 @@ import { LessonAiAssist } from "../components/LessonAiAssist";
 import { clearAiWorkflowDraft, useAiWorkflowState } from "../services/aiWorkflowSession";
 import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../services/lessonAiDraft";
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
-import { LessonIllustrationPanel } from "../components/LessonIllustrationPanel";
-import { LessonReadView } from "../components/LessonReadView";
-import { LESSON_RETURN_REASON_LABEL, LessonReturnReasonText, lessonReturnReason } from "../components/LessonReturnReason";
-import { lessonContentSignature, withIllustration } from "../services/lessonIllustration";
 import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
@@ -970,8 +966,8 @@ export function TeacherApiLessonPage() {
                     </label>
                   )}
                 </fieldset>
-              </form>}
-              {detail && !viewing && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
+              </form>
+              {detail && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
                 <h3 id="lesson-source-documents">Tài liệu nguồn</h3>
                 <TeacherApiImportPage key={detail.lesson_id} embedded lessonId={detail.lesson_id} />
               </section>}
