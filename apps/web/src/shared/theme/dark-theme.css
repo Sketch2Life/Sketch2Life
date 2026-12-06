@@ -22,9 +22,9 @@ html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-highlights {
   background: rgb(48 34 61 / 72%);
 }
 html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-card {
-  border-color: var(--s2l-ui-rule);
-  background: var(--s2l-ui-paper);
-  box-shadow: 0 30px 70px rgb(0 0 0 / 45%), 0 4px 14px rgb(0 0 0 / 25%);
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role-link,
 html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-field input {
