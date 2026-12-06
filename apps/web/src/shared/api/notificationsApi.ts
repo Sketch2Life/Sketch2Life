@@ -1,3 +1,4 @@
+import { webSessionHeaders } from "../auth/webSessionStore";
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
 
@@ -65,6 +66,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new BackendApiError("Phiên đăng nhập chưa sẵn sàng.", "AUTHENTICATION_REQUIRED", 401, requestId);
   }
   headers.set("Authorization", `Bearer ${token}`);
+  Object.entries(webSessionHeaders()).forEach(([key, value]) => headers.set(key, value));
   if (init.body !== undefined && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
 
   // One deadline for the whole exchange (headers and body), merged with the caller's abort signal.

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { backendApi, BackendApiError, clearSelectedOrganizationId, restoreSelectedOrganization, selectedOrganizationId } from "../api/backendApi";
 import { clearSessionScopedDrafts } from "../hooks/useSessionScopedDraft";
+import { clearWebSession, dispatchSuperseded } from "./webSessionStore";
 import { clearRememberedLogin, readRememberedLogin, saveRememberedLogin } from "./rememberLogin";
 
 export type WebPortalRole = "TEACHER" | "MANAGER" | "ADMIN";
@@ -91,6 +92,7 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
   }, [showToast]);
 
   const logout = useCallback(() => {
+    clearWebSession();
     clearSessionScopedDrafts();
     clearSelectedOrganizationId();
     clearRememberedLogin();
@@ -111,6 +113,7 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
       .catch((cause) => {
         if (!active) return;
         // Only a definite backend refusal ends the session; an outage keeps it for a retry on focus.
+        if (cause instanceof BackendApiError && cause.code === "SESSION_SUPERSEDED" && (cause.status === 401 || cause.status === 403)) { dispatchSuperseded(); return; }
         if (cause instanceof BackendApiError && cause.status !== 503 && cause.status < 500) {
           logout();
           showToast("Phiên đăng nhập hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.", "warn");
@@ -137,7 +140,10 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
         if (active && account.role !== expectedRole) expireSession();
       } catch (cause) {
         // A network outage does not prove that a session has been revoked.
-        if (active && cause instanceof BackendApiError && (cause.status === 401 || cause.status === 403)) expireSession();
+        if (active && cause instanceof BackendApiError && (cause.status === 401 || cause.status === 403)) {
+          if (cause.code === "SESSION_SUPERSEDED") dispatchSuperseded();
+          else expireSession();
+        }
       } finally {
         checking = false;
       }

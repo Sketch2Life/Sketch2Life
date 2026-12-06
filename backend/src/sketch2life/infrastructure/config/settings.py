@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     cors_allowed_origins: str = ""
     database_url: SecretStr | None = None
     redis_url: SecretStr | None = None
+    web_single_session_enabled: bool = False
     room_code_hmac_key: SecretStr | None = None
     s3_endpoint: str | None = None
     s3_region: str = "us-east-1"

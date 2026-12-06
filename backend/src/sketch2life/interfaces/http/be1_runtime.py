@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -36,6 +37,7 @@ from sketch2life.infrastructure.config.settings import (
     Settings,
     get_core_database_settings,
 )
+from sketch2life.infrastructure.identity import web_session_registry
 from sketch2life.infrastructure.identity.firebase_token_verifier import (
     FirebaseTokenVerifier,
     IdentityVerificationUnavailable,
@@ -216,17 +218,38 @@ _bearer = HTTPBearer(auto_error=False)
 async def get_verified_adult(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     runtime: Be1Runtime = Depends(get_runtime),
+    web_session_id: str | None = Header(default=None, alias="X-Web-Session-Id"),
 ) -> VerifiedPrincipal:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail={"code": "AUTHENTICATION_REQUIRED"})
     try:
-        return await runtime.identity_verifier.verify(credentials.credentials)
+        principal = await runtime.identity_verifier.verify(credentials.credentials)
     except IdentityVerificationUnavailable as exc:
         if "not configured" in str(exc) or "SDK is required" in str(exc):
             raise HTTPException(
                 status_code=503, detail={"code": "IDENTITY_PROVIDER_UNAVAILABLE"}
             ) from None
         raise HTTPException(status_code=401, detail={"code": "INVALID_IDENTITY_TOKEN"}) from None
+    if runtime.settings.web_single_session_enabled and web_session_registry.valid_session_id(
+        web_session_id
+    ):
+        assert web_session_id is not None
+        claimed_at = await asyncio.to_thread(
+            web_session_registry.check,
+            runtime.settings.redis_url,
+            principal.subject,
+            web_session_id,
+        )
+        if claimed_at is not None:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "code": "SESSION_SUPERSEDED",
+                    "message": "Session superseded",
+                    "claimed_at": claimed_at,
+                },
+            )
+    return principal
 
 
 def get_verified_device(

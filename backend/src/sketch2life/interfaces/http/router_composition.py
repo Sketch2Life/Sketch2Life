@@ -80,6 +80,7 @@ from sketch2life.interfaces.http.routers.teacher_invitations import (
 )
 from sketch2life.interfaces.http.routers.teacher_workspace import router as teacher_workspace_router
 from sketch2life.interfaces.http.routers.upload_sessions import router as upload_sessions_router
+from sketch2life.interfaces.http.routers.web_session import router as web_session_router
 from sketch2life.interfaces.http.routers.whiteboard_storyboard import (
     router as whiteboard_storyboard_router,
 )
@@ -134,6 +135,7 @@ def mount_classroom_routers(application: FastAPI, *, include_pilot_assistance: b
         application
     )
     application.include_router(auth_registration_router)
+    application.include_router(web_session_router)
     application.include_router(platform_admin_accounts_router)
     application.include_router(platform_admin_router)
     application.include_router(payment_callbacks_router)

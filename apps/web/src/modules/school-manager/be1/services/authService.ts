@@ -18,6 +18,7 @@ import {
 import { apiBaseUrl, BackendApiError } from '../../../../shared/api/backendApi'
 import { parseApiError } from '../../../../shared/api/errorEnvelope'
 import { clearSessionScopedDrafts } from '../../../../shared/hooks/useSessionScopedDraft'
+import { clearWebSession, webSessionHeaders } from '../../../../shared/auth/webSessionStore'
 import { clearRememberedLogin } from '../../../../shared/auth/rememberLogin'
 
 const emulatorConnectedAuths = new WeakSet<object>()
@@ -81,6 +82,7 @@ export const authService = {
   },
   logout: async () => {
     clearSessionScopedDrafts()
+    clearWebSession()
     clearRememberedLogin()
     const auth = configuredAuth()
     if (auth.currentUser) await signOut(auth)
@@ -92,7 +94,7 @@ export const authService = {
     if (!user) throw new Error('Sign in to continue.')
     if (!baseUrl) throw new Error('Set VITE_BE1_BASE_URL before connecting the account service.')
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/v1/me`, {
-      headers: { Authorization: `Bearer ${await user.getIdToken()}`, Accept: 'application/json' },
+      headers: { Authorization: `Bearer ${await user.getIdToken()}`, Accept: 'application/json', ...webSessionHeaders() },
       signal: AbortSignal.timeout(15_000),
     })
     const body = await response.json().catch(() => null) as { role?: unknown; message?: unknown } | null

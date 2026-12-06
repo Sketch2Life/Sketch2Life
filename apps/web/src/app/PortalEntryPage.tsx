@@ -1,6 +1,8 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authService } from "../modules/school-manager/be1/services/authService";
 import { signInAndResolveRole } from "../shared/api/backendApi";
+import { claimWebSession } from "../shared/auth/webSessionApi";
+import { createWebSession } from "../shared/auth/webSessionStore";
 import { usePortalSession } from "../shared/auth/PortalSessionContext";
 import { WebPortalLoginPage, type WebPortalAppRole } from "../shared/auth/WebPortalLoginPage";
 
@@ -57,6 +59,8 @@ export function PortalEntryPage() {
         ? "school_manager"
         : "platform_admin";
     await signInAndResolveRole(accountRole, email, password, { remember });
+    createWebSession(remember);
+    void claimWebSession();
     loginAsRole(role, { remember });
     const redirectState = location.state as LoginRedirectState | null;
     navigate(destinationAfterLogin(role, redirectState?.from), { replace: true });

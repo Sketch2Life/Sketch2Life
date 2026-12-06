@@ -1,4 +1,5 @@
-﻿import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
+﻿import { webSessionHeaders } from "../auth/webSessionStore";
+import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
 
 export interface FieldIssue { field: string; code: string }
@@ -63,6 +64,7 @@ export async function request<T>(path: string, init: RequestInit = {}, condition
   const token = await window.sketch2lifeAuth?.getIdToken().catch(() => null);
   if (!token) throw new BackendApiError("Phiên đăng nhập chưa sẵn sàng.", "AUTHENTICATION_REQUIRED", 401, requestId);
   headers.set("Authorization", `Bearer ${token}`);
+  Object.entries(webSessionHeaders()).forEach(([key, value]) => headers.set(key, value));
   if (init.body && !(init.body instanceof Blob) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   let response: Response;
   try { response = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers }); }
@@ -103,5 +105,5 @@ export async function write<T>(path: string, method: "POST" | "DELETE", key: str
 export async function authorizedHeaders(): Promise<Headers> {
   const token = await window.sketch2lifeAuth?.getIdToken().catch(() => null);
   if (!token) throw new BackendApiError("Phiên đăng nhập chưa sẵn sàng.", "AUTHENTICATION_REQUIRED", 401);
-  return new Headers({ Authorization: `Bearer ${token}` });
+  return new Headers({ Authorization: `Bearer ${token}`, ...webSessionHeaders() });
 }

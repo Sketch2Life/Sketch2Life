@@ -1,3 +1,4 @@
+import { webSessionHeaders } from "../auth/webSessionStore";
 import React from "react";
 import { resolveBackendRuntimeConfig } from "./backendRuntimeConfig";
 import { parseApiError } from "./errorEnvelope";
@@ -384,6 +385,7 @@ export async function backendRequest<T>(
       throw new BackendApiError("Chưa có phiên Firebase Authentication để gọi dịch vụ.", "AUTHENTICATION_REQUIRED", 401);
     }
     headers.set("Authorization", `Bearer ${token}`);
+  Object.entries(webSessionHeaders()).forEach(([key, value]) => headers.set(key, value));
   }
 
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {

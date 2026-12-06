@@ -5,6 +5,8 @@ import { authService } from "../../modules/school-manager/be1/services/authServi
 import { clearAiWorkflowSession } from "../../modules/teacher/services/aiWorkflowSession";
 import { clearSvgDraftRequests } from "../../modules/teacher/services/svgDraftRequests";
 import { AccessibleDialog } from "../components/ui";
+import { fetchWebSessionStatus } from "./webSessionApi";
+import { SUPERSEDED_EVENT, takeSuperseded } from "./webSessionStore";
 import { usePortalSession } from "./PortalSessionContext";
 import "./SessionLimitGuard.css";
 
@@ -15,6 +17,7 @@ const SLEEP_GAP = 120_000;
 export const EXPIRY_NOTICE_EVENT = "s2l-session-expiry";
 const NOTICE = "s2l-session-expiry-notice";
 export const expiryMessages = {
+  superseded: "Tài khoản vừa được đăng nhập ở nơi khác. Bạn đã bị đăng xuất.",
   idle: "Bạn đã được đăng xuất vì không hoạt động trong 30 phút. Vui lòng đăng nhập lại.",
   age: "Phiên đăng nhập đã quá 12 giờ. Vui lòng đăng nhập lại.",
 } as const;
@@ -32,7 +35,7 @@ function saveNotice(reason: Reason) { try { sessionStorage.setItem(NOTICE, reaso
 export function takeExpiryNotice() {
   let value: string | null = null;
   try { value = sessionStorage.getItem(NOTICE); sessionStorage.removeItem(NOTICE); } catch { value = memory.get(NOTICE) ?? null; memory.delete(NOTICE); }
-  return value === "idle" || value === "age" ? expiryMessages[value] : "";
+  return value === "idle" || value === "age" || value === "superseded" ? expiryMessages[value] : "";
 }
 export function sessionStatus(now: number, signedIn: number, activity: number, leaseEnds: number[]) {
   const protectedNow = leaseEnds.some((end) => end > now);
@@ -57,6 +60,7 @@ export function SessionLimitGuard({ children }: { children: ReactNode }) {
   const navigateRef = useRef(navigate); navigateRef.current = navigate;
   const logoutRef = useRef(logout); logoutRef.current = logout;
   const [remaining, setRemaining] = useState(IDLE);
+  const [superseded, setSuperseded] = useState<string | null>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
   const warningRef = useRef(false);
   const manualLogout = () => {
@@ -70,6 +74,41 @@ export function SessionLimitGuard({ children }: { children: ReactNode }) {
   if (isPortal && !wasPortal.current) portalEpoch.current++;
   wasPortal.current = isPortal;
   const epoch = portalEpoch.current;
+  useEffect(() => {
+    if (!isPortal) { setSuperseded(null); return; }
+    let active = true;
+    let enabled = true;
+    let signedIn = false;
+    let checking = false;
+    const onSuperseded = (event?: Event) => {
+      if (!active) return;
+      const detail = (event as CustomEvent<{ claimedAt?: string }> | undefined)?.detail;
+      const claimedAt = detail?.claimedAt ?? takeSuperseded() ?? "";
+      takeSuperseded();
+      enabled = false;
+      setSuperseded(claimedAt);
+    };
+    window.addEventListener(SUPERSEDED_EVENT, onSuperseded);
+    const poll = async () => {
+      if (!active || !enabled || !signedIn || checking) return;
+      checking = true;
+      const result = await fetchWebSessionStatus();
+      checking = false;
+      if (active && result === "off") enabled = false;
+    };
+    const unsubscribe = authService.observe((user) => {
+      signedIn = !!user;
+      if (signedIn) {
+        const pending = takeSuperseded();
+        if (pending !== undefined) onSuperseded(new CustomEvent(SUPERSEDED_EVENT, { detail: { claimedAt: pending } }));
+        else void poll();
+      }
+    });
+    const timer = window.setInterval(() => void poll(), 30_000);
+    const focus = () => void poll();
+    window.addEventListener("focus", focus);
+    return () => { active = false; unsubscribe(); window.clearInterval(timer); window.removeEventListener("focus", focus); window.removeEventListener(SUPERSEDED_EVENT, onSuperseded); };
+  }, [isPortal, epoch]);
   useEffect(() => {
     if (!isPortal) { setRemaining(IDLE); return; }
     let cleanup = () => {};
@@ -178,9 +217,13 @@ export function SessionLimitGuard({ children }: { children: ReactNode }) {
   }, [isPortal, epoch]);
   if (isPortal && readyEpoch !== epoch) return <main role="status">Đang kiểm tra phiên đăng nhập…</main>;
   const seconds = Math.max(0, Math.ceil(remaining / 1000));
-  const warningOpen = isPortal && remaining <= 60_000;
+  const warningOpen = isPortal && superseded === null && remaining <= 60_000;
+  const claimedDate = superseded ? new Date(superseded) : null;
+  const claimedTime = claimedDate && !Number.isNaN(claimedDate.getTime()) ? ` lúc ${String(claimedDate.getHours()).padStart(2, "0")}:${String(claimedDate.getMinutes()).padStart(2, "0")}` : "";
   warningRef.current = warningOpen;
-  return <>{children}<AccessibleDialog className="s2l-session-limit-dialog" open={warningOpen} onOpenChange={() => {}} title="Phiên đăng nhập sắp hết hạn" description="Bạn đã không thao tác một lúc. Phiên sẽ tự đăng xuất khi hết giờ." showTitle showDescription showClose={false} onOpenAutoFocus={(event) => { event.preventDefault(); continueRef.current?.focus(); }}>
+  return <>{children}<AccessibleDialog className="s2l-session-limit-dialog" open={isPortal && superseded !== null} onOpenChange={() => {}} title="Phiên đăng nhập đã kết thúc" description={`Tài khoản vừa được đăng nhập ở nơi khác${claimedTime}. Bạn đã bị đăng xuất.`} showTitle showDescription showClose={false}>
+    <div className="s2l-session-limit-actions"><button type="button" className="s2l-session-limit-continue" onClick={() => { saveNotice("superseded"); manualLogout(); }}>Đăng nhập lại</button></div>
+  </AccessibleDialog><AccessibleDialog className="s2l-session-limit-dialog" open={warningOpen} onOpenChange={() => {}} title="Phiên đăng nhập sắp hết hạn" description="Bạn đã không thao tác một lúc. Phiên sẽ tự đăng xuất khi hết giờ." showTitle showDescription showClose={false} onOpenAutoFocus={(event) => { event.preventDefault(); continueRef.current?.focus(); }}>
     <div className="s2l-session-limit-icon" aria-hidden="true"><Clock3 size={28} strokeWidth={1.8} /></div>
     <div className="s2l-session-limit-countdown" aria-hidden="true">
       <span>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span>

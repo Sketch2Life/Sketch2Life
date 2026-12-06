@@ -1,3 +1,4 @@
+import { webSessionHeaders } from "../auth/webSessionStore";
 import { BackendApiError, apiBaseUrl, backendRequest, createIdempotencyKey } from "./backendApi";
 import type { AccessGrant } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
@@ -131,6 +132,7 @@ export async function revokeAccessGrant(
         headers: {
           Accept: "application/json",
           Authorization: `Bearer ${token}`,
+          ...webSessionHeaders(),
           "If-Match": `"${revision}"`,
           "Idempotency-Key": idempotencyKey,
           "X-Request-ID": requestId,

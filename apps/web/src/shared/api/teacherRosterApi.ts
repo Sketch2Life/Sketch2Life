@@ -2,6 +2,7 @@
 // create, T-7d enrollment move). Commands use the path and headers defined by each route contract.
 // Profile create/move send Idempotency-Key and If-Match; consent record/revoke do not use If-Match.
 // Errors retain the server code, safe Vietnamese message and, for 429, Retry-After (SRS §21.6 l.1735).
+import { webSessionHeaders } from "../auth/webSessionStore";
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { CURSOR_PAGE_LIMIT, collectCursorPages, pageQuery, type CursorPage } from "./cursorPages";
 import { parseApiError } from "./errorEnvelope";
@@ -95,6 +96,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await window.sketch2lifeAuth?.getIdToken().catch(() => null);
   if (!token) throw new TeacherRosterApiError("Phiên đăng nhập chưa sẵn sàng.", "AUTHENTICATION_REQUIRED", 401, requestId);
   headers.set("Authorization", `Bearer ${token}`);
+  Object.entries(webSessionHeaders()).forEach(([key, value]) => headers.set(key, value));
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   let response: Response;
   try {

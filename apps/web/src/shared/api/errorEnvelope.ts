@@ -4,6 +4,8 @@
 // message is shown only for the CONV-1 envelope, where it is Vietnamese by contract; every other
 // body gets a Vietnamese message chosen by code, then by HTTP status.
 
+import { dispatchSuperseded } from "../auth/webSessionStore";
+
 export interface FieldError {
   field: string;
   code: string;
@@ -129,6 +131,7 @@ export function parseApiError(
   const source = conv1 ? record : asRecord(record.detail) ?? record;
   const code =
     typeof source.code === "string" && CODE_PATTERN.test(source.code) ? source.code : `HTTP_${status}`;
+  if (code === "SESSION_SUPERSEDED") dispatchSuperseded(typeof source.claimed_at === "string" ? source.claimed_at : undefined);
   const requestId =
     typeof source.request_id === "string"
       ? source.request_id
