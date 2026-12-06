@@ -472,6 +472,11 @@ class LayersScenePreparation:
         words = set(label.casefold().split())
         person = bool(words & {"girl", "boy", "person", "child", "human", "woman", "man", "người"})
         person = person or any(name in label.casefold() for name in ("bé gái", "bé trai"))
+        vessel = (
+            subject_id == "boat"
+            or bool(words & {"boat", "ship", "sailboat", "canoe", "thuy\u1ec1n"})
+            or "t\u00e0u th\u1ee7y" in label.casefold()
+        )
         swimmer = subject_id in {"fish", "dolphin", "octopus", "seahorse", "whale"}
         swimmer = swimmer or bool(words & {"fish", "shrimp", "jellyfish", "cá", "tôm", "sứa"})
         plant = subject_id in {"corn", "flower", "leaf", "tree"}
@@ -523,6 +528,8 @@ class LayersScenePreparation:
         family = None if reading is None or reading.family == "none" else reading.family
         if bird:
             family = "wings"
+        elif vessel:
+            family = "boat"
         elif vehicle:
             family = "wheels"
         elif person:
@@ -567,7 +574,9 @@ class LayersScenePreparation:
         )
         if local_beak is not None and not any(part.concept == "beak" for part in masks):
             masks.append(local_beak)
-        if bird:
+        if vessel:
+            motion, effect = "sway", "clouds"
+        elif bird:
             motion, effect = "float", "none"
         elif family in ("person", "static"):
             motion, effect = _BY_FAMILY[family]

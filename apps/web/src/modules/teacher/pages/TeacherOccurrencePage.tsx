@@ -476,6 +476,7 @@ export function TeacherOccurrencePage() {
     setTitle(""); setScheduledDate(""); setSelectedLessonId("");
     setOccurrences((items) => [created, ...items.filter((item) => item.occurrence_id !== created.occurrence_id)]);
     setOccurrence(created); setNotice("Đã tạo buổi dạy.");
+    document.getElementById("occurrence-create-panel")?.removeAttribute("open");
   });
 
   const selectOccurrence = (item: Occurrence) => runAction(async () => {

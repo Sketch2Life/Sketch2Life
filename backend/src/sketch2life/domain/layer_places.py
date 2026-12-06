@@ -16,7 +16,7 @@ _NO_GROUND: Final = ("water", "sky")
 def place_for(effect: str, motion: str, family: str | None) -> str:
     """The place that suits how a subject moves and what happens around it."""
 
-    if family == "swim" or effect == "bubbles":
+    if family in ("swim", "boat") or effect == "bubbles":
         return "water"
     if effect == "stars":
         return "night"
@@ -36,7 +36,7 @@ def grounded(motion: str, family: str | None, place: str) -> bool:
 
     return (
         place not in _NO_GROUND
-        and family not in ("swim", "wings")
+        and family not in ("swim", "wings", "boat")
         and motion in ("travel", "rest", "hop", "sway")
     )
 
