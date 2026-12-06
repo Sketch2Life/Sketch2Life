@@ -127,7 +127,7 @@
   cursor: pointer;
 }
 
-.teacher-row-action:hover { text-decoration: underline; }
+.teacher-row-action:hover { }
 
 .teacher-dashboard-metrics {
   display: grid;
@@ -208,7 +208,7 @@
   background: var(--s2l-ui-paper);
   box-shadow: var(--s2l-ui-shadow);
 }
-.teacher-lesson-switcher-items [aria-pressed="true"] { color: var(--s2l-ui-primary-hover); text-decoration: underline; }
+.teacher-lesson-switcher-items [aria-pressed="true"] { color: var(--s2l-ui-primary-hover); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-editor .teacher-lesson-sticky-bar {
   --s2l-lesson-card-pad: 12px;
   margin: 0;

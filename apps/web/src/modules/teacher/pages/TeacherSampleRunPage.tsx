@@ -476,7 +476,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                   <p>Hệ thống chọn ngẫu nhiên một trẻ đủ điều kiện trong lớp để tạo video mẫu.</p>
                 </div>
                 <FormActionBar>
-                  <Button type="button" variant="primary" disabled={busy} onClick={() => void draw()}>{copy.draw}</Button>
+                  <Button type="button" variant="primary" disabled={busy} aria-busy={busy} onClick={() => void draw()}>{busy ? "Đang chọn bé…" : copy.draw}</Button>
                 </FormActionBar>
               </div>
             ) : (
@@ -484,8 +484,8 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                 {selection.child && ["OPEN", "CONFIRMED"].includes(selection.state) && (
                   <div className="cozy-form-section">
                     <div className="tp-form-section-intro">
-                      <h3>1. Thông tin bé được chọn</h3>
-                      <p>{copy.offer}</p>
+                      <h3>{selection.state === "CONFIRMED" ? "1. Bé đã xác nhận" : "1. Thông tin bé được chọn"}</h3>
+                      <p>{selection.state === "CONFIRMED" ? "Bé này sẽ xuất hiện trong video mẫu." : copy.offer}</p>
                     </div>
                     <p className="teacher-sample-child"><span className="teacher-sample-avatar" aria-hidden="true">{selection.child.display_name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toLocaleUpperCase("vi-VN")}</span><span><strong>{selection.child.display_name}</strong> · {ageLabel(selection.child.age_months)}</span></p>
                     <p className="s2l-muted-copy">{copy.until} {new Date((selection.state === "CONFIRMED" ? selection.confirmation_expires_at : selection.expires_at) ?? "").toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</p>

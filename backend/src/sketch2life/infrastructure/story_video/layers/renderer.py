@@ -227,6 +227,32 @@ def sized_subject(art: SubjectArt, size: tuple[int, int], scale: float = 1.0) ->
     )
 
 
+def _water_level(backdrop: Backdrop) -> float:
+    """Find the lowest broad blue-green band near the middle of a backdrop.
+
+    Use the interior of the band so small waves and rocking stay clear of the shore.
+    A picture with no such band falls back to its ground line: a video is never lost for it.
+    """
+    sample = backdrop.at(0).resize((80, 100), Image.Resampling.BOX)
+    rows = []
+    for y in range(25, 95):
+        pixels = [sample.getpixel((x, y)) for x in range(25, 55)]
+        rows.append(sum(b > r + 5 and b >= g - 8 for r, g, b in pixels) >= 15)
+    bands = []
+    start = None
+    for index, is_water in enumerate([*rows, False]):
+        if is_water and start is None:
+            start = index + 25
+        elif not is_water and start is not None:
+            if index + 25 - start >= 6:
+                bands.append((start, index + 25))
+            start = None
+    if not bands:
+        return backdrop.ground_y
+    top, bottom = bands[-1]
+    return (top + bottom) / 200
+
+
 class LayerRenderer:
     def __init__(
         self,
@@ -250,7 +276,9 @@ class LayerRenderer:
         width, height = size
         self._subject = sized_subject(art, size, subject_scale)
         self._backdrop = backdrop
-        ground = _GROUND if backdrop is None else backdrop.ground_y
+        ground = _GROUND if backdrop is None else (
+            _water_level(backdrop) if family == "boat" else backdrop.ground_y
+        )
         self._home = (
             (width - self._subject.width) // 2,
             round(height * ground) - self._subject.height,
@@ -746,6 +774,8 @@ class LayerRenderer:
         """The staged path, starting where the preceding scene left the drawing."""
         setting = self._setting
         assert setting is not None
+        if self._family == "boat":
+            return 0.5, self._water_y
         start_x, start_base = self._path(scene, 0)
         last_ms = self._last_ms(scene)
         if setting.travel:
@@ -1109,6 +1139,8 @@ class LayerRenderer:
         ):
             setting = replace(setting, stage=replace(setting.stage, action="stay", goal=None))
         self._setting, self._after, self._lift = setting, 0.0, 0
+        if self._family == "boat" and setting is not None:
+            self._water_y = _water_level(setting.backdrop)
         self._spots: dict[tuple[int, str], tuple[int, float, int]] = {}  # a label's places
         self._on_ground = self._standing(scene)
         if setting is not None:
@@ -1622,7 +1654,7 @@ class LayerRenderer:
             return False
         if self._bird:
             return self._setting is not None and self._setting.stage.action == "play"
-        if self._family == "swim":
+        if self._family in ("swim", "boat"):
             return False
         family = None if self._rig is None else self._rig.family
         return grounded(scene.motion, family, place)

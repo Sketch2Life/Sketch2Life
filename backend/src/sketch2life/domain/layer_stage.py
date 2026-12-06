@@ -196,7 +196,7 @@ def _home_of(subject: str) -> str:
 
 
 def _suits(place: str, family: str | None) -> bool:
-    if family == "swim":
+    if family in ("swim", "boat"):
         return place in _WATERS
     if place == "water":
         return False
