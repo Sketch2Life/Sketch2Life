@@ -46,7 +46,7 @@ export interface PortalAccountContext {
 
 export interface FirebaseAuthBridge {
   getIdToken: () => Promise<string | null>;
-  signIn?: (email: string, password: string) => Promise<void>;
+  signIn?: (email: string, password: string, options?: { remember?: boolean }) => Promise<void>;
   signOut?: () => Promise<void>;
 }
 
@@ -606,10 +606,62 @@ export const backendApi = {
   }),
 };
 
+type AccountRoleResult = Awaited<ReturnType<typeof backendApi.accountRole>>;
+
+// Shared by sign-in and by restoring a remembered session: account scope -> eligible
+// organization -> assignment check. Nothing is cached, so a restored session never
+// reuses a stale organization.
+async function resolveVerifiedOrganization(
+  expectedRole: PortalRole,
+  account: AccountRoleResult,
+): Promise<{ organizationId: string; organizations: PortalOrganization[] }> {
+  const expectedAssignment = expectedRole === "school_manager" ? "school_admin" : "teacher";
+  const scopedOrganizations = account.scope?.organizations;
+  const eligibleOrganizations = Array.isArray(scopedOrganizations)
+    ? scopedOrganizations.filter((organization) => organization.roles.includes(expectedAssignment))
+    : [];
+  // Current staging/production backends return the account scope. Keep the configured ID as
+  // a compatibility fallback for older local/test backends that only return { role }.
+  const organizationId = scopedOrganizations
+    ? eligibleOrganizations.find((organization) => organization.organization_id === runtimeConfig().organizationId)?.organization_id
+      ?? eligibleOrganizations[0]?.organization_id
+    : configuredOrganizationId();
+  if (scopedOrganizations && eligibleOrganizations.length === 0) {
+    throw new BackendApiError("Tài khoản này chưa được phân công cho trường nào.", "ORGANIZATION_ASSIGNMENT_NOT_FOUND", 404);
+  }
+  if (!organizationId) {
+    throw new BackendApiError("Chưa cấu hình organization_id để kiểm tra role qua /organizations/{id}/me.", "ORGANIZATION_NOT_CONFIGURED", 503);
+  }
+  let result: Be1Assignments;
+  try {
+    result = await backendApi.assignments(organizationId);
+  } catch (error) {
+    if (error instanceof BackendApiError && error.status === 404) {
+      throw new BackendApiError("Tài khoản này chưa được phân công cho trường này.", "ORGANIZATION_ASSIGNMENT_NOT_FOUND", 404);
+    }
+    throw error;
+  }
+  if (!result.assignments.some((assignment) => assignment.role === expectedAssignment)) {
+    throw new BackendApiError("Tài khoản đã đăng nhập nhưng role không khớp với cổng này.", "ROLE_MISMATCH", 403);
+  }
+  return { organizationId, organizations: eligibleOrganizations };
+}
+
+export async function restoreSelectedOrganization(expectedRole: PortalRole): Promise<void> {
+  if (expectedRole === "parent" || expectedRole === "platform_admin") return;
+  const account = await backendApi.accountRole();
+  if (account.role !== expectedRole) {
+    throw new BackendApiError("Tài khoản đã đăng nhập nhưng role không khớp với cổng này.", "ROLE_MISMATCH", 403);
+  }
+  const { organizationId } = await resolveVerifiedOrganization(expectedRole, account);
+  setSelectedOrganizationId(organizationId);
+}
+
 export async function signInAndResolveRole(
   expectedRole: PortalRole,
   email: string,
   password: string,
+  options?: { remember?: boolean },
 ): Promise<{ organizationId?: string; organizations: PortalOrganization[] }> {
   const auth = typeof window === "undefined" ? undefined : window.sketch2lifeAuth;
   if (!auth?.signIn || !auth.getIdToken) {
@@ -617,7 +669,7 @@ export async function signInAndResolveRole(
   }
 
   clearSelectedOrganizationId();
-  await auth.signIn(email, password);
+  await auth.signIn(email, password, options);
   try {
     const token = await auth.getIdToken();
     if (!token) throw new BackendApiError("Firebase chưa cấp ID token cho phiên đăng nhập.", "AUTHENTICATION_REQUIRED", 401);
@@ -632,35 +684,7 @@ export async function signInAndResolveRole(
     if (expectedRole === "platform_admin") {
       return { organizations: [] };
     }
-    const expectedAssignment = expectedRole === "school_manager" ? "school_admin" : "teacher";
-    const scopedOrganizations = account.scope?.organizations;
-    const eligibleOrganizations = Array.isArray(scopedOrganizations)
-      ? scopedOrganizations.filter((organization) => organization.roles.includes(expectedAssignment))
-      : [];
-    // Current staging/production backends return the account scope. Keep the configured ID as
-    // a compatibility fallback for older local/test backends that only return { role }.
-    const organizationId = scopedOrganizations
-      ? eligibleOrganizations.find((organization) => organization.organization_id === runtimeConfig().organizationId)?.organization_id
-        ?? eligibleOrganizations[0]?.organization_id
-      : configuredOrganizationId();
-    if (scopedOrganizations && eligibleOrganizations.length === 0) {
-      throw new BackendApiError("Tài khoản này chưa được phân công cho trường nào.", "ORGANIZATION_ASSIGNMENT_NOT_FOUND", 404);
-    }
-    if (!organizationId) {
-      throw new BackendApiError("Chưa cấu hình organization_id để kiểm tra role qua /organizations/{id}/me.", "ORGANIZATION_NOT_CONFIGURED", 503);
-    }
-    let result: Be1Assignments;
-    try {
-      result = await backendApi.assignments(organizationId);
-    } catch (error) {
-      if (error instanceof BackendApiError && error.status === 404) {
-        throw new BackendApiError("Tài khoản này chưa được phân công cho trường này.", "ORGANIZATION_ASSIGNMENT_NOT_FOUND", 404);
-      }
-      throw error;
-    }
-    if (!result.assignments.some((assignment) => assignment.role === expectedAssignment)) {
-      throw new BackendApiError("Tài khoản đã đăng nhập nhưng role không khớp với cổng này.", "ROLE_MISMATCH", 403);
-    }
+    const { organizationId, organizations: eligibleOrganizations } = await resolveVerifiedOrganization(expectedRole, account);
     setSelectedOrganizationId(organizationId);
     return { organizationId, organizations: eligibleOrganizations };
   } catch (error) {

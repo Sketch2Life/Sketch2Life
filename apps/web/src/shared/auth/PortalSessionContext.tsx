@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { backendApi, BackendApiError, clearSelectedOrganizationId } from "../api/backendApi";
+import { backendApi, BackendApiError, clearSelectedOrganizationId, restoreSelectedOrganization, selectedOrganizationId } from "../api/backendApi";
 import { clearSessionScopedDrafts } from "../hooks/useSessionScopedDraft";
+import { clearRememberedLogin, readRememberedLogin, saveRememberedLogin } from "./rememberLogin";
 
 export type WebPortalRole = "TEACHER" | "MANAGER" | "ADMIN";
 export type SessionToastKind = "ok" | "info" | "warn" | "err";
@@ -10,7 +11,7 @@ interface PortalSessionValue {
   currentRole: WebPortalRole;
   isAuthenticated: boolean;
   toast: SessionToast | null;
-  loginAsRole: (role: WebPortalRole) => void;
+  loginAsRole: (role: WebPortalRole, options?: { remember?: boolean }) => void;
   logout: () => void;
   showToast: (text: string, kind?: SessionToastKind) => void;
   clearToast: () => void;
@@ -27,18 +28,27 @@ function isPortalRole(value: string | null): value is WebPortalRole {
 }
 
 function readSession() {
-  if (typeof window === "undefined") return { role: "TEACHER" as WebPortalRole, authenticated: false };
+  if (typeof window === "undefined") return { role: "TEACHER" as WebPortalRole, authenticated: false, restored: false };
   const role = window.sessionStorage.getItem(ROLE_STORAGE_KEY);
   const verified = isPortalRole(role)
     && window.sessionStorage.getItem(AUTH_STORAGE_KEY) === "true"
     && window.sessionStorage.getItem(SESSION_SOURCE_KEY) === VERIFIED_SESSION_SOURCE;
   if (!verified) {
+    // A remembered login restores the role view in a new tab/browser session; the
+    // periodic backend role check below still has to confirm the Firebase identity.
+    const remembered = readRememberedLogin();
+    if (remembered) {
+      window.sessionStorage.setItem(ROLE_STORAGE_KEY, remembered.role);
+      window.sessionStorage.setItem(AUTH_STORAGE_KEY, "true");
+      window.sessionStorage.setItem(SESSION_SOURCE_KEY, VERIFIED_SESSION_SOURCE);
+      return { role: remembered.role, authenticated: true, restored: true };
+    }
     window.sessionStorage.removeItem(ROLE_STORAGE_KEY);
     window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
     window.sessionStorage.removeItem(SESSION_SOURCE_KEY);
-    return { role: "TEACHER" as WebPortalRole, authenticated: false };
+    return { role: "TEACHER" as WebPortalRole, authenticated: false, restored: false };
   }
-  return { role, authenticated: true };
+  return { role, authenticated: true, restored: false };
 }
 
 function roleLabel(role: WebPortalRole) {
@@ -52,6 +62,11 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
   const [currentRole, setCurrentRole] = useState<WebPortalRole>(initial.role);
   const [isAuthenticated, setIsAuthenticated] = useState(initial.authenticated);
   const [toast, setToast] = useState<SessionToast | null>(null);
+  // The selected organization lives in sessionStorage, which a browser restart wipes. A restored
+  // session therefore re-derives it from the backend before any page asks for school data.
+  const [restoring, setRestoring] = useState(
+    () => initial.restored && initial.role !== "ADMIN" && !selectedOrganizationId(),
+  );
 
   const clearToast = useCallback(() => setToast(null), []);
   const showToast = useCallback((text: string, kind: SessionToastKind = "info") => {
@@ -64,7 +79,9 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const loginAsRole = useCallback((role: WebPortalRole) => {
+  const loginAsRole = useCallback((role: WebPortalRole, options?: { remember?: boolean }) => {
+    if (options?.remember) saveRememberedLogin(role);
+    else clearRememberedLogin();
     setCurrentRole(role);
     setIsAuthenticated(true);
     window.sessionStorage.setItem(ROLE_STORAGE_KEY, role);
@@ -76,6 +93,7 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
   const logout = useCallback(() => {
     clearSessionScopedDrafts();
     clearSelectedOrganizationId();
+    clearRememberedLogin();
     setIsAuthenticated(false);
     window.sessionStorage.removeItem(ROLE_STORAGE_KEY);
     window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
@@ -86,7 +104,24 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
   }, [showToast]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!restoring) return;
+    let active = true;
+    const expectedRole = currentRole === "MANAGER" ? "school_manager" : "teacher";
+    restoreSelectedOrganization(expectedRole)
+      .catch((cause) => {
+        if (!active) return;
+        // Only a definite backend refusal ends the session; an outage keeps it for a retry on focus.
+        if (cause instanceof BackendApiError && cause.status !== 503 && cause.status < 500) {
+          logout();
+          showToast("Phiên đăng nhập hoặc quyền truy cập đã thay đổi. Vui lòng đăng nhập lại.", "warn");
+        }
+      })
+      .finally(() => { if (active) setRestoring(false); });
+    return () => { active = false; };
+  }, [restoring, currentRole, logout, showToast]);
+
+  useEffect(() => {
+    if (!isAuthenticated || restoring) return;
     let active = true;
     let checking = false;
     const expectedRole = currentRole === "ADMIN" ? "platform_admin" : currentRole === "MANAGER" ? "school_manager" : "teacher";
@@ -118,7 +153,7 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
     };
-  }, [isAuthenticated, currentRole, logout, showToast]);
+  }, [isAuthenticated, restoring, currentRole, logout, showToast]);
 
   const value = useMemo(() => ({
     currentRole,
@@ -130,7 +165,9 @@ export function PortalSessionProvider({ children }: { children: React.ReactNode 
     clearToast,
   }), [currentRole, isAuthenticated, toast, loginAsRole, logout, showToast, clearToast]);
 
-  return <PortalSessionContext.Provider value={value}>{children}</PortalSessionContext.Provider>;
+  return <PortalSessionContext.Provider value={value}>
+      {restoring ? <main className="s2l-route-loading" role="status">Đang khôi phục phiên đăng nhập…</main> : children}
+    </PortalSessionContext.Provider>;
 }
 
 export function usePortalSession() {

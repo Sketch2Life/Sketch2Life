@@ -11,6 +11,10 @@ const firebaseMocks = vi.hoisted(() => {
     getApps: vi.fn(() => [app]),
     initializeAuth: vi.fn(() => auth),
     browserSessionPersistence: { type: 'SESSION' },
+    browserLocalPersistence: { type: 'LOCAL' },
+    setPersistence: vi.fn(async () => undefined),
+    signInWithEmailAndPassword: vi.fn(async () => ({ user: { uid: 'u1' } })),
+    signOut: vi.fn(async () => undefined),
     inMemoryPersistence: { type: 'NONE' },
     initializeApp: vi.fn(() => app),
   }
@@ -26,12 +30,14 @@ vi.mock('firebase/auth', () => ({
   connectAuthEmulator: firebaseMocks.connectAuthEmulator,
   initializeAuth: firebaseMocks.initializeAuth,
   browserSessionPersistence: firebaseMocks.browserSessionPersistence,
+  browserLocalPersistence: firebaseMocks.browserLocalPersistence,
+  setPersistence: firebaseMocks.setPersistence,
   inMemoryPersistence: firebaseMocks.inMemoryPersistence,
   EmailAuthProvider: { credential: vi.fn() },
   onAuthStateChanged: vi.fn(() => vi.fn()),
   reauthenticateWithCredential: vi.fn(),
-  signInWithEmailAndPassword: vi.fn(),
-  signOut: vi.fn(),
+  signInWithEmailAndPassword: firebaseMocks.signInWithEmailAndPassword,
+  signOut: firebaseMocks.signOut,
   updatePassword: vi.fn(),
 }))
 
@@ -77,9 +83,32 @@ describe('Firebase Auth Emulator configuration', () => {
 
     expect(firebaseMocks.initializeAuth).toHaveBeenCalledTimes(1)
     expect(firebaseMocks.initializeAuth).toHaveBeenCalledWith(firebaseMocks.app, {
-      persistence: [firebaseMocks.browserSessionPersistence, firebaseMocks.inMemoryPersistence],
+      persistence: [firebaseMocks.browserSessionPersistence, firebaseMocks.browserLocalPersistence, firebaseMocks.inMemoryPersistence],
     })
     expect(firebaseMocks.auth.authStateReady).toHaveBeenCalled()
+  })
+
+  it('signs in with tab-scoped persistence unless the user asks to be remembered', async () => {
+    const { authService } = await loadAuthService()
+
+    await authService.login({ email: 'a@example.test', pass: 'secret-pass' })
+    expect(firebaseMocks.setPersistence).toHaveBeenLastCalledWith(firebaseMocks.auth, firebaseMocks.browserSessionPersistence)
+
+    await authService.login({ email: 'a@example.test', pass: 'secret-pass', remember: true })
+    expect(firebaseMocks.setPersistence).toHaveBeenLastCalledWith(firebaseMocks.auth, firebaseMocks.browserLocalPersistence)
+    expect(firebaseMocks.setPersistence.mock.invocationCallOrder[0]).toBeLessThan(firebaseMocks.signInWithEmailAndPassword.mock.invocationCallOrder[0])
+  })
+
+  it('logout clears the remembered-login marker and signs out of Firebase', async () => {
+    localStorage.setItem('s2l-web-remember-v1', JSON.stringify({ role: 'teacher', savedAt: Date.now() }))
+    firebaseMocks.auth.currentUser = { uid: 'u1' } as never
+    const { authService } = await loadAuthService()
+
+    await authService.logout()
+
+    expect(localStorage.getItem('s2l-web-remember-v1')).toBeNull()
+    expect(firebaseMocks.signOut).toHaveBeenCalledWith(firebaseMocks.auth)
+    firebaseMocks.auth.currentUser = null
   })
 
   it('connects once in dev and reuses the same auth instance', async () => {

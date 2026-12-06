@@ -111,7 +111,7 @@ describe('School Manager login auth API flow', () => {
     submitManagerCredentials()
 
     expect(await screen.findByText('Manager portal')).toBeTruthy()
-    expect(authBridge.signIn).toHaveBeenCalledWith('manager@example.test', 'unit-test-only-password')
+    expect(authBridge.signIn).toHaveBeenCalledWith('manager@example.test', 'unit-test-only-password', { remember: false })
     expect(window.sessionStorage.getItem('s2l-web-role')).toBe('MANAGER')
 
     const requests = fetchMock.mock.calls.map(([input, init]) => ({

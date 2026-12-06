@@ -1,7 +1,9 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app'
 import {
   initializeAuth,
+  browserLocalPersistence,
   browserSessionPersistence,
+  setPersistence,
   inMemoryPersistence,
   connectAuthEmulator,
   EmailAuthProvider,
@@ -16,6 +18,7 @@ import {
 import { apiBaseUrl, BackendApiError } from '../../../../shared/api/backendApi'
 import { parseApiError } from '../../../../shared/api/errorEnvelope'
 import { clearSessionScopedDrafts } from '../../../../shared/hooks/useSessionScopedDraft'
+import { clearRememberedLogin } from '../../../../shared/auth/rememberLogin'
 
 const emulatorConnectedAuths = new WeakSet<object>()
 const tabAuths = new WeakMap<FirebaseApp, Auth>()
@@ -50,10 +53,11 @@ function configuredAuth() {
   const app = getApps().length ? getApp() : initializeApp(config)
   let auth = tabAuths.get(app)
   if (!auth) {
-    // Portal roles and drafts already live in sessionStorage. Keep Firebase's
-    // identity in the same tab so another role's login/logout cannot replace it.
+    // Portal roles and drafts live in sessionStorage, so the default identity is
+    // per tab. Local persistence is listed second: Firebase restores a stored user
+    // from it, but a new sign-in uses it only after an explicit "remember" choice.
     auth = initializeAuth(app, {
-      persistence: [browserSessionPersistence, inMemoryPersistence],
+      persistence: [browserSessionPersistence, browserLocalPersistence, inMemoryPersistence],
     })
     tabAuths.set(app, auth)
   }
@@ -65,9 +69,11 @@ function configuredAuth() {
 }
 
 export const authService = {
-  login: async (credentials: { email: string; pass: string }) => {
+  login: async (credentials: { email: string; pass: string; remember?: boolean }) => {
+    const auth = configuredAuth()
+    await setPersistence(auth, credentials.remember ? browserLocalPersistence : browserSessionPersistence)
     const result = await signInWithEmailAndPassword(
-      configuredAuth(),
+      auth,
       credentials.email.trim(),
       credentials.pass,
     )
@@ -75,6 +81,7 @@ export const authService = {
   },
   logout: async () => {
     clearSessionScopedDrafts()
+    clearRememberedLogin()
     const auth = configuredAuth()
     if (auth.currentUser) await signOut(auth)
   },

@@ -239,3 +239,5 @@
   .s2l-login-v9 .s2l-login-stage { height: 180px; }
 }
 
+.s2l-login-remember { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 32px; color: var(--s2l-ui-ink-soft, #5d5470); font-size: 14px; cursor: pointer; }
+.s2l-login-remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--s2l-ui-primary, #6d34d6); }

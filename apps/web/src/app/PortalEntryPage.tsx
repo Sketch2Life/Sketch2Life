@@ -50,14 +50,14 @@ export function PortalEntryPage() {
     setSearchParams({ role: ROLE_QUERY[role] }, { replace: true, state: location.state });
   };
 
-  const authenticate = async (role: WebPortalAppRole, email: string, password: string) => {
+  const authenticate = async (role: WebPortalAppRole, email: string, password: string, remember: boolean) => {
     const accountRole = role === "TEACHER"
       ? "teacher"
       : role === "MANAGER"
         ? "school_manager"
         : "platform_admin";
-    await signInAndResolveRole(accountRole, email, password);
-    loginAsRole(role);
+    await signInAndResolveRole(accountRole, email, password, { remember });
+    loginAsRole(role, { remember });
     const redirectState = location.state as LoginRedirectState | null;
     navigate(destinationAfterLogin(role, redirectState?.from), { replace: true });
   };

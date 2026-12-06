@@ -8,7 +8,7 @@ import { WebPortalLoginPage, type WebPortalAppRole } from "./WebPortalLoginPage"
 afterEach(() => cleanup());
 
 function renderLogin(overrides: {
-  onAuthenticate?: (role: WebPortalAppRole, email: string, password: string) => Promise<void>;
+  onAuthenticate?: (role: WebPortalAppRole, email: string, password: string, remember: boolean) => Promise<void>;
   onResetPassword?: (email: string) => Promise<void>;
 } = {}) {
   const onRoleChange = vi.fn();
@@ -92,6 +92,18 @@ describe("WebPortalLoginPage", () => {
     expect(screen.getByRole("button", { name: "Tối" })).toBeTruthy();
   });
 
+  it("offers an unchecked remember-login box and passes the choice on sign-in", async () => {
+    const onAuthenticate = vi.fn(async () => undefined);
+    renderLogin({ onAuthenticate });
+    const box = screen.getByRole("checkbox", { name: "Ghi nhớ đăng nhập" }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.change(screen.getByLabelText("Email tài khoản"), { target: { value: "person@example.test" } });
+    fireEvent.change(screen.getByLabelText("Mật khẩu"), { target: { value: "secret" } });
+    fireEvent.submit(document.querySelector(".s2l-login-form")!);
+    await waitFor(() => expect(onAuthenticate).toHaveBeenCalledWith("TEACHER", "person@example.test", "secret", true));
+  });
+
   it("validates an empty sign-in without calling authentication", () => {
     const { onAuthenticate } = renderLogin();
     fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));
@@ -111,7 +123,7 @@ describe("WebPortalLoginPage", () => {
     fireEvent.submit(document.querySelector(".s2l-login-form")!);
 
     expect((await screen.findByRole("alert")).textContent).toContain("Synthetic sign-in failure");
-    expect(onAuthenticate).toHaveBeenCalledWith("TEACHER", "person@example.test", "secret");
+    expect(onAuthenticate).toHaveBeenCalledWith("TEACHER", "person@example.test", "secret", false);
   });
 
   it.each([

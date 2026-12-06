@@ -14,8 +14,8 @@ import "./shared/styles/koi-wave1.css";
 import "./shared/theme/dark-theme.css";
 
 window.sketch2lifeAuth = {
-  signIn: async (email, password) => {
-    await authService.login({ email, pass: password });
+  signIn: async (email, password, options) => {
+    await authService.login({ email, pass: password, remember: options?.remember === true });
   },
   signOut: () => authService.logout(),
   getIdToken: () => authService.getIdToken(),

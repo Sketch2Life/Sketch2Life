@@ -98,7 +98,7 @@ export function WebPortalLoginPage({
 }: {
   portalRole: WebPortalAppRole;
   onRoleChange: (role: WebPortalAppRole) => void;
-  onAuthenticate: (role: WebPortalAppRole, email: string, password: string) => Promise<void>;
+  onAuthenticate: (role: WebPortalAppRole, email: string, password: string, remember: boolean) => Promise<void>;
   onResetPassword: (email: string) => Promise<void>;
 }) {
   const location = useLocation();
@@ -114,6 +114,7 @@ export function WebPortalLoginPage({
     errorFields: {},
   });
   const [pending, setPending] = useState(false);
+  const [remember, setRemember] = useState(false);
   const [recoveryWait, setRecoveryWait] = useState(0);
   useEffect(() => {
     if (!recoveryWait) return;
@@ -165,7 +166,7 @@ export function WebPortalLoginPage({
     updateFields({ error: null, errorFields: {} });
     setPending(true);
     try {
-      await onAuthenticate(portalRole, email.trim(), fields.password);
+      await onAuthenticate(portalRole, email.trim(), fields.password, remember);
     } catch (cause) {
       const result = loginError(cause, email, fields.password);
       updateFields({ error: result.message, errorFields: result.errorFields });
@@ -283,6 +284,10 @@ export function WebPortalLoginPage({
                 </span>
               </FormField>
             )}
+            {!recovering && <label className="s2l-login-remember">
+              <input type="checkbox" checked={remember} disabled={pending} onChange={(event) => setRemember(event.target.checked)} />
+              <span>Ghi nhớ đăng nhập</span>
+            </label>}
             {fields.error && <div id="s2l-login-error" className="s2l-alert" role="alert">{fields.error}</div>}
             {notice && <Alert tone="success" role="status" className="s2l-reset-notice">{notice}</Alert>}
             <button className="s2l-login-submit" type="submit" disabled={pending || (recovering && recoveryWait > 0)}>
