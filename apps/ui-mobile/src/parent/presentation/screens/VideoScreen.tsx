@@ -4,7 +4,7 @@ import { ResizeMode, Video } from 'expo-av';
 import { Ionicons } from '@expo/vector-icons';
 import type { ParentPlaybackSourceV1, ParentVideoQuota, ParentVideoReasonCodeV1, ParentVideoUnsuitableReasonCodeV1 } from '../../domain/types';
 import { VIDEO_REASON_CODES, VIDEO_REASON_LABELS, VIDEO_REQUEST_REASON_CODES, VIDEO_REQUEST_REASON_LABELS, type VideoPanel } from '../../application/parentPhaseB';
-import { captionAt, formatEta, videoProgressFraction, videoStageRows } from '../../application/videoWait';
+import { formatEta, videoProgressFraction, videoStageRows } from '../../application/videoWait';
 import {
   DEFAULT_CAPTION_OPTIONS,
   loadCaptionOptions,
@@ -58,8 +58,6 @@ export function VideoScreen(props: Props): React.JSX.Element {
     return remaining;
   }, { included: 0, topUp: 0 }) ?? null;
   const [options, setOptions] = useState<CaptionOptions>(DEFAULT_CAPTION_OPTIONS);
-  const [positionMs, setPositionMs] = useState(0);
-  const caption = captionAt(panel.captions, positionMs);
   useEffect(() => {
     let alive = true;
     void loadCaptionOptions().then((loaded) => {
@@ -180,22 +178,11 @@ export function VideoScreen(props: Props): React.JSX.Element {
                 useNativeControls
                 shouldPlay
                 isMuted={!options.narrationVoice}
-                progressUpdateIntervalMillis={50}
-                onPlaybackStatusUpdate={(status) => {
-                  if (status.isLoaded) setPositionMs(status.positionMillis);
-                }}
                 onError={props.onPlaybackError}
               />
-              {options.captions && caption ? (
-                <View pointerEvents="none" style={styles.captionLayer}>
-                  <Text style={[styles.captionText, options.size === 'large' ? styles.captionLarge : null]}>{caption.text}</Text>
-                </View>
-              ) : null}
             </View>
             <View style={styles.optionRow}>
               <OptionToggle label="Giọng kể" on={options.narrationVoice} onPress={() => updateOptions({ ...options, narrationVoice: !options.narrationVoice })} />
-              <OptionToggle label="Phụ đề" on={options.captions} onPress={() => updateOptions({ ...options, captions: !options.captions })} />
-              <OptionToggle label="Chữ lớn" on={options.size === 'large'} onPress={() => updateOptions({ ...options, size: options.size === 'large' ? 'normal' : 'large' })} />
             </View>
             </>
           ) : (
@@ -259,9 +246,6 @@ const styles = StyleSheet.create({
   stageLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stageRow: { flex: 1, color: palette.muted, fontSize: 13, lineHeight: 20 },
   stageActive: { color: palette.ink, fontWeight: '800' },
-  captionLayer: { position: 'absolute', left: 8, right: 8, bottom: 38, alignItems: 'center' },
-  captionText: { color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.65)', fontSize: 14, lineHeight: 20, textAlign: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden' },
-  captionLarge: { fontSize: 19, lineHeight: 26 },
   optionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   option: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
   optionOn: { backgroundColor: palette.lavender, borderColor: palette.violet },

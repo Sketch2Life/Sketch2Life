@@ -164,7 +164,7 @@ def test_a_part_event_starts_at_its_word_and_stays_for_the_longer_hold() -> None
 
 
 def test_a_sentence_without_a_fact_shows_no_template() -> None:
-    assert _plan([_beat("Hươu vui vẻ đi dạo.", None)]).events == ()
+    assert _plan([_beat("Hươu vui vẻ nhìn quanh.", None)]).events == ()
 
 
 def test_the_first_scene_reveals_the_drawing_and_names_it() -> None:
@@ -262,3 +262,26 @@ def test_a_count_through_a_comma_holds_until_the_whole_sentence_ends() -> None:
     assert event.template == "count"
     assert 200 <= event.start_ms < 1100
     assert event.end_ms == 4200
+
+
+@pytest.mark.parametrize("sentence", [
+    "Kem muốn đi dạo quanh khu vườn.",
+    "Chú Na đi dạo trong vườn.",
+])
+def test_strolling_story_beat_produces_a_travel_event(sentence: str) -> None:
+    from sketch2life.domain.layer_beats import scene_beats
+
+    beats = scene_beats([(sentence, 0, 4000)], [])
+    assert beats[0].kind is None
+    assert [(event.template, event.motion) for event in _plan(beats).events] == [
+        ("move", "travel")
+    ]
+
+
+@pytest.mark.parametrize("sentence", [
+    "Con bò có bốn chân.",
+    "Kem đi trong vườn.",
+    "Kem nhìn máy bay trên trời.",
+])
+def test_unrelated_story_beats_do_not_produce_movement(sentence: str) -> None:
+    assert _plan([_beat(sentence, None)]).events == ()

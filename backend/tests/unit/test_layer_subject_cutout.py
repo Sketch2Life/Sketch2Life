@@ -62,6 +62,48 @@ def test_unoutlined_light_drawing_uses_fallback():
     assert outlined_subject_mask(image, fallback).tobytes() == fallback.tobytes()
 
 
+@pytest.mark.parametrize("has_sail", [True, False])
+def test_boat_cutout_keeps_yellow_crayon_and_removes_shaded_cream_paper(has_sail: bool) -> None:
+    image = Image.new("RGB", (480, 360))
+    draw = ImageDraw.Draw(image)
+    for y in range(image.height):
+        shade = y // 24 + y % 3
+        draw.line((0, y, image.width - 1, y), fill=(248 - shade, 232 - shade, 196 - shade))
+
+    if has_sail:
+        sail = Image.new("L", image.size)
+        ImageDraw.Draw(sail).polygon(((160, 45), (160, 230), (350, 220)), fill=255)
+        crayon = Image.new("RGB", image.size, (250, 220, 0))
+        texture = ImageDraw.Draw(crayon)
+        for x in range(-100, image.width, 11):
+            texture.line((x, 60, x + 105, 230), fill=(249, 231, 154), width=4)
+        image.paste(crayon, mask=sail)
+
+    draw.line((159, 44, 159, 259), fill="saddlebrown", width=8)
+    draw.polygon(
+        ((55, 251), (412, 251), (362, 313), (112, 313)),
+        fill="royalblue",
+        outline="black",
+        width=5,
+    )
+    draw.ellipse((395, 25, 439, 69), fill=(250, 220, 0))
+    with BytesIO() as buffer:
+        image.save(buffer, "JPEG", quality=82)
+        buffer.seek(0)
+        with Image.open(buffer) as encoded:
+            picture = encoded.convert("RGB")
+
+    fallback = photo_subject_mask(picture)
+    mask = outlined_subject_mask(picture, fallback)
+
+    sail_centre = mask.crop((197, 143, 229, 180))
+    assert sail_centre.getextrema() == ((255, 255) if has_sail else (0, 0))
+    assert mask.getpixel((230, 284)) == 255
+    assert mask.crop((250, 59, 305, 112)).getbbox() is None
+    assert mask.getpixel((260, 239)) == 0
+    assert mask.getpixel((416, 47)) == 0
+
+
 def test_broken_back_outline_keeps_body_without_nearby_scenery():
     image = Image.new("RGB", (800, 450), "white")
     draw = ImageDraw.Draw(image)
