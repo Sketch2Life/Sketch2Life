@@ -22,6 +22,10 @@ function failureText(cause: unknown): string {
 export type ChildNotesState = {
   loading: boolean;
   loaded: boolean;
+  supportLoaded: boolean;
+  entriesLoaded: boolean;
+  supportError: string;
+  entriesError: string;
   error: string;
   category: string;
   note: string;
@@ -44,10 +48,14 @@ export type ChildNotesState = {
   reload: () => void;
 };
 
-/** Support needs and written notes for one child. Both load together; each saves on its own. */
+/** Support needs and ordinary notes load independently; either remains usable if the other fails. */
 export function useChildNotes(application: ParentApplicationModule, profileId: string | null): ChildNotesState {
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [supportLoaded, setSupportLoaded] = useState(false);
+  const [entriesLoaded, setEntriesLoaded] = useState(false);
+  const [supportError, setSupportError] = useState('');
+  const [entriesError, setEntriesError] = useState('');
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [saved, setSaved] = useState({ category: '', note: '' });
@@ -66,13 +74,22 @@ export function useChildNotes(application: ParentApplicationModule, profileId: s
     const number = ++request.current;
     setLoading(true);
     try {
-      const [needs, page] = await Promise.all([application.family.getSupportNeeds(id), application.family.listContextEntries(id)]);
+      const [needs, page] = await Promise.allSettled([application.family.getSupportNeeds(id), application.family.listContextEntries(id)]);
       if (number !== request.current) return;
-      setRevision(needs.revision);
-      setSaved({ category: needs.category ?? '', note: needs.note ?? '' });
-      setCategoryText(needs.category ?? '');
-      setNoteText(needs.note ?? '');
-      setEntries(page.context_entries);
+      setSupportLoaded(needs.status === 'fulfilled');
+      setEntriesLoaded(page.status === 'fulfilled');
+      setSupportError('');
+      setEntriesError('');
+      if (needs.status === 'fulfilled') {
+        setRevision(needs.value.revision);
+        setSaved({ category: needs.value.category ?? '', note: needs.value.note ?? '' });
+        setCategoryText(needs.value.category ?? '');
+        setNoteText(needs.value.note ?? '');
+      } else {
+        setSupportError('Thông tin hỗ trợ bé hiện chưa khả dụng.');
+      }
+      if (page.status === 'fulfilled') setEntries(page.value.context_entries);
+      else setEntriesError(failureText(page.reason));
       setLoaded(true);
     } catch (cause) {
       if (number === request.current) setError(failureText(cause));
@@ -84,6 +101,14 @@ export function useChildNotes(application: ParentApplicationModule, profileId: s
   useEffect(() => {
     request.current += 1;
     setLoaded(false);
+    setSupportLoaded(false);
+    setEntriesLoaded(false);
+    setSupportError('');
+    setEntriesError('');
+    setRevision(0);
+    setSaved({ category: '', note: '' });
+    setCategoryText('');
+    setNoteText('');
     setError('');
     setEntries([]);
     setSupportSaved(false);
@@ -94,11 +119,15 @@ export function useChildNotes(application: ParentApplicationModule, profileId: s
   const supportDirty = category.trim() !== saved.category.trim() || note.trim() !== saved.note.trim();
   const supportInvalid = category.length > SUPPORT_CATEGORY_MAX_CHARS || note.length > SUPPORT_NOTE_MAX_CHARS;
   const entryInvalid = entryText.length > CONTEXT_TEXT_MAX_CHARS;
-  const canAddEntry = Boolean(profileId) && loaded && entryText.trim().length > 0 && !entryInvalid && !entrySaving;
+  const canAddEntry = Boolean(profileId) && entriesLoaded && entryText.trim().length > 0 && !entryInvalid && !entrySaving;
 
   return {
     loading,
     loaded,
+    supportLoaded,
+    entriesLoaded,
+    supportError,
+    entriesError,
     error,
     category,
     note,
@@ -109,17 +138,20 @@ export function useChildNotes(application: ParentApplicationModule, profileId: s
     supportSaving,
     supportInvalid,
     saveSupport: () => {
-      if (!profileId || busy.current || !supportDirty || supportInvalid) return;
+      if (!profileId || !supportLoaded || busy.current || !supportDirty || supportInvalid) return;
+      const number = request.current;
       busy.current = true;
       setSupportSaving(true);
       setError('');
       void (async () => {
         try {
           const written = await application.family.saveSupportNeeds(profileId, revision, category, note);
+          if (number !== request.current) return;
           setRevision(written.revision);
           setSaved({ category: category.trim(), note: note.trim() });
           setSupportSaved(true);
         } catch (cause) {
+          if (number !== request.current) return;
           setError(failureText(cause));
           if ((cause as { status?: unknown })?.status === 409) await read(profileId);
         } finally {
@@ -138,15 +170,18 @@ export function useChildNotes(application: ParentApplicationModule, profileId: s
     canAddEntry,
     addEntry: () => {
       if (!profileId || busy.current || !canAddEntry) return;
+      const number = request.current;
       busy.current = true;
       setEntrySaving(true);
       setError('');
       void (async () => {
         try {
           const created = await application.family.addContextEntry(profileId, entryKind, entryText);
+          if (number !== request.current) return;
           setEntries((current) => [created, ...current]);
           setEntryTextValue('');
         } catch (cause) {
+          if (number !== request.current) return;
           setError(failureText(cause));
         } finally {
           busy.current = false;

@@ -59,8 +59,10 @@ export type SuggestedActivity = Activity & {
   match_reason: string | null;
 };
 
-export type LessonDetail = Omit<LessonSummary, 'contract'> & {
+export type LessonDetail = Omit<LessonSummary, 'contract' | 'activity_count'> & {
   contract: 'ParentLessonDetailV1';
+  /** Older clients included this derived value; the detail API returns activities instead. */
+  activity_count?: number;
   version_no: number;
   content_sha256: string;
   objectives: string[];

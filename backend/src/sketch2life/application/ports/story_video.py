@@ -198,6 +198,7 @@ class GenerationRecord:
     run_state: str
     run_revision: int
     teacher_account_id: str | None = None
+    parent_account_id: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

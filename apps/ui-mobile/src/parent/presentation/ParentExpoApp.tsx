@@ -310,6 +310,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       mode="gallery"
       lessons={parent.lessons}
       selectedLesson={parent.galleryLesson}
+      onClearError={parent.clearLessonError}
       selectedPresetVersionId={parent.lesson?.version_id ?? null}
       lessonInvitations={parent.lessonInvitations}
       groupInvitations={parent.groupInvitations}

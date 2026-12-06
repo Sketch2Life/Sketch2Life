@@ -225,6 +225,10 @@ describe('parentFlowV1 pure flow decisions', () => {
     };
     const now = Date.parse('2026-11-13T00:00:00.000Z');
     expect(isCurrentAuthorizedLesson(summary, detail, now)).toBe(true);
+    const { activity_count: _derivedCount, ...apiDetail } = detail;
+    expect(isCurrentAuthorizedLesson(summary, apiDetail, now)).toBe(true);
+    expect(isCurrentAuthorizedLesson(summary, { ...apiDetail, activities: [] }, now)).toBe(false);
+    expect(isCurrentAuthorizedLesson(summary, { ...detail, activity_count: 2 }, now)).toBe(false);
     expect(isCurrentAuthorizedLesson(summary, { ...detail, version_id: 'stale-version' }, now)).toBe(false);
     expect(isCurrentAuthorizedLesson(summary, { ...detail, content_sha256: 'short' }, now)).toBe(false);
     expect(isCurrentAuthorizedLesson(summary, { ...detail, access_expires_at: '2026-11-12T00:00:00.000Z' }, now)).toBe(false);

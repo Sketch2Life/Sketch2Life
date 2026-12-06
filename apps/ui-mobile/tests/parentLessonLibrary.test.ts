@@ -97,7 +97,7 @@ describe('FEAT-105 library screens', () => {
     expect(gallery).toContain('Không tìm thấy giáo án');
     expect(gallery).toContain('Xóa tìm kiếm');
     expect(gallery).toContain('title="Lời mời"');
-    expect(gallery).toContain('onBack={() => setInbox(false)}');
+    expect(gallery).toContain('props.onClearError?.(); setInbox(false);');
   });
 
   it('names the search for a screen reader and lets it be cleared', () => {

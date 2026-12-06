@@ -122,6 +122,7 @@ _RECORD_QUERY = select(
     _RUNS.c.actor_scope_kind.label("owner_scope_kind"),
     _RUNS.c.actor_scope_ref.label("owner_scope_ref"),
     _RUNS.c.active_owner_teacher_id.label("teacher_account_id"),
+    _RUNS.c.active_owner_parent_account_id.label("parent_account_id"),
     _RUNS.c.run_state.label("current_run_state"),
     _RUNS.c.revision.label("current_run_revision"),
 ).join(_RUNS, _RUNS.c.run_id == _VG.c.story_run_id)
@@ -187,6 +188,9 @@ def _to_record(row: Mapping[Any, Any]) -> GenerationRecord:
         run_revision=int(row["current_run_revision"]),
         teacher_account_id=(
             None if row["teacher_account_id"] is None else str(row["teacher_account_id"])
+        ),
+        parent_account_id=(
+            None if row["parent_account_id"] is None else str(row["parent_account_id"])
         ),
     )
 

@@ -65,7 +65,9 @@ export function isCurrentAuthorizedLesson(
     || !['PUBLIC', 'SHARED'].includes(detail.access_source)
     || detail.target_age_band_ref !== summary.target_age_band_ref
     || detail.target_age_band_version !== summary.target_age_band_version
-    || detail.activity_count !== summary.activity_count
+    || !Array.isArray(detail.activities)
+    || detail.activities.length !== summary.activity_count
+    || (detail.activity_count !== undefined && detail.activity_count !== detail.activities.length)
     || !/^[A-Fa-f0-9]{64}$/.test(detail.content_sha256)) {
     return false;
   }
