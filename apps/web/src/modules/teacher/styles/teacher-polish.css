@@ -32,7 +32,9 @@ html[data-cozy="1"][data-portal="teacher"] .tp-actions { display: flex; flex-wra
 html[data-cozy="1"][data-portal="teacher"] .tp-actions > div[role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-cozy="1"][data-portal="teacher"] .tp-actions p { flex-basis: 100%; margin: 0; }
 
-html[data-cozy="1"][data-portal="teacher"] .tp-consent-list li { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(0, 1.2fr) auto auto; gap: 8px 12px; align-items: center; }
+html[data-cozy="1"][data-portal="teacher"] .tp-consent-list li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: flex-start; }
+html[data-cozy="1"][data-portal="teacher"] .tp-consent-list .tp-consent-child { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+html[data-cozy="1"][data-portal="teacher"] .tp-consent-list .tp-value-chip { flex: 0 1 auto; max-width: 100%; white-space: normal; }
 html[data-cozy="1"][data-portal="teacher"] .tp-consent-child { overflow-wrap: anywhere; font-size: 13px; }
 html[data-cozy="1"][data-portal="teacher"] .tp-consent-list .teacher-consent-confirm { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-cozy="1"][data-portal="teacher"] .tp-consent-record { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--s2l-ui-rule); }

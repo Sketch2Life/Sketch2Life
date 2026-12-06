@@ -856,3 +856,8 @@ html[data-portal="platform"] .pa-capacity-table-panel .pa-actions {
     width: 100%;
   }
 }
+
+/* Flatten nested boxes: inner groups sit on the panel without their own border and fill. */
+html[data-portal="platform"] .pa-email-environment-item { border: 0; border-radius: 0; background: transparent; padding-inline: 0; }
+html[data-portal="platform"] .pa-audit-retention .pa-audit-retention-facts { border: 0; border-radius: 0; background: transparent; padding-inline: 0; }
+html[data-portal="platform"] details.pa-panel .pa-panel { border: 0; border-radius: 0; background: transparent; box-shadow: none; }

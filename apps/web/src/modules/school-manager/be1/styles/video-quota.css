@@ -33,3 +33,9 @@ html[data-portal="school-be1"] .video-quota-allocation .manager-quota-policy { b
   .video-quota-no-teachers > div { flex: 1; min-width: 160px; }
   .video-quota-no-teachers a { margin-left: 74px; white-space: normal; }
 }
+
+/* Quota page: rows, the allocation form and the table sit directly in their section card, not in a second box. */
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-grant-list article { background: transparent; border-radius: 0; padding-inline: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-grant-list article:first-child { border-top: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-allocation-form { padding: 0; border: 0; background: transparent; border-radius: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-table-wrap { border: 0; border-radius: 0; }
