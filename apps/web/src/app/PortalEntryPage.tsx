@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { authService } from "../modules/school-manager/be1/services/authService";
 import { signInAndResolveRole } from "../shared/api/backendApi";
@@ -45,7 +46,12 @@ export function PortalEntryPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { loginAsRole } = usePortalSession();
+  const { loginAsRole, isAuthenticated, currentRole } = usePortalSession();
+  // A remembered session restores on a new tab, but "/" lands here: send it straight to its portal.
+  const openedSignedIn = useRef(isAuthenticated ? currentRole : null);
+  useEffect(() => {
+    if (openedSignedIn.current) navigate(ROLE_HOME[openedSignedIn.current], { replace: true });
+  }, [navigate]);
   const portalRole = roleFromQuery(searchParams.get("role"));
 
   const selectRole = (role: WebPortalAppRole) => {
