@@ -49,6 +49,7 @@ def _record(**changes: Any) -> GenerationRecord:
         "run_id": RUN,
         "scope_kind": "PARENT_ACCOUNT",
         "scope_ref": "s" * 64,
+        "parent_account_id": "parent-account-1",
         "state": "ADMISSION_PENDING",
         "kind": "INITIAL",
         "generation_no": None,
@@ -232,7 +233,16 @@ def test_both_receipts_clear_accepts_after_the_intent_and_with_no_transaction_op
     assert repo.available_seen == [True]
     assert repo.record.compute_reservation_ref == "res-1"
     assert repo.record.billing_quota_usage_ref == "usage-1"
-    assert ports.quota_scopes == [VideoRequestScope("PARENT_ACCOUNT", "s" * 64)]
+    assert ports.quota_scopes == [VideoRequestScope("PARENT_ACCOUNT", "parent-account-1")]
+
+
+def test_missing_parent_account_does_not_charge_a_separate_digest_balance() -> None:
+    repo = FakeRepo(record=_record(parent_account_id=None))
+    ports = Ports(repo)
+    outcome = _request(_service(repo, ports))
+    assert outcome.record.state == "ADMISSION_PENDING"
+    assert ports.quota_scopes == []
+    assert repo.log == ["tx1"]
 
 
 def test_teacher_quota_scope_carries_the_active_teacher_account_id() -> None:

@@ -57,6 +57,8 @@ export function ChildNotesScreen({ childName, notes, onBack }: Props): React.JSX
 
       {notes.loaded ? (
         <>
+          {notes.supportError ? <Notice text={notes.supportError} tone="warning" actionLabel="Thử lại" onAction={notes.reload} /> : null}
+          {notes.supportLoaded ? (
           <Card style={styles.card}>
             <View style={styles.cardHead}>
               <CrayonBadge seed="support" icon="hand-left-outline" size={44} />
@@ -95,8 +97,11 @@ export function ChildNotesScreen({ childName, notes, onBack }: Props): React.JSX
               onPress={notes.saveSupport}
             />
           </Card>
+          ) : null}
 
           <SectionTitle>Điều bố mẹ ghi lại</SectionTitle>
+          {notes.entriesError ? <Notice text={notes.entriesError} tone="error" actionLabel="Tải lại ghi chú" onAction={notes.reload} /> : null}
+          {notes.entriesLoaded ? <>
           <Card style={styles.card}>
             <View style={styles.chips}>
               {kinds.map(({ kind, icon }) => (
@@ -137,6 +142,7 @@ export function ChildNotesScreen({ childName, notes, onBack }: Props): React.JSX
               ))}
             </Card>
           )}
+          </> : null}
         </>
       ) : null}
     </ScreenFrame>

@@ -125,6 +125,7 @@ const previewGroups: ParentGroupsState = {
   loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop,
 };
 const previewNotes: ChildNotesState = {
+  supportLoaded: true, entriesLoaded: true, supportError: '', entriesError: '',
   loading: false, loaded: true, error: '', category: 'Cần thêm thời gian', note: 'Bé vẽ chậm hơn khi có nhiều tiếng ồn; nhắc từng bước sẽ giúp bé.',
   setCategory: noop, setNote: noop, supportDirty: true, supportSaved: false, supportSaving: false, supportInvalid: false, saveSupport: noop,
   entries: [

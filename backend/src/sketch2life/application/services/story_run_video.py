@@ -191,6 +191,10 @@ class StoryVideoAdmissionService(_Saga):
         adapters = self._adapters
         if adapters is None or record.state != GenerationState.ADMISSION_PENDING:
             return record
+        # Story ownership uses an issuer/subject digest; Billing uses the Parent account id
+        # (the same owner as checkout and balance reads). Never create quota under the digest.
+        if record.scope_kind == "PARENT_ACCOUNT" and not record.parent_account_id:
+            return record
         scope = VideoRequestScope(record.scope_kind, record.scope_ref)  # type: ignore[arg-type]
         fingerprint = port_fingerprint(record)
         reservation = self._call(
@@ -212,7 +216,11 @@ class StoryVideoAdmissionService(_Saga):
             adapters.quota.admit_video_request,
             scope=VideoRequestScope(
                 record.scope_kind,
-                record.scope_ref,
+                (
+                    record.parent_account_id
+                    if record.scope_kind == "PARENT_ACCOUNT"
+                    else record.scope_ref
+                ),
                 record.teacher_account_id,
             ),  # type: ignore[arg-type]
             request_ref=record.generation_id,

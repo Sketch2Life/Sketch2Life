@@ -24,6 +24,7 @@ type Props = {
   onAcceptGroupInvitation: (membershipId: string) => void;
   onBack: () => void;
   onRetry?: () => void;
+  onClearError?: () => void;
   mode?: 'gallery' | 'picker';
   /** The conversation with the teacher about the open lesson; shown in the gallery, not in the picker. */
   feedback?: LessonFeedbackState;
@@ -247,7 +248,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
 
   if (inbox && !isPicker) {
     return (
-      <ScreenFrame title="Lời mời" onBack={() => setInbox(false)} safeAreaEdges={['top', 'right', 'left']}>
+      <ScreenFrame title="Lời mời" onBack={() => { props.onClearError?.(); setInbox(false); }} safeAreaEdges={['top', 'right', 'left']}>
         {errorNotice}
 
         <SectionTitle>Lời mời bài học</SectionTitle>
@@ -329,7 +330,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={waiting > 0 ? `Lời mời và nhóm phụ huynh, ${waiting} đang chờ phản hồi` : 'Lời mời và nhóm phụ huynh'}
-            onPress={() => setInbox(true)}
+            onPress={() => { props.onClearError?.(); setInbox(true); }}
             style={({ pressed }) => [styles.inboxButton, pressed && styles.lessonRowPressed]}
           >
             <Ionicons name="mail-outline" size={23} color={colors.purple} accessible={false} />
