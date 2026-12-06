@@ -22,8 +22,8 @@ function shareError(cause: unknown, reading = false): string {
   return reading ? "Chưa thể đọc thông tin được chia sẻ." : "Chưa thể chấp nhận chia sẻ. Hãy thử lại sau.";
 }
 
-export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept }: {
-  organizationId: string; classId: string; childId: string; canAccept: boolean;
+export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, onShared }: {
+  organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean; onShared?: () => void;
 }) {
   const touchedFields = useTouchedFields();
   const [shared, setShared] = useState<ParentSharedProfile | null>(null);
@@ -68,6 +68,7 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
       const profile = await teacherProfileShareApi.getSharedProfile(organizationId, classId, childId);
       setShared(profile);
       setStatus("Đang chia sẻ");
+      onShared?.();
     } catch (cause) {
       setError(shareError(cause));
       if (cause instanceof BackendApiError && cause.status < 500 && cause.status !== 0) keys.current.delete(signature);
@@ -77,15 +78,7 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
     }
   };
 
-  return (
-    <details className="s2l-data-card tp-share tp-collapsible">
-      <summary className="tp-collapsible-summary">
-        <span className="tp-collapsible-title">
-          <span>Chia sẻ từ phụ huynh</span>
-          {shared && <StatusBadge tone="success" size="sm" dot>Đang chia sẻ</StatusBadge>}
-        </span>
-        <ChevronDown size={16} aria-hidden="true" />
-      </summary>
+  const content = (
       <div className="tp-collapsible-body" role="region" aria-label="Chia sẻ từ phụ huynh">
         <p className="s2l-muted-copy" role="status">{status}</p>
         {shared && <div className="tp-share-body">
@@ -115,6 +108,15 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
         </div>}
         {error && <p className="s2l-alert" role="alert">{error}</p>}
       </div>
+  );
+  if (expanded) return <section className="tp-share"><h3>Chia sẻ từ phụ huynh</h3>{content}</section>;
+  return (
+    <details className="s2l-data-card tp-share tp-collapsible">
+      <summary className="tp-collapsible-summary">
+        <span className="tp-collapsible-title"><span>Chia sẻ từ phụ huynh</span>{shared && <StatusBadge tone="success" size="sm" dot>Đang chia sẻ</StatusBadge>}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </summary>
+      {content}
     </details>
   );
 }

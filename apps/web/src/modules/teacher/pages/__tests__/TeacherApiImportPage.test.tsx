@@ -118,6 +118,45 @@ afterEach(() => {
 });
 
 describe("Teacher import page", () => {
+  it("offers the downloadable lesson template", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "Tải mẫu giáo án (.docx)" });
+    expect(link.getAttribute("href")).toBe("/templates/mau-giao-an.docx");
+    expect(link.hasAttribute("download")).toBe(true);
+  });
+
+  it("fixes the embedded import to its lesson and does not recover a different lesson's upload", async () => {
+    window.sessionStorage.setItem("s2l.teacher.upload-resume.v1", JSON.stringify({
+      organizationId: "org-test", lessonId: "lesson-1", byteLength: 1, lastModified: 1,
+      sha256: "hash", uploadSessionId: "upload-1", createKey: "create", completeKey: "complete",
+    }));
+    const status = vi.spyOn(backendApi, "uploadSessionStatus");
+    render(<PortalSessionProvider><TeacherApiImportPage embedded lessonId="lesson-2" /></PortalSessionProvider>);
+    expect(screen.queryByRole("heading", { name: "Nhập tài liệu" })).toBeNull();
+    expect(screen.queryByLabelText("Giáo án đích")).toBeNull();
+    expect(screen.getByRole("link", { name: "Tải mẫu giáo án (.docx)" }).hasAttribute("download")).toBe(true);
+    expect(await screen.findByText(/Phiên tải lên đã lưu thuộc giáo án khác/)).toBeTruthy();
+    expect(status).not.toHaveBeenCalled();
+  });
+
+  it("recovers an embedded upload against the supplied lesson", async () => {
+    window.sessionStorage.setItem("s2l.teacher.upload-resume.v1", JSON.stringify({
+      organizationId: "org-test", lessonId: "lesson-2", byteLength: 1, lastModified: 1,
+      sha256: "hash", uploadSessionId: "upload-2", createKey: "create", completeKey: "complete",
+    }));
+    vi.spyOn(backendApi, "uploadSessionStatus").mockResolvedValue({
+      contract: "UploadSessionV1", upload_session_id: "upload-2", state: "COMPLETED",
+      part_size_bytes: 5_000_000, expected_parts: 1, accepted_part_numbers: [1],
+      expires_at: "2026-11-27T00:00:00Z", revision: 2,
+    });
+    vi.spyOn(backendApi, "completeUpload").mockResolvedValue(sourceDocument as never);
+    const revision = vi.spyOn(backendApi, "documentRevision").mockResolvedValue(documentRevision as never);
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(currentLesson as never);
+    render(<PortalSessionProvider><TeacherApiImportPage embedded lessonId="lesson-2" /></PortalSessionProvider>);
+    await screen.findByDisplayValue("Giáo án trích xuất");
+    expect(revision).toHaveBeenCalledWith("org-test", "lesson-2", "source-1", "revision-1");
+  });
+
   it("shows only the maximum file size and selected file size", async () => {
     const { container } = renderPage();
     expect(screen.getByText("Tối đa 25 MB.")).toBeTruthy();

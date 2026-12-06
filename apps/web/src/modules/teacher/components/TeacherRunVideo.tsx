@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { FormField } from "../../../shared/ui";
+import type { ReactNode } from "react";
+import { FormField, Select } from "../../../shared/ui";
 import { FormActionBar } from "./FormActionBar";
 import { TeacherRunWaiting } from "./TeacherRunWaiting";
 import { BackendApiError } from "../../../shared/api/backendApi";
@@ -13,12 +14,14 @@ interface Props {
   fail: (error: unknown) => void;
   execute: (fingerprint: unknown[], action: (key: string) => Promise<unknown>) => Promise<void>;
   planFenced?: boolean;
+  presentationAction?: ReactNode;
 }
 
-export function TeacherRunVideo({ run, fail, execute, planFenced = false }: Props) {
+export function TeacherRunVideo({ run, fail, execute, planFenced = false, presentationAction }: Props) {
   const reasonId = useId();
   const unsuitableReasonId = useId();
-  const [unsuitableReason, setUnsuitableReason] = useState<UnsuitableReason>("SCARY");
+  const [unsuitableReason, setUnsuitableReason] = useState<UnsuitableReason | "">("");
+  const [showReasons, setShowReasons] = useState(false);
   const [reason, setReason] = useState<QualityReason>("QUALITY_LOW");
   const [url, setUrl] = useState<string | null>(null);
   const [playError, setPlayError] = useState(false);
@@ -57,24 +60,21 @@ export function TeacherRunVideo({ run, fail, execute, planFenced = false }: Prop
 
   const selectReason = (
     <FormField label={text.reason} htmlFor={reasonId}>
-      <select id={reasonId} className="cozy-input" value={reason} onChange={(e) => setReason(e.target.value as QualityReason)}>
+      <Select id={reasonId} value={reason} onChange={(e) => setReason(e.target.value as QualityReason)}>
         {Object.entries(text.reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>
+      </Select>
     </FormField>
   );
 
   return (
     <section className="cozy-form-section cozy-form-stack tp-run-section">
-      <div className="tp-form-section-intro">
-        <h3>Video mẫu</h3>
-        {video && <p>{text.remaining(video.video_requests_remaining)}</p>}
-      </div>
       {(run.run_state === "VIDEO_ADMISSION_PENDING" || video?.state === "ADMISSION_PENDING") && <TeacherRunWaiting text={text.pending} />}
       {run.run_state === "SCRIPT_REVIEW" && !safetyBlocked && (video?.video_requests_used ?? 0) >= 3 && <p className="s2l-alert" role="alert">{text.videoLimit}</p>}
       {safetyBlocked && <p className="s2l-alert">{(video?.video_requests_used ?? 0) >= 3 ? text.videoLimit : text.blocked}</p>}
       {failureMessage && <p className="s2l-alert" role="alert">{failureMessage}</p>}
       {canGenerate && (
         <div className="cozy-form-stack">
+          {video && video.video_requests_remaining > 0 && <p>{text.remaining(video.video_requests_remaining)}</p>}
           {needsReason && selectReason}
           <FormActionBar>
             <button
@@ -93,39 +93,34 @@ export function TeacherRunVideo({ run, fail, execute, planFenced = false }: Prop
       )}
       {canWatch && (
         <div className="cozy-form-stack">
-          <div className="tp-actions">
+          <div className="teacher-sample-player">
             <button type="button" className={completed && !canReviewReady ? "s2l-button is-primary" : "s2l-button"} onClick={() => void watch()}>{text.watch}</button>
+            {url && <video className="tp-run-video" src={url} controls controlsList="nodownload noremoteplayback" disablePictureInPicture />}
           </div>
           {playError && <p className="s2l-alert" role="alert">{text.playbackError}</p>}
-          {url && <video className="tp-run-video" src={url} controls controlsList="nodownload noremoteplayback" disablePictureInPicture />}
         </div>
       )}
       {canReviewReady && video?.current_generation_id && (
-        <div className="cozy-form-stack">
-          <FormField label={text.unsuitableReason} htmlFor={unsuitableReasonId}>
-            <select id={unsuitableReasonId} className="cozy-input" value={unsuitableReason} onChange={(e) => setUnsuitableReason(e.target.value as UnsuitableReason)}>
-              {Object.entries(text.unsuitableReasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </FormField>
-          <FormActionBar hint={text.completeRule}>
+        <div className="teacher-sample-actions" aria-label="Hành động video">
+            {presentationAction}
             <button
               type="button"
               className="s2l-button"
-              onClick={() => {
-                const generation = video.current_generation_id!;
-                void execute(["unsuitable", run.run_id, run.run_revision, generation, unsuitableReason], (key) => teacherRunApi.unsuitable(run.run_id, run.run_revision, generation, unsuitableReason, key));
-              }}
-            >
-              {text.unsuitable}
-            </button>
-            <button
-              type="button"
-              className="s2l-button is-primary"
               onClick={() => void execute(["complete", run.run_id, run.run_revision], (key) => teacherRunApi.complete(run.run_id, run.run_revision, key))}
             >
               {text.complete}
             </button>
-          </FormActionBar>
+            <button type="button" className="s2l-button" aria-label={text.unsuitable} aria-expanded={showReasons} aria-controls={unsuitableReasonId} onClick={() => setShowReasons(!showReasons)}>{text.unsuitable} ▾</button>
+            {showReasons && <form id={unsuitableReasonId} className="teacher-sample-reasons" onSubmit={(event) => {
+              event.preventDefault();
+              if (!unsuitableReason) return;
+              const generation = video.current_generation_id!;
+              void execute(["unsuitable", run.run_id, run.run_revision, generation, unsuitableReason], (key) => teacherRunApi.unsuitable(run.run_id, run.run_revision, generation, unsuitableReason, key));
+            }}><fieldset><legend>{text.unsuitableReason} *</legend>
+              {Object.entries(text.unsuitableReasons).map(([key, label]) => <label key={key}><input type="radio" name={unsuitableReasonId} value={key} required checked={unsuitableReason === key} onChange={() => setUnsuitableReason(key as UnsuitableReason)} /> {label}</label>)}
+              <button type="submit" className="s2l-button">Gửi</button>
+            </fieldset></form>}
+            <p className="s2l-muted-copy">{text.completeRule}</p>
         </div>
       )}
     </section>

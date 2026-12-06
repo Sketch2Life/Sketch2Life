@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PortalEntryPage } from '../PortalEntryPage'
@@ -131,6 +131,26 @@ describe('School Manager login auth API flow', () => {
       'https://api.example.test',
     ])
     expect(requests.every((request) => request.authorization === 'Bearer unit-test-id-token')).toBe(true)
+  })
+
+  it('waits for the web-session claim before opening the portal', async () => {
+    let releaseClaim: () => void = () => undefined
+    const claimGate = new Promise<void>((resolve) => { releaseClaim = resolve })
+    const baseFetch = fetchMock.getMockImplementation() as (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
+    fetchMock.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (new URL(String(input)).pathname === '/api/auth/v1/web-session/claim') {
+        await claimGate
+        return jsonResponse({ active: true })
+      }
+      return baseFetch(input, init)
+    })
+    renderLogin()
+    submitManagerCredentials()
+
+    await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => new URL(String(input)).pathname === '/api/auth/v1/web-session/claim')).toBe(true))
+    expect(screen.queryByText('Manager portal')).toBeNull()
+    releaseClaim()
+    expect(await screen.findByText('Manager portal')).toBeTruthy()
   })
 
   it('returns to the requested Manager page after login', async () => {

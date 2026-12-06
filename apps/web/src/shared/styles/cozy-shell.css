@@ -1155,3 +1155,12 @@ html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-counter-bo
   }
   :is(html[data-cozy="1"][data-portal="teacher"], html[data-cozy="1"][data-portal="school-be1"]) .s2l-password-dialog { padding: 16px; }
 }
+
+/* Bell link: centre the icon on the same axis as the account pill (all roles). */
+.s2l-topbar-tools .s2l-manager-inbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.s2l-topbar-tools .s2l-manager-inbox svg { display: block; }

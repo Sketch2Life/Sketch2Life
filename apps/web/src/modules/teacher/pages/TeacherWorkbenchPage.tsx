@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, RefreshCw, School, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { PageHeading } from "../../../shared/components/FeatureAvailability";
+import { KoiHero } from "../../../shared/koi/KoiHero";
 import { TeacherQuotaCard } from "../components/TeacherQuotaCard";
 import { Alert, DataTable, EmptyState, StatCard, StatusBadge } from "../../../shared/ui";
 import { TeacherPanelHeading } from "../components/TeacherDirectory";
@@ -23,6 +23,7 @@ export function TeacherWorkbenchPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [reload, setReload] = useState(0);
+  const [hour] = useState(() => new Date().getHours());
   useEffect(() => {
     let active = true;
     if (!hasFirebaseAuthBridge()) {
@@ -63,23 +64,32 @@ export function TeacherWorkbenchPage() {
     return () => { active = false; };
   }, [reload]);
 
+  const greeting = hour < 12 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+  const activeClasses = snapshot?.classes.filter((item) => item.state === "active").length;
+
   return (
     <div className="s2l-page teacher-workspace">
-      <PageHeading eyebrow="Giáo viên · Không gian làm việc" title="Tổng quan" description="Lớp được phân công và giáo án trong tổ chức." action={
-        <div className="teacher-page-actions">
-          <button type="button" className="s2l-button" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>
-          <Link className="s2l-button is-primary" to="/teacher/t04-session-sketch-deck">Mở buổi dạy <ArrowRight size={16} aria-hidden="true" /></Link>
+      <section className="teacher-overview-hero">
+        <div className="teacher-overview-copy">
+          <span className="teacher-overview-eyebrow">Giáo viên · Không gian làm việc</span>
+          <h1 className="s2l-sr-only">Tổng quan</h1>
+          <p className="teacher-overview-greeting">{greeting}</p>
+          <p className="teacher-overview-summary">{snapshot && !loading ? `Bạn có ${activeClasses} lớp đang hoạt động và ${snapshot.lessons.length} giáo án.` : "Lớp được phân công và giáo án trong tổ chức."}</p>
+          <section className="teacher-dashboard-metrics" aria-label="Tóm tắt công việc">
+            <StatCard label="Giáo án đã tải" value={snapshot?.lessons.length ?? "—"} loading={loading} icon={<BookOpen size={19} />} />
+            <StatCard label="Lớp được phân công" value={snapshot?.classes.length ?? "—"} loading={loading} icon={<Users size={19} />} accent="sky" />
+            <StatCard label="Lớp đang hoạt động" value={activeClasses ?? "—"} loading={loading} icon={<School size={19} />} accent="mint" />
+          </section>
+          <div className="teacher-page-actions">
+            <Link className="s2l-button is-primary" to="/teacher/t04-session-sketch-deck">Mở buổi dạy <ArrowRight size={16} aria-hidden="true" /></Link>
+            <button type="button" className="s2l-button" onClick={() => setReload((value) => value + 1)} disabled={loading}><RefreshCw size={16} aria-hidden="true" />Tải lại</button>
+          </div>
         </div>
-      } />
+        <div className="teacher-overview-pond" aria-hidden="true"><KoiHero /></div>
+      </section>
 
       {error && <Alert tone="danger">{error}</Alert>}
       {loading && <Alert>Đang tải dữ liệu lớp và giáo án…</Alert>}
-
-      <section className="teacher-dashboard-metrics" aria-label="Tóm tắt công việc">
-        <StatCard label="Giáo án đã tải" value={snapshot?.lessons.length ?? "—"} loading={loading} icon={<BookOpen size={19} />} />
-        <StatCard label="Lớp được phân công" value={snapshot?.classes.length ?? "—"} loading={loading} icon={<Users size={19} />} accent="sky" />
-        <StatCard label="Lớp đang hoạt động" value={snapshot?.classes.filter((item) => item.state === "active").length ?? "—"} loading={loading} icon={<School size={19} />} accent="mint" />
-      </section>
 
       <div className="teacher-dashboard-panels">
         <div className="teacher-panel-stack">

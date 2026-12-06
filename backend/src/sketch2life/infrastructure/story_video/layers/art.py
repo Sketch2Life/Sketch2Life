@@ -135,18 +135,45 @@ def photo_subject_mask(drawing: Image.Image) -> Image.Image:
     )
 
 
+def _has_pale_body(sample: Image.Image, fallback: Image.Image) -> bool:
+    probe = sample.copy()
+    probe.thumbnail((200, 200))
+    # Ignore the photo mask's fringe, where even a solid drawing can include paper.
+    core = fallback.convert("L").resize(probe.size, Image.Resampling.NEAREST).filter(
+        ImageFilter.MinFilter(7)
+    )
+    core_area = sum(core.histogram()[128:])
+    if not core_area:
+        return False
+    red, green, blue = probe.split()
+    low = ImageChops.darker(ImageChops.darker(red, green), blue)
+    high = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    bright = low.point(lambda value: 255 if value >= 165 else 0)
+    neutral = ImageChops.subtract(high, low).point(lambda value: 255 if value <= 25 else 0)
+    pale_core = ImageChops.darker(core, ImageChops.darker(bright, neutral))
+    pale_area = sum(pale_core.histogram()[128:])
+    return pale_area >= core_area * 0.20
+
+
 def outlined_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.Image:
     """Prefer a substantial connected dark outline when it encloses a subject.
 
     Coloured or open drawings without a strong outline retain the existing fallback.
     """
-    from sketch2life.infrastructure.story_video.layers.cutout import _labelled, _measured, _painted
+    from sketch2life.infrastructure.story_video.layers.cutout import (
+        _labelled,
+        _measured,
+        _painted,
+        binary,
+    )
 
     sample = drawing.convert("RGB")
     sample.thumbnail((800, 800))
+    repair_pale_body = _has_pale_body(sample, fallback)
+    ink_limit = 165_000 if repair_pale_body else 115_000
     ink = Image.new("L", sample.size)
     ink.putdata([
-        255 if (pixel[0] * 299 + pixel[1] * 587 + pixel[2] * 114 < 115_000
+        255 if (pixel[0] * 299 + pixel[1] * 587 + pixel[2] * 114 < ink_limit
                 and pixel[1] <= max(pixel[0], pixel[2]) * 1.2) else 0
         for pixel in sample.getdata()
     ])
@@ -189,8 +216,27 @@ def outlined_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.
     colour = Image.new("L", sample.size)
     colour.putdata([255 if max(pixel) - min(pixel) > 25 else 0 for pixel in blurred.getdata()])
     kept = ImageChops.lighter(enclosed, ImageChops.lighter(colour, ImageChops.lighter(marks, rim)))
-    selected = ImageChops.darker(selected, kept)
-    return selected.resize(drawing.size, Image.Resampling.NEAREST)
+    if not repair_pale_body:
+        return ImageChops.darker(selected, kept).resize(drawing.size, Image.Resampling.NEAREST)
+
+    # Keep the thick core where the outline encloses a body. Closing can also join
+    # thin strokes outside that body, such as whiskers extending from the face.
+    if (body_box := interior.getbbox()) is not None:
+        core = selected.filter(ImageFilter.MinFilter(close))
+        kept.paste(255, body_box, core.crop(body_box))
+
+    mask = ImageChops.darker(selected, kept)
+    # The native-resolution photo mask can keep the ends of light crayon strokes
+    # that fade on downsampling. Allow it within three sample pixels of the cutout
+    # and only near the lighter ink admitted by the outline threshold.
+    dark = sample.convert("L").point(lambda value: 255 if value < 115 else 0)
+    faint = ImageChops.subtract(ImageChops.darker(marks, selected), dark)
+    if faint.getbbox() is not None:
+        reach = ImageFilter.MaxFilter(7)
+        edge = ImageChops.darker(mask.filter(reach), faint.filter(reach))
+        support = binary(fallback.resize(sample.size, Image.Resampling.BOX))
+        mask = ImageChops.lighter(mask, ImageChops.darker(edge, support))
+    return binary(mask.resize(drawing.size, Image.Resampling.BILINEAR))
 
 
 def plant_subject_mask(

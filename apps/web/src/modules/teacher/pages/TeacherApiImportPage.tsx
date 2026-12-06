@@ -68,14 +68,16 @@ function readUploadResume(): UploadResumeRecord | null {
   }
 }
 
-export function TeacherApiImportPage() {
+export function TeacherApiImportPage({ lessonId: fixedLessonId, embedded = false }: { lessonId?: string; embedded?: boolean } = {}) {
   const { showToast } = usePortalSession();
   const organizationId = configuredOrganizationId();
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [lessonNextCursor, setLessonNextCursor] = useState<string | null>(null);
   const [loadingMoreLessons, setLoadingMoreLessons] = useState(false);
   const [lessonListError, setLessonListError] = useState<string | null>(null);
-  const [lessonId, setLessonId] = useState("");
+  const [selectedLessonId, setLessonId] = useState("");
+  const isEmbedded = embedded && Boolean(fixedLessonId);
+  const lessonId = isEmbedded ? fixedLessonId! : selectedLessonId;
   const [file, setFile] = useState<File | null>(null);
   const [session, setSession] = useState<LessonUploadSession | null>(null);
   const [resume, setResume] = useState<UploadResumeRecord | null>(() => readUploadResume());
@@ -140,13 +142,13 @@ export function TeacherApiImportPage() {
         if (!identity.assignments.some((assignment) => assignment.role === "teacher")) {
           throw new BackendApiError("Tài khoản chưa được phân công vai trò giáo viên trong tổ chức này.", "ROLE_MISMATCH", 403);
         }
-        return backendApi.lessons(organizationId, { state: "ACTIVE" });
+        return isEmbedded ? null : backendApi.lessons(organizationId, { state: "ACTIVE" });
       })
-      .then((page) => { if (active) { const saved = readUploadResume(); setLessons(page.items); setLessonNextCursor(page.next_cursor); setLessonId((current) => current || (saved?.organizationId === organizationId ? saved.lessonId : "") || page.items[0]?.lesson_id || ""); } })
+      .then((page) => { if (active && page) { const saved = readUploadResume(); setLessons(page.items); setLessonNextCursor(page.next_cursor); setLessonId((current) => current || (saved?.organizationId === organizationId ? saved.lessonId : "") || page.items[0]?.lesson_id || ""); } })
       .catch((cause: unknown) => { if (active) setError(backendMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [organizationId]);
+  }, [organizationId, isEmbedded]);
 
   const loadMoreLessons = async () => {
     const cursor = lessonNextCursor;
@@ -170,6 +172,12 @@ export function TeacherApiImportPage() {
 
   useEffect(() => {
     let active = true;
+    if (isEmbedded && resume && resume.lessonId !== lessonId) {
+      setSession(null);
+      setSessionLoading(false);
+      setError("Phiên tải lên đã lưu thuộc giáo án khác. Hãy mở trang Nhập tài liệu để tiếp tục hoặc hủy phiên đó.");
+      return () => { active = false; };
+    }
     if (!resume?.uploadSessionId) {
       setSession(null);
       setSessionLoading(false);
@@ -198,7 +206,7 @@ export function TeacherApiImportPage() {
       .catch((cause: unknown) => { if (active) setError(backendMessage(cause)); })
       .finally(() => { if (active) setSessionLoading(false); });
     return () => { active = false; };
-  }, [organizationId, resume?.organizationId, resume?.uploadSessionId, recoverCompletedUpload]);
+  }, [organizationId, isEmbedded, lessonId, resume, recoverCompletedUpload]);
 
   const inspect = async (status: LessonSourceDocumentStatus) => {
     setSourceDocument(status);
@@ -394,16 +402,18 @@ export function TeacherApiImportPage() {
 
   return (
     <div className="s2l-page teacher-workspace">
-      <PageHeading eyebrow="Giáo viên · Học liệu" title="Nhập tài liệu" description="Tải PDF, DOCX hoặc PPTX; rà soát bản trích xuất trước khi đưa nội dung vào giáo án." action={<TeacherBackLink to="/teacher/t02-lesson-authoring" label="Giáo án" />} />
+      {!isEmbedded && <PageHeading eyebrow="Giáo viên · Học liệu" title="Nhập tài liệu" description="Tải PDF, DOCX hoặc PPTX; rà soát bản trích xuất trước khi đưa nội dung vào giáo án." action={<TeacherBackLink to="/teacher/t02-lesson-authoring" label="Giáo án" />} />}
+      <p>{isEmbedded ? "Tải lên một tệp PDF, DOCX hoặc PPTX cho giáo án này; hệ thống trích nội dung để bạn rà soát trước khi đưa vào giáo án." : "Chọn giáo án, tải lên một tệp PDF, DOCX hoặc PPTX; hệ thống trích nội dung để bạn rà soát trước khi đưa vào giáo án."}</p>
+      <a href="/templates/mau-giao-an.docx" download>Tải mẫu giáo án (.docx)</a>
       {!hasFirebaseAuthBridge() && <BackendModeNotice roleLabel="Giáo viên" />}
       {loading && <BackendNotice title="Đang tải giáo án">Đang tải danh sách giáo án đang hoạt động.</BackendNotice>}
-      {!loading && lessons.length === 0 && <BackendNotice title="Cần có giáo án trước">Tạo giáo án trong màn Quản lý giáo án, sau đó quay lại để đính kèm tài liệu nguồn.</BackendNotice>}
+      {!isEmbedded && !loading && lessons.length === 0 && <BackendNotice title="Cần có giáo án trước">Tạo giáo án trong màn Quản lý giáo án, sau đó quay lại để đính kèm tài liệu nguồn.</BackendNotice>}
 
       <div className={sourceDocument ? "teacher-split teacher-import-workspace" : "teacher-import-workspace"}>
       <section className="teacher-panel teacher-import-upload">
         <h2 className="tw-h2">Tệp nguồn</h2>
         <div className="teacher-import-fields">
-          <div className="cozy-form-stack teacher-import-field">
+          {!isEmbedded && <div className="cozy-form-stack teacher-import-field">
             <FormField label="Giáo án đích" htmlFor="teacher-import-lesson" required>
               <Select id="teacher-import-lesson" aria-label="Giáo án đích" value={lessonId} disabled={uploading || Boolean(resume) || lessons.length === 0} onChange={(event) => { setLessonId(event.target.value); setSourceDocument(null); setRevision(null); }}>
                 {lessons.map((item) => <option key={item.lesson_id} value={item.lesson_id}>{item.title} · {item.topic} · Phiên bản {item.current_version_no}</option>)}
@@ -417,7 +427,7 @@ export function TeacherApiImportPage() {
                 </Button>
               </div>
             )}
-          </div>
+          </div>}
           <div className="teacher-file-field teacher-import-field">
             <span id="teacher-source-file-label" className="cozy-form-label">
               {resume ? "Chọn lại đúng tệp đã bắt đầu" : "Tệp nguồn · PDF, DOCX hoặc PPTX"}{" "}
@@ -519,7 +529,7 @@ export function TeacherApiImportPage() {
           />
         </>}
       </section>}
-      {lessonId && <LessonVersionsPanel organizationId={organizationId} lessonId={lessonId} refreshToken={versionsRefreshToken} />}
+      {!isEmbedded && lessonId && <LessonVersionsPanel organizationId={organizationId} lessonId={lessonId} refreshToken={versionsRefreshToken} />}
       </div>}
       </div>
     </div>

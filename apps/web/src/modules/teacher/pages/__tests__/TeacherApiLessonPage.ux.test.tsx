@@ -430,6 +430,9 @@ describe("TeacherApiLessonPage UX restructure", () => {
     // Selecting a lesson hides the public search disclosure
     fireEvent.click(screen.getByRole("button", { name: /Giáo án một/ }));
     expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
+    const sourceSection = screen.getByRole("region", { name: "Tài liệu nguồn" });
+    expect(within(sourceSection).getByRole("link", { name: "Tải mẫu giáo án (.docx)" })).toBeTruthy();
+    expect(within(sourceSection).queryByLabelText("Giáo án đích")).toBeNull();
     expect(screen.queryByText("Sao chép từ bài học công khai")).toBeNull();
     expect(screen.queryByText("Tìm bài học để sao chép")).toBeNull();
 

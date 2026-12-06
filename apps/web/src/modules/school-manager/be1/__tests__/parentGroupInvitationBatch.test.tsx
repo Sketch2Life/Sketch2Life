@@ -1,3 +1,4 @@
+import { selectOf } from "../../../../shared/ui/selectTestHelpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -127,7 +128,7 @@ describe("Parent group invitation batch behavior", () => {
     await waitFor(() => expect(invitationSummaryElement().textContent).toContain("3 lời mời đã gửi"));
     expect(input.value).toBe("");
     expect(members).toHaveBeenCalledTimes(2);
-    expect((screen.getByLabelText("Lọc trạng thái") as HTMLSelectElement).value).toBe("INVITED");
+    expect(selectOf(screen.getByLabelText("Lọc trạng thái")).value).toBe("INVITED");
   });
 
   it("reuses a key after an unknown result and replaces it after a definite answer", async () => {

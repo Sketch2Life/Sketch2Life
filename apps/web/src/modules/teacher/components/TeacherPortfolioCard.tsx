@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BackendApiError } from "../../../shared/api/backendApi";
 import { teacherWorkspaceApi, type TeacherPortfolioItem } from "../../../shared/api/teacherWorkspaceApi";
 
@@ -12,13 +12,23 @@ function portfolioError(cause: unknown): string {
   return "Chưa thể tải hồ sơ nổi bật. Hãy thử lại sau.";
 }
 
-export function TeacherPortfolioCard({ organizationId, classId, childId }: { organizationId: string; classId: string; childId: string }) {
+export function TeacherPortfolioCard({ organizationId, classId, childId, direct = false }: { organizationId: string; classId: string; childId: string; direct?: boolean }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<TeacherPortfolioItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(direct);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!direct) return;
+    let active = true;
+    teacherWorkspaceApi.portfolio(organizationId, classId, childId, { limit: 25 })
+      .then((page) => { if (active) { setItems(page.items); setNextCursor(page.next_cursor); setLoaded(true); } })
+      .catch((cause: unknown) => { if (active) setError(portfolioError(cause)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [direct, organizationId, classId, childId]);
 
   const load = async (pageCursor?: string) => {
     setLoading(true);
@@ -36,13 +46,13 @@ export function TeacherPortfolioCard({ organizationId, classId, childId }: { org
   };
 
   return (
-    <section className={"s2l-data-card teacher-portfolio-card" + (open ? " is-open" : "")} aria-label="Hồ sơ nổi bật">
-      <button type="button" className="s2l-secondary-link" aria-expanded={open} onClick={() => {
+    <section className={direct ? "teacher-class-portfolio" : "s2l-data-card teacher-portfolio-card" + (open ? " is-open" : "")} aria-label="Hồ sơ nổi bật">
+      {!direct && <button type="button" className="s2l-secondary-link" aria-expanded={open} onClick={() => {
         const next = !open;
         setOpen(next);
         if (next && !loaded && !loading) void load();
-      }}>Hồ sơ nổi bật</button>
-      {open && <div>
+      }}>Hồ sơ nổi bật</button>}
+      {(open || direct) && <div>
         {loading && <p role="status">Đang tải hồ sơ nổi bật…</p>}
         {error && <p className="s2l-alert" role="alert">{error}</p>}
         {loaded && !loading && !error && items.length === 0 && <p>Chưa có ghi nhận trong hồ sơ nổi bật.</p>}

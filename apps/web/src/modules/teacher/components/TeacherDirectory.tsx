@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import type { ReactNode } from "react";
+import { Select } from "../../../shared/ui";
 
 export function TeacherPanelHeading({ title, id, children }: { title: string; id?: string; children?: ReactNode }) {
   return <div className="teacher-panel-heading"><h2 id={id}>{title}</h2>{children}</div>;
@@ -23,5 +24,5 @@ export function TeacherFilter({ label, value, onChange, children, disabled }: {
   children: ReactNode;
   disabled?: boolean;
 }) {
-  return <select className="cozy-input teacher-filter" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>{children}</select>;
+  return <Select className="teacher-filter" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled}>{children}</Select>;
 }

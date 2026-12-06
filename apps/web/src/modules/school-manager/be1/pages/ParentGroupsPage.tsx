@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Plus, RefreshCw } from "lucide-react";
 import { PageHeading } from "../../../../shared/components/FeatureAvailability";
-import { Alert, Button, ConfirmDialog, FormField, StatusBadge, type StatusTone } from "../../../../shared/ui";
+import { Alert, Button, ConfirmDialog, FormField, Select, StatusBadge, type StatusTone } from "../../../../shared/ui";
 import { AdminBe1Error } from "../services/be1Client";
 import { managerBusinessService, type ParentGroup, type ParentGroupMember, type ParentGroupMemberCounts, type ParentGroupMemberFilter } from "../services/managerBusinessService";
 import { MAX_PARENT_GROUP_INVITATIONS, isParentEmail, parseParentEmails } from "./parentGroupInvitationBatch";
@@ -706,9 +706,8 @@ export function ParentGroupsPage() {
             </div>
             <div className="manager-business-parent-groups-toolbar">
               <FormField label="Lọc trạng thái" htmlFor="parent-group-member-state">
-                <select
+                <Select
                   id="parent-group-member-state"
-                  className="cozy-input"
                   value={memberFilter}
                   disabled={inviting}
                   onChange={(event) => changeMemberFilter(event.target.value as ParentGroupMemberFilter | "ALL")}
@@ -719,7 +718,7 @@ export function ParentGroupsPage() {
                   <option value="DECLINED">Đã từ chối</option>
                   <option value="REVOKED">Đã thu hồi</option>
                   <option value="EXPIRED">Hết hạn</option>
-                </select>
+                </Select>
               </FormField>
               {memberCounts && (
                 <dl className="manager-business-parent-groups-counts" aria-label="Số lượng thành viên theo trạng thái">

@@ -30,6 +30,7 @@ import { LessonAiAssist } from "../components/LessonAiAssist";
 import { clearAiWorkflowDraft, useAiWorkflowState } from "../services/aiWorkflowSession";
 import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../services/lessonAiDraft";
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
+import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
 import { TeacherDeckPresentation } from "../components/TeacherDeckPresentation";
@@ -508,7 +509,7 @@ export function TeacherApiLessonPage() {
               <Icon name="upload" size={16} /> Nhập tài liệu
             </Button>
             <Button type="button" variant="ghost" className="is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t12-activities"))}>
-              <Icon name="sparkle" size={16} /> Hoạt động
+              <Icon name="palette" size={16} /> Hoạt động
             </Button>
             <Button type="button" variant="primary" onClick={requestNewLesson}>
               <Icon name="plus" size={16} /> Giáo án mới
@@ -798,6 +799,10 @@ export function TeacherApiLessonPage() {
                   )}
                 </fieldset>
               </form>
+              {detail && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
+                <h3 id="lesson-source-documents">Tài liệu nguồn</h3>
+                <TeacherApiImportPage key={detail.lesson_id} embedded lessonId={detail.lesson_id} />
+              </section>}
             </div>
 
             {detail && (

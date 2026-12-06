@@ -6,6 +6,7 @@ import { TeacherApiClassesPage, T05ClassDetailPage } from "../T05ClassesScreen";
 import { BackendApiError, backendApi, type Be1Class } from "../../../../shared/api/backendApi";
 import { teacherProfileShareApi } from "../../../../shared/api/teacherProfileShareApi";
 import { teacherProfileApi } from "../../../../shared/api/teacherProfileApi";
+import { teacherWorkspaceApi } from "../../../../shared/api/teacherWorkspaceApi";
 import { NOT_FOUND_OR_NO_ACCESS, TeacherRosterApiError, TeacherRosterPageError, teacherRosterApi } from "../../../../shared/api/teacherRosterApi";
 
 const klass = (id: string, state: Be1Class["state"] = "active", revision = 3): Be1Class => ({ class_id: id, display_name: "Lớp " + id, state, class_revision: revision });
@@ -28,6 +29,8 @@ function mockApis(options: { classes?: Be1Class[]; teacherClassIds?: string[]; p
 
 const renderDetail = (classId = "k1") => render(<MemoryRouter><T05ClassDetailPage classId={classId} /></MemoryRouter>);
 const openConsentForm = async () => {
+  const parentTab = await screen.findByRole("tab", { name: "Phụ huynh" });
+  if (parentTab.getAttribute("aria-selected") !== "true") fireEvent.click(parentTab);
   const title = await screen.findByText("Ghi nhận sự đồng ý của phụ huynh");
   const summary = title.closest("summary");
   if (!summary) throw new Error("consent disclosure summary not rendered");
@@ -59,6 +62,52 @@ describe("Teacher class list", () => {
 });
 
 describe("Teacher class page scope (T-7a2)", () => {
+  it("shows the selected child's overview and current parent share", async () => {
+    mockApis();
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue({
+      contract: "Be1ParentSharedProfileV1", share_grant_id: "grant", child_id: "a",
+      granted_fields: [], expires_at: "2027-03-06T00:00:00Z", fields: {},
+    });
+    renderDetail();
+    expect(await screen.findByText("Đang chia sẻ")).toBeTruthy();
+    expect(screen.getByText("Đến 06/03/2027")).toBeTruthy();
+    expect(screen.getByText("Còn hiệu lực")).toBeTruthy();
+    expect(screen.getByText("Kể chuyện và minh họa")).toBeTruthy();
+    expect(screen.getByText("5 tuổi")).toBeTruthy();
+  });
+
+  it("reports missing and unavailable shares without requesting them for another teacher's class", async () => {
+    mockApis();
+    const { unmount } = renderDetail();
+    expect(await screen.findByText("Chưa chia sẻ")).toBeTruthy();
+    unmount();
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockRejectedValue(new BackendApiError("failure", "ERROR", 500));
+    const second = renderDetail();
+    expect(await screen.findByText("Chưa tải được")).toBeTruthy();
+    second.unmount();
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockClear();
+    vi.mocked(backendApi.assignments).mockResolvedValue({ contract: "Be1AdultAssignmentsV1", subject: "s", organization_id: "org-test", assignments: [] });
+    renderDetail();
+    await screen.findByRole("tab", { name: "Tổng quan" });
+    expect(teacherProfileShareApi.getSharedProfile).not.toHaveBeenCalled();
+  });
+  it("selects matching children, filters their consents, and loads portfolio on keyboard navigation", async () => {
+    mockApis({ profiles: { items: [profile("a"), profile("b")], activeProfileCount: 2 }, consents: [consent("a"), consent("b")] });
+    const portfolio = vi.spyOn(teacherWorkspaceApi, "portfolio").mockResolvedValue({ items: [], next_cursor: null } as never);
+    renderDetail();
+    const first = await screen.findByRole("button", { name: /Synthetic a.*60 tháng/ });
+    const second = screen.getByRole("button", { name: /Synthetic b.*60 tháng/ });
+    expect(first.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(second);
+    fireEvent.change(screen.getByLabelText("Tìm hồ sơ theo tên hoặc tuổi"), { target: { value: "Synthetic" } });
+    expect(second.getAttribute("aria-pressed")).toBe("true");
+    expect(portfolio).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Tổng quan" }), { key: "ArrowRight" });
+    await waitFor(() => expect(portfolio).toHaveBeenCalledWith("org-test", "k1", "b", { limit: 25 }));
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Ghi nhận nổi bật" }), { key: "ArrowRight" });
+    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic b" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic a" })).toBeNull();
+  });
   it("offers profile panels on roster rows and reads support needs only after open", async () => {
     mockApis();
     const supportRead = vi.spyOn(teacherProfileApi, "getSupportNeeds").mockResolvedValue({
@@ -68,16 +117,14 @@ describe("Teacher class page scope (T-7a2)", () => {
     const editHint = await screen.findByText("Chỉnh sửa danh sách chỉ khả dụng khi lớp đang hoạt động.");
     expect(editHint.className).toContain("cozy-form-hint");
     expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Hồ sơ nổi bật" })).toBeTruthy();
-    const shareSummary = screen.getByText("Chia sẻ từ phụ huynh").closest("summary");
-    if (!shareSummary) throw new Error("parent share disclosure summary not rendered");
-    fireEvent.click(shareSummary);
-    expect(await screen.findByLabelText("Mã do phụ huynh cung cấp")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Ghi nhận nổi bật" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lịch sử hồ sơ" })).toBeTruthy();
     expect(supportRead).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
     expect(await screen.findByText("Phiên bản 0")).toBeTruthy();
     expect(supportRead).toHaveBeenCalledWith("org-test", "k1", "a");
+    fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh" }));
+    expect(await screen.findByLabelText("Mã do phụ huynh cung cấp")).toBeTruthy();
   });
 
   it("shows one uniform not-found text for a 404 and no local 403", async () => {
@@ -102,6 +149,8 @@ describe("Teacher class page scope (T-7a2)", () => {
     expect(profiles).toHaveBeenCalledWith("org-test", "k1");
     expect(consents).toHaveBeenCalledWith("org-test", "k1");
     expect(screen.queryByRole("button", { name: "Chuyển lớp" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Phụ huynh" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic a" })).toBeTruthy();
   });
 
   it("keeps the API-filtered roster visible when the separate consent read fails", async () => {
@@ -171,6 +220,7 @@ describe("Teacher consent record and revoke (GAP-04)", () => {
   it("starts the consent disclosure closed and keeps it open while it has input", async () => {
     mockApis({ consents: [] });
     renderDetail();
+    fireEvent.click(await screen.findByRole("tab", { name: "Phụ huynh" }));
     await screen.findByText("Chưa có bản ghi đồng ý nào cho lớp này.");
     const disclosure = screen.getByText("Ghi nhận sự đồng ý của phụ huynh").closest("details");
     const summary = screen.getByText("Ghi nhận sự đồng ý của phụ huynh").closest("summary");
