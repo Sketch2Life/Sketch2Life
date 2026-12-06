@@ -1,0 +1,126 @@
+/*
+ * Dark-mode overrides for surfaces that still use literal colours.
+ * Every rule is gated by html[data-theme="dark"], so light mode is untouched.
+ * The attribute is repeated to out-rank role stylesheets without !important.
+ * Prefer fixing a literal colour in its own file with a --s2l-ui-* token; add here only
+ * where a role stylesheet cannot be changed without touching light mode.
+ */
+
+/* ---------- Sign-in page ---------- */
+html[data-theme="dark"][data-theme="dark"] .s2l-login-shell.s2l-login-v9 {
+  --login-ink: var(--s2l-ui-ink);
+  --login-violet: var(--s2l-ui-primary-hover);
+  --login-primary: var(--s2l-ui-primary);
+  --login-muted: var(--s2l-ui-ink-soft);
+  --login-line: var(--s2l-ui-border-control);
+  background:
+    radial-gradient(60% 55% at 30% 72%, rgb(116 53 213 / 18%), transparent 70%),
+    linear-gradient(118deg, #1c1026 0%, #26163a 46%, #2d1a33 100%);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-highlights {
+  border-color: var(--s2l-ui-rule);
+  background: rgb(48 34 61 / 72%);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-card {
+  border-color: var(--s2l-ui-rule);
+  background: var(--s2l-ui-paper);
+  box-shadow: 0 30px 70px rgb(0 0 0 / 45%), 0 4px 14px rgb(0 0 0 / 25%);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role-link,
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-field input {
+  background: var(--s2l-ui-cream);
+  color: var(--s2l-ui-ink);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role-link:hover:not(:disabled) { border-color: var(--s2l-ui-input-focus); background: var(--s2l-ui-row-hover); color: var(--s2l-ui-ink); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role-link.is-current { background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-ink); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role-link svg,
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-recovery button { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-submit:disabled { background: var(--s2l-ui-primary-disabled); color: var(--s2l-ui-primary-disabled-ink); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-field input[aria-invalid="true"] { border-color: var(--s2l-ui-danger-base); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-brand img { background: var(--s2l-ui-logo-chip); }
+
+/* ---------- Shell: top bar, account menu, active navigation ---------- */
+html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-topbar {
+  background: var(--s2l-ui-paper);
+  border-color: var(--s2l-ui-rule);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-nav-link.is-active {
+  background: var(--s2l-ui-active-nav);
+  color: var(--s2l-ui-ink);
+  box-shadow: none;
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-nav-link.is-active > svg { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"] .s2l-account-popover,
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-topbar-account .s2l-topbar-popover {
+  border-color: var(--s2l-ui-rule);
+  background: var(--s2l-ui-paper);
+  color: var(--s2l-ui-ink);
+  box-shadow: var(--s2l-ui-shadow-hover);
+}
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-topbar-account-info { border-color: var(--s2l-ui-rule); }
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-account-menu-action { color: var(--s2l-ui-ink); }
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-account-menu-action:hover { background: var(--s2l-ui-row-hover); }
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-account-menu-action svg { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-account-menu-action:focus-visible { outline-color: var(--s2l-ui-focus); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-form-panel {
+  border-color: var(--s2l-ui-rule);
+  background: var(--s2l-ui-paper);
+  box-shadow: 0 30px 70px rgb(0 0 0 / 45%), 0 4px 14px rgb(0 0 0 / 25%);
+}
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-form-panel :is(h1, h2) { color: var(--s2l-ui-ink); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-remember input { color-scheme: dark; }
+
+/* Session status line in the account menu */
+html[data-theme="dark"][data-theme="dark"][data-cozy="1"] .s2l-account-popover .s2l-session-status :is(strong, span, div) { color: var(--s2l-ui-ink-soft); }
+
+/* ---------- School Manager ---------- */
+html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-inbox {
+  border-color: var(--s2l-ui-rule);
+  background: var(--s2l-ui-paper);
+  color: var(--s2l-ui-primary-hover);
+}
+html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-section-tabs a[aria-current="page"],
+html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-section-tabs a:hover {
+  color: var(--s2l-ui-ink);
+  background: var(--s2l-ui-active-nav);
+  box-shadow: none;
+}
+
+/* ---------- Platform admin ---------- */
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist { border-bottom-color: var(--s2l-ui-rule); }
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist [role="tab"] { color: var(--s2l-ui-ink-soft); }
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--s2l-ui-primary-hover);
+  color: var(--s2l-ui-ink);
+}
+html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-section-tabs { border-color: var(--s2l-ui-rule); background: var(--s2l-ui-paper-muted); }
+html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-section-tabs a { color: var(--s2l-ui-ink-soft); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-card { background: var(--s2l-ui-paper); border-color: var(--s2l-ui-rule); box-shadow: var(--s2l-ui-shadow); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-avatar { background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-ink); border-color: var(--s2l-ui-paper); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-name,
+html[data-theme="dark"][data-theme="dark"] .manager-account-help { border-color: var(--s2l-ui-rule); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-details dt,
+html[data-theme="dark"][data-theme="dark"] .manager-account-help { color: var(--s2l-ui-ink-soft); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-details dt svg { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"] .manager-account-details dd,
+html[data-theme="dark"][data-theme="dark"] .manager-account-details h2 { color: var(--s2l-ui-ink); }
+
+/* ---------- Teacher ---------- */
+html[data-theme="dark"][data-theme="dark"] .teacher-row-action { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-account-session { color: var(--s2l-ui-ink-soft); }
+
+/* ---------- Platform admin ---------- */
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .s2l-app-shell .platform-accounts :is(.accounts-button-secondary, .accounts-button-outline):not(:disabled) {
+  border-color: var(--s2l-ui-border-control);
+  background: var(--s2l-ui-paper-muted);
+  color: var(--s2l-ui-ink);
+}
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .pa-notification-count { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .s2l-app-shell .platform-accounts :is(.accounts-button-secondary, .accounts-button-outline):hover:not(:disabled) { background: var(--s2l-ui-row-hover); color: var(--s2l-ui-ink); }
+html[data-theme="dark"][data-theme="dark"][data-cozy="1"][data-portal="teacher"] .teacher-occurrence-create-disclosure > summary {
+  border-color: var(--s2l-ui-border-control);
+  background: var(--s2l-ui-paper-muted);
+  color: var(--s2l-ui-ink);
+}
+html[data-theme="dark"][data-theme="dark"] .teacher-clickable-rows tbody tr:has([aria-current="true"], [aria-pressed="true"]) { background: var(--s2l-ui-row-selected); }
+html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role { color: var(--s2l-ui-primary-hover); }

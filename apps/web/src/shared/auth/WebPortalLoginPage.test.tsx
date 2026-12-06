@@ -86,6 +86,12 @@ describe("WebPortalLoginPage", () => {
     expect((screen.getByRole("button", { name: /Gửi lại sau \d+s/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("offers the theme toggle on the login page", () => {
+    renderLogin();
+    expect(screen.getByRole("group", { name: "Giao diện" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tối" })).toBeTruthy();
+  });
+
   it("validates an empty sign-in without calling authentication", () => {
     const { onAuthenticate } = renderLogin();
     fireEvent.click(screen.getByRole("button", { name: "Đăng nhập" }));

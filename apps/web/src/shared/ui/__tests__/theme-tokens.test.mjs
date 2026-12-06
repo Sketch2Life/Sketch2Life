@@ -81,9 +81,13 @@ describe("cozy portal palette tokens", () => {
     ].forEach((name) => expect(customProperties.has(name), `${name} is defined`).toBe(true));
 
     // Tokens are declared on :root so every route, including 404, gets them.
-    // Dark mode is out of scope; no dark block exists.
+    // Dark mode is one token block on <html data-theme="dark">; light values stay on :root.
     expect(theme).toContain(":root {");
-    expect(theme).not.toContain('data-theme="dark"');
+    expect(theme).toContain('html[data-theme="dark"] {');
+    const dark = theme.slice(theme.indexOf('html[data-theme="dark"] {'));
+    for (const name of ["--s2l-ui-cream", "--s2l-ui-paper", "--s2l-ui-ink", "--s2l-ui-ink-soft", "--s2l-ui-rule", "--s2l-ui-primary-soft", "--s2l-ui-danger-base"]) {
+      expect(dark, `${name} has a dark value`).toContain(`${name}:`);
+    }
     expect(theme).toContain("--s2l-ui-primary: #7435D5;");
     expect(theme).toContain("--s2l-ui-cream: #FFFAF6;");
     expect(theme).not.toContain("var(--color-accent, #245b9b)");

@@ -7,6 +7,7 @@ import "./WebPortalLoginPage.v9.css";
 import { backendMessage } from "../api/backendApi";
 import { Alert, FormField } from "../ui";
 import sketch2lifeLogo from "../assets/sketch2life-logo-mark-256.png";
+import { ThemeToggle } from "../theme/ThemeToggle";
 import { KoiHero } from "../koi/KoiHero";
 
 export type WebPortalAppRole = "TEACHER" | "MANAGER" | "ADMIN";
@@ -205,6 +206,7 @@ export function WebPortalLoginPage({
   };
   return (
     <main className="s2l-login-shell s2l-login-v9">
+      <div className="s2l-login-theme"><ThemeToggle compact /></div>
       <div className="s2l-login-card">
         <section className="s2l-login-intro" data-portal-role={portalRole}>
           <div className="s2l-login-message">

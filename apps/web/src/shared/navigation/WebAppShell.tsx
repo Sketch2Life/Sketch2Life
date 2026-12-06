@@ -43,6 +43,7 @@ import { useUnreadCount } from "../notifications/useUnreadCount";
 import { AccessibleDialog } from "../components/ui";
 import { Alert, Button, FormField } from "../ui";
 import { authService } from "../../modules/school-manager/be1/services/authService";
+import { ThemeToggle } from "../theme/ThemeToggle";
 
 export type PortalNavigationItem = {
   href: string;
@@ -464,6 +465,7 @@ export function WebAppShell({
                   <span>{account.email || "Tài khoản của tôi"}</span>
                   {accountDisplayName !== accountRoleName && <span>{accountRoleName}</span>}
                 </div>
+                <div className="s2l-account-theme"><span>Giao diện</span><ThemeToggle /></div>
                 {modeLabel && <div className="s2l-account-session"><span aria-hidden="true" />{modeLabel}</div>}
                 {(isSchoolManager || isTeacher) && <Link className="s2l-account-menu-action" to={accountProfileHref} aria-current={location.pathname === accountProfileHref ? "page" : undefined} onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; }}><UserRound size={17} aria-hidden="true" />Thông tin tài khoản</Link>}
                 <button type="button" className="s2l-account-menu-action" onClick={() => { if (topAccountDetails.current) topAccountDetails.current.open = false; setPasswordMessage(""); setPasswordDialogOpen(true); }}><KeyRound size={17} aria-hidden="true" />Đổi mật khẩu</button>

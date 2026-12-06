@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react
 import { PortalEntryPage } from "./PortalEntryPage";
 import { SessionLimitGuard } from "../shared/auth/SessionLimitGuard";
 import { PortalSessionProvider } from "../shared/auth/PortalSessionContext";
+import { applyTheme } from "../shared/theme/theme";
 import brandLogo from "../shared/assets/sketch2life-logo-mark-128.png";
 
 const TeacherPortalApp = lazy(() => import("../modules/teacher/App").then((module) => ({ default: module.TeacherPortalApp })));
@@ -38,6 +39,7 @@ function PortalRoutes() {
     document.documentElement.dataset.portal = portal;
     // Every route uses the same design system, including 404. Role stylesheets still key on this flag.
     document.documentElement.dataset.cozy = "1";
+    applyTheme();
   }, [location.pathname]);
 
   return (

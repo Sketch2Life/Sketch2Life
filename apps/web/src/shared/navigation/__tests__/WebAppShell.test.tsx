@@ -140,6 +140,7 @@ describe("cozy role shell", () => {
     expect(screen.getByRole("link", { name: "Thông tin tài khoản" }).getAttribute("href")).toBe("/teacher/t11-profile");
     expect(screen.getByRole("button", { name: "Đổi mật khẩu" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Giao diện" })).toBeTruthy();
     teacher.unmount();
 
     const manager = renderRoleShell("Quản lý trường", SCHOOL_MANAGER_NAVIGATION, "manager", "/school");
@@ -153,6 +154,7 @@ describe("cozy role shell", () => {
     expect(screen.getByRole("link", { name: "Thông tin tài khoản" }).getAttribute("href")).toBe("/school/account");
     expect(screen.getByRole("button", { name: "Đổi mật khẩu" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Giao diện" })).toBeTruthy();
     manager.unmount();
 
     renderPlatformShell();
@@ -163,6 +165,7 @@ describe("cozy role shell", () => {
     expect(within(adminMenu).getByText("Phiên đã xác minh")).toBeTruthy();
     expect(within(adminMenu).getByRole("button", { name: "Đổi mật khẩu" })).toBeTruthy();
     expect(within(adminMenu).getByRole("button", { name: "Đăng xuất" })).toBeTruthy();
+    expect(within(adminMenu).getByRole("group", { name: "Giao diện" })).toBeTruthy();
   });
 
   it("shows read-only Admin account details", () => {
