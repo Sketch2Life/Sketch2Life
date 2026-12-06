@@ -241,3 +241,22 @@
 
 .s2l-login-remember { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 32px; color: var(--s2l-ui-ink-soft, #5d5470); font-size: 14px; cursor: pointer; }
 .s2l-login-remember input { width: 16px; height: 16px; margin: 0; accent-color: var(--s2l-ui-primary, #6d34d6); }
+
+/* Wide screens: the form fills the whole right half, edge to edge and full height. */
+@media (min-width: 961px) {
+  .s2l-login-v9 .s2l-login-card { width: 100%; max-width: none; gap: 0; margin: 0; padding: 0; align-items: stretch; }
+  .s2l-login-v9 .s2l-login-intro { padding: clamp(28px, 6vh, 64px) clamp(32px, 4vw, 80px); }
+  .s2l-login-v9 .s2l-login-form-panel {
+    display: flex;
+    width: 100%;
+    min-height: 100dvh;
+    flex-direction: column;
+    justify-content: center;
+    justify-self: stretch;
+    padding: clamp(32px, 6vh, 64px) max(40px, calc((100% - 460px) / 2));
+    border: 0;
+    border-left: 1px solid var(--login-line);
+    border-radius: 0;
+    box-shadow: -24px 0 60px rgb(84 35 154 / 8%);
+  }
+}
