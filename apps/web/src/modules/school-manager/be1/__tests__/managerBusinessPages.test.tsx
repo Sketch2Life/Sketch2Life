@@ -1,3 +1,4 @@
+import { selectOf } from "../../../../shared/ui/selectTestHelpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -603,7 +604,7 @@ describe("Parent group memberships", () => {
     expect(container.textContent).not.toContain("membership-123456789");
     expect(listMembers).toHaveBeenCalledWith("group-1", { state: undefined, cursor: undefined, signal: undefined });
 
-    fireEvent.change(screen.getByLabelText("Lọc trạng thái"), { target: { value: "ACCEPTED" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Lọc trạng thái")), { target: { value: "ACCEPTED" } });
     await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
     expect(listMembers).toHaveBeenLastCalledWith("group-1", { state: "ACCEPTED", cursor: undefined, signal: undefined });
     fireEvent.click(await screen.findByRole("button", { name: "Tải thêm phụ huynh" }));

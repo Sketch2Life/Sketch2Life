@@ -66,7 +66,7 @@ export function PortalEntryPage() {
         : "platform_admin";
     await signInAndResolveRole(accountRole, email, password, { remember });
     createWebSession(remember);
-    void claimWebSession();
+    await claimWebSession();
     loginAsRole(role, { remember });
     const redirectState = location.state as LoginRedirectState | null;
     navigate(destinationAfterLogin(role, redirectState?.from), { replace: true });

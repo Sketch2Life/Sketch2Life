@@ -1,8 +1,16 @@
-from PIL import Image, ImageDraw
+from io import BytesIO
+
 import pytest
+from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.infrastructure.story_video.layers.art import (
-    clean_subject_mask, outlined_subject_mask, photo_paper_bounds, photo_subject_mask,
+    clean_subject_mask,
+    cut_subject,
+    outlined_subject_mask,
+    photo_paper_bounds,
+    photo_subject_mask,
+    plant_subject_mask,
+    vehicle_subject,
 )
 
 
@@ -82,3 +90,110 @@ def test_narrow_leg_gaps_remain_transparent():
     assert mask.getpixel((210, 350)) == 255
     assert mask.getpixel((257, 350)) == 0
     assert mask.getpixel((577, 350)) == 0
+
+
+@pytest.mark.parametrize(
+    ("width", "jpeg"), [(800, False), (1200, False), (1536, False), (1200, True)]
+)
+def test_white_cow_body_stays_opaque_through_a_gap(width: int, jpeg: bool) -> None:
+    def px(value: int) -> int:
+        return round(value * width / 800)
+
+    image = Image.new("RGB", (width, px(500)), "white")
+    draw = ImageDraw.Draw(image)
+    for x in (260, 305, 480, 525):
+        draw.rectangle((px(x), px(280), px(x + 17), px(385)), fill="saddlebrown", outline="black")
+    draw.ellipse((px(195), px(125), px(605), px(315)), fill="white", outline="black", width=px(5))
+    draw.rectangle((width // 2 - 9, px(120), width // 2 + 8, px(133)), fill="white")
+    for left, right in ((295, 388), (412, 505)):
+        draw.rounded_rectangle(
+            (px(left), px(140), px(right), px(295)), radius=px(16), fill="saddlebrown"
+        )
+    draw.line((px(260), px(385), px(120), px(385)), fill="green", width=px(4))
+    draw.ellipse((px(650), px(50), px(710), px(110)), fill="gold")
+    if jpeg:
+        with BytesIO() as buffer:
+            image.save(buffer, "JPEG", quality=82)
+            buffer.seek(0)
+            with Image.open(buffer) as encoded:
+                image = encoded.convert("RGB")
+
+    mask = outlined_subject_mask(image, photo_subject_mask(image))
+    white_body = mask.crop((px(393), px(168), px(408), px(265)))
+    hole_ratio = white_body.histogram()[0] / (white_body.width * white_body.height)
+    assert hole_ratio < 0.01
+    assert mask.getpixel((px(400), px(220))) == 255
+    assert mask.getpixel((px(265), px(365))) == 255
+    assert mask.getpixel((px(290), px(365))) == 0
+    assert mask.getpixel((px(140), px(385))) == 0
+    assert mask.getpixel((px(680), px(80))) == 0
+    box = mask.getbbox()
+    assert box is not None
+    alpha = cut_subject(image, mask).image.getchannel("A")
+    assert alpha.getbbox() == (0, 0, alpha.width, alpha.height)
+    histogram = alpha.histogram()
+    assert histogram[0] and histogram[255] and not sum(histogram[1:255])
+    assert alpha.tobytes() == mask.crop(box).tobytes()
+
+
+def test_coloured_body_mask_follows_the_outline_without_a_paper_fringe() -> None:
+    image = Image.new("RGB", (1200, 800), "white")
+    body = (77, 82, 1121, 720)
+    ImageDraw.Draw(image).ellipse(body, fill="#d98639", outline="#402819", width=12)
+    expected = Image.new("L", image.size)
+    ImageDraw.Draw(expected).ellipse(body, fill=255)
+
+    mask = outlined_subject_mask(image, photo_subject_mask(image))
+
+    changed = sum(ImageChops.difference(mask, expected).histogram()[128:])
+    assert changed <= image.width * image.height * 0.003
+
+
+@pytest.mark.parametrize(("angle", "centre_alpha"), [(24, 0), (2, 255)])
+def test_ring_interior_depends_on_whether_the_opening_can_close(
+    angle: int, centre_alpha: int
+) -> None:
+    image = Image.new("RGB", (400, 300), "white")
+    draw = ImageDraw.Draw(image)
+    draw.arc((70, 40, 315, 265), angle, 360 - angle, fill="black", width=25)
+    draw.ellipse((345, 25, 375, 55), fill="gold")
+    mask = outlined_subject_mask(image, photo_subject_mask(image))
+    assert mask.getpixel((82, 152)) == 255
+    assert mask.getpixel((192, 152)) == centre_alpha
+    assert mask.getpixel((300, 152)) == centre_alpha
+    assert mask.getpixel((360, 40)) == 0
+
+
+def test_plant_outline_keeps_white_bloom_and_green_stem_without_the_grass() -> None:
+    image = Image.new("RGB", (400, 440), "white")
+    draw = ImageDraw.Draw(image)
+    draw.line((200, 175, 200, 399), fill="forestgreen", width=14)
+    draw.ellipse((125, 240, 201, 275), fill="forestgreen")
+    draw.ellipse((103, 42, 297, 191), fill="white", outline="black", width=5)
+    draw.ellipse((177, 97, 223, 142), fill="gold")
+    draw.rectangle((50, 390, 350, 411), fill="forestgreen")
+    drawn = photo_subject_mask(image)
+    chosen = outlined_subject_mask(image, drawn)
+    mask = plant_subject_mask(image, drawn, chosen)
+    assert mask.getpixel((152, 110)) == 255
+    assert mask.getpixel((200, 330)) == 255
+    assert mask.getpixel((160, 256)) == 255
+    assert mask.getpixel((140, 325)) == 0
+    assert mask.getpixel((80, 400)) == 0
+
+
+def test_vehicle_keeps_wheels_but_leaves_underbody_gap_and_road_transparent() -> None:
+    image = Image.new("RGB", (400, 280), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((68, 70, 330, 155), fill="royalblue", outline="black", width=4)
+    for x in (111, 285):
+        draw.ellipse((x - 26, 129, x + 26, 181), fill="black")
+    draw.line((30, 190, 370, 190), fill="black", width=4)
+    vehicle = vehicle_subject(image)
+    assert vehicle is not None
+    mask, wheels, _ = vehicle
+    assert len(wheels) == 2
+    assert mask.getpixel((198, 110)) == 255
+    assert mask.getpixel((111, 155)) == 255
+    assert mask.getpixel((198, 174)) == 0
+    assert mask.getpixel((198, 190)) == 0

@@ -1,3 +1,4 @@
+import { selectOf } from "../../../../shared/ui/selectTestHelpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -38,9 +39,9 @@ describe("Teacher workspace pages", () => {
     expect(screen.getByText("Lên lớp")).toBeTruthy();
     const filter = screen.getByLabelText("Trạng thái");
     expect(filter.closest(".s2l-data-card")).toBeNull();
-    expect(screen.getByRole("option", { name: "Rà soát tài liệu" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Rà soát kế hoạch" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Có thể tạo video mẫu" })).toBeTruthy();
+    expect(Array.from(selectOf(filter).options).some((option) => option.textContent === "Rà soát tài liệu")).toBe(true);
+    expect(Array.from(selectOf(filter).options).some((option) => option.textContent === "Rà soát kế hoạch")).toBe(true);
+    expect(Array.from(selectOf(filter).options).some((option) => option.textContent === "Có thể tạo video mẫu")).toBe(true);
     expect(screen.getByText("Buổi vẽ").closest("tr")?.querySelector(".s2l-status-badge")?.textContent).toContain("Có thể tạo video mẫu");
     const presentationLink = screen.getByRole("link", { name: /Mở trình bày/ });
     expect(presentationLink.className).toContain("teacher-row-action");

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowDownToLine, ArrowUpRight, CreditCard, Gauge, RefreshCw, Users, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { createIdempotencyKey } from "../../../../shared/api/backendApi";
+import { Select } from "../../../../shared/ui";
 import { PAYMENT_PROVIDER_REQUEST_TIMEOUT_MS } from "../../../../shared/api/paymentTimeout";
 import { PageHeading } from "../../../../shared/components/FeatureAvailability";
 import { managerBusinessService, type Be1Organization } from "../services/managerBusinessService";
@@ -472,7 +473,7 @@ function SchoolQuotaBillingPage({ focus }: { focus: Focus }) {
               <span className="manager-business-chip">Còn {number(data.summary.allocation?.available_school_units ?? data.summary.available_units)} lượt</span>
             </div>
             {data.teachers.length > 0 ? <div className="manager-quota-allocation-form">
-              <label>Giáo viên<select value={selectedTeacher} onChange={(event) => setSelectedTeacher(event.target.value)} disabled={!data.teachers.length}><option value="">{data.teachers.length ? "Chọn giáo viên" : "Chưa có giáo viên được phân công"}</option>{data.teachers.map((teacher) => <option key={teacher.teacher_ref} value={teacher.teacher_ref}>{quotaTeacherLabel(teacher.teacher_ref, labelsByTeacher)}</option>)}</select></label>
+              <label>Giáo viên<Select value={selectedTeacher} onChange={(event) => setSelectedTeacher(event.target.value)} disabled={!data.teachers.length}><option value="">{data.teachers.length ? "Chọn giáo viên" : "Chưa có giáo viên được phân công"}</option>{data.teachers.map((teacher) => <option key={teacher.teacher_ref} value={teacher.teacher_ref}>{quotaTeacherLabel(teacher.teacher_ref, labelsByTeacher)}</option>)}</Select></label>
               <label>Số lượt<input type="number" min={1} max={100000} value={units} onChange={(event) => setUnits(event.target.valueAsNumber)} /></label>
               <button type="button" className="manager-business-button is-primary" disabled={busy || availableSchoolUnits <= 0 || !selectedTeacher || !data.teachers.length} onClick={() => {
                 const current = allocationsByTeacher.get(selectedTeacher);

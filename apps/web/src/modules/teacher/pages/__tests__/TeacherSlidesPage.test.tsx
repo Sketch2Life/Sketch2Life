@@ -1,3 +1,4 @@
+import { selectOf } from "../../../../shared/ui/selectTestHelpers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
@@ -203,7 +204,7 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
-    fireEvent.change(screen.getByLabelText("Loại nội dung"), { target: { value: "VIDEO_EMBED" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Loại nội dung")), { target: { value: "VIDEO_EMBED" } });
     fireEvent.change(screen.getByLabelText("Liên kết YouTube hoặc Vimeo"), { target: { value: originalUrl } });
     fireEvent.click(screen.getByRole("button", { name: "Đính kèm vào bản nháp" }));
     fireEvent.click(within(mediaCard()).getByRole("button", { name: "Lưu bản nháp mới" }));
@@ -238,7 +239,7 @@ describe("Teacher slides page", () => {
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
     const card = mediaCard();
-    fireEvent.change(within(card).getByLabelText("Slide"), { target: { value: "slide-2" } });
+    fireEvent.change(selectOf(within(card).getByLabelText("Slide")), { target: { value: "slide-2" } });
     const remove = within(card).getByRole("button", { name: "Gỡ hình ảnh" }) as HTMLButtonElement;
     fireEvent.click(remove);
     expect(await within(card).findByText("Chưa lưu: đã đánh dấu gỡ hình ảnh.")).toBeTruthy();
@@ -279,8 +280,8 @@ describe("Teacher slides page", () => {
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
     const card = mediaCard();
-    const slideSelect = within(card).getByLabelText("Slide") as HTMLSelectElement;
-    const placementSelect = within(card).getByLabelText("Vị trí") as HTMLSelectElement;
+    const slideSelect = selectOf(within(card).getByLabelText("Slide")) as HTMLSelectElement;
+    const placementSelect = selectOf(within(card).getByLabelText("Vị trí")) as HTMLSelectElement;
     const reposition = within(card).getByRole("button", { name: "Cập nhật vị trí hiện tại" }) as HTMLButtonElement;
     expect(placementSelect.value).toBe("FULL");
     fireEvent.change(slideSelect, { target: { value: "slide-2" } });
@@ -288,7 +289,7 @@ describe("Teacher slides page", () => {
     expect(reposition.disabled).toBe(true);
     fireEvent.change(placementSelect, { target: { value: "LEFT" } });
     expect(reposition.disabled).toBe(false);
-    fireEvent.change(within(card).getByLabelText("Loại nội dung"), { target: { value: "VIDEO_EMBED" } });
+    fireEvent.change(selectOf(within(card).getByLabelText("Loại nội dung")), { target: { value: "VIDEO_EMBED" } });
     expect(placementSelect.value).toBe("LEFT");
 
     fireEvent.change(slideSelect, { target: { value: "slide-1" } });
@@ -305,7 +306,7 @@ describe("Teacher slides page", () => {
     vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentationWithSlides(slides));
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const slideSelect = within(mediaCard()).getByLabelText("Slide") as HTMLSelectElement;
+    const slideSelect = selectOf(within(mediaCard()).getByLabelText("Slide")) as HTMLSelectElement;
 
     fireEvent.click(screen.getByRole("button", { name: "Slide sau" }));
     expect(slideSelect.value).toBe("slide-2");
@@ -334,11 +335,11 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
-    const placementSelect = screen.getByLabelText("Vị trí") as HTMLSelectElement;
+    const placementSelect = selectOf(screen.getByLabelText("Vị trí")) as HTMLSelectElement;
     expect(placementSelect.value).toBe("RIGHT");
     fireEvent.change(placementSelect, { target: { value: "FULL" } });
     fireEvent.click(screen.getByRole("button", { name: "Tải lại" }));
-    await waitFor(() => expect((screen.getByLabelText("Vị trí") as HTMLSelectElement).value).toBe("LEFT"));
+    await waitFor(() => expect((selectOf(screen.getByLabelText("Vị trí")) as HTMLSelectElement).value).toBe("LEFT"));
   });
 
   it("repositions a staged image without replacing it and refreshes placement after save", async () => {
@@ -355,7 +356,7 @@ describe("Teacher slides page", () => {
     await stageUploadedImage();
 
     const card = mediaCard();
-    const placementSelect = within(card).getByLabelText("Vị trí") as HTMLSelectElement;
+    const placementSelect = selectOf(within(card).getByLabelText("Vị trí")) as HTMLSelectElement;
     fireEvent.change(placementSelect, { target: { value: "RIGHT" } });
     const reposition = within(card).getByRole("button", { name: "Cập nhật vị trí hiện tại" }) as HTMLButtonElement;
     expect(reposition.disabled).toBe(false);
@@ -471,7 +472,7 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     expect(await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" })).toBeTruthy();
     expect(teacherPresentationApi.createSvgDraft).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Hoạt động trong kế hoạch"), { target: { value: "activity-1" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Hoạt động trong kế hoạch")), { target: { value: "activity-1" } });
     const subjectInput = screen.getByLabelText("Chủ thể") as HTMLInputElement;
     expect(subjectInput.placeholder).toBe("Ví dụ: con mèo");
     expect(screen.queryByText("Ví dụ: con mèo")).toBeNull();
@@ -489,8 +490,11 @@ describe("Teacher slides page", () => {
     ] } as never);
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Loại nội dung"), { target: { value: "SVG_CATALOG" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Loại nội dung")), { target: { value: "SVG_CATALOG" } });
 
+    const catalogSelect = await screen.findByRole("combobox", { name: "Danh mục SVG" });
+    await waitFor(() => expect(catalogSelect.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(catalogSelect);
     expect(await screen.findByRole("option", { name: "SVG đã duyệt" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "SVG đang chờ" })).toBeNull();
   });
@@ -589,7 +593,7 @@ describe("Teacher slides page", () => {
     vi.spyOn(teacherSvgCatalogApi, "listAssets").mockResolvedValue({ items: [], total: 0 });
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Loại nội dung"), { target: { value: "SVG_CATALOG" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Loại nội dung")), { target: { value: "SVG_CATALOG" } });
 
     expect(await screen.findByText("Chỉ SVG đã được duyệt xuất hiện ở đây. Hãy gửi duyệt hình của trường trong Danh mục SVG.")).toBeTruthy();
   });
@@ -597,7 +601,7 @@ describe("Teacher slides page", () => {
   const open = () => render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
   async function ask() {
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Hoạt động trong kế hoạch"), { target: { value: "activity-1" } });
+    fireEvent.change(selectOf(screen.getByLabelText("Hoạt động trong kế hoạch")), { target: { value: "activity-1" } });
     fireEvent.change(screen.getByLabelText("Chủ thể"), { target: { value: "con mèo" } });
   }
 

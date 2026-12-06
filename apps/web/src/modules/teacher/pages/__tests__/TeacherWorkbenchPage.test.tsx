@@ -26,11 +26,22 @@ describe("Teacher workbench personal quota", () => {
   it("uses calmer overview labels and links", async () => {
     setup({ allocation: null, organization_quota_owner: "ORGANIZATION" });
     expect(await screen.findByRole("heading", { name: "Tổng quan" })).toBeTruthy();
-    expect(screen.getByText("Lớp được phân công và giáo án trong tổ chức.")).toBeTruthy();
+    expect(await screen.findByText("Bạn có 0 lớp đang hoạt động và 0 giáo án.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tải lại" }).className).toContain("s2l-button");
     expect(screen.getByRole("heading", { name: "Giáo án" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Mở buổi dạy" }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
     expect(document.body.textContent).not.toMatch(/Sketch Deck|đơn vị hiện hành|Học liệu/);
+  });
+
+  it("shows the greeting, metrics and session link in the hero", async () => {
+    setup({ allocation: null, organization_quota_owner: "ORGANIZATION" });
+    const hour = new Date().getHours();
+    expect(screen.getByText(hour < 12 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối")).toBeTruthy();
+    expect(screen.getByText("Giáo án đã tải")).toBeTruthy();
+    expect(screen.getByText("Lớp đang hoạt động")).toBeTruthy();
+    expect(screen.getAllByText("Lớp được phân công").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Mở buổi dạy" }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck");
+    expect(await screen.findByText("Bạn có 0 lớp đang hoạt động và 0 giáo án.")).toBeTruthy();
   });
 
   it("shows the no-allocation message for a null allocation", async () => {

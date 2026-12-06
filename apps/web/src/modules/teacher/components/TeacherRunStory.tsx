@@ -41,25 +41,23 @@ export function TeacherRunStory({ run, execute, planFenced = false }: Props) {
   return (
     <section className="cozy-form-section cozy-form-stack tp-run-section">
       <div className="tp-form-section-intro">
-        <h3>Kịch bản · {story.title}</h3>
-      </div>
-      <div className="cozy-form-stack">
-        <p className="tp-story-copy">{story.story.opening}</p>
-        <p className="tp-story-copy">{story.story.middle}</p>
-        <p className="tp-story-copy">{story.story.ending}</p>
+        <h3>Kịch bản · {story.scenes.length} cảnh</h3>
       </div>
       {story.scenes.length > 0 && (
-        <div className="tp-scene-list">
+        <div className="tp-scene-list teacher-sample-scenes">
           {story.scenes.map((scene, i) => (
             <div key={i} className="tp-scene-card">
               <h3>{scene.title}</h3>
-              {/* A learning script stores its narration as the action too. */}
-              {scene.action?.trim() !== scene.narration?.trim() && <p>{scene.action}</p>}
-              <p>{scene.narration}</p>
             </div>
           ))}
         </div>
       )}
+      <details className="teacher-sample-script"><summary>Xem kịch bản</summary><div className="cozy-form-stack">
+        <p className="tp-story-copy">{story.story.opening}</p>
+        <p className="tp-story-copy">{story.story.middle}</p>
+        <p className="tp-story-copy">{story.story.ending}</p>
+        {story.scenes.map((scene, i) => <div key={i}><strong>{scene.title}</strong>{scene.action?.trim() !== scene.narration?.trim() && <p>{scene.action}</p>}<p>{scene.narration}</p></div>)}
+      </div></details>
       {showRewrite && (
         <FormField
           label={text.hint}

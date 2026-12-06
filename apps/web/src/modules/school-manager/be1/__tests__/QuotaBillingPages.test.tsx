@@ -1,3 +1,4 @@
+import { selectOf } from "../../../../shared/ui/selectTestHelpers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -102,7 +103,7 @@ describe("School billing payment lifecycle", () => {
     expect(await screen.findByText("Cô Lan · l***@school.test", { selector: "strong" })).toBeTruthy();
     expect(screen.getByText("ma***@school.test", { selector: "strong" })).toBeTruthy();
     expect(screen.getByText("Giáo viên chưa có tên hiển thị", { selector: "strong" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Cô Lan · l***@school.test" })).toHaveProperty("value", "teacher-ccOMFV");
+    expect(Array.from(selectOf(screen.getByLabelText("Giáo viên")).options).find((option) => option.textContent === "Cô Lan · l***@school.test")).toHaveProperty("value", "teacher-ccOMFV");
     expect(screen.queryByText(/ccOMFV|dd2PQR/)).toBeNull();
   });
 

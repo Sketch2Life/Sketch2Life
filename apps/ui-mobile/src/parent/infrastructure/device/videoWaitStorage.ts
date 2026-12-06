@@ -6,7 +6,7 @@
 import * as FileSystem from 'expo-file-system';
 
 export type CaptionOptions = { narrationVoice: boolean; captions: boolean; size: 'normal' | 'large' };
-export const DEFAULT_CAPTION_OPTIONS: CaptionOptions = { narrationVoice: true, captions: true, size: 'normal' };
+export const DEFAULT_CAPTION_OPTIONS: CaptionOptions = { narrationVoice: true, captions: false, size: 'normal' };
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 
@@ -52,7 +52,7 @@ export async function loadCaptionOptions(): Promise<CaptionOptions> {
   const record = value as Record<string, unknown>;
   return {
     narrationVoice: record.narrationVoice !== false,
-    captions: record.captions !== false,
+    captions: record.captions === true,
     size: record.size === 'large' ? 'large' : 'normal',
   };
 }

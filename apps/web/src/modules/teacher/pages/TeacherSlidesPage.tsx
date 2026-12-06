@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Alert, Button, FormField, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
+import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
 import { FormActionBar } from "../components/FormActionBar";
 import { SlidePresenter } from "../components/SlidePresenter";
 import { TeacherBackLink } from "../components/TeacherBackLink";
@@ -848,12 +848,12 @@ export function TeacherSlidesPage() {
             <h2><ImageIcon size={18} aria-hidden="true" /> Hình ảnh cho slide đang chọn</h2>
             <div className="cozy-form-grid">
               <FormField className="cozy-span-2" label="Slide" htmlFor="slide-media-target">
-                <select id="slide-media-target" className="cozy-input" value={selectedSlide?.slide_id ?? ""} onChange={(event) => chooseMediaSlide(event.target.value)}>
+                <Select id="slide-media-target" value={selectedSlide?.slide_id ?? ""} onChange={(event) => chooseMediaSlide(event.target.value)}>
                   {slides.map((slide, index) => <option key={slide.slide_id} value={slide.slide_id}>Slide {index + 1}</option>)}
-                </select>
+                </Select>
               </FormField>
               <FormField className="cozy-span-2" label="Loại nội dung" htmlFor="slide-media-kind">
-                <select id="slide-media-kind" className="cozy-input" value={mediaKind} onChange={(event) => {
+                <Select id="slide-media-kind" value={mediaKind} onChange={(event) => {
                   const nextKind = event.target.value as typeof mediaKind;
                   if (nextKind === "SVG_CATALOG" && mediaKind !== "SVG_CATALOG") { setCatalogLoaded(false); setCatalogReadUnavailable(false); }
                   setMediaKind(nextKind);
@@ -862,17 +862,17 @@ export function TeacherSlidesPage() {
                   <option value="SVG_CATALOG">Danh mục SVG</option>
                   <option value="SVG_AI">SVG gợi ý AI</option>
                   <option value="VIDEO_EMBED">YouTube / Vimeo</option>
-                </select>
+                </Select>
               </FormField>
               <FormField className="cozy-span-2" label="Vị trí" htmlFor="slide-media-placement">
-                <select id="slide-media-placement" className="cozy-input" value={placement} onChange={(event) => {
+                <Select id="slide-media-placement" value={placement} onChange={(event) => {
                   if (!selectedSlide) return;
                   setPlacementChoice({ slideId: selectedSlide.slide_id, value: event.target.value as typeof placement, sourcePlacement: selectedMediaPlacement, sourcePresentation: presentation });
                 }}>
                   <option value="FULL">Toàn slide</option>
                   <option value="LEFT">Bên trái</option>
                   <option value="RIGHT">Bên phải</option>
-                </select>
+                </Select>
               </FormField>
             </div>
             {mediaKind === "IMAGE" && <div className="cozy-form-stack">
@@ -893,10 +893,10 @@ export function TeacherSlidesPage() {
             </div>}
             {mediaKind === "SVG_CATALOG" && <div className="cozy-form-grid">
               <FormField className="cozy-span-3" label="Danh mục SVG" htmlFor="slide-catalog-select" help={catalogLoading ? "Đang tải danh mục SVG…" : catalogUnavailable ? "Danh mục chưa thể tải. Có thể nhập mã SVG đã biết." : undefined}>
-                <select id="slide-catalog-select" className="cozy-input" value={catalogEntries.some((entry) => entry.id === catalogId) ? catalogId : ""} disabled={catalogLoading} onChange={(event) => setCatalogId(event.target.value)}>
+                <Select id="slide-catalog-select" value={catalogEntries.some((entry) => entry.id === catalogId) ? catalogId : ""} disabled={catalogLoading} onChange={(event) => setCatalogId(event.target.value)}>
                   <option value="">Chọn SVG đang hoạt động</option>
                   {catalogEntries.map((entry) => <option key={entry.id} value={entry.id}>{entry.title}</option>)}
-                </select>
+                </Select>
               </FormField>
               {!catalogLoading && catalogEntries.length === 0 && <p className="s2l-note">Chỉ SVG đã được duyệt xuất hiện ở đây. Hãy gửi duyệt hình của trường trong Danh mục SVG.</p>}
               <FormField className="cozy-span-3" label="Mã SVG trong danh mục" htmlFor="slide-catalog-id">
@@ -922,10 +922,10 @@ export function TeacherSlidesPage() {
             <p className="tw-sub">Yêu cầu chỉ dùng tiêu đề hoạt động trong kế hoạch và chủ thể bạn nhập.</p>
             <div className="cozy-form-grid">
               <FormField className="cozy-span-3" label="Hoạt động trong kế hoạch" htmlFor="svg-plan-activity">
-                <select id="svg-plan-activity" className="cozy-input" value={planActivityId} onChange={(event) => setPlanActivityId(event.target.value)}>
+                <Select id="svg-plan-activity" value={planActivityId} onChange={(event) => setPlanActivityId(event.target.value)}>
                   <option value="">Chọn hoạt động</option>
                   {selectedPlanActivities.map((activity) => <option key={activity.plan_activity_id} value={activity.plan_activity_id!}>{activity.title}</option>)}
-                </select>
+                </Select>
               </FormField>
               <FormField className="cozy-span-3" label="Chủ thể" htmlFor="svg-subject">
                 <input id="svg-subject" className="cozy-input" maxLength={80} value={subjectText} onChange={(event) => setSubjectText(event.target.value)} placeholder="Ví dụ: con mèo" />
