@@ -774,7 +774,6 @@ class LayersSceneRenderer:
             cuts.append(bool(
                 jobs[i + 1].scene.index == jobs[i].scene.index + 1
                 and a[2] is not None and b[2] is not None
-                and a[2].stage.place != b[2].stage.place
                 and aa.family in _TRAVELLERS and aa.family == bb.family
                 and aa.facing in ("left", "right") and aa.facing == bb.facing
                 and aa.renderer._rig is not None and bb.renderer._rig is not None
@@ -784,16 +783,6 @@ class LayersSceneRenderer:
             enter = i > 0 and cuts[i - 1]
             leave = i < len(cuts) and cuts[i]
             if not (enter or leave):
-                continue
-            # Crossings bypass the stage walk's obstacle clearance calculation.
-            if setting is not None and any(
-                thing.name in ("puddle", "fallen_leaves", "dry_branch", "seaweed")
-                for thing in setting.things
-            ):
-                if enter:
-                    cuts[i - 1] = False
-                if leave:
-                    cuts[i] = False
                 continue
             renderer._ready(scene, setting, enter=enter, leave=leave)
             if enter and renderer._entry is None:

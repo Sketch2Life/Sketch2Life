@@ -78,6 +78,37 @@ def test_mixed_scene_cuts_are_paired_even_with_things(monkeypatch):
     assert all(choices[i][1] == choices[i + 1][0] for i in range(3))
 
 
+def test_same_place_scenes_still_cross(monkeypatch):
+    from sketch2life.application.video_pipeline.ports import SceneRenderJob
+    from sketch2life.application.video_pipeline.video_plan import ScenePlan
+
+    art, masks = outlined()
+    renderer = LayerRenderer(SubjectArt(art), size=(320, 180), fps=24, facing="right",
+                             family="legs", masks=masks)
+    assets = LayerAssets("dog", SubjectArt(art), masks, {}, "legs", "right", "travel",
+                         "none", "garden", renderer)
+    jobs = [SceneRenderJob(ScenePlan(i, str(i), 0, 120, 0, i, "", "", "", (), (), (), ()),
+                           b"", scene_count=3, layers=assets) for i in range(1, 4)]
+    stages = [Stage("garden"), Stage("garden", things=("dry_branch",)), Stage("garden")]
+    engine = LayersSceneRenderer()
+
+    def staged(job):
+        import copy
+        stage = stages[job.scene.index - 1]
+        drawable = replace(stage, things=("tree",)) if stage.things else stage
+        setting = setting_for(drawable, job.scene.index, (320, 180),
+                              key="dog", facing="right")
+        setting.stage = stage
+        if stage.things:
+            setting.things = (replace(setting.things[0], name="dry_branch"),)
+        return copy.copy(renderer), _scene(duration=job.scene.target_frames * 1000 // 24), setting
+
+    monkeypatch.setattr(engine, "_staged", staged)
+    choices = [job.layers.crossings for job in engine._prepare_crossings(jobs)]
+    assert choices == [(False, True), (True, True), (True, False)]
+    assert all(choices[i][1] == choices[i + 1][0] for i in range(2))
+
+
 def test_outlined_legged_subject_stays_inside_during_crossings():
     image, masks = outlined()
     size = (320, 180)
