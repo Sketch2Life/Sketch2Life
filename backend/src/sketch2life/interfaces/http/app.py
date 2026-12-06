@@ -560,6 +560,7 @@ def create_app(
                 "X-Part-SHA256",
                 "X-Playback-Token",
                 "X-Request-ID",
+                "X-Web-Session-Id",
             ],
             expose_headers=["Content-Range", "ETag", "Retry-After", "X-Request-ID"],
             max_age=600,

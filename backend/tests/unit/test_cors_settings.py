@@ -52,6 +52,7 @@ def test_cors_origins_refuse_unsafe_or_non_origin_values(origin: str) -> None:
         ),
         ("GET", "/v1/jobs/j", "authorization,if-none-match"),
         ("GET", "/v1/playback", "authorization,range,x-playback-token"),
+        ("GET", "/api/auth/v1/me", "authorization,x-web-session-id"),
     ],
 )
 def test_cors_preflight_allows_the_headers_the_web_app_sends(
