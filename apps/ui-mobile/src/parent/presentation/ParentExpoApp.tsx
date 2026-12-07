@@ -51,11 +51,14 @@ import { ShareDeliveriesScreen } from './screens/ShareDeliveriesScreen';
 import { useLessonFeedback } from './navigation/useLessonFeedback';
 import { TopicScreen } from './screens/TopicScreen';
 import { UnderstandingScreen } from './screens/UnderstandingScreen';
-import { Notice, palette, ScreenFrame } from './components/ui';
+import { LearningHomeNavigation, Notice, palette, ScreenFrame } from './components/ui';
 import { useAppBack } from './components/useHardwareBack';
 import { useRunContents } from './navigation/useRunContents';
 import type { QuotaCardState } from '../application/parentQuotaCard';
 import type { ParentVideoQuota } from '../domain/types';
+import type { LessonSummary, ParentStoryRunV1 } from '../domain/types';
+import { requireLiveStoryRun } from '../application/storyRunResult';
+import { recentPlayableStories } from '../application/homeRecentStories';
 
 type Props = { application: ParentApplicationModule };
 
@@ -74,6 +77,31 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const selectedProfile = selectProfileById(parent.profiles, parent.selectedProfileId);
   // The inbox and the run list belong to one account: they are cleared on sign-out and on another sign-in.
   const accountSubject = parent.currentUser?.subject ?? null;
+  const [homeLessons, setHomeLessons] = React.useState<{ owner: string; items: LessonSummary[] } | null>(null);
+  const [homeStories, setHomeStories] = React.useState<{ owner: string; profile: string; items: ParentStoryRunV1[] } | null>(null);
+  React.useEffect(() => {
+    let current = true;
+    setHomeLessons(null);
+    if (parent.step === 'home' && accountSubject) {
+      void application.lessons.list().then((page) => {
+        if (current) setHomeLessons({ owner: accountSubject, items: page.items.filter((item) => item.access_source === 'PUBLIC' || item.access_source === 'SHARED').sort((a, b) => Number(b.access_source === 'SHARED') - Number(a.access_source === 'SHARED')).slice(0, 2) });
+      }).catch(() => { if (current) setHomeLessons(null); });
+    }
+    return () => { current = false; };
+  }, [application, accountSubject, parent.step]);
+  React.useEffect(() => {
+    let current = true;
+    setHomeStories(null);
+    const profileId = selectedProfile?.profile_id;
+    if (parent.step === 'home' && accountSubject && profileId) {
+      void application.platform.listRuns(profileId).then(async (page) => {
+        const completed = page.items.filter((run) => run.parent_profile_id === profileId && run.run_state === 'COMPLETED' && !run.deleting).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 8);
+        const details = await Promise.allSettled(completed.map(async (run) => requireLiveStoryRun(await application.learning.getRunV1(run.run_id)).story_run));
+        if (current) setHomeStories({ owner: accountSubject, profile: profileId, items: recentPlayableStories(details.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []), profileId) });
+      }).catch(() => { if (current) setHomeStories(null); });
+    }
+    return () => { current = false; };
+  }, [application, accountSubject, parent.step, selectedProfile?.profile_id]);
   React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
   const runContents = useRunContents(application, platform.runs, parent.step === 'history', accountSubject);
   // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
@@ -181,7 +209,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     if (tab === 'activity') return openHistory('home');
   }
 
-  function startCaptureFlow(source: 'camera' | 'gallery'): void {
+  function startCaptureFlow(source: 'camera' | 'gallery' | null, targetProfile: typeof selectedProfile = selectedProfile): void {
     parent.clearError();
     if (parent.activeRun) {
       setPendingCaptureSource(null);
@@ -190,12 +218,12 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }
 
     setPendingCaptureSource(source);
-    if (selectedProfile) parent.continueWithProfile(selectedProfile);
+    if (targetProfile) void parent.continueWithProfile(targetProfile);
     else parent.setStep('profile');
   }
 
   function startOrResume(): void {
-    startCaptureFlow('camera');
+    startCaptureFlow(null);
   }
 
   function mainSection(activeTab: ParentMainTab, content: React.ReactNode): React.JSX.Element {
@@ -278,13 +306,22 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       profiles={parent.profiles}
       selectedProfile={selectedProfile}
       activeRun={parent.activeRun}
+      lessons={homeLessons?.owner === accountSubject ? homeLessons.items : []}
+      recentStories={homeStories?.owner === accountSubject && homeStories.profile === selectedProfile?.profile_id ? homeStories.items : []}
       error={parent.error}
-      onStart={() => startCaptureFlow('camera')}
-      onPickFromLibrary={() => startCaptureFlow('gallery')}
+      onStart={(profile) => startCaptureFlow('camera', profile)}
+      onPickFromLibrary={(profile) => startCaptureFlow('gallery', profile)}
       onManageProfiles={() => { parent.clearError(); parent.setStep('profile'); }}
+      onCreateProfile={() => {
+        parent.clearProfileFormErrors();
+        parent.clearError();
+        parent.setProfileBeingEdited(null);
+        parent.setStep('profile-create');
+      }}
       onSelectProfile={parent.selectProfile}
       onOpenNotifications={openNotifications}
       onOpenLessons={() => void parent.openLessons('gallery')}
+      onOpenStories={() => openHistory('home')}
       onResumeRun={parent.resumeActiveRun}
     />);
   }
@@ -408,9 +445,14 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   />);
 
   return <View style={{ flex: 1 }}>
-    {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
-      (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
-      videoQuotaSummaryLoaded ? platform.quota : null, openQuota)}
+    <LearningHomeNavigation onHome={parent.step === 'entry' ? null : () => {
+      setPendingCaptureSource(null);
+      parent.leaveWait('home');
+    }}>
+      {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
+        (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
+        videoQuotaSummaryLoaded ? platform.quota : null, openQuota)}
+    </LearningHomeNavigation>
     <VideoWatcher run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
   </View>;
 }

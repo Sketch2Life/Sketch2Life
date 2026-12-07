@@ -28,7 +28,7 @@ export function ActivityScreen(props: Props): React.JSX.Element {
     <ScreenFrame stage={1}
       title="Hoạt động cùng bé"
       onBack={props.onBack}
-      footer={props.activities ? <PrimaryButton
+      footer={props.activities && items.length > 0 ? <PrimaryButton
         label="Lưu và tiếp tục"
         busy={props.saving}
         disabled={!hasSelection || props.loading || props.saving}
@@ -54,11 +54,16 @@ export function ActivityScreen(props: Props): React.JSX.Element {
       ) : (
         <>
           <View style={styles.resultsHeading}>
-          <SectionTitle>Chọn một hoạt động</SectionTitle>
+            <SectionTitle>Chọn một hoạt động</SectionTitle>
             {props.activities.selection_mode === 'AI_GENERATED_FALLBACK'
               ? <Text style={styles.description}>AI gợi ý mới, người lớn xem trước.</Text>
               : null}
           </View>
+          {items.length === 0 ? <Card style={styles.stateCard}>
+            <Text style={styles.emptyTitle}>Chưa có hoạt động phù hợp</Text>
+            <Text style={styles.description}>Hãy thử tải lại danh sách hoạt động.</Text>
+            <SecondaryButton label="Tải lại danh sách" disabled={props.loading || props.saving} onPress={props.onRetry} />
+          </Card> : null}
           {items.map((activity, index) => (
             <ActivityOption
               key={`${activity.source}-${activity.source_lesson_version_id ?? 'draft'}-${activity.source_activity_index ?? index}-${activity.title}`}
@@ -139,6 +144,7 @@ const styles = StyleSheet.create({
   topicPill: { alignSelf: 'center', backgroundColor: '#F4ECFF', borderRadius: 999, maxWidth: '38%', paddingHorizontal: 9, paddingVertical: 6 },
   topicText: { color: palette.violet, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   stateCard: { gap: 14, backgroundColor: '#FFFEFF' },
+  emptyTitle: { color: palette.ink, fontSize: 16, lineHeight: 22, fontWeight: '800' },
   resultsHeading: { gap: 5 },
   optionPressable: { minWidth: 0 },
   pressed: { opacity: 0.86 },

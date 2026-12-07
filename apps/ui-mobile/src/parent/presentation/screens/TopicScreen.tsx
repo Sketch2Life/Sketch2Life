@@ -53,7 +53,7 @@ export function TopicScreen(props: Props): React.JSX.Element {
 const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   headingTitle: { flex: 1, minWidth: 0 },
-  refresh: { alignItems: 'center', backgroundColor: palette.lavender, borderRadius: radius.full, flexDirection: 'row', gap: 6, minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
+  refresh: { alignItems: 'center', backgroundColor: palette.lavender, borderRadius: radius.full, flexDirection: 'row', gap: 6, minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
   refreshLabel: { color: palette.violetDeep, fontSize: 13, fontWeight: '800' },
   list: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 10, borderRadius: radius.m, borderWidth: 2, borderColor: 'transparent', backgroundColor: palette.white },

@@ -79,7 +79,7 @@ export function QuotaScreen(props: Props): React.JSX.Element {
       ) : null}
 
       <Card style={styles.card}>
-        <SectionTitle>Số dư lượt video</SectionTitle>
+        <View style={styles.cardHeading}><View style={styles.headingIcon}><Ionicons name="videocam-outline" size={20} color={palette.violet} /></View><View style={styles.flex}><Text style={styles.headingTitle}>Số dư lượt video</Text><Text style={styles.helper}>Lượt tạo video của bạn</Text></View></View>
         {loading && !quota ? (
           <View style={styles.loadingState}><ActivityIndicator color={palette.violet} /><Text style={styles.helper}>Đang tải số liệu…</Text></View>
         ) : quota ? (
@@ -92,10 +92,11 @@ export function QuotaScreen(props: Props): React.JSX.Element {
               <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(usedRatio) }} style={styles.track}>
                 <View style={[styles.progress, { width: `${usedRatio}%` }]} />
               </View>
-              <Text style={styles.helper}>Đã dùng {number(quota.used_units)} / {number(quota.granted_units)} lượt</Text>
+              <View style={styles.usageRow}><Text style={styles.helper}>Đã dùng {number(quota.used_units)} lượt</Text><Text style={styles.helper}>Tổng {number(quota.granted_units)} lượt</Text></View>
             </View>
+            {quota.grants.length ? <Text style={styles.listHeading}>Chi tiết số dư</Text> : null}
             {quota.grants.map((grant) => (
-              <View key={grant.grant_id} style={styles.row}>
+              <View key={grant.grant_id} style={styles.grantRow}>
                 <View style={styles.flex}>
                   <Text style={styles.rowTitle}>{grantName(grant)}</Text>
                   <Text style={styles.helper}>{grantEnd(grant)}</Text>
@@ -110,7 +111,7 @@ export function QuotaScreen(props: Props): React.JSX.Element {
 
       {openInvoice ? (
         <Card style={styles.pendingCard}>
-          <Text style={styles.pendingTitle}>{openLink ? 'Có hóa đơn đang chờ thanh toán' : openExpired ? 'Liên kết đã hết hạn' : 'Đang chờ xác nhận giao dịch'}</Text>
+          <View style={styles.pendingHeading}><Ionicons name="alert-circle-outline" size={22} color="#85600E" /><Text style={styles.pendingTitle}>{openLink ? 'Có hóa đơn đang chờ thanh toán' : openExpired ? 'Liên kết đã hết hạn' : 'Đang chờ xác nhận giao dịch'}</Text></View>
           <Text style={styles.bodyText}>{pendingCopy(openInvoice, openExpired, Boolean(openLink))}</Text>
           {openLink ? <PrimaryButton label="Mở lại thanh toán" disabled={Boolean(actionInvoiceId)} onPress={() => onResumePayment(openInvoice.invoice_id, openLink)} /> : null}
           <SecondaryButton
@@ -127,10 +128,10 @@ export function QuotaScreen(props: Props): React.JSX.Element {
           <SectionTitle>Mua thêm lượt</SectionTitle>
           {sandboxOnly ? <Text style={styles.helper}>Chạy thử (sandbox), không thu tiền thật.</Text> : null}
           {providers.length === 0 ? <Text style={styles.helper}>Thanh toán chưa khả dụng.</Text> : null}
-          {providers.length && openInvoice ? <Text style={styles.helper}>Xong hóa đơn đang chờ rồi mới mua tiếp được.</Text> : null}
+          {providers.length && openInvoice ? <Text style={styles.helper}>Vui lòng xử lý hóa đơn đang chờ trước khi mua thêm.</Text> : null}
           {products.map((product) => (
             <View key={product.product_id} style={styles.product}>
-              <View style={styles.row}>
+              <View style={styles.productHeading}>
                 <View style={styles.flex}>
                   <Text style={styles.rowTitle}>{product.display_name}</Text>
                   <Text style={styles.helper}>{number(product.units)} lượt · {product.offer_kind === 'MONTHLY' ? 'theo tháng, trả từng kỳ' : 'dùng đến khi hết'}</Text>
@@ -228,24 +229,32 @@ function formatDate(value: string): string {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 12, backgroundColor: palette.white, borderRadius: 20, padding: 18 },
-  pendingCard: { gap: 10, backgroundColor: '#FFF8E7', borderColor: '#F0D99E', borderRadius: 20, padding: 18 },
-  pendingTitle: { color: '#674B0A', fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  card: { gap: 15, backgroundColor: palette.white, borderRadius: 20, padding: 20, shadowColor: '#281451', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.07, shadowRadius: 12, elevation: 2 },
+  cardHeading: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  headingIcon: { alignItems: 'center', justifyContent: 'center', width: 42, height: 42, borderRadius: 12, backgroundColor: palette.lavender },
+  headingTitle: { color: palette.ink, fontSize: 17, lineHeight: 23, fontWeight: '800' },
+  pendingCard: { gap: 12, backgroundColor: '#FFF8E7', borderColor: '#F0D99E', borderWidth: 1, borderRadius: 20, padding: 20 },
+  pendingHeading: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  pendingTitle: { color: '#674B0A', flex: 1, fontSize: 15, lineHeight: 21, fontWeight: '800' },
   bodyText: { color: palette.muted, fontSize: 13, lineHeight: 19 },
-  totalPanel: { gap: 8 },
+  totalPanel: { gap: 10, backgroundColor: '#F8F3FF', borderRadius: 12, padding: 16 },
   totalValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   totalValue: { color: '#4F1C86', fontSize: 40, lineHeight: 46, fontWeight: '900', fontVariant: ['tabular-nums'] },
   totalUnit: { color: palette.ink, fontSize: 14, lineHeight: 19, fontWeight: '800' },
   track: { height: 8, borderRadius: 999, backgroundColor: palette.lavender, overflow: 'hidden' },
   progress: { height: '100%', borderRadius: 999, backgroundColor: palette.violet },
+  usageRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
+  listHeading: { color: palette.ink, fontSize: 14, fontWeight: '800', lineHeight: 20 },
+  grantRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: palette.line, paddingTop: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   flex: { flex: 1, minWidth: 0, gap: 2 },
   rowTitle: { color: palette.ink, fontSize: 14, lineHeight: 19, fontWeight: '700' },
   rowValue: { color: '#4F1C86', fontSize: 14, lineHeight: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
   helper: { color: palette.muted, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   loadingState: { minHeight: 80, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  product: { gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: palette.line },
-  invoice: { gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: palette.line },
+  product: { gap: 12, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.line },
+  productHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  invoice: { gap: 8, paddingTop: 14, borderTopWidth: 1, borderTopColor: palette.line },
   state: { color: palette.muted, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   paymentMessage: { padding: 12, borderRadius: 12, fontSize: 13, lineHeight: 19, fontWeight: '700' },
   paymentSuccess: { color: '#1C6A47', backgroundColor: '#E5F7EC' },

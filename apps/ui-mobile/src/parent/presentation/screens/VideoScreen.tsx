@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
   stageRow: { flex: 1, color: palette.muted, fontSize: 13, lineHeight: 20 },
   stageActive: { color: palette.ink, fontWeight: '800' },
   optionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  option: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
+  option: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
   optionOn: { backgroundColor: palette.lavender, borderColor: palette.violet },
   optionLabel: { color: palette.muted, fontSize: 13, fontWeight: '700' },
   optionLabelOn: { color: palette.ink },
@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   activityRow: { gap: 4, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#EEE5F8' },
   activityTitle: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   player: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000000', borderRadius: 12 },
-  reasonRow: { minHeight: 44, justifyContent: 'center', borderRadius: 12, borderWidth: 1.2, borderColor: palette.line, paddingHorizontal: 12, backgroundColor: palette.white },
+  reasonRow: { minHeight: 48, justifyContent: 'center', borderRadius: 12, borderWidth: 1.2, borderColor: palette.line, paddingHorizontal: 12, backgroundColor: palette.white },
   reasonRowSelected: { borderColor: palette.violet, backgroundColor: palette.lavender },
   reasonLabel: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '700' },
 });

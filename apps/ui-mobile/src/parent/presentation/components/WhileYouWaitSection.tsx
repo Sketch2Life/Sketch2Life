@@ -60,7 +60,7 @@ export function WhileYouWaitSection({ runId, activity }: Props): React.JSX.Eleme
 const styles = StyleSheet.create({
   card: { gap: 9, minWidth: 0 },
   hint: { color: palette.muted, fontSize: 13, lineHeight: 18 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 44, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
   rowChecked: { backgroundColor: palette.lavender },
   box: { color: palette.violet, fontSize: 16, lineHeight: 20, fontWeight: '800', width: 18 },
   label: { flex: 1, color: palette.ink, fontSize: 13, lineHeight: 19, minWidth: 0 },

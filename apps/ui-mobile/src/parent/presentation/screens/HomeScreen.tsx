@@ -1,21 +1,25 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { ParentProfileViewV1, ParentStoryRunV1 } from '../../domain/types';
-import { IconButton, Notice, PrimaryButton, ScreenScrollView, StepPath, palette, radius, type FlowStage } from '../components/ui';
+import type { LessonSummary, ParentProfileViewV1, ParentStoryRunV1 } from '../../domain/types';
+import { Notice, ScreenScrollView, StepPath, palette, radius, type FlowStage } from '../components/ui';
 
 type Props = {
   profiles: ParentProfileViewV1[];
   selectedProfile: ParentProfileViewV1 | null;
   activeRun: ParentStoryRunV1 | null;
+  lessons?: LessonSummary[];
+  recentStories?: ParentStoryRunV1[];
   error: string;
-  onStart: () => void;
-  onPickFromLibrary?: () => void;
+  onStart: (profile?: ParentProfileViewV1) => void;
+  onPickFromLibrary?: (profile?: ParentProfileViewV1) => void;
   onManageProfiles: () => void;
+  onCreateProfile?: () => void;
   onSelectProfile?: (profile: ParentProfileViewV1) => void;
   onOpenNotifications?: () => void;
   onOpenLessons: () => void;
+  onOpenStories?: () => void;
   onResumeRun: () => void;
 };
 
@@ -25,13 +29,15 @@ export function HomeScreen({
   profiles,
   selectedProfile,
   activeRun,
+  lessons = [],
+  recentStories = [],
   error,
-  onStart,
-  onPickFromLibrary = onStart,
   onManageProfiles,
+  onCreateProfile = onManageProfiles,
   onSelectProfile,
   onOpenNotifications = () => undefined,
   onOpenLessons,
+  onOpenStories,
   onResumeRun,
 }: Props): React.JSX.Element {
   const [profilePickerVisible, setProfilePickerVisible] = useState(false);
@@ -75,11 +81,29 @@ export function HomeScreen({
           style={({ pressed }) => [styles.profileSelector, pressed && styles.pressed]}
         >
           <ProfileAvatar name={selectedLabel} size={30} />
-          <Text numberOfLines={1} style={styles.profileName}>{selectedLabel || 'Chọn hồ sơ của bé'}</Text>
+          <Text numberOfLines={1} style={styles.profileName}>{selectedLabel || 'Chọn hồ sơ của bé'}{selectedProfile && selectedProfile.age_months >= 12 ? ` · ${Math.floor(selectedProfile.age_months / 12)} tuổi` : ''}</Text>
           <Ionicons name="chevron-down" size={16} color={palette.violet} accessible={false} />
         </Pressable>
 
+        {!profiles.length ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tạo hồ sơ cho bé"
+            onPress={onCreateProfile}
+            style={({ pressed }) => [styles.createProfileLink, pressed && styles.pressed]}
+          >
+            <Ionicons name="add-circle-outline" size={20} color={palette.violetDeep} accessible={false} />
+            <Text style={styles.createProfileText}>Tạo hồ sơ cho bé để lưu hành trình sáng tạo</Text>
+            <Ionicons name="chevron-forward" size={16} color={palette.violetDeep} accessible={false} />
+          </Pressable>
+        ) : null}
+
         {error ? <Notice text={error} tone="warning" /> : null}
+
+        <View style={styles.intro}>
+          <Text style={styles.introTitle}>Mỗi bức tranh, một câu chuyện</Text>
+          <Text style={styles.introDescription}>Cùng bé biến nét vẽ thành video của riêng mình.</Text>
+        </View>
 
         <Image
           source={require('../../../../assets/home/home-story-hero.png')}
@@ -87,13 +111,6 @@ export function HomeScreen({
           style={styles.hero}
           accessibilityLabel="Từ nét vẽ đến câu chuyện. Chụp tranh của bé để tạo video riêng."
         />
-
-        <View style={styles.actions}>
-          <View style={styles.mainAction}>
-            <PrimaryButton icon="camera-outline" label="Chụp tranh" onPress={onStart} />
-          </View>
-          <IconButton icon="images-outline" label="Chọn ảnh từ thư viện" onPress={onPickFromLibrary} />
-        </View>
 
         {visibleRun ? (
           <ContinueCard
@@ -104,7 +121,20 @@ export function HomeScreen({
           />
         ) : null}
 
-        <ExploreTile icon="search" title="Kho giáo án" subtitle="Tìm giáo án và hoạt động cùng bé" onPress={onOpenLessons} />
+        {lessons.length ? <View style={styles.lessonsSection}>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Bài học sáng tạo</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Xem thêm bài học" onPress={onOpenLessons} style={styles.moreButton}><Text style={styles.moreText}>Xem thêm</Text></Pressable>
+          </View>
+          {lessons.map((lesson) => <ExploreTile key={lesson.version_id} icon="book-outline" title={lesson.title} subtitle={lesson.topic || 'Bài học'} onPress={onOpenLessons} />)}
+        </View> : null}
+        {recentStories.length && onOpenStories ? <View style={styles.lessonsSection}>
+          <View style={styles.sectionHeading}>
+            <Text style={styles.sectionTitle}>Câu chuyện của bé</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Xem thêm câu chuyện" onPress={onOpenStories} style={styles.moreButton}><Text style={styles.moreText}>Xem thêm</Text></Pressable>
+          </View>
+          {recentStories.map((run) => <ExploreTile key={run.run_id} icon="play-circle-outline" title={run.story?.title?.trim() || 'Câu chuyện của bé'} subtitle={storyDate(run.created_at)} onPress={onOpenStories} />)}
+        </View> : null}
       </ScreenScrollView>
 
       <ProfilePickerModal
@@ -147,7 +177,7 @@ function ContinueCard({
       onPress={onPress}
       style={({ pressed }) => [styles.continueCard, pressed && styles.pressed]}
     >
-      <Image source={require('../../../../assets/home/home-story-hero.png')} resizeMode="cover" style={styles.continueThumb} accessible={false} />
+      <View style={styles.continueThumb}><Ionicons name="book-outline" size={26} color={palette.violet} accessible={false} /></View>
       <View style={styles.continueCopy}>
         <Text numberOfLines={1} style={styles.continueTitle}>{title}</Text>
         {otherChild ? <Text numberOfLines={1} style={styles.continueMeta}>Của {childName}</Text> : null}
@@ -179,8 +209,11 @@ function ExploreTile({
       onPress={onPress}
       style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
     >
-      <Ionicons name={icon} size={26} color={palette.violet} accessible={false} />
-      <Text style={styles.tileTitle}>{title}</Text>
+      <View style={styles.tileIcon}><Ionicons name={icon} size={23} color={palette.violet} accessible={false} /></View>
+      <View style={styles.tileCopy}>
+        <Text style={styles.tileTitle}>{title}</Text>
+        <Text style={styles.tileSubtitle}>{subtitle}</Text>
+      </View>
       <Ionicons name="chevron-forward" size={20} color={palette.violet} accessible={false} />
     </Pressable>
   );
@@ -226,7 +259,7 @@ function ProfilePickerModal({
               <Ionicons name="close" size={22} color={palette.ink} accessible={false} />
             </Pressable>
           </View>
-          <View style={styles.profileOptions}>
+          <ScrollView style={styles.profileOptions} keyboardShouldPersistTaps="handled">
             {profiles.map((profile) => {
               const selected = profile.profile_id === selectedProfileId;
               return (
@@ -245,7 +278,7 @@ function ProfilePickerModal({
               );
             })}
             {!profiles.length ? <Text style={styles.emptyProfiles}>Tạo hồ sơ của bé để bắt đầu.</Text> : null}
-          </View>
+          </ScrollView>
           <Pressable accessibilityRole="button" onPress={onManage} style={({ pressed }) => [styles.manageProfilesButton, pressed && styles.pressed]}>
             <Ionicons name="people-outline" size={20} color={palette.violet} accessible={false} />
             <Text style={styles.manageProfilesText}>Quản lý hồ sơ</Text>
@@ -262,6 +295,11 @@ function storyTitle(run: ParentStoryRunV1): string {
     return story.title.trim();
   }
   return run.context_snapshot.topic?.trim() || run.subject_label?.trim() || 'Buổi sáng tạo đang mở';
+}
+
+function storyDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Đã hoàn tất' : date.toLocaleDateString('vi-VN');
 }
 
 function runProgressState(run: ParentStoryRunV1): { label: string; step: FlowStage | null } {
@@ -293,27 +331,38 @@ function runProgressState(run: ParentStoryRunV1): { label: string; step: FlowSta
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.background },
   scroll: { flex: 1 },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 18 },
   brandRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 124, height: 42 },
-  round: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
-  profileSelector: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, paddingLeft: 7, paddingRight: 14, borderRadius: radius.full, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  round: { width: 48, height: 48, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  profileSelector: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, paddingLeft: 7, paddingRight: 14, borderRadius: radius.full, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 8 },
   profileName: { flexShrink: 1, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  createProfileLink: { minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  createProfileText: { flex: 1, color: palette.violetDeep, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   avatar: { borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: palette.actionText, fontSize: 15, fontWeight: '800' },
   avatarTextLarge: { fontSize: 18 },
-  hero: { width: '100%', height: 260, borderRadius: radius.m },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mainAction: { flex: 1, minWidth: 0 },
+  intro: { gap: 4, paddingTop: 2 },
+  introTitle: { color: palette.ink, fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.5 },
+  introDescription: { color: palette.muted, fontSize: 14, lineHeight: 20 },
+  hero: { width: '100%', height: 216, borderRadius: radius.m },
+  lessonsSection: { gap: 10 },
+  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  sectionTitle: { color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800', flexShrink: 1 },
+  moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
+  moreText: { color: palette.violetDeep, fontSize: 13, fontWeight: '800' },
   continueCard: { padding: 12, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 12, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 14, elevation: 3 },
-  continueThumb: { width: 68, height: 68, borderRadius: radius.s },
+  continueThumb: { width: 68, height: 68, borderRadius: radius.s, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
   continueCopy: { flex: 1, minWidth: 0, gap: 4 },
   continueTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   continueMeta: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   runStateText: { color: palette.violet, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   play: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
-  tile: { minHeight: 72, paddingHorizontal: 16, borderRadius: radius.m, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  tileTitle: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  tile: { minHeight: 76, paddingHorizontal: 14, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 12, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.07, shadowRadius: 14, elevation: 2 },
+  tileIcon: { width: 44, height: 44, borderRadius: radius.s, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
+  tileCopy: { flex: 1, minWidth: 0, gap: 2 },
+  tileTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  tileSubtitle: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   pressed: { opacity: 0.82 },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   modalScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(40,20,81,0.34)' },
@@ -322,7 +371,7 @@ const styles = StyleSheet.create({
   sheetTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   sheetTitle: { flex: 1, color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
   profileOptions: { gap: 8, maxHeight: 300 },
-  profileOption: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.s, backgroundColor: palette.white, borderWidth: 2, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  profileOption: { minHeight: 62, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.s, backgroundColor: palette.white, borderWidth: 2, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12 },
   profileOptionSelected: { borderColor: palette.violet, backgroundColor: palette.lavender },
   profileOptionName: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   emptyProfiles: { paddingVertical: 16, color: palette.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' },

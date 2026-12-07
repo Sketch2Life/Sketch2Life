@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { SceneStills } from '../../domain/sceneStills';
 import { learningNote, reviewNotes } from '../../domain/storyDraft';
@@ -46,6 +46,10 @@ export function StoryScreen(props: Props): React.JSX.Element {
   const pictured = props.story?.learning ? props.story.revisionId : undefined;
 
   useEffect(() => {
+    if (props.rewriteAfterVideo && props.rewritesLeft > 0) setRewriteOpen(true);
+  }, [props.rewriteAfterVideo]);
+
+  useEffect(() => {
     setStills({});
     if (!pictured || !props.loadStills) return undefined;
     let current = true;
@@ -59,29 +63,27 @@ export function StoryScreen(props: Props): React.JSX.Element {
   // After an unusable video the parent comes here to change the story, so the field starts open.
   const rewriteShown = canRevise && (rewriteOpen || props.rewriteAfterVideo || !unconfirmed);
   const canOpenVideo = Boolean(props.story) && props.confirmed && !props.confirmationRequired && !props.onlyCancel;
+  const revisionSheetContent = (
+    <>
+      <View style={styles.modalBackdrop} />
+      <View accessibilityViewIsModal style={styles.revisionSheet}>
+        <View style={styles.revisionHeading}><Text accessibilityRole="header" style={styles.revisionTitle}>Viết lại câu chuyện</Text><IconButton icon="close" label="Đóng" onPress={() => setRewriteOpen(false)} /></View>
+        <ScrollView keyboardShouldPersistTaps="handled" style={styles.revisionScroll}>
+          <View style={styles.revision}>
+            <Text style={styles.bodyText}>Còn {props.rewritesLeft} lần viết lại. Bản hiện tại được giữ đến khi truyện mới sẵn sàng.</Text>
+            <Field label="Bạn muốn thay đổi điều gì?" value={props.rewriteInstruction} onChangeText={props.onRewriteInstruction} placeholder="Ví dụ: thêm một người bạn mới" multiline editable={props.storyReady && !props.busy} autoFocus={props.storyReady && !props.busy} showSoftInputOnFocus={props.storyReady && !props.busy} />
+            <PrimaryButton label="Viết lại câu chuyện" disabled={!props.storyReady || !props.rewriteInstruction.trim() || props.busy} onPress={() => { setRewriteOpen(false); props.onRewrite(); }} />
+          </View>
+        </ScrollView>
+      </View>
+    </>
+  );
 
   return (
     <ScreenFrame stage={2}
       title="Truyện của bé"
       onBack={props.onBack}
       footer={props.story && (canRevise || canOpenVideo) ? <>
-        {rewriteShown && props.rewritesLeft > 0 ? (
-          <View style={styles.revision}>
-            <Field
-              label={`Muốn đổi gì · còn ${props.rewritesLeft} lần`}
-              value={props.rewriteInstruction}
-              onChangeText={props.onRewriteInstruction}
-              placeholder="Ví dụ: thêm một người bạn mới"
-              multiline
-              editable={props.storyReady && !props.busy}
-            />
-            <SecondaryButton
-              label="Viết lại câu chuyện"
-              disabled={!props.storyReady || !props.rewriteInstruction.trim() || props.busy}
-              onPress={props.onRewrite}
-            />
-          </View>
-        ) : null}
         {canRevise && unconfirmed ? (
           <>
             <Text style={styles.aiNote}>Truyện do AI viết, hãy đọc trước khi xác nhận.</Text>
@@ -94,7 +96,7 @@ export function StoryScreen(props: Props): React.JSX.Element {
                   onPress={props.onConfirm}
                 />
               </View>
-              {!props.rewriteAfterVideo && props.rewritesLeft > 0 ? (
+              {props.rewritesLeft > 0 ? (
                 <IconButton
                   icon="pencil-outline"
                   label={`Viết lại câu chuyện, còn ${props.rewritesLeft} lần`}
@@ -112,6 +114,12 @@ export function StoryScreen(props: Props): React.JSX.Element {
       {props.error ? <Notice text={props.error} tone="error" /> : null}
       {props.rewriting ? <Notice text="Đang viết lại. Bản hiện tại vẫn được giữ." tone="info" /> : null}
       {props.rewriteNotice ? <Notice text={props.rewriteNotice} tone="warning" /> : null}
+
+      <Modal visible={rewriteOpen && canRevise && props.rewritesLeft > 0} transparent animationType="slide" onRequestClose={() => setRewriteOpen(false)}>
+        {Platform.OS === 'ios' ? (
+          <KeyboardAvoidingView behavior="padding" style={styles.modalRoot}>{revisionSheetContent}</KeyboardAvoidingView>
+        ) : <View style={styles.modalRoot}>{revisionSheetContent}</View>}
+      </Modal>
 
       {!props.story && props.generating ? (
         <Card style={styles.generationCard}>
@@ -257,9 +265,15 @@ const styles = StyleSheet.create({
   learnToggle: { minHeight: 48, paddingHorizontal: 14, borderRadius: radius.s, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 10 },
   learnLabel: { flex: 1, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' },
   learnCount: { color: palette.violet, fontSize: 15, lineHeight: 20, fontWeight: '800' },
-  sourceLink: { minHeight: 44, justifyContent: 'center' },
+  sourceLink: { minHeight: 48, justifyContent: 'center' },
   sourceLabel: { color: palette.violet, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   revision: { gap: 8 },
+  modalRoot: { flex: 1, justifyContent: 'flex-end' },
+  modalBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(40,20,81,0.36)' },
+  revisionSheet: { backgroundColor: palette.white, borderTopLeftRadius: radius.m, borderTopRightRadius: radius.m, padding: 20, paddingBottom: 28, maxHeight: '85%', gap: 12 },
+  revisionHeading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  revisionTitle: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  revisionScroll: { flexGrow: 0 },
   aiNote: { color: palette.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   mainAction: { flex: 1, minWidth: 0 },

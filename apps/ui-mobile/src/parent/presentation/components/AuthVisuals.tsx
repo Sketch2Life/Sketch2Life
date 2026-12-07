@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   buttonDisabledText: { color: authTokens.disabledInk },
   buttonPressed: { transform: [{ scale: 0.985 }], opacity: 0.94 },
   focused: { borderColor: authTokens.plumDark, borderWidth: 3 },
-  textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: 12 },
+  textButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: 12 },
   textButtonLabel: { color: authTokens.plum, fontSize: 14, lineHeight: 19, fontWeight: '900', textAlign: 'center' },
   textButtonPressed: { opacity: 0.7 },
   textButtonFocused: { backgroundColor: authTokens.lavender },

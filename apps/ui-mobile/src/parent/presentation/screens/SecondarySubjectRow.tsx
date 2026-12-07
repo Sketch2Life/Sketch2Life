@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { ParentSubjectRoleV1 } from '../../domain/types';
-import { palette } from '../components/ui';
+import { palette, SwitchIndicator } from '../components/ui';
 
 type Props = {
   role: ParentSubjectRoleV1;
@@ -25,15 +25,16 @@ export function SecondarySubjectRow({ role, onRename, onToggle, onMakeMain }: Pr
         style={styles.input}
       />
       <View style={styles.controls}>
-        <View style={styles.switchWrap}>
-          <Switch
-            accessibilityLabel={`Dùng ${role.label} trong truyện`}
-            value={used}
-            onValueChange={onToggle}
-            trackColor={{ false: '#D9D2E3', true: palette.violet }}
-          />
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={`Dùng ${role.label} trong truyện`}
+          accessibilityState={{ checked: used }}
+          onPress={onToggle}
+          style={({ pressed }) => [styles.switchWrap, pressed && styles.switchPressed]}
+        >
+          <SwitchIndicator checked={used} />
           <Text style={styles.switchLabel}>Dùng trong truyện</Text>
-        </View>
+        </Pressable>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={`Đặt ${role.label} làm chủ thể chính`}
@@ -49,14 +50,15 @@ export function SecondarySubjectRow({ role, onRename, onToggle, onMakeMain }: Pr
 
 const styles = StyleSheet.create({
   row: { gap: 8, padding: 12, borderRadius: 12, backgroundColor: '#F8F3FF' },
-  rowOff: { opacity: 0.7 },
+  rowOff: { backgroundColor: '#F3EEF7' },
   input: {
-    minHeight: 46, borderRadius: 12, borderWidth: 1.2, borderColor: palette.line,
+    minHeight: 48, borderRadius: 12, borderWidth: 1.2, borderColor: palette.line,
     backgroundColor: '#fff', paddingHorizontal: 12, color: palette.ink, fontSize: 14,
   },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
-  switchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  switchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 4 },
+  switchPressed: { opacity: 0.84 },
   switchLabel: { color: palette.muted, fontSize: 13, fontWeight: '700' },
-  promote: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFE6FB' },
+  promote: { minHeight: 48, borderRadius: 12, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EFE6FB' },
   promoteLabel: { color: palette.violet, fontSize: 13, fontWeight: '800' },
 });

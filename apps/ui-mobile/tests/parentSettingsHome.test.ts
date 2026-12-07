@@ -47,7 +47,8 @@ describe('FEAT-105 home and tabs', () => {
     const home = source('screens/HomeScreen.tsx');
     expect(home).not.toContain('Tập vẽ');
     expect(home).not.toContain('onOpenDrawingGuide');
-    expect(home).toContain('title="Kho giáo án"');
+    expect(home).toContain('Bài học sáng tạo');
+    expect(home).toContain('onPress={onOpenLessons}');
     expect(source('ParentExpoApp.tsx')).not.toContain('drawingGuideEntryRequested');
   });
 
