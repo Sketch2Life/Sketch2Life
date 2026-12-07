@@ -102,7 +102,8 @@ describe('FEAT-081 C3b copy (the UI-copy validator does not scan src/parent)', (
 
   it('loads the list whenever the history screen is shown, whichever way the Parent got there', () => {
     const app = readFileSync(new URL('../src/parent/presentation/ParentExpoApp.tsx', import.meta.url), 'utf8');
-    expect(app).toContain("if (parent.step !== 'history') return;");
+    // FEAT-115: the home screen shows the latest videos from the same list.
+    expect(app).toContain("if (parent.step !== 'history' && parent.step !== 'home') return;");
     expect(app).toContain('}, [parent.step, parent.profile?.profile_id, accountSubject]);');
     // One loader only: the entry points set the step and the effect loads.
     const open = app.slice(app.indexOf('function openHistory'), app.indexOf('function openSharing'));

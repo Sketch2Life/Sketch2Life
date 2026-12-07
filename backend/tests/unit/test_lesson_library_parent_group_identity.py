@@ -402,6 +402,48 @@ def test_parent_group_lesson_access_accepts_account_and_subject_but_not_another_
     assert foreign_lesson.value.status_code == 404
 
 
+def test_parent_group_lists_carry_names_and_counts_but_no_other_parent(parent_groups: Any) -> None:
+    """FEAT-115: the Parent sees which group and school, how many joined and how many lessons."""
+
+    _db, service = parent_groups
+    memberships = service.list_parent_group_memberships(
+        parent_principal_ref=PARENT_A, limit=25, cursor=None
+    )
+    by_id = {item["membership_id"]: item for item in memberships["items"]}
+    grant = by_id["grant-account-a"]
+    assert grant["group_display_name"] == "grant-account"
+    assert grant["organization_display_name"] == ORG_ID
+    assert grant["member_count"] == 1
+    assert grant["shared_lesson_count"] == 1
+    assert by_id["active-subject-a"]["shared_lesson_count"] == 0
+    for item in memberships["items"]:
+        assert PARENT_B not in str(item) and PARENT_B_ACCOUNT not in str(item)
+        assert "parent_principal_ref" not in item
+
+    invitations = service.list_parent_group_invitations(
+        parent_principal_ref=PARENT_A, limit=25, cursor=None
+    )
+    invitation = next(item for item in invitations["items"] if item["membership_id"] == "invite-account-a")
+    assert invitation["group_display_name"] == "invite-account"
+    assert invitation["member_count"] == 0
+
+
+def test_parent_group_lessons_open_only_for_a_joined_group(parent_groups: Any) -> None:
+    """FEAT-115: one group's shared lessons; a group the Parent has not joined reads as absent."""
+
+    _db, service = parent_groups
+    page = service.list_parent_group_lessons(
+        parent_principal_ref=PARENT_A, parent_group_id="grant-account", limit=25
+    )
+    assert [item["lesson_id"] for item in page["items"]] == ["group-account-lesson"]
+    assert page["contract"] == "ParentLessonPageV1"
+
+    for actor, group_id in ((PARENT_A, "grant-foreign"), (PARENT_B, "grant-account"), (PARENT_A, "invite-account")):
+        with pytest.raises(LessonLibraryError) as absent:
+            service.list_parent_group_lessons(parent_principal_ref=actor, parent_group_id=group_id, limit=25)
+        assert (absent.value.status_code, absent.value.code) == (404, "RESOURCE_NOT_FOUND")
+
+
 @pytest.mark.parametrize(
     ("group_id", "requested_ref"),
     (

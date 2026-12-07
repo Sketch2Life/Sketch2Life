@@ -877,6 +877,24 @@ export function useParentController(application: ParentApplicationModule) {
     }
   }
 
+  /** FEAT-115: a lesson tapped on the home screen opens the library on that lesson, read from the fresh list. */
+  async function openLessonInLibrary(lessonId: string): Promise<void> {
+    const snapshot = await openLessons('gallery');
+    const summaries = snapshot.summaries?.filter((item) => item.lesson_id === lessonId) ?? [];
+    const summary = summaries[0];
+    if (summaries.length !== 1 || !summary) return;
+    setLessonLoadingId(lessonId);
+    try {
+      const detail = await application.lessons.get(lessonId);
+      if (isCurrentAuthorizedLesson(summary, detail)) setGalleryLesson(detail);
+      else setLessonError('Phiên bản hoặc quyền truy cập bài giảng đã thay đổi. Hãy kiểm tra lại thư viện.');
+    } catch (cause) {
+      setLessonError(displayError(cause));
+    } finally {
+      setLessonLoadingId('');
+    }
+  }
+
   async function acceptLessonInvitation(invitationId: string): Promise<void> {
     await respondToInvitation(`lesson:${invitationId}`, () => application.lessons.acceptInvitation(invitationId), {
       kind: 'lesson', id: invitationId, expected: ['ACCEPTED', 'ACTIVE'],
@@ -2903,7 +2921,7 @@ export function useParentController(application: ParentApplicationModule) {
     storySha256, storyAttempted,
     storyConfirmed, rewriteCount, rewriteInstruction, setRewriteInstruction, events, busy, error, authError, bootstrapBusy,
     loadParentData, authenticate, signInWithGoogle, resetPassword, createProfileAndReturn, updateProfile,
-    selectProfile, requestProfileDeletion, refreshPendingDeletion, continueWithProfile, openLessons, chooseLesson, acceptLessonInvitation,
+    selectProfile, requestProfileDeletion, refreshPendingDeletion, continueWithProfile, openLessons, chooseLesson, openLessonInLibrary, acceptLessonInvitation,
     clearLessonError: () => setLessonError(''),
     declineLessonInvitation, acceptGroupInvitation, createGuide, openDrawingGuide, openContextReview, confirmContext,
     continueToCapture, analyzeDrawingForCurrentRun, closeUnresolvedDrawingRun, confirmSubject,

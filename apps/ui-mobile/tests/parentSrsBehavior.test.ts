@@ -206,9 +206,9 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(settingsScreenSource).toContain('accessibilityRole="switch"');
     expect(settingsScreenSource).toContain('accessibilityState={{ checked: props.sketchGuideEnabled }}');
     expect(settingsScreenSource).toContain('SwitchIndicator checked={props.sketchGuideEnabled}');
-    expect(settingsScreenSource).not.toContain('<Switch');
+    expect(settingsScreenSource).not.toMatch(/<Switch[\s/>]/);
     expect(ideaScreenSource).toContain('SwitchIndicator checked={props.guideEnabled}');
-    expect(ideaScreenSource).not.toContain('<Switch');
+    expect(ideaScreenSource).not.toMatch(/<Switch[\s/>]/);
     expect(uiSource).toContain('export function SwitchIndicator');
     expect(settingsScreenSource).not.toContain('line-sketch');
     expect(settingsScreenSource).toContain('title="Trong buổi vẽ" onBack={props.onBack}');
@@ -222,7 +222,7 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(accountScreenSource).toContain('style={styles.emailRow}');
     expect(settingsScreenSource).toContain('styles.preferenceRow, pressed && styles.preferencePressed');
     expect(homeScreenSource).toContain('styles.profileSelector');
-    expect(homeScreenSource).toContain('styles.lessonsSection');
+    expect(homeScreenSource).toContain('styles.rail');
     expect(profileScreenSource).toContain('style={styles.profileListCard}');
     expect(profileFormSource).toContain('style={styles.fieldsCard}');
     expect(profileFormSource).toContain('style={styles.genderGrid}');
@@ -271,8 +271,9 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(homeScreenSource).toContain('function runProgressState(run: ParentStoryRunV1)');
     expect(homeScreenSource).not.toContain('home-creative-duo.png');
     expect(homeScreenSource).not.toContain('percent:');
-    expect(homeScreenSource).toContain('accessibilityLabel={`${title}. ${subtitle}`}');
-    expect(homeScreenSource).toContain('onPress={onOpenLessons}');
+    expect(homeScreenSource).not.toContain('function ShortcutTile');
+    expect(homeScreenSource).toContain('onMore={onOpenLessons}');
+    expect(homeScreenSource).not.toContain('onPickFromLibrary');
     expect(parentExpoAppSource).toContain('startCaptureFlow(null)');
     expect(parentExpoAppSource).toContain('if (parent.activeRun)');
     expect(homeScreenSource).toContain('setProfilePickerVisible(true)');
@@ -281,31 +282,31 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(homeScreenSource).not.toContain('hồ sơ đã sẵn sàng.');
     expect(homeScreenSource).not.toContain('Không gian của gia đình');
     expect(homeScreenSource).not.toContain('Tài khoản và bảo mật');
-    expect(bottomBarSource).toContain("{ id: 'activity', label: 'Truyện', icon: 'book-outline' }");
+    expect(bottomBarSource).toContain("{ id: 'activity', label: 'Video', icon: 'film-outline' }");
     expect(bottomBarSource).toContain('accessibilityRole="tab"');
     expect(bottomBarSource).toContain('buổi sáng tạo đang mở');
-    expect(parentExpoAppSource).toContain("if (tab === 'activity') return openHistory('home');");
+    expect(parentExpoAppSource).toContain("if (tab === 'activity') return openHistory();");
     expect(parentExpoAppSource).toContain('onStart={startOrResume}');
     expect(parentExpoAppSource).toContain("mainSection('activity', <StoryHistoryScreen");
     expect(bottomBarSource).toContain("{ id: 'profiles', label: 'Cài đặt'");
     expect(profileScreenSource).toContain('title="Cài đặt"');
     expect(profileScreenSource).toContain('Tài khoản và bảo mật');
-    expect(profileScreenSource).toContain('Trong buổi vẽ');
+    // FEAT-115: the drawing-hint switch sits on the list; history lives on its tab; one teacher row.
+    expect(profileScreenSource).toContain('<SwitchRow');
     expect(profileScreenSource).toContain('Thông báo');
-    expect(profileScreenSource).toContain('<QuotaSummaryCard');
-    expect(profileScreenSource).toContain('Lịch sử hoạt động');
-    expect(profileScreenSource).toContain('Bài giáo viên đã dạy');
-    expect(profileScreenSource).toContain('Chia sẻ hồ sơ với giáo viên');
-    expect(profileScreenSource).toContain('Chọn hồ sơ trẻ để xem bài đã dạy hoặc quản lý chia sẻ.');
-    expect(profileScreenSource).toContain('disabled={!selected}');
-    expect(profileScreenSource).toContain('Đăng xuất');
-    expect(profileScreenSource).not.toContain('Tiếp tục buổi đang mở');
-    expect(profileScreenSource).toContain('disabled={!mayStartRun}');
-    expect(profileScreenSource).toContain('Hồ sơ cũ, chỉ xem hoặc xóa');
-    expect(profileScreenSource).toContain('nên chưa thể bắt đầu buổi học');
-    expect(profileScreenSource).not.toContain('vẫn có thể tiếp tục');
-    expect(profileScreenSource).toContain('Hồ sơ dữ liệu mô phỏng nên không cần đồng ý xử lý dữ liệu.');
-    expect(profileScreenSource).toContain('canStartProfileLearning(selectedAgeEligibility, consentState.status, selected!.data_origin)');
+    expect(profileScreenSource).toContain('label="Lượt tạo video"');
+    expect(profileScreenSource).not.toContain('Lịch sử hoạt động');
+    expect(profileScreenSource).toContain('Đăng xuất khỏi tài khoản?');
+    // FEAT-115: starting is done from home only; each child's actions live on the child page.
+    expect(profileScreenSource).not.toContain('Dùng hồ sơ này');
+    expect(profileScreenSource).toContain('onPress={() => onOpenChild(profile)}');
+    const childPage = readFileSync(new URL('../src/parent/presentation/screens/ChildProfileScreen.tsx', import.meta.url), 'utf8');
+    expect(childPage).toContain('Chia sẻ với giáo viên và bài giáo viên đã dạy');
+    expect(childPage).toContain("disabled={Boolean(busy) || eligibility !== 'supported'}");
+    expect(childPage).toContain('Hồ sơ cũ, chỉ xem hoặc xóa');
+    expect(childPage).toContain('nên chưa thể bắt đầu buổi học');
+    expect(childPage).toContain('Dữ liệu mô phỏng');
+    expect(childPage).toContain('label="Xóa hồ sơ"');
     expect(profileControllerSource).toContain('canStartProfileLearning(ageEligibility, consentState.status, target.data_origin)');
   });
 });
@@ -387,9 +388,11 @@ describe('R1 account and profile boundaries', () => {
     expect(parentProfileAgeEligibility({
       age_months: 72, age_band_ref: null, age_band_version: 'synthetic-age-6-v1',
     })).toBe('unavailable');
-    expect(profileScreenSource).toContain('const versionLabel = hasAgeBandRef && hasAgeBandVersion');
-    expect(profileScreenSource).toContain('const hasIncompleteAgeBand = hasAgeBandRef !== hasAgeBandVersion');
-    expect(profileScreenSource).toContain("'Nhóm tuổi chưa khả dụng'");
+    // FEAT-115: internal age-band names stay out of the UI; the child page warns about an incomplete band.
+    const childPageSource = readFileSync(new URL('../src/parent/presentation/screens/ChildProfileScreen.tsx', import.meta.url), 'utf8');
+    expect(profileScreenSource).not.toContain('phiên bản ${ageBandVersion}');
+    expect(childPageSource).toContain("const incomplete = Boolean(profile.age_band_ref?.trim()) !== Boolean(profile.age_band_version?.trim());");
+    expect(childPageSource).toContain("eligibility === 'unavailable' ? 'Chưa thể xác nhận điều kiện tuổi'");
     expect(canStartProfileLearning('supported', { state: 'confirmed', source: 'server', policyRevision: 'synthetic-policy-v1' })).toBe(true);
     expect(canStartProfileLearning('supported', createUnavailableParentConsentState('route-not-in-be-handoff').status)).toBe(false);
     expect(canStartProfileLearning('supported', { state: 'revoked' })).toBe(false);
@@ -833,8 +836,8 @@ describe('R4 absent delivery and lifecycle contracts', () => {
 
   it('does not present empty-success states or lifecycle actions when history routes are absent', () => {
     expect(parentExpoAppSource).toContain('<StoryHistoryScreen');
-    // FEAT-110: the delivered-lessons list is now served by the share-grant routes, through its own screen.
-    expect(parentExpoAppSource).toContain('<ShareDeliveriesScreen');
+    // FEAT-110: the delivered-lessons list is served by the share-grant routes; FEAT-115 shows it on the teacher screen.
+    expect(parentExpoAppSource).toContain('<TeacherScreen');
     expect(parentExpoAppSource).toContain('capability={platform.capabilities.runs}');
     expect(storyHistoryScreenSource.indexOf("if (props.capability.state === 'unavailable')"))
       .toBeLessThan(storyHistoryScreenSource.indexOf('const canCancel'));

@@ -41,6 +41,6 @@ export function dispatchHardwareBack(): boolean {
 
 export function fallbackForStep(step: AppStep): 'home' | 'stay' | 'system' {
   if (step === 'home' || step === 'auth') return 'system';
-  if (step === 'profile' || step === 'lesson-library') return 'home';
+  if (step === 'profile' || step === 'lesson-library' || step === 'history') return 'home';
   return 'stay';
 }

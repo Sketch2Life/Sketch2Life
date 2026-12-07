@@ -131,6 +131,10 @@ export interface ParentApiPort {
   acceptParentGroupInvitation(membershipId: string): Promise<unknown>;
   listParentGroupMemberships(): Promise<ParentGroupMembershipPage>;
   declineParentGroupInvitation(membershipId: string): Promise<ParentGroupMembership>;
+  /** FEAT-115: invitations read with the membership reader, so they carry the group's names. */
+  listParentGroupInvitationPage(): Promise<ParentGroupMembershipPage>;
+  listParentGroupLessons(parentGroupId: string): Promise<{ contract: string; items: LessonSummary[]; next_cursor: string | null }>;
+  leaveParentGroup(membership: ParentGroupMembership): Promise<ParentGroupMembership>;
   getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }>;
   sendLessonFeedback(lessonId: string, feedbackText: string): Promise<LessonFeedback>;
   listLessonFeedbackReplies(lessonId: string): Promise<LessonFeedbackReplyPage>;

@@ -38,7 +38,7 @@ describe('Android back', () => {
   });
 
   it('decides for a screen without an arrow: tabs go home, flow steps stay, home and sign-in are the system’s', () => {
-    expect((['profile', 'lesson-library'] as const).map((step) => fallbackForStep(step))).toEqual(['home', 'home']);
+    expect((['profile', 'lesson-library', 'history'] as const).map((step) => fallbackForStep(step))).toEqual(['home', 'home', 'home']);
     expect((['home', 'auth'] as const).map((step) => fallbackForStep(step))).toEqual(['system', 'system']);
     expect((['context', 'handoff', 'video', 'story'] as const).map((step) => fallbackForStep(step))).toEqual(['stay', 'stay', 'stay', 'stay']);
   });

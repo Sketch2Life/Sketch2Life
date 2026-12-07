@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { ParentCapabilityState } from '../../application/ports/ParentCapabilityPorts';
 import type { ParentStoryRunSummary } from '../../domain/types';
 import { runCardCopy, type RunContent } from '../../application/parentRunContent';
-import { ButtonRow, Card, ConfirmButton, Notice, PrimaryButton, ScreenFrame, SecondaryButton, SectionTitle, palette } from '../components/ui';
+import { pictureForText } from '../components/topicVisuals';
+import { ButtonRow, Card, ConfirmButton, Notice, PrimaryButton, ScreenFrame, SecondaryButton, palette } from '../components/ui';
 
 type Props = {
   capability: ParentCapabilityState;
@@ -21,7 +22,8 @@ type Props = {
   onCancel: (runId: string) => void;
   onDelete: (runId: string) => void;
   onWatch: (runId: string) => void;
-  onBack: () => void;
+  /** FEAT-115 rev 3: the list is a tab root with no back button; an empty list leads to the capture button. */
+  onCapture: () => void;
 };
 
 export function StoryHistoryScreen(props: Props): React.JSX.Element {
@@ -29,8 +31,7 @@ export function StoryHistoryScreen(props: Props): React.JSX.Element {
   if (props.capability.state === 'unavailable') {
     return (
       <ScreenFrame
-        title="Lịch sử buổi học"
-        onBack={props.onBack}
+        title="Video của bé"
         safeAreaEdges={['top', 'right', 'left']}
         contentCentered
       >
@@ -58,14 +59,16 @@ export function StoryHistoryScreen(props: Props): React.JSX.Element {
   }
 
   return (
-    <ScreenFrame key="list" title="Lịch sử buổi học" onBack={props.onBack} safeAreaEdges={['top', 'right', 'left']}>
+    <ScreenFrame key="list" title="Video của bé" safeAreaEdges={['top', 'right', 'left']}>
       {props.error ? <Notice text={props.error} tone="error" /> : null}
       {props.error ? <PrimaryButton label="Thử tải lại" busy={props.loading} onPress={props.onLoad} /> : null}
+      {props.loading && !props.runs.length ? <Notice text="Đang tải…" /> : null}
       {!props.runs.length && !props.loading && !props.error ? (
         <Card style={styles.emptyCard}>
           <HistoryIllustration compact />
-          <Text style={styles.emptyTitle}>Chưa có buổi nào</Text>
-          <PrimaryButton label="Tải lại" onPress={props.onLoad} />
+          <Text style={styles.emptyTitle}>Chưa có video nào</Text>
+          <Text style={styles.emptyBody}>Chụp tranh của bé ở Trang chủ để tạo video đầu tiên.</Text>
+          <PrimaryButton icon="camera-outline" label="Chụp tranh" onPress={props.onCapture} />
         </Card>
       ) : null}
       {props.runs.map((run) => {
@@ -73,7 +76,7 @@ export function StoryHistoryScreen(props: Props): React.JSX.Element {
         const watchable = run.run_state === 'COMPLETED' && !run.deleting;
         return (
           <Card key={run.run_id} style={styles.runCard}>
-            <RunHeading run={run} title={copy.title} about={copy.about} date={copy.date} />
+            <RunHeading run={run} title={copy.title} about={copy.about} date={copy.date} content={props.contents[run.run_id]} />
             <ButtonRow>
               <SecondaryButton label="Chi tiết" spoken={`Chi tiết ${copy.title}`} onPress={() => setOpenId(run.run_id)} />
               {watchable ? <PrimaryButton label="Xem lại video" onPress={() => props.onWatch(run.run_id)} /> : null}
@@ -81,22 +84,26 @@ export function StoryHistoryScreen(props: Props): React.JSX.Element {
           </Card>
         );
       })}
-      {props.loading ? <Notice text="Đang tải…" /> : null}
-      {props.hasMore ? <SecondaryButton label="Xem thêm" disabled={props.loading} onPress={props.onLoadMore} /> : null}
+      {props.hasMore ? <SecondaryButton label={props.loading ? 'Đang tải…' : 'Xem thêm'} disabled={props.loading} onPress={props.onLoadMore} /> : null}
     </ScreenFrame>
   );
 }
 
-function RunHeading({ run, title, about, date }: {
+function RunHeading({ run, title, about, date, content }: {
   run: ParentStoryRunSummary;
   title: string;
   about: string | null;
   date: string | null;
+  content?: RunContent | null;
 }): React.JSX.Element {
   return (
     <>
       <View style={styles.runHeading}>
-        <View style={styles.runIcon}><Ionicons name={runIcon(run.run_state)} size={19} color={historyColors.purple} accessible={false} /></View>
+        {/* FEAT-115: a picture of what the session was about; the state icon sits on its corner. */}
+        <View style={styles.runPictureWrap}>
+          <Image source={pictureForText(content?.story?.title, content?.subject, content?.activity?.title)} resizeMode="cover" style={styles.runPicture} accessible={false} />
+          <View style={styles.runIcon}><Ionicons name={runIcon(run.run_state)} size={14} color={historyColors.purple} accessible={false} /></View>
+        </View>
         <View style={styles.runTitleCopy}>
           <Text style={styles.runTitle}>{title}</Text>
           {about ? <Text style={styles.runDescription}>{about}</Text> : null}
@@ -143,6 +150,34 @@ function ActivityInstructions({ text }: { text: string }): React.JSX.Element | n
   );
 }
 
+/** FEAT-115 rev 4: a long part of a session shows its name only until the parent opens it. */
+function FoldSection({ icon, title, subtitle, children }: React.PropsWithChildren<{
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  title: string;
+  subtitle: string;
+}>): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card style={styles.detailContentCard}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`${title}: ${subtitle}`}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((value) => !value)}
+        style={styles.foldHeader}
+      >
+        <View style={styles.activityIcon}><Ionicons name={icon} size={21} color={historyColors.purple} accessible={false} /></View>
+        <View style={styles.foldCopy}>
+          <Text style={styles.activityTitle}>{title}</Text>
+          <Text numberOfLines={open ? undefined : 1} style={styles.foldSubtitle}>{subtitle}</Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={22} color={historyColors.purple} accessible={false} />
+      </TouchableOpacity>
+      {open ? children : null}
+    </Card>
+  );
+}
+
 function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
   run: ParentStoryRunSummary;
   content: RunContent | null | undefined;
@@ -183,36 +218,22 @@ function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
       {content === null ? <Notice text="Chưa tải được nội dung buổi này." tone="warning" actionLabel="Thử lại" onAction={onRetry} /> : null}
 
       {activity ? (
-        <>
-          <SectionTitle>Hoạt động cùng bé</SectionTitle>
-          <Card style={styles.detailContentCard}>
-            <View style={styles.activityHeading}>
-              <View style={styles.activityIcon}><Ionicons name="color-palette-outline" size={21} color={historyColors.purple} accessible={false} /></View>
-              <Text style={styles.activityTitle}>{activity.title}</Text>
-            </View>
-            <DetailLine label="Mục tiêu" text={activity.objective} />
-            <DetailLine label="Cần có" text={activity.materials_text} />
-            <DetailLine label="Chuẩn bị" text={activity.preparation_text} />
-            <ActivityInstructions text={activity.instructions_text} />
-            <DetailLine label="Quan sát bé" text={activity.observation_notes} />
-            {activity.safety_notes.trim() ? <View style={styles.safetyBox}><Ionicons name="shield-checkmark-outline" size={19} color={palette.warning} accessible={false} /><Text style={styles.safetyNote}>Lưu ý an toàn: {activity.safety_notes}</Text></View> : null}
-          </Card>
-        </>
+        <FoldSection icon="color-palette-outline" title="Hoạt động cùng bé" subtitle={activity.title}>
+          <DetailLine label="Mục tiêu" text={activity.objective} />
+          <DetailLine label="Cần có" text={activity.materials_text} />
+          <DetailLine label="Chuẩn bị" text={activity.preparation_text} />
+          <ActivityInstructions text={activity.instructions_text} />
+          <DetailLine label="Quan sát bé" text={activity.observation_notes} />
+        </FoldSection>
       ) : null}
+      {activity?.safety_notes.trim() ? <View style={styles.safetyBox}><Ionicons name="shield-checkmark-outline" size={19} color={palette.warning} accessible={false} /><Text style={styles.safetyNote}>Lưu ý an toàn: {activity.safety_notes}</Text></View> : null}
 
       {story ? (
-        <>
-          <SectionTitle>Câu chuyện</SectionTitle>
-          <Card style={styles.detailContentCard}>
-            <View style={styles.activityHeading}>
-              <View style={styles.activityIcon}><Ionicons name="book-outline" size={21} color={historyColors.purple} accessible={false} /></View>
-              <Text style={styles.activityTitle}>{story.title}</Text>
-            </View>
-            <DetailLine label="Mở đầu" text={story.story.opening} />
-            <DetailLine label="Diễn biến" text={story.story.middle} />
-            <DetailLine label="Kết thúc" text={story.story.ending} />
-          </Card>
-        </>
+        <FoldSection icon="book-outline" title="Câu chuyện" subtitle={story.title}>
+          <DetailLine label="Mở đầu" text={story.story.opening} />
+          <DetailLine label="Diễn biến" text={story.story.middle} />
+          <DetailLine label="Kết thúc" text={story.story.ending} />
+        </FoldSection>
       ) : null}
 
       {canCancel || canDelete ? <ButtonRow>
@@ -332,9 +353,12 @@ const styles = StyleSheet.create({
   unavailableDescription: { color: '#6C6175', fontSize: 14, lineHeight: 21, maxWidth: 340, textAlign: 'center' },
   emptyCard: { alignItems: 'center', backgroundColor: '#FFFEFC', gap: 11, minWidth: 0, paddingVertical: 22 },
   emptyTitle: { color: historyColors.deepPurple, fontSize: 18, fontWeight: '800', lineHeight: 24, textAlign: 'center' },
+  emptyBody: { color: palette.muted, fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 300 },
   runCard: { backgroundColor: palette.white, gap: 12, minWidth: 0, borderRadius: 20 },
   runHeading: { flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
-  runIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1E7FF' },
+  runPictureWrap: { width: 64, height: 64 },
+  runPicture: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#F1E7FF' },
+  runIcon: { position: 'absolute', right: -4, bottom: -4, width: 24, height: 24, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F1E7FF', borderWidth: 2, borderColor: '#FFFFFF' },
   runTitleCopy: { flex: 1, minWidth: 0, gap: 3 },
   runTitle: { color: historyColors.deepPurple, fontSize: 17, lineHeight: 23, fontWeight: '800', flexShrink: 1, minWidth: 0 },
   runMetaRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -357,6 +381,9 @@ const styles = StyleSheet.create({
   activityHeading: { alignItems: 'center', flexDirection: 'row', gap: 11, paddingVertical: 16 },
   activityIcon: { alignItems: 'center', backgroundColor: historyColors.lavender, borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
   activityTitle: { color: historyColors.deepPurple, flex: 1, fontSize: 17, fontWeight: '800', lineHeight: 23 },
+  foldHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  foldCopy: { flex: 1, minWidth: 0, gap: 2 },
+  foldSubtitle: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   detailLine: { borderTopColor: '#F0E9F6', borderTopWidth: 1, gap: 6, minWidth: 0, paddingVertical: 15 },
   detailLabel: { color: historyColors.purple, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   detailText: { color: palette.ink, fontSize: 15, lineHeight: 23, flexShrink: 1, minWidth: 0 },

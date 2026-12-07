@@ -9,9 +9,18 @@ type Props = { childName: string; deliveries: ShareDeliveriesState; onBack: () =
 
 /** Lessons the teacher taught this child, newest first. A closed share keeps its history but adds no new lessons. */
 export function ShareDeliveriesScreen({ childName, deliveries, onBack }: Props): React.JSX.Element {
-  const empty = deliveries.loaded && deliveries.lessons.length === 0 && !deliveries.error;
   return (
     <ScreenFrame title={`Bài đã dạy ${childName}`} onBack={onBack} safeAreaEdges={['top', 'right', 'left']}>
+      <ShareDeliveriesContent deliveries={deliveries} />
+    </ScreenFrame>
+  );
+}
+
+/** FEAT-115: the taught lessons without a frame, so the teacher screen can hold them. */
+export function ShareDeliveriesContent({ deliveries }: Pick<Props, 'deliveries'>): React.JSX.Element {
+  const empty = deliveries.loaded && deliveries.lessons.length === 0 && !deliveries.error;
+  return (
+    <>
       {deliveries.error ? <Notice text={deliveries.error} tone="error" actionLabel="Tải lại" onAction={deliveries.reload} /> : null}
       {!deliveries.loaded && deliveries.loading ? (
         <View style={styles.center} accessibilityLabel="Đang tải bài đã dạy" accessibilityRole="progressbar"><ActivityIndicator color={palette.violet} /></View>
@@ -44,7 +53,7 @@ export function ShareDeliveriesScreen({ childName, deliveries, onBack }: Props):
           <SecondaryButton label="Tải lại" disabled={deliveries.loading} onPress={deliveries.reload} />
         </Card>
       ) : null}
-    </ScreenFrame>
+    </>
   );
 }
 

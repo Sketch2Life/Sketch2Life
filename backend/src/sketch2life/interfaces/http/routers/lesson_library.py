@@ -933,6 +933,24 @@ def list_parent_group_memberships(
     ))
 
 
+@router.get("/me/parent-groups/{parent_group_id}/lessons", response_model=ParentLessonPageV1)
+def list_parent_group_lessons(
+    parent_group_id: str,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=100),
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    """FEAT-115: lessons shared with a group the Parent has joined."""
+
+    _parent_actor(db, principal)
+    response.headers["Cache-Control"] = "private, no-store"
+    return _call(lambda: service.list_parent_group_lessons(
+        parent_principal_ref=principal.subject, parent_group_id=parent_group_id, limit=limit,
+    ))
+
+
 @router.get(
     "/organizations/{organization_id}/parent-groups/{parent_group_id}/members",
     response_model=ParentGroupMemberPageV1,

@@ -15,6 +15,11 @@ export type ParentGroupMembership = {
   expires_at: string | null;
   accepted_at: string | null;
   revision: number;
+  /** FEAT-115: names and counts the server adds; absent from older answers. No other parent is named. */
+  group_display_name?: string | null;
+  organization_display_name?: string | null;
+  member_count?: number | null;
+  shared_lesson_count?: number | null;
 };
 
 export type ParentGroupMembershipPage = { items: ParentGroupMembership[]; next_cursor: string | null };
@@ -87,6 +92,10 @@ export function readParentGroupMembership(value: unknown): ParentGroupMembership
     expires_at: isNullableText(value.expires_at) ? (value.expires_at ?? null) : null,
     accepted_at: isNullableText(value.accepted_at) ? (value.accepted_at ?? null) : null,
     revision: value.revision,
+    group_display_name: isText(value.group_display_name) ? value.group_display_name : null,
+    organization_display_name: isText(value.organization_display_name) ? value.organization_display_name : null,
+    member_count: isCount(value.member_count) ? value.member_count : null,
+    shared_lesson_count: isCount(value.shared_lesson_count) ? value.shared_lesson_count : null,
   };
 }
 

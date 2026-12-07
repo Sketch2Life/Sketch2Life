@@ -1,44 +1,65 @@
 import React, { useMemo, useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { LessonSummary, ParentProfileViewV1, ParentStoryRunV1 } from '../../domain/types';
+import { quotaCardCopy, type QuotaCardState } from '../../application/parentQuotaCard';
+import { runCardCopy, type RunContent } from '../../application/parentRunContent';
+import type { LessonSummary, ParentProfileViewV1, ParentStoryRunSummary, ParentStoryRunV1, ParentVideoQuota } from '../../domain/types';
+import { pictureForText } from '../components/topicVisuals';
 import { Notice, ScreenScrollView, StepPath, palette, radius, type FlowStage } from '../components/ui';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 type Props = {
   profiles: ParentProfileViewV1[];
   selectedProfile: ParentProfileViewV1 | null;
   activeRun: ParentStoryRunV1 | null;
-  lessons?: LessonSummary[];
-  recentStories?: ParentStoryRunV1[];
   error: string;
-  onStart: (profile?: ParentProfileViewV1) => void;
-  onPickFromLibrary?: (profile?: ParentProfileViewV1) => void;
   onManageProfiles: () => void;
   onCreateProfile?: () => void;
   onSelectProfile?: (profile: ParentProfileViewV1) => void;
   onOpenNotifications?: () => void;
+  /** Unread notifications, or null while unknown. */
+  unreadCount?: number | null;
   onOpenLessons: () => void;
-  onOpenStories?: () => void;
   onResumeRun: () => void;
+  /** FEAT-115: what the home screen shows below the capture buttons. Each part hides itself when it has nothing. */
+  quota?: ParentVideoQuota | null;
+  quotaState?: QuotaCardState;
+  onOpenQuota?: () => void;
+  runs?: ParentStoryRunSummary[];
+  runContents?: Record<string, RunContent | null>;
+  onWatchRun?: (runId: string) => void;
+  onOpenHistory?: () => void;
+  lessons?: LessonSummary[];
+  onOpenLesson?: (lessonId: string) => void;
 };
 
 const terminalRunStates = new Set(['COMPLETED', 'FAILED', 'ABANDONED', 'DELETE_PENDING', 'DELETED']);
+const RECENT_VIDEO_LIMIT = 6;
+const ignore = (): void => undefined;
 
 export function HomeScreen({
   profiles,
   selectedProfile,
   activeRun,
-  lessons = [],
-  recentStories = [],
   error,
   onManageProfiles,
   onCreateProfile = onManageProfiles,
   onSelectProfile,
-  onOpenNotifications = () => undefined,
+  onOpenNotifications = ignore,
+  unreadCount = null,
   onOpenLessons,
-  onOpenStories,
   onResumeRun,
+  quota = null,
+  quotaState = 'unavailable',
+  onOpenQuota = ignore,
+  runs = [],
+  runContents = {},
+  onWatchRun = ignore,
+  onOpenHistory = ignore,
+  lessons = [],
+  onOpenLesson = ignore,
 }: Props): React.JSX.Element {
   const [profilePickerVisible, setProfilePickerVisible] = useState(false);
   const visibleRun = activeRun && !terminalRunStates.has(activeRun.run_state) ? activeRun : null;
@@ -46,6 +67,8 @@ export function HomeScreen({
     ? profiles.find((profile) => profile.profile_id === visibleRun.parent_profile_id) ?? null
     : null;
   const selectedLabel = selectedProfile?.display_name?.trim() || '';
+  const quotaLeft = quotaCardCopy(quota, quotaState).left;
+  const videos = runs.filter((run) => run.run_state === 'COMPLETED' && !run.deleting).slice(0, RECENT_VIDEO_LIMIT);
 
   return (
     <SafeAreaView edges={['top', 'right', 'left']} style={styles.root}>
@@ -62,15 +85,29 @@ export function HomeScreen({
             style={styles.logo}
             accessibilityLabel="Sketch2Life"
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mở thông báo"
-            hitSlop={8}
-            onPress={onOpenNotifications}
-            style={({ pressed }) => [styles.round, pressed && styles.pressed]}
-          >
-            <Ionicons name="notifications-outline" size={22} color={palette.ink} accessible={false} />
-          </Pressable>
+          <View style={styles.headerActions}>
+            {quotaLeft !== null ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Còn ${quotaLeft} lượt tạo video. Xem chi tiết`}
+                onPress={onOpenQuota}
+                style={({ pressed }) => [styles.quotaChip, pressed && styles.pressed]}
+              >
+                <Ionicons name="videocam" size={16} color={palette.violet} accessible={false} />
+                <Text style={styles.quotaChipText}>{quotaLeft}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={unreadCount ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
+              hitSlop={8}
+              onPress={onOpenNotifications}
+              style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+            >
+              <Ionicons name="notifications-outline" size={22} color={palette.ink} accessible={false} />
+              {unreadCount ? <View style={styles.unreadDot} accessible={false} /> : null}
+            </Pressable>
+          </View>
         </View>
 
         <Pressable
@@ -100,11 +137,7 @@ export function HomeScreen({
 
         {error ? <Notice text={error} tone="warning" /> : null}
 
-        <View style={styles.intro}>
-          <Text style={styles.introTitle}>Mỗi bức tranh, một câu chuyện</Text>
-          <Text style={styles.introDescription}>Cùng bé biến nét vẽ thành video của riêng mình.</Text>
-        </View>
-
+        {/* The capture button is the round one in the middle of the tab bar. */}
         <Image
           source={require('../../../../assets/home/home-story-hero.png')}
           resizeMode="cover"
@@ -121,20 +154,48 @@ export function HomeScreen({
           />
         ) : null}
 
-        {lessons.length ? <View style={styles.lessonsSection}>
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Bài học sáng tạo</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Xem thêm bài học" onPress={onOpenLessons} style={styles.moreButton}><Text style={styles.moreText}>Xem thêm</Text></Pressable>
+        {videos.length > 0 ? (
+          <View style={styles.section}>
+            <SectionHeader title="Video gần đây" onMore={onOpenHistory} moreLabel="Xem tất cả video" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+              {videos.map((run) => {
+                const content = runContents[run.run_id];
+                const copy = runCardCopy(run, content);
+                return (
+                  <PictureCard
+                    key={run.run_id}
+                    picture={pictureForText(content?.story?.title, content?.subject, content?.activity?.title)}
+                    title={copy.title}
+                    badge="play"
+                    spoken={`Xem lại video ${copy.title}`}
+                    onPress={() => onWatchRun(run.run_id)}
+                  />
+                );
+              })}
+            </ScrollView>
           </View>
-          {lessons.map((lesson) => <ExploreTile key={lesson.version_id} icon="book-outline" title={lesson.title} subtitle={lesson.topic || 'Bài học'} onPress={onOpenLessons} />)}
-        </View> : null}
-        {recentStories.length && onOpenStories ? <View style={styles.lessonsSection}>
-          <View style={styles.sectionHeading}>
-            <Text style={styles.sectionTitle}>Câu chuyện của bé</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Xem thêm câu chuyện" onPress={onOpenStories} style={styles.moreButton}><Text style={styles.moreText}>Xem thêm</Text></Pressable>
+        ) : (
+          <HowItWorks />
+        )}
+
+        {lessons.length > 0 ? (
+          <View style={styles.section}>
+            <SectionHeader title="Giáo án cho bé" onMore={onOpenLessons} moreLabel="Mở kho giáo án" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
+              {lessons.map((lesson) => (
+                <PictureCard
+                  key={lesson.lesson_id}
+                  picture={pictureForText(lesson.topic, lesson.title)}
+                  title={lesson.title}
+                  caption={lesson.activity_count > 0 ? `${lesson.activity_count} hoạt động` : undefined}
+                  spoken={`Giáo án ${lesson.title}`}
+                  onPress={() => onOpenLesson(lesson.lesson_id)}
+                />
+              ))}
+            </ScrollView>
           </View>
-          {recentStories.map((run) => <ExploreTile key={run.run_id} icon="play-circle-outline" title={run.story?.title?.trim() || 'Câu chuyện của bé'} subtitle={storyDate(run.created_at)} onPress={onOpenStories} />)}
-        </View> : null}
+        ) : null}
+        {/* FEAT-115 rev 3: notes, teacher and groups live on the child page and in settings; the library has its tab. */}
       </ScreenScrollView>
 
       <ProfilePickerModal
@@ -152,6 +213,73 @@ export function HomeScreen({
         }}
       />
     </SafeAreaView>
+  );
+}
+
+function SectionHeader({ title, onMore, moreLabel }: { title: string; onMore: () => void; moreLabel: string }): React.JSX.Element {
+  return (
+    <View style={styles.sectionHeader}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={moreLabel}
+        hitSlop={10}
+        onPress={onMore}
+        style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
+      >
+        <Text style={styles.moreText}>Xem tất cả</Text>
+        <Ionicons name="chevron-forward" size={16} color={palette.violet} accessible={false} />
+      </Pressable>
+    </View>
+  );
+}
+
+/** A picture with a short name under it; the picture says what it is about. */
+function PictureCard({ picture, title, caption, badge, spoken, onPress }: {
+  picture: ImageSourcePropType;
+  title: string;
+  caption?: string;
+  badge?: 'play';
+  spoken: string;
+  onPress: () => void;
+}): React.JSX.Element {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={({ pressed }) => [styles.pictureCard, pressed && styles.pressed]}>
+      <View>
+        <Image source={picture} resizeMode="cover" style={styles.pictureImage} accessible={false} />
+        {badge === 'play' ? (
+          <View style={styles.playBadge} accessible={false}>
+            <Ionicons name="play" size={16} color={palette.actionText} accessible={false} />
+          </View>
+        ) : null}
+      </View>
+      <Text numberOfLines={2} style={styles.pictureTitle}>{title}</Text>
+      {caption ? <Text numberOfLines={1} style={styles.pictureCaption}>{caption}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** For a family with no video yet: the three steps as pictures instead of a paragraph. */
+function HowItWorks(): React.JSX.Element {
+  const steps: { icon: IconName; label: string; tint: string }[] = [
+    { icon: 'brush', label: 'Bé vẽ', tint: palette.warningSoft },
+    { icon: 'camera', label: 'Chụp tranh', tint: '#F1E7FF' },
+    { icon: 'film', label: 'Xem video', tint: '#DDF3E8' },
+  ];
+  return (
+    <View accessible accessibilityLabel="Bé vẽ, chụp tranh, rồi xem video về bức tranh" style={styles.howCard}>
+      {steps.map((step, index) => (
+        <React.Fragment key={step.label}>
+          {index > 0 ? <Ionicons name="chevron-forward" size={18} color={palette.idle} accessible={false} /> : null}
+          <View style={styles.howStep}>
+            <View style={[styles.howIcon, { backgroundColor: step.tint }]}>
+              <Ionicons name={step.icon} size={26} color={palette.violetDeep} accessible={false} />
+            </View>
+            <Text numberOfLines={1} style={styles.howLabel}>{step.label}</Text>
+          </View>
+        </React.Fragment>
+      ))}
+    </View>
   );
 }
 
@@ -177,7 +305,7 @@ function ContinueCard({
       onPress={onPress}
       style={({ pressed }) => [styles.continueCard, pressed && styles.pressed]}
     >
-      <View style={styles.continueThumb}><Ionicons name="book-outline" size={26} color={palette.violet} accessible={false} /></View>
+      <Image source={require('../../../../assets/home/home-story-hero.png')} resizeMode="cover" style={styles.continueThumb} accessible={false} />
       <View style={styles.continueCopy}>
         <Text numberOfLines={1} style={styles.continueTitle}>{title}</Text>
         {otherChild ? <Text numberOfLines={1} style={styles.continueMeta}>Của {childName}</Text> : null}
@@ -187,34 +315,6 @@ function ContinueCard({
       <View style={styles.play}>
         <Ionicons name="play" size={18} color={palette.actionText} accessible={false} />
       </View>
-    </Pressable>
-  );
-}
-
-function ExploreTile({
-  icon,
-  title,
-  subtitle,
-  onPress,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-}): React.JSX.Element {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}. ${subtitle}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-    >
-      <View style={styles.tileIcon}><Ionicons name={icon} size={23} color={palette.violet} accessible={false} /></View>
-      <View style={styles.tileCopy}>
-        <Text style={styles.tileTitle}>{title}</Text>
-        <Text style={styles.tileSubtitle}>{subtitle}</Text>
-      </View>
-      <Ionicons name="chevron-forward" size={20} color={palette.violet} accessible={false} />
     </Pressable>
   );
 }
@@ -297,11 +397,6 @@ function storyTitle(run: ParentStoryRunV1): string {
   return run.context_snapshot.topic?.trim() || run.subject_label?.trim() || 'Buổi sáng tạo đang mở';
 }
 
-function storyDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Đã hoàn tất' : date.toLocaleDateString('vi-VN');
-}
-
 function runProgressState(run: ParentStoryRunV1): { label: string; step: FlowStage | null } {
   if (run.job_state === 'AWAITING_RECONCILIATION') return { label: 'Đang xác minh kết quả', step: null };
   if (run.job_state === 'RUNNING' && run.run_state === 'VIDEO_ADMISSION_PENDING') return { label: 'Đang tạo video', step: 3 };
@@ -331,38 +426,44 @@ function runProgressState(run: ParentStoryRunV1): { label: string; step: FlowSta
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: palette.background },
   scroll: { flex: 1 },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, gap: 18 },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 16 },
   brandRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   logo: { width: 124, height: 42 },
-  round: { width: 48, height: 48, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
-  profileSelector: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 48, paddingLeft: 7, paddingRight: 14, borderRadius: radius.full, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  round: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  profileSelector: { alignSelf: 'flex-start', maxWidth: '100%', minHeight: 44, paddingLeft: 7, paddingRight: 14, borderRadius: radius.full, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 8 },
   profileName: { flexShrink: 1, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '700' },
-  createProfileLink: { minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  createProfileText: { flex: 1, color: palette.violetDeep, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   avatar: { borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: palette.actionText, fontSize: 15, fontWeight: '800' },
   avatarTextLarge: { fontSize: 18 },
-  intro: { gap: 4, paddingTop: 2 },
-  introTitle: { color: palette.ink, fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.5 },
-  introDescription: { color: palette.muted, fontSize: 14, lineHeight: 20 },
-  hero: { width: '100%', height: 216, borderRadius: radius.m },
-  lessonsSection: { gap: 10 },
-  sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  sectionTitle: { color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800', flexShrink: 1 },
-  moreButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
-  moreText: { color: palette.violetDeep, fontSize: 13, fontWeight: '800' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quotaChip: { minHeight: 44, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: palette.lavender, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  quotaChipText: { color: palette.violetDeep, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  unreadDot: { position: 'absolute', top: 9, right: 10, width: 10, height: 10, borderRadius: radius.full, backgroundColor: palette.dangerFill, borderWidth: 2, borderColor: palette.white },
+  hero: { width: '100%', height: 168, borderRadius: radius.m },
+  section: { gap: 10 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionTitle: { color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  moreButton: { minHeight: 44, paddingLeft: 8, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  moreText: { color: palette.violet, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  rail: { gap: 12, paddingRight: 20 },
+  pictureCard: { width: 156, gap: 6 },
+  pictureImage: { width: 156, height: 108, borderRadius: radius.s, backgroundColor: palette.lavender },
+  playBadge: { position: 'absolute', right: 8, bottom: 8, width: 32, height: 32, borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
+  pictureTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  pictureCaption: { color: palette.muted, fontSize: 13, lineHeight: 18 },
+  howCard: { paddingVertical: 16, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
+  howStep: { alignItems: 'center', gap: 6, flexShrink: 1 },
+  howIcon: { width: 56, height: 56, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  howLabel: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   continueCard: { padding: 12, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 12, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 14, elevation: 3 },
-  continueThumb: { width: 68, height: 68, borderRadius: radius.s, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
+  continueThumb: { width: 68, height: 68, borderRadius: radius.s },
   continueCopy: { flex: 1, minWidth: 0, gap: 4 },
   continueTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   continueMeta: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   runStateText: { color: palette.violet, fontSize: 13, lineHeight: 18, fontWeight: '800' },
   play: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
-  tile: { minHeight: 76, paddingHorizontal: 14, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 12, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.07, shadowRadius: 14, elevation: 2 },
-  tileIcon: { width: 44, height: 44, borderRadius: radius.s, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
-  tileCopy: { flex: 1, minWidth: 0, gap: 2 },
-  tileTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
-  tileSubtitle: { color: palette.muted, fontSize: 13, lineHeight: 18 },
+  createProfileLink: { minHeight: 48, paddingHorizontal: 12, borderRadius: radius.s, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  createProfileText: { flex: 1, color: palette.violetDeep, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   pressed: { opacity: 0.82 },
   modalRoot: { flex: 1, justifyContent: 'flex-end' },
   modalScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(40,20,81,0.34)' },
@@ -370,8 +471,8 @@ const styles = StyleSheet.create({
   sheetHandle: { alignSelf: 'center', width: 38, height: 4, borderRadius: radius.full, backgroundColor: palette.idle },
   sheetTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   sheetTitle: { flex: 1, color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-  profileOptions: { gap: 8, maxHeight: 300 },
-  profileOption: { minHeight: 62, marginBottom: 8, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.s, backgroundColor: palette.white, borderWidth: 2, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  profileOptions: { maxHeight: 300 },
+  profileOption: { minHeight: 62, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.s, backgroundColor: palette.white, borderWidth: 2, borderColor: 'transparent', flexDirection: 'row', alignItems: 'center', gap: 12 },
   profileOptionSelected: { borderColor: palette.violet, backgroundColor: palette.lavender },
   profileOptionName: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   emptyProfiles: { paddingVertical: 16, color: palette.muted, fontSize: 15, lineHeight: 21, textAlign: 'center' },

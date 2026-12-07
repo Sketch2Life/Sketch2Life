@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ResizeMode, Video } from 'expo-av';
+import { ResizeMode, Video, VideoFullscreenUpdate, type VideoFullscreenUpdateEvent } from 'expo-av';
+import * as ScreenOrientation from 'expo-screen-orientation';
 import { Ionicons } from '@expo/vector-icons';
 import type { ParentPlaybackSourceV1, ParentVideoQuota, ParentVideoReasonCodeV1, ParentVideoUnsuitableReasonCodeV1 } from '../../domain/types';
 import { VIDEO_REASON_CODES, VIDEO_REASON_LABELS, VIDEO_REQUEST_REASON_CODES, VIDEO_REQUEST_REASON_LABELS, type VideoPanel } from '../../application/parentPhaseB';
@@ -49,6 +50,16 @@ type Props = {
  */
 export function VideoScreen(props: Props): React.JSX.Element {
   const { panel } = props;
+  const videoRef = useRef<Video>(null);
+  // The phone turns sideways with the full-screen player and is released when the player closes or the screen goes.
+  function onFullscreenUpdate({ fullscreenUpdate }: VideoFullscreenUpdateEvent): void {
+    if (fullscreenUpdate === VideoFullscreenUpdate.PLAYER_WILL_PRESENT) {
+      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => undefined);
+    } else if (fullscreenUpdate === VideoFullscreenUpdate.PLAYER_WILL_DISMISS) {
+      void ScreenOrientation.unlockAsync().catch(() => undefined);
+    }
+  }
+  useEffect(() => () => { void ScreenOrientation.unlockAsync().catch(() => undefined); }, []);
   const working = props.busy !== '';
   const needsReason = (panel.canRequest && panel.requiresReason) || props.markingUnsuitable;
   const reasonMissing = needsReason && props.reason === null;
@@ -119,6 +130,38 @@ export function VideoScreen(props: Props): React.JSX.Element {
     >
       {props.error ? <Notice text={props.error} tone="error" /> : null}
 
+      {panel.canPlay ? (
+        <Card style={styles.playerCard}>
+          <SectionTitle>Xem video</SectionTitle>
+          {props.playback ? (
+            <>
+            <View>
+              <Video
+                ref={videoRef}
+                onFullscreenUpdate={onFullscreenUpdate}
+                accessibilityLabel="Video câu chuyện của bé"
+                source={{ uri: props.playback.uri, headers: props.playback.headers }}
+                style={styles.player}
+                resizeMode={ResizeMode.CONTAIN}
+                useNativeControls
+                shouldPlay
+                isMuted={!options.narrationVoice}
+                onError={props.onPlaybackError}
+              />
+            </View>
+            <PrimaryButton icon="expand-outline" label="Xem ngang toàn màn hình" onPress={() => void videoRef.current?.presentFullscreenPlayer()} />
+            <View style={styles.optionRow}>
+              <OptionToggle label="Giọng kể" on={options.narrationVoice} onPress={() => updateOptions({ ...options, narrationVoice: !options.narrationVoice })} />
+            </View>
+            </>
+          ) : (
+            <PrimaryButton label="Mở video" busy={props.busy === 'video-playback'} disabled={working} onPress={props.onPlay} />
+          )}
+          {props.playback ? <SecondaryButton label="Mở lại video" disabled={working} onPress={props.onPlay} /> : null}
+          <Text style={styles.metaText}>Lời kể và một phần hình ảnh trong video do AI tạo.</Text>
+        </Card>
+      ) : null}
+
       <Card style={styles.statusCard}>
         <Notice text={panel.headline} tone={panel.tone} />
         {panel.detail ? <Text style={styles.bodyText}>{panel.detail}</Text> : null}
@@ -163,35 +206,6 @@ export function VideoScreen(props: Props): React.JSX.Element {
       </Card>
 
       {panel.inFlight && props.runId ? <WhileYouWaitSection runId={props.runId} activity={props.activity} /> : null}
-
-      {panel.canPlay ? (
-        <Card style={styles.playerCard}>
-          <SectionTitle>Xem video</SectionTitle>
-          {props.playback ? (
-            <>
-            <View>
-              <Video
-                accessibilityLabel="Video câu chuyện của bé"
-                source={{ uri: props.playback.uri, headers: props.playback.headers }}
-                style={styles.player}
-                resizeMode={ResizeMode.CONTAIN}
-                useNativeControls
-                shouldPlay
-                isMuted={!options.narrationVoice}
-                onError={props.onPlaybackError}
-              />
-            </View>
-            <View style={styles.optionRow}>
-              <OptionToggle label="Giọng kể" on={options.narrationVoice} onPress={() => updateOptions({ ...options, narrationVoice: !options.narrationVoice })} />
-            </View>
-            </>
-          ) : (
-            <PrimaryButton label="Mở video" busy={props.busy === 'video-playback'} disabled={working} onPress={props.onPlay} />
-          )}
-          {props.playback ? <SecondaryButton label="Mở lại video" disabled={working} onPress={props.onPlay} /> : null}
-          <Text style={styles.metaText}>Lời kể và một phần hình ảnh trong video do AI tạo.</Text>
-        </Card>
-      ) : null}
 
       {panel.postVideoActivities && panel.postVideoActivities.length > 0 ? (
         <Card style={styles.playerCard}>
