@@ -46,7 +46,7 @@ def test_each_scene_of_the_story_gets_its_own_place_light_things_and_movement() 
     stages = bee_stages()
 
     assert [stage.place for stage in stages] == [
-        "meadow", "garden", "garden", "meadow", "garden", "garden"
+        "meadow", "meadow", "meadow", "meadow", "garden", "garden"
     ]
     assert [stage.light for stage in stages] == ["day"] * 5 + ["evening"]
     assert "flower" in stages[2].things and stages[2].action == "land_on"
@@ -228,3 +228,29 @@ def test_scenes_without_a_number_are_numbered_by_their_place() -> None:
     words = scene_words({"scenes": [{"narration": "Xin chào."}, {"narration": "Tạm biệt."}]})
 
     assert [item.index for item in words] == [1, 2]
+
+
+def test_boat_keeps_its_place_until_narration_names_another() -> None:
+    narrations = (
+        "Chiếc thuyền buồm dừng lại trên mặt hồ.",
+        "Đám mây xám trôi ngang qua.",
+        "Chiếc thuyền buồm đi qua đám mây.",
+        "Chiếc thuyền buồm đi tới bãi biển.",
+        "Thân thuyền màu xanh dương đứng yên cạnh viên sỏi trắng.",
+    )
+    scenes = tuple(
+        SceneWords(i + 1, text, "on a lake" if i % 2 == 0 else "on the sea",
+                   proposed=Proposal(place="pond" if i % 2 == 0 else "water"))
+        for i, text in enumerate(narrations)
+    )
+    stages = plan_stages(scenes, base_place="beach", family="boat", subject="thuyền")
+    assert [stage.place for stage in stages] == ["pond", "pond", "pond", "beach", "beach"]
+
+
+def test_first_and_directed_scenes_can_use_proposed_places() -> None:
+    scenes = (
+        SceneWords(1, "Hello.", proposed=Proposal(place="pond")),
+        SceneWords(2, "Hello.", proposed=Proposal(place="water"), directed=True),
+    )
+    stages = plan_stages(scenes, base_place="beach", family="boat", subject="boat")
+    assert [stage.place for stage in stages] == ["pond", "beach"]

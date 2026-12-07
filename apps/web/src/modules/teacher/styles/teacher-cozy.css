@@ -794,8 +794,17 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-sta
 /* Dark theme: keep accent text readable on dark surfaces */
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-overview-eyebrow { color:#c9adff; }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-workspace > a[download] { color:#c9adff; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack.teacher-sample-run-main { grid-auto-rows:auto; align-content:start; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack.teacher-sample-run-main > :is(.teacher-directory,.teacher-panel) { height:auto; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:is(.teacher-sample-run-main,.teacher-occurrence-main) { grid-auto-rows:auto; align-content:start; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:is(.teacher-sample-run-main,.teacher-occurrence-main) > :is(.teacher-directory,.teacher-panel) { height:auto; }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-sample-step { color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-sample-player { background:#1a1024; border:1px solid var(--s2l-ui-rule); }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-sample-waiting { border:1px solid var(--s2l-ui-rule); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-body .teacher-occurrence-plan-layout { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); }
+/* Forms read as raised cards and fields as inset wells, in both themes. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-row { box-shadow:var(--s2l-ui-shadow); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-body .teacher-occurrence-plan-form { border:1px solid var(--s2l-ui-rule); border-radius:16px; box-shadow:var(--s2l-ui-shadow); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-main :is(input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):not(:focus) {
+  box-shadow:inset 0 1px 3px color-mix(in srgb, var(--s2l-ui-shadow-tint) 18%, transparent), 0 1px 0 color-mix(in srgb, var(--s2l-ui-paper) 60%, transparent) !important;
+}
+/* An unfinished checklist item shows an empty dashed ring instead of a filled success dot. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-check-icon:not(:has(svg)) { background:transparent; border:2px dashed color-mix(in srgb, var(--s2l-ui-ink) 30%, var(--s2l-ui-rule)); }

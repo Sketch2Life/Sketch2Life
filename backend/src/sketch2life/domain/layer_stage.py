@@ -213,14 +213,18 @@ def _suits(place: str, family: str | None) -> bool:
     return place != "sky" or family == "wings"
 
 
-def _place(words: SceneWords, base: str, family: str | None, wanted: list[str]) -> str:
-    """The first place that suits the subject: heard, proposed, then in the writer's line."""
+def _place(
+    words: SceneWords, base: str, family: str | None, wanted: list[str], previous: str | None
+) -> str:
+    """The heard place, previous place, or a suitable proposed or described place."""
 
     heard = _found(words.narration, _PLACE_WORDS)
     suited = [place for place in heard if place in PLACES and _suits(place, family)]
     if suited:
         return suited[0]
     wanted.extend(heard)
+    if previous is not None and not words.directed:
+        return previous
     proposed = words.proposed.place if words.proposed else None
     for place in ([proposed] if proposed else []) + _found(words.setting, _PLACE_WORDS):
         if place in PLACES and _suits(place, family):
@@ -346,7 +350,7 @@ def plan_stages(
     stages: list[Stage] = []
     for number, scene in enumerate(words):
         wanted = _found(scene.narration, _LACKING)
-        place = _place(scene, base_place, family, wanted)
+        place = _place(scene, base_place, family, wanted, stages[-1].place if stages else None)
         if family == "boat" and place == "water":
             place = "beach"
         named = _things(scene, subject, place)
