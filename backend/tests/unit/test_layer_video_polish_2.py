@@ -147,3 +147,13 @@ def test_drawn_beach_seaweed_is_sized_to_water_band():
     assert .60 * (bottom - top) * 360 <= item.picture.height <= .95 * (bottom - top) * 360
     assert item.corner[1] >= top * 360 - 1
     assert item.corner[1] + item.picture.height <= bottom * 360 + 1
+
+
+def test_raindrops_prop_names_are_recognised_but_rainbow_is_not():
+    from sketch2life.infrastructure.story_video.layers.engine import _is_raindrops
+
+    assert _is_raindrops("raindrops")
+    assert _is_raindrops("Blue raindrops")
+    assert _is_raindrops("giọt mưa")
+    assert not _is_raindrops("rainbow")
+    assert not _is_raindrops("seaweed")

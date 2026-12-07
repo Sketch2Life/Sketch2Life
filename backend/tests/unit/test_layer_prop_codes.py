@@ -234,7 +234,9 @@ def test_a_thing_of_the_sky_hangs_above_the_subject(code) -> None:
             (PaintedProp(code, "right", "medium", picture),),
         ),
     )
-    words = (SceneWords(1, "Na đứng yên.", proposed=Proposal(action="stay"), directed=True),)
+    # Raindrops are kept only when the words say it rains.
+    spoken = "Na đứng dưới mưa." if code == "raindrops" else "Na đứng yên."
+    words = (SceneWords(1, spoken, proposed=Proposal(action="stay"), directed=True),)
 
     setting = setting_of(assets, words, 1, SIZE)
 
