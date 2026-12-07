@@ -631,6 +631,25 @@ def cut_subject(drawing: Image.Image, mask: Image.Image) -> SubjectArt:
     if box is None or drawn < _MIN_SHARE * picture.width * picture.height:
         whole = picture.convert("RGBA")
         return SubjectArt(whole, whole_card=True, paper=paper)
+    # Remove paper-coloured pixels only within two pixels of the exterior.
+    # Interior paper gaps and pale pigment remain part of the drawing.
+    inner = mask.filter(ImageFilter.MinFilter(5))
+    edge = ImageChops.subtract(mask, inner)
+    red, green, blue = picture.split()
+    near_white = ImageChops.darker(ImageChops.darker(red, green), blue)
+    near_white = near_white.point(lambda value: 255 if value > 235 else 0)
+    # Restrict the cleanup to paper next to pale yellow pigment, leaving outlined
+    # white subjects and their established binary masks untouched.
+    yellow = ImageChops.darker(red.point(lambda v: 255 if v > 220 else 0),
+                               green.point(lambda v: 255 if v > 200 else 0))
+    yellow = ImageChops.darker(yellow, blue.point(lambda v: 255 if v < 190 else 0))
+    yellow = ImageChops.darker(yellow, mask).filter(ImageFilter.MaxFilter(9))
+    trim = ImageChops.darker(ImageChops.darker(edge, near_white), yellow)
+    mask = ImageChops.subtract(mask, trim)
+    # Feather only around the trimmed paper, and only inward.
+    feather = trim.filter(ImageFilter.MaxFilter(5))
+    softened = ImageChops.darker(mask, mask.filter(ImageFilter.GaussianBlur(0.5)))
+    mask = Image.composite(softened, mask, feather)
     layer = picture.convert("RGBA")
     layer.putalpha(mask)
     return SubjectArt(layer.crop(box), paper=paper)

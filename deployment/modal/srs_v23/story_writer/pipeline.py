@@ -276,7 +276,9 @@ def generate_reviewed_story(
         mixed_findings,
         obstacle_scenes,
         read_sheet,
+        sheet_codes,
         sheet_context,
+        wished_codes,
     )
 
     plan = _make_plot_plan(data, facts, name_syllables=3)
@@ -301,12 +303,21 @@ def generate_reviewed_story(
     silence: dict[str, object] | None = None
     sheet_kind: str | None = None
     sources: dict[str, Any] = {"script_source": None, "scene_sources": None}
+    wished = wished_codes(plan)
+    hint_unmet = sorted(wished)
+    wish_retry = 0
 
     def told(story: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
         """The story handed back, with its silence measured for the run report."""
 
-        nonlocal silence
+        nonlocal silence, hint_unmet
         sources.update({key: story[1].get(key) for key in sources})
+        from story_writer.kinds import approved_place_code, approved_prop_code
+        directions = [row.get("direction", {}) for row in story[1].get("scenes", [])]
+        present = {approved_place_code(str(row.get("background_en") or "")) for row in directions}
+        present.update(approved_prop_code(str(prop.get("name_en") or ""))
+                       for row in directions for prop in row.get("props", []))
+        hint_unmet = sorted(wished - present)
         block = plan.block
         if block["scene_count"] == 5 and block["scene_seconds"] == 7:  # the voice-fitted video
             silence = silence_report(
@@ -527,13 +538,23 @@ def generate_reviewed_story(
     try:
         try:
             sheet = read_sheet(plan, context, model)
+            if wished and not wished.intersection(sheet_codes(sheet)):
+                wish_retry = 1
+                instruction = "Include these requested approved place or prop codes where compatible: " + ", ".join(sorted(wished))
+                retry_context = re.sub(r"(?m)^REWRITE_INSTRUCTION:.*$",
+                                       lambda _: f"REWRITE_INSTRUCTION: {json.dumps(instruction)}", context)
+                revised = read_sheet(plan, f"{retry_context}\n"
+                                     f"PREVIOUS_{sheet_context(sheet)}", model)
+                if wished.intersection(sheet_codes(revised)):
+                    sheet = revised
+                internal_fix = True
             sheet_kind = "DEFAULT" if sheet.default else "MODEL"
             draft = draft_scenes(sheet, read_narration(plan, f"{context}\n{sheet_context(sheet)}", model))
             rows, bad = inspect(sheet, draft, "draft")
-            for round_number in range(1, REWRITE_ROUNDS + 1):
+            for round_number in range(1, REWRITE_ROUNDS - wish_retry + 1):
                 if not bad:
                     break
-                last = round_number == REWRITE_ROUNDS
+                last = round_number == REWRITE_ROUNDS - wish_retry
                 if last and not sheet.default and 1 not in bad and locked_static_obstacle(sheet, draft):
                     break
                 redone = rewrite_scenes(plan, rewrite_context(sheet, draft, bad), sorted(bad), model)
@@ -580,6 +601,7 @@ def generate_reviewed_story(
             "safety_result": verdict, "checker_version": CHECKER_VERSION, "silence": silence,
             "faults": {code: count for code, count in faults.items() if count},
             "sheet": sheet_kind, **sources,
+            "hint_unmet": hint_unmet,
             "warnings": {"LESSON_NOT_FOLLOWED": 1} if lesson_skipped else {},
         }, sort_keys=True))
 
