@@ -644,6 +644,27 @@ function SupportNeedsPanel({ organizationId, classId, childId, canEdit, onClose 
   );
 }
 
+/** Overview fact card: interests and age band from the newest profile revision. Support needs stay behind their own panel. */
+export function TeacherProfileInterestsFact({ organizationId, classId, childId, reloadKey = 0 }: { organizationId: string; classId: string; childId: string; reloadKey?: number }) {
+  const [head, setHead] = useState<Be1ProfileRevisionV1 | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    teacherProfileApi.listProfileRevisions(organizationId, classId, childId)
+      .then((page) => { if (alive) { setHead(page.items[0] ?? null); setFailed(false); } })
+      .catch(() => { if (alive) setFailed(true); });
+    return () => { alive = false; };
+  }, [organizationId, classId, childId, reloadKey]);
+  const value = failed ? "Chưa tải được" : head === undefined ? "Đang tải…" : head && head.structured_interests.length ? head.structured_interests.join(", ") : "Chưa có";
+  return (
+    <div>
+      <small>Sở thích</small>
+      <strong>{value}</strong>
+      {head?.age_band && <p>Nhóm tuổi {ageBandLabel(head)}</p>}
+    </div>
+  );
+}
+
 export function TeacherProfilePanels({ organizationId, classId, childId, canEdit, onProfileSaved }: Omit<PanelProps, "onClose">) {
   const [open, setOpen] = useState<"revisions" | "support" | null>(null);
   return (
