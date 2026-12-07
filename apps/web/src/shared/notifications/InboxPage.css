@@ -36,10 +36,10 @@
 .s2l-inbox .s2l-inbox-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .s2l-inbox .s2l-inbox-action { flex: 0 0 auto; }
 .s2l-inbox .s2l-inbox-more { margin-top: 16px; }
-.s2l-inbox .s2l-inbox-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 260px; padding: 40px 24px; border: 1px solid #e3d5f2; border-radius: 22px; background: #f6f0ff; text-align: center; }
-.s2l-inbox .s2l-inbox-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 20px; border-radius: 18px; background: #eaddf9; color: #7840b3; }
-.s2l-inbox .s2l-inbox-empty h2 { margin: 0; color: #2c1847; font-size: 1.1rem; font-weight: 650; }
-.s2l-inbox .s2l-inbox-empty .s2l-empty-copy { margin: 10px 0 0; padding: 0; border: 0; background: none; font-size: .85rem; color: #74617f; }
+.s2l-inbox .s2l-inbox-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 260px; padding: 40px 24px; border: 1px solid var(--s2l-ui-rule, #e3d5f2); border-radius: 22px; background: var(--s2l-ui-paper-muted, #f6f0ff); box-shadow: var(--s2l-ui-shadow, 0 4px 16px #2814511a); text-align: center; }
+.s2l-inbox .s2l-inbox-empty-icon { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 20px; border: 1px solid color-mix(in srgb, var(--s2l-ui-primary, #7840b3) 70%, transparent); border-radius: 18px; background: color-mix(in srgb, var(--s2l-ui-primary, #7840b3) 38%, var(--s2l-ui-paper, #ffffff)); color: var(--s2l-ui-ink, #2c1847); box-shadow: 0 8px 22px color-mix(in srgb, var(--s2l-ui-primary, #7840b3) 45%, transparent); }
+.s2l-inbox .s2l-inbox-empty h2 { margin: 0; color: var(--s2l-ui-ink, #2c1847); font-size: 1.1rem; font-weight: 650; }
+.s2l-inbox .s2l-inbox-empty .s2l-empty-copy { margin: 10px 0 0; padding: 0; border: 0; background: none; font-size: .85rem; color: var(--s2l-ui-ink-soft, #74617f); }
 .s2l-inbox button { min-height: 44px; max-width: 100%; }
 @media (max-width: 480px) {
   .s2l-inbox .s2l-inbox-row { align-items: flex-start; flex-direction: column; }
