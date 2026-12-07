@@ -1,0 +1,65 @@
+/* Manager portal dark theme: overrides for page styles that use fixed light colours. */
+html[data-portal="school-be1"][data-theme="dark"] .manager-assignment-workspace {
+  --assignment-rule: var(--s2l-ui-rule);
+  --assignment-muted: var(--s2l-ui-ink-soft);
+  --assignment-accent: var(--s2l-ui-primary-ink);
+  --assignment-surface: var(--s2l-ui-paper);
+}
+html[data-portal="school-be1"][data-theme="dark"] :is(
+  .assignment-directory-link,
+  .assignment-current-teacher,
+  .assignment-class-choice.is-selected,
+  .manager-assignment-workspace .assignment-summary
+) { background: var(--s2l-ui-paper-muted) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .assignment-class-choice:hover { background: var(--s2l-ui-paper-muted); }
+html[data-portal="school-be1"][data-theme="dark"] .assignment-selected-heading { background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-assignment-workspace .assignment-directory-link { color: var(--s2l-ui-primary-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .assignment-summary-needs-attention strong { color: var(--s2l-ui-butter-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .assignment-emergency-icon { background: var(--s2l-ui-butter-soft); color: var(--s2l-ui-butter-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-assignment-workspace :is(h2, strong, .assignment-class-name) { color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-business-subtle { color: var(--s2l-ui-ink-soft); }
+
+/* Capacity page */
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page :is(.manager-business-card, .capacity-purchase, .capacity-management .cozy-form-section) { background: var(--s2l-ui-paper) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page :is(h2, dd, strong, p) { color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page :is(dt, small, .capacity-history-count, .capacity-sandbox-note, .capacity-renewal-date, .capacity-price-details, .capacity-no-action, .capacity-empty, .capacity-plan-usage > div, .capacity-quote-total > span, .capacity-quote-total p) { color: var(--s2l-ui-ink-soft); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page :is(.capacity-quote-total > strong, .capacity-plan-usage strong, .capacity-price-details summary, .manager-business-card-heading h2 svg) { color: var(--s2l-ui-primary-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-quote-facts { background: var(--s2l-ui-paper-muted); border-color: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-invoice-table th { background: var(--s2l-ui-paper-muted); color: var(--s2l-ui-ink-soft); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-plan-usage meter,
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-plan-usage meter::-webkit-meter-bar { background: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page :is(.capacity-test-label, .capacity-invoice-state) { background: var(--s2l-ui-butter-soft); color: var(--s2l-ui-butter-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-invoice-state.is-paid { background: var(--s2l-ui-paper-muted); color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-capacity-page .capacity-invoice-state:is(.is-canceled, .is-failed) { background: var(--s2l-ui-paper-muted); color: var(--s2l-ui-ink-soft); }
+
+/* Content review empty state */
+html[data-portal="school-be1"][data-theme="dark"] .manager-review-page .manager-status-panel.is-empty { background: var(--s2l-ui-paper) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink) !important; }
+html[data-portal="school-be1"][data-theme="dark"] .manager-review-page .manager-status-panel.is-empty * { color: inherit; }
+html[data-portal="school-be1"][data-theme="dark"] .manager-review-page .is-empty .manager-status-icon { background: var(--s2l-ui-primary-soft) !important; color: var(--s2l-ui-primary-ink) !important; }
+
+/* Feedback page */
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-page :is(.manager-feedback-panel, .manager-feedback-detail) { background: var(--s2l-ui-paper) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-panel-heading { border-bottom-color: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-page :is(h2, strong) { color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-thread { background: var(--s2l-ui-paper-muted); border-color: var(--s2l-ui-rule); color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-thread:is(:hover, [aria-pressed="true"]) { background: var(--s2l-ui-primary-soft); border-color: var(--s2l-ui-primary); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-feedback-thread-meta { color: var(--s2l-ui-ink-soft); }
+html[data-portal="school-be1"][data-theme="dark"] :is(.manager-feedback-panel-heading h2 svg, .manager-feedback-thread svg) { color: var(--s2l-ui-primary-ink); }
+
+/* Shared empty states and directory link */
+html[data-portal="school-be1"][data-theme="dark"] .s2l-empty-state { background: var(--s2l-ui-paper) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink) !important; }
+html[data-portal="school-be1"][data-theme="dark"] .s2l-empty-state :is(h2, h3, p, strong) { color: inherit; }
+html[data-portal="school-be1"][data-theme="dark"] main .bg-butter-soft\/70 { background: var(--s2l-ui-butter-soft); color: var(--s2l-ui-butter-ink); }
+
+/* Video quota page */
+html[data-portal="school-be1"][data-theme="dark"] .manager-business-page :is(.video-quota-allocation, .video-quota-sources) { background: var(--s2l-ui-paper) !important; border-color: var(--s2l-ui-rule) !important; color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .manager-quota-page .manager-quota-stats article { border-color: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-sources .manager-quota-grant-list article { background: var(--s2l-ui-paper-muted); border-bottom-color: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-sources .manager-quota-grant-metrics > *,
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-sources .manager-quota-grant-metrics small,
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-allocation .manager-quota-policy,
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-no-teachers p { color: var(--s2l-ui-ink-soft); }
+html[data-portal="school-be1"][data-theme="dark"] :is(.video-quota-sources .manager-quota-grant-metrics strong, .video-quota-no-teachers a) { color: var(--s2l-ui-primary-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-no-teachers { background: var(--s2l-ui-paper-muted); border-color: var(--s2l-ui-rule); }
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-no-teachers h3 { color: var(--s2l-ui-ink); }
+html[data-portal="school-be1"][data-theme="dark"] .video-quota-empty-icon { background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-ink); }
