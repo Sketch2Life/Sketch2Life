@@ -48,7 +48,8 @@ def test_painted_place_words(words: str, code: str) -> None:
 def test_grounded_places_have_deterministic_drawings(place: str) -> None:
     assert place in PLACES
     assert grounded("travel", "legs", place)
-    assert not _suits(place, "boat") and not _suits(place, "swim")
+    assert _suits(place, "boat") == (place == "beach")  # a boat sails on the beach's sea
+    assert not _suits(place, "swim")
     first = drawn_backdrop(place, (320, 180), seed=42)
     second = drawn_backdrop(place, (320, 180), seed=42)
     assert first.place == place and GROUND_HIGHEST <= first.ground_y <= GROUND_LOWEST

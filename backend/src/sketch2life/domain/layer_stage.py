@@ -204,7 +204,9 @@ def _home_of(subject: str) -> str:
 
 
 def _suits(place: str, family: str | None) -> bool:
-    if family in ("swim", "boat"):
+    if family == "boat":
+        return place in (*_WATERS, "beach")
+    if family == "swim":
         return place in _WATERS
     if place == "water":
         return False
@@ -345,6 +347,8 @@ def plan_stages(
     for number, scene in enumerate(words):
         wanted = _found(scene.narration, _LACKING)
         place = _place(scene, base_place, family, wanted)
+        if family == "boat" and place == "water":
+            place = "beach"
         named = _things(scene, subject, place)
         action, goal, named = _movement(scene, named, family, subject, number == 0)
         things = named[:_MOST_THINGS]

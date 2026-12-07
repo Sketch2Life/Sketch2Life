@@ -591,16 +591,16 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-sample-page .tp-run-video { 
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-live { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-waiting { width:100%; aspect-ratio:16 / 9; min-height:240px; display:grid; place-items:center; border-radius:14px; background:var(--s2l-ui-paper-muted); padding:20px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-loader { width:min(100%,520px); text-align:center; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-wait-note { margin:12px 0 0; color:#5b4b78; font-size:14px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-wait-note { margin:12px 0 0; color:var(--s2l-ui-ink-soft); font-size:14px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer { border-radius:999px; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions { position:relative; height:32px; margin-top:12px; font-weight:600; color:#34283c; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions { position:relative; height:32px; margin-top:12px; font-weight:600; color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span { position:absolute; inset:0; opacity:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span:first-child { opacity:1; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer { position:relative; height:16px; background:#d8e7e7; overflow:hidden; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer { position:relative; height:16px; background:var(--s2l-ui-rule); overflow:hidden; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer i { display:block; height:100%; width:35%; background:#6d34d6; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner { position:relative; height:56px; margin-bottom:-6px; pointer-events:none; overflow:hidden; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner { position:relative; height:96px; margin-bottom:-10px; pointer-events:none; overflow:hidden; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner picture { position:absolute; bottom:0; left:50%; transform:translateX(-50%); }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner img { display:block; height:56px; width:auto; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner img { display:block; height:96px; width:auto; }
 @media (prefers-reduced-motion:no-preference) {
   html[data-cozy="1"][data-portal="teacher"] .teacher-sample-runner picture { animation:teacher-sample-runner 6s linear infinite; }
   html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer i { animation:teacher-sample-shimmer 2s ease-in-out infinite alternate; }
