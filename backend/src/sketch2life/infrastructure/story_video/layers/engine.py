@@ -78,6 +78,7 @@ from sketch2life.infrastructure.story_video.layers.parts import (
 from sketch2life.infrastructure.story_video.layers.renderer import (
     LayerRenderer,
     RenderReport,
+    _water_band_level,
     sized_subject,
 )
 from sketch2life.infrastructure.story_video.layers.safety_grid import (
@@ -110,7 +111,7 @@ _BY_FAMILY: Final = {
 _QUADRUPEDS: Final = frozenset({
     "cat", "cow", "deer", "dog", "elephant", "goat", "horse", "pig", "rabbit", "turtle", "unicorn",
 })
-_TRAVELLERS: Final = ("legs", "wheels", "person", "wings", "swim")  # a house or a plant stays
+_TRAVELLERS: Final = ("legs", "wheels", "person", "wings", "swim", "boat")
 _COUNTABLE: Final = frozenset(
     PART_CONCEPTS[name] for name in ("leg", "wheel", "wing", "fin", "antenna")
 )
@@ -135,6 +136,7 @@ class LayerAssets:
     things: Mapping[str, Image.Image] | None = None  # painted ones, one of each, for this drawing
     pictured: ScenePictures | None = None  # FEAT-101: painted for one scene
     crossings: tuple[bool, bool] = (False, False)
+    pushes: tuple[tuple[Image.Image, int] | None, tuple[Image.Image, int] | None] = (None, None)
 
 
 def subject_of(assets: LayerAssets) -> Subject:
@@ -785,7 +787,12 @@ class LayersSceneRenderer:
                 and a[2] is not None and b[2] is not None
                 and aa.family in _TRAVELLERS and aa.family == bb.family
                 and aa.facing in ("left", "right") and aa.facing == bb.facing
-                and aa.renderer._rig is not None and bb.renderer._rig is not None
+                and (
+                    (aa.family == "boat" and _water_band_level(a[2].backdrop) is not None
+                     and _water_band_level(b[2].backdrop) is not None)
+                    or (aa.family != "boat" and aa.renderer._rig is not None
+                        and bb.renderer._rig is not None)
+                )
             ))
         # A middle scene needs enough room for both walks and all its facts.
         for i, (renderer, scene, setting) in enumerate(staged):
@@ -798,8 +805,30 @@ class LayersSceneRenderer:
                 cuts[i - 1] = False
             if leave and renderer._exit is None:
                 cuts[i] = False
+        pushes = [None] * len(cuts)
+        for i in range(len(cuts)):
+            a, b = staged[i], staged[i + 1]
+            if (cuts[i] or a[2] is None or b[2] is None
+                    or jobs[i + 1].scene.index != jobs[i].scene.index + 1):
+                continue
+            # Reserve room for all crossings and pushes on both sides of a scene.
+            eligible = True
+            for j in (i, i + 1):
+                renderer, scene, setting = staged[j]
+                enter = j > 0 and (cuts[j - 1] or pushes[j - 1] is not None or j - 1 == i)
+                leave = j < len(cuts) and (cuts[j] or j == i)
+                renderer._ready(scene, setting, enter=enter, leave=leave)
+                if (enter and not renderer._entry_end) or (leave and renderer._exit_start is None):
+                    eligible = False
+            if eligible:
+                direction = 1 if _assets_of(jobs[i]).facing == "left" else -1
+                old = a[2].behind(a[0]._last_ms(a[1]) / 1000, 1.0)
+                new = b[2].behind(0.0, 0.0)
+                pushes[i] = ((old, direction), (new, direction))
         return [replace(job, layers=replace(
-            _assets_of(job), crossings=(i > 0 and cuts[i - 1], i < len(cuts) and cuts[i])
+            _assets_of(job), crossings=(i > 0 and cuts[i - 1], i < len(cuts) and cuts[i]),
+            pushes=(pushes[i - 1][0] if i > 0 and pushes[i - 1] else None,
+                    pushes[i][1] if i < len(pushes) and pushes[i] else None),
         )) for i, job in enumerate(jobs)]
 
     def frames_of(
@@ -843,6 +872,7 @@ class LayersSceneRenderer:
             is_last=job.scene.index == job.scene_count,
         )
         renderer = copy.copy(assets.renderer)  # a scene's state stays out of the prepared one
+        renderer._pushes = assets.pushes
         renderer.text_scene = job.scene.index
         renderer.expected_drawn_text = job.expected_drawn_text
         setting = setting_of(

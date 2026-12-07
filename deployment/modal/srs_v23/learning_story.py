@@ -34,7 +34,8 @@ MAX_FACT_WORDS = 14
 _KINDS = ("WHAT_IT_IS", "PART", "USE")
 # FEAT-099: what the picture behind a scene can show; the backend keeps the same lists (a test compares them).
 STAGE_LISTS = {
-    "place": ("meadow", "road", "garden", "water", "sky", "night", "room", "forest", "farm", "pond"),
+    "place": ("meadow", "road", "garden", "water", "sky", "night", "room", "forest", "farm", "pond",
+              "beach", "snow", "mountain"),
     "light": ("day", "evening", "night"),
     "view": ("wide", "medium", "close"),
     "things": ("flower", "hive", "branch", "tree", "nest", "house", "rock", "bush"),

@@ -81,6 +81,8 @@ _PLACE_WORDS = {
     "road": ("road", "đường"), "forest": ("forest", "rừng"),
     "pond": ("pond", "ao"), "water": ("lake", "hồ"),
     "sky": ("sky", "bầu trời"), "room": ("room", "phòng", "lớp học"), "farm": ("farm", "nông trại", "sân"),
+    "beach": ("beach", "bãi biển"), "snow": ("snow", "cánh đồng tuyết"),
+    "mountain": ("mountain", "đồi núi"),
 }
 _MOVE_TO = re.compile(
     r"\b(?:(?:đi|chạy|bơi|bay|bò|lăn bánh|bước)\b[^,;]*?\b(?:ra|tới|đến|vào|sang|về|lên|xuống)"

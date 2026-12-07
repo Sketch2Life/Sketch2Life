@@ -207,21 +207,50 @@ def drawn_backdrop(place: str, size: tuple[int, int], seed: int = 7) -> Backdrop
         "forest": ((175, 198, 175), (244, 232, 188)),
         "garden": ((181, 216, 225), (245, 237, 204)),
         "road": ((166, 198, 216), (235, 231, 211)),
+        "beach": ((145, 202, 230), (224, 239, 230)),
+        "snow": ((183, 209, 225), (237, 242, 241)),
+        "mountain": ((160, 200, 224), (232, 239, 226)),
     }.get(place, ((184, 217, 234), (248, 241, 211)))
-    texture = _crayon_texture(wide, key + "/paper", horizontal=place in ("water", "pond", "room"))
+    texture = _crayon_texture(
+        wide, key + "/paper", horizontal=place in ("water", "pond", "room", "beach", "snow")
+    )
     layers = [Layer(_textured(_gradient(wide, *sky), texture))]
     far, ground = _Painter(wide, key + "/far"), _Painter(wide, key + "/ground")
     front = _Painter(size, key + "/front", stroke_alpha=165)
     drift, period = spare * 0.35, 29.0
     horizon = _GROUND - 0.07
-    if place in ("meadow", "garden", "road", "sky", "farm", "pond"):
+    if place in ("meadow", "garden", "road", "sky", "farm", "pond", "beach", "snow", "mountain"):
         clouds = _Painter(wide, key + "/clouds")
         for x, y in ((0.12, 0.12), (0.52, 0.2), (0.86, 0.09)):
             clouds.cloud(x, y + 0.01, 0.091, 0.062, (225, 232, 222))
             clouds.cloud(x - 0.008, y - 0.005, 0.077, 0.054, (247, 245, 229))
         cloud_drift = spare * (0.9 if place == "sky" else 0.6)
         layers.append(Layer(_textured(clouds.image, texture), cloud_drift, 23.0))
-    if place == "meadow":
+    if place == "beach":
+        far.shape(_band(0.43, 1.02, 0.002, jitter), (108, 174, 200))
+        for _ in range(28):
+            x, y = jitter.random(), jitter.uniform(0.46, horizon - 0.025)
+            far.mark([(x, y), (x + 0.025, y - 0.003), (x + 0.05, y)], (186, 218, 218))
+        ground.shape(_band(horizon, 1.02, 0.009, jitter), (235, 217, 169))
+        ground.strokes(horizon + 0.04, 0.89, (215, 195, 151), 75, 0.01)
+        front.strokes(_GROUND + 0.004, _GROUND + 0.014, (210, 190, 149), 30, 0.008)
+    elif place == "snow":
+        far.shape(_band(horizon - 0.11, 1.02, 0.025, jitter), (211, 227, 229))
+        for x, top in ((0.12, 0.32), (0.25, 0.39), (0.79, 0.34), (0.9, 0.41)):
+            far.shape([(x - 0.055, horizon), (x, top), (x + 0.055, horizon)], (126, 162, 150))
+            far.mark([(x - 0.03, top + 0.18), (x, top + 0.14), (x + 0.03, top + 0.18)],
+                     (235, 243, 239), weight=2)
+        ground.shape(_band(horizon, 1.02, 0.012, jitter), (235, 243, 243))
+        ground.strokes(horizon + 0.04, 0.89, (203, 222, 230), 70, 0.008)
+        front.strokes(_GROUND + 0.004, _GROUND + 0.014, (201, 219, 226), 25, 0.008)
+    elif place == "mountain":
+        far.shape([(-0.05, horizon), (0.23, 0.24), (0.48, horizon)], (163, 183, 188))
+        far.shape([(0.21, horizon), (0.58, 0.18), (0.92, horizon)], (151, 175, 178))
+        far.shape([(0.62, horizon), (0.86, 0.32), (1.05, horizon)], (176, 193, 182))
+        ground.shape(_band(horizon - 0.02, 1.02, 0.025, jitter), (169, 195, 135))
+        ground.strokes(horizon + 0.04, 0.89, (130, 163, 100), 110, 0.022)
+        front.strokes(_GROUND + 0.004, _GROUND + 0.018, (126, 157, 95), 40, 0.02)
+    elif place == "meadow":
         far.shape(_band(horizon - 0.19, 1.02, 0.045, jitter), (176, 199, 162))
         far.shape(_band(horizon - 0.1, 1.02, 0.035, jitter), (166, 195, 133))
         ground.shape(_band(horizon, 1.02, 0.008, jitter), (186, 205, 130))

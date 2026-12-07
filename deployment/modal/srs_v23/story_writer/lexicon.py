@@ -61,6 +61,9 @@ PLACE_DESCRIPTIONS: dict[str, str] = {
     "village_road": "A quiet village road between green fields in soft morning light.",
     "village_market": "A village market with a wide open square in bright morning light.",
     "classroom": "A bright classroom with pale walls and a clean wooden floor.",
+    "beach": "A sunny beach with pale sand beside calm blue water.",
+    "snowy_field": "A snowy field with soft white ground under pale daylight.",
+    "mountain_meadow": "A mountain meadow with green grass on gentle slopes.",
 }
 
 # place code -> the stage place of the renderer contract.
@@ -68,6 +71,7 @@ STAGE_PLACES: dict[str, str] = {
     "garden": "garden", "garden_pond": "pond", "garden_path": "garden", "meadow": "meadow",
     "yard": "farm", "tree_branch": "sky", "sky_clouds": "sky", "lake_bottom": "water",
     "lake_surface": "water", "village_road": "road", "village_market": "road", "classroom": "room",
+    "beach": "beach", "snowy_field": "snow", "mountain_meadow": "mountain",
 }
 
 # Place words, and the place codes on whose screen they may be said. The open sky and a way or
@@ -82,6 +86,9 @@ PLACE_WORDS: dict[str, tuple[str, ...]] = {
     "hồ": ("lake_surface", "lake_bottom", "garden_pond"),
     "chợ": ("village_market",),
     "lớp học": ("classroom",),
+    "bãi biển": ("beach",),
+    "cánh đồng tuyết": ("snowy_field",),
+    "đồi núi": ("mountain_meadow",),
 }
 
 COLOUR_NAMES = (
