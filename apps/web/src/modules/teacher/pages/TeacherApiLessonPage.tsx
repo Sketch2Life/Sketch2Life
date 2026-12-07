@@ -24,7 +24,7 @@ import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
 import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";
 import { teacherStatusMeta } from "../services/teacherStatus";
-import { isTeacherAgeBand, TEACHER_AGE_BANDS } from "../services/ageBands";
+import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandLabel } from "../services/ageBands";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea";
 import { LessonAiAssist } from "../components/LessonAiAssist";
 import { clearAiWorkflowDraft, useAiWorkflowState } from "../services/aiWorkflowSession";
@@ -306,6 +306,8 @@ export function TeacherApiLessonPage() {
       lesson_id: remixed.lesson_id,
       title: remixed.current_version.content?.title ?? hit.title,
       topic: remixed.current_version.content?.topic ?? hit.topic,
+      target_age_band_ref: remixed.current_version.content?.target_age_band_ref ?? null,
+      target_age_band_version: remixed.current_version.content?.target_age_band_version ?? null,
       current_version_no: remixed.current_version.version_no,
       review_state: remixed.current_version.review_state,
       visibility: remixed.visibility,
@@ -377,7 +379,7 @@ export function TeacherApiLessonPage() {
       setDetail(result);
       if (result.current_version.content) setContent(result.current_version.content);
       setItems((current) => [
-        { contract: "LessonSummaryV1", lesson_id: result.lesson_id, title: payload.title, topic: payload.topic, current_version_no: result.current_version.version_no, review_state: result.current_version.review_state, visibility: result.visibility, activity_count: payload.activities.length, updated_at: result.updated_at },
+        { contract: "LessonSummaryV1", lesson_id: result.lesson_id, title: payload.title, topic: payload.topic, target_age_band_ref: payload.target_age_band_ref, target_age_band_version: payload.target_age_band_version, current_version_no: result.current_version.version_no, review_state: result.current_version.review_state, visibility: result.visibility, activity_count: payload.activities.length, updated_at: result.updated_at },
         ...current.filter((item) => item.lesson_id !== result.lesson_id),
       ]);
       if (!detail) clearAiWorkflowDraft();
@@ -536,6 +538,7 @@ export function TeacherApiLessonPage() {
           columns={[
             { key: "title", header: "Giáo án", render: (item) => <strong className="teacher-row-title">{item.title}</strong> },
             { key: "topic", header: "Chủ đề", render: (item) => item.topic },
+            { key: "age", header: "Nhóm tuổi", render: (item) => item.target_age_band_ref ? teacherAgeBandLabel(item.target_age_band_ref) : "—" },
             { key: "version", header: "Phiên bản", render: (item) => item.current_version_no },
             { key: "review", header: "Trạng thái duyệt", render: (item) => {
               const review = teacherStatusMeta(item.review_state, "lesson");

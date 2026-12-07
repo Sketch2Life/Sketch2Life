@@ -113,7 +113,8 @@ def test_every_approved_code_is_drawn_as_one_clear_thing(code) -> None:
 
     assert picture.mode == "RGBA" and picture.height == 240
     covered = sum(picture.getchannel("A").histogram()[201:])
-    assert covered > 0.12 * picture.width * picture.height  # a thing, not a few specks
+    minimum = 0.035 if code == "raindrops" else 0.12  # rain is a set of narrow strokes
+    assert covered > minimum * picture.width * picture.height
     assert picture.getpixel((0, 0))[3] == 0  # on a clear ground, not a card
 
 
@@ -239,6 +240,31 @@ def test_a_thing_of_the_sky_hangs_above_the_subject(code) -> None:
 
     thing = next(item for item in setting.things if item.name == code)
     assert thing.corner[1] + thing.picture.height <= 0.5 * SIZE[1]
+
+
+@pytest.mark.parametrize("effect", ["clouds", "rain"])
+def test_sky_props_cover_effect_clouds_and_cloud_props(monkeypatch, effect) -> None:
+    from sketch2life.domain.layer_scene import LayerScene
+    from sketch2life.domain.layer_stage import Stage
+    from sketch2life.infrastructure.story_video.layers import renderer as renderer_module
+    from sketch2life.infrastructure.story_video.layers.setting import Placed, setting_for
+
+    assets = prepared(Reader(), Cutter()).layers
+    setting = setting_for(Stage("beach", action="stay"), 2, SIZE, key="sky")
+    rainbow = prop_picture("rainbow", 240)
+    # Put a cloud after the rainbow in the input to check ordering independently of input order.
+    cloud = Image.new("RGBA", rainbow.size, (255, 255, 255, 255))
+    setting.things = (Placed("rainbow", rainbow, (100, 20), True),
+                      Placed("cloud", cloud, (100, 20), True))
+    monkeypatch.setattr(renderer_module, "draw_effect", lambda draw, *args: draw.rectangle(
+        (0, 0, SIZE[0], SIZE[1]), fill=(255, 255, 255)))
+    renderer = assets.renderer
+    scene, _ = renderer._ready(LayerScene(3000, "rest", effect, ()), setting)
+    frame = renderer._frame(scene, 0, 1)
+    x, y = rainbow.width // 2, 20
+    expected = rainbow.getpixel((x, y))
+    assert expected[3] == 255 and max(expected[:3]) - min(expected[:3]) > 30
+    assert frame.getpixel((100 + x, 20 + y))[:3] == expected[:3]
 
 
 @pytest.mark.parametrize("code", ["white_pebble", "fallen_leaves", "dry_branch", "ball"])

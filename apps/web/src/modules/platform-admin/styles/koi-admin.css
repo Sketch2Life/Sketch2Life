@@ -140,3 +140,24 @@ html[data-cozy="1"] .accounts-table td[data-label="Thao tác"] { min-width: 170p
   html[data-cozy="1"] .platform-accounts .accounts-table-wrap .accounts-table.accounts-table :is(th, td) { width: auto; padding-inline: 8px; }
   html[data-cozy="1"] .platform-accounts .accounts-table-wrap .accounts-table.accounts-table .accounts-role-editor { min-width: 0; max-width: 160px; }
 }
+
+/* Overview metrics: each card is a raised paper tile on a quiet tray, so the layers read apart in both themes. */
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metrics { gap: 14px; padding: 14px; border: 1px solid var(--s2l-ui-rule); border-radius: 26px; background: color-mix(in srgb, var(--s2l-ui-primary-soft) 70%, var(--s2l-ui-paper-muted)); background-image: none; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--s2l-ui-shadow-tint) 10%, transparent); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { min-height: 104px; padding: 16px 18px; border: 1px solid var(--s2l-ui-rule) !important; border-radius: 18px; background: var(--s2l-ui-paper); box-shadow: 0 1px 2px color-mix(in srgb, var(--s2l-ui-shadow-tint) 14%, transparent), 0 8px 22px color-mix(in srgb, var(--s2l-ui-shadow-tint) 14%, transparent); transition: transform .15s ease, box-shadow .15s ease; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric:hover { transform: translateY(-2px); box-shadow: 0 2px 4px color-mix(in srgb, var(--s2l-ui-shadow-tint) 16%, transparent), 0 14px 30px color-mix(in srgb, var(--s2l-ui-shadow-tint) 20%, transparent); }
+html[data-portal="platform"][data-theme="dark"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 24px rgb(0 0 0 / 32%); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric:last-child { border-right: 1px solid var(--s2l-ui-rule) !important; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric .pa-metric-icon { display: grid; width: 34px; height: 34px; border-radius: 11px; background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-ink); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric .pa-metric-icon svg { color: inherit; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric > span:not(.pa-metric-icon) { color: var(--s2l-ui-ink-soft); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { transition: none; }
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric:hover { transform: none; }
+}
+
+/* Platform Admin section tabs: related pages share one compact secondary navigation, as in the manager portal. */
+html[data-portal="platform"] .s2l-admin-section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 6px; width: fit-content; max-width: 100%; border: 1px solid var(--s2l-ui-rule); border-radius: 16px; background: var(--s2l-ui-paper-muted); }
+html[data-portal="platform"] .s2l-admin-section-tabs a { padding: 10px 16px; border-radius: 11px; color: var(--s2l-ui-ink-soft); text-decoration: none; font-size: 14px; font-weight: 650; }
+html[data-portal="platform"] .s2l-admin-section-tabs a:hover { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); }
+html[data-portal="platform"] .s2l-admin-section-tabs a[aria-current="page"] { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); box-shadow: 0 3px 9px color-mix(in srgb, var(--s2l-ui-shadow-tint) 16%, transparent); }
+html[data-portal="platform"] .s2l-admin-section-tabs a:focus-visible { outline: 3px solid var(--s2l-ui-primary); outline-offset: 2px; }

@@ -48,15 +48,16 @@ export function TeacherRunStory({ run, execute, planFenced = false }: Props) {
           {story.scenes.map((scene, i) => (
             <div key={i} className="tp-scene-card">
               <h3>{scene.title}</h3>
+              {scene.action?.trim() && scene.action.trim() !== scene.narration?.trim() && <p>{scene.action}</p>}
+              {scene.narration?.trim() && <p>{scene.narration}</p>}
             </div>
           ))}
         </div>
       )}
-      <details className="teacher-sample-script"><summary>Xem kịch bản</summary><div className="cozy-form-stack">
+      <details className="teacher-sample-script"><summary>Đọc cả câu chuyện</summary><div className="cozy-form-stack">
         <p className="tp-story-copy">{story.story.opening}</p>
         <p className="tp-story-copy">{story.story.middle}</p>
         <p className="tp-story-copy">{story.story.ending}</p>
-        {story.scenes.map((scene, i) => <div key={i}><strong>{scene.title}</strong>{scene.action?.trim() !== scene.narration?.trim() && <p>{scene.action}</p>}<p>{scene.narration}</p></div>)}
       </div></details>
       {showRewrite && (
         <FormField

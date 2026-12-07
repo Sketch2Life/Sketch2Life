@@ -1733,9 +1733,14 @@ class LayerRenderer:
             picture = self._background.copy()
         else:
             picture = self._backdrop.at(ms / 1000)
+        held = max((_window(ms, e.start_ms, e.end_ms) for e in scene.events), default=0.0)
+        effect = "rain" if setting is not None and setting.rain else scene.effect
+        if setting is None or not setting.painted or effect not in _DECORATION:
+            draw_effect(ImageDraw.Draw(picture), effect, ms / 1000, self.size, 1.0 - 0.65 * held)
         if setting is not None:
             along = setting.shift(progress)
-            for thing in setting.things:
+            sky_order = {"cloud": 0, "rainbow": 1, "raindrops": 3}
+            for thing in sorted(setting.things, key=lambda item: sky_order.get(item.name, 2)):
                 if setting.stage.action == "play" and thing.name == setting.stage.goal:
                     centre, ground, angle = self._play_prop(thing, scene, ms)
                     toy = thing.picture.rotate(
@@ -1771,11 +1776,7 @@ class LayerRenderer:
         active = [] if crossing else [
             event for event in scene.events if event.start_ms <= ms < event.end_ms
         ]
-        held = max((_window(ms, e.start_ms, e.end_ms) for e in scene.events), default=0.0)
         draw = ImageDraw.Draw(picture)
-        effect = "rain" if setting is not None and setting.rain else scene.effect
-        if setting is None or not setting.painted or effect not in _DECORATION:
-            draw_effect(draw, effect, ms / 1000, self.size, 1.0 - 0.65 * held)
         bent: list[tuple[Bend, Source]] = []
         layer, x, y, corner = (
             self._pose(scene, ms, limit, bent=bent if active else None)

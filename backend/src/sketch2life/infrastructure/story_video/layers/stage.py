@@ -41,7 +41,7 @@ def draw_effect(
     width, height = size
     unit = height / 720
     jitter = random.Random(effect)  # a text seed is stable between runs
-    for index in range(round(26 * strength)):
+    for index in range(round((70 if effect == "rain" else 26) * strength)):
         x0, y0, phase = jitter.random(), jitter.random(), jitter.random()
         age = (seconds * (0.12 + 0.1 * phase) + y0) % 1.0
         if effect == "rain":
@@ -49,17 +49,21 @@ def draw_effect(
                 (x0 * width - age * 80 * unit) % width,
                 (y0 * height + seconds * 520 * unit) % height,
             )
-            draw.line(
-                (x, y, x - 5 * unit, y + 20 * unit),
-                fill=(110, 150, 215),
-                width=max(1, round(3 * unit)),
-            )
+            colour = (65, 130, 190)
+            end_x, end_y = x - 6 * unit, y + 22 * unit
+            thickness = max(2, round(5 * unit))
+            draw.line((x, y, end_x, end_y), fill=colour, width=thickness)
+            radius = thickness / 2
+            for px, py in ((x, y), (end_x, end_y)):
+                draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill=colour)
         elif effect == "bubbles":
             x = x0 * width + 14 * unit * math.sin(seconds * 2 + index)
             y, r = (1 - age) * height, (6 + 12 * phase) * unit
-            draw.ellipse(
-                (x - r, y - r, x + r, y + r), outline=(90, 160, 215), width=max(1, round(2 * unit))
-            )
+            for _ in range(2):
+                points = [(x + (r + jitter.uniform(-unit, unit)) * math.cos(t),
+                           y + (r + jitter.uniform(-unit, unit)) * math.sin(t))
+                          for t in (2 * math.pi * n / 28 for n in range(29))]
+                draw.line(points, fill=(150, 195, 220), width=max(1, round(unit)))
         elif effect == "clouds":
             if index >= 5:
                 break
@@ -68,27 +72,36 @@ def draw_effect(
             ) - 100 * unit
             y = (0.06 + 0.22 * y0) * height
             for dx, dy, r in ((-34, 6, 24), (0, -6, 34), (36, 6, 26)):
-                draw.ellipse(
-                    (
-                        x + (dx - r) * unit,
-                        y + (dy - r) * unit,
-                        x + (dx + r) * unit,
-                        y + (dy + r) * unit,
-                    ),
-                    fill=(255, 255, 255),
-                )
+                draw.ellipse((x + (dx - r) * unit, y + (dy - r) * unit,
+                              x + (dx + r) * unit, y + (dy + r) * unit),
+                             fill=(241, 242, 233))
+                for _ in range(30):
+                    angle = jitter.uniform(0, 2 * math.pi)
+                    distance = r * math.sqrt(jitter.random()) * .85
+                    px = x + (dx + distance * math.cos(angle)) * unit
+                    py = y + (dy + distance * math.sin(angle)) * unit
+                    radius = max(.5, unit * jitter.uniform(1, 3))
+                    draw.ellipse((px - radius, py - radius, px + radius, py + radius),
+                                 fill=(248, 247, 238))
         elif effect == "leaves":
             x = x0 * width + 34 * unit * math.sin(seconds * 1.5 + index)
             y = age * height * 0.82
-            draw.ellipse(
-                (x - 9 * unit, y - 5 * unit, x + 9 * unit, y + 5 * unit), fill=(112, 168, 70)
-            )
+            for offset in range(-3, 4):
+                reach = 9 - abs(offset)
+                draw.line((x - reach * unit, y + offset * unit,
+                           x + reach * unit, y + (offset + 1) * unit),
+                          fill=(130 + jitter.randrange(20), 170 + jitter.randrange(20), 94),
+                          width=max(1, round(2 * unit)))
         else:  # stars and sparkles twinkle in place
             x, y = x0 * width, y0 * height * (0.45 if effect == "stars" else 0.75)
             r = (3 + 9 * abs(math.sin(seconds * (1.5 + 2 * phase) + index))) * unit
             colour = (236, 180, 30) if effect == "stars" else (232, 130, 180)
-            draw.line((x - r, y, x + r, y), fill=colour, width=max(1, round(3 * unit)))
-            draw.line((x, y - r, x, y + r), fill=colour, width=max(1, round(3 * unit)))
+            for _ in range(3):
+                dx, dy = jitter.uniform(-unit, unit), jitter.uniform(-unit, unit)
+                draw.line((x - r + dx, y + dy, x + r + dx, y + dy), fill=colour,
+                          width=max(1, round(unit)))
+                draw.line((x + dx, y - r + dy, x + dx, y + r + dy), fill=colour,
+                          width=max(1, round(unit)))
 
 
 __all__ = ["default_background", "draw_effect"]

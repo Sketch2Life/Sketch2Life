@@ -932,6 +932,40 @@ export function PermissionsPage({ initialAccount }: { initialAccount?: string } 
     </div>
   );
 }
+
+/** Grants or revokes content review for one Platform Admin, shown in a dialog from the account list. */
+export function ContentAdminPermissionEditor({ accountId, onChanged }: { accountId: string; onChanged?: () => void }) {
+  const [reason, setReason] = useState("");
+  const session = useAdminQuery(() => read<AdminSession>("/session"), "permission-editor-session");
+  const permissions = useAdminQuery(() => read<{ items: Grant[] }>("/accounts/" + accountId + "/permissions"), accountId);
+  const cmd = useAdminCommand();
+  const grant = permissions.data?.items.find((g) => g.permission === "content_admin");
+  const self = session.data?.account_id === accountId;
+  return (
+    <div className="pa-permission-editor">
+      <Feedback {...cmd} />
+      <LoadBoundary {...permissions}>
+        <Form
+          onSubmit={() =>
+            cmd.run(
+              () => cmd.send("/accounts/" + accountId + "/permissions/content-admin", { active: !grant?.active, expected_revision: grant?.revision ?? 0, reason: reason.trim() }, undefined, "PUT"),
+              () => { setReason(""); permissions.reload(); onChanged?.(); },
+            )
+          }
+        >
+          <p>Quyền duyệt nội dung: <Status value={grant?.effective ? "active" : "disabled"} /></p>
+          <Field label="Lý do thay đổi">
+            <textarea required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} disabled={self} />
+          </Field>
+          {self && <p className="pa-muted">Bạn không thể tự cấp hoặc thu hồi quyền của mình.</p>}
+          <Button primary type="submit" disabled={cmd.busy || !reason.trim() || self}>
+            {grant?.active ? "Thu hồi quyền" : "Cấp quyền duyệt"}
+          </Button>
+        </Form>
+      </LoadBoundary>
+    </div>
+  );
+}
 export function InboxPage() {
   const pagination = useAdminCursor("inbox");
   const q = useAdminQuery(

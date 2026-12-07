@@ -206,6 +206,8 @@ class LessonSummaryV1(StrictLessonModel):
     lesson_id: OpaqueId
     title: str
     topic: str
+    target_age_band_ref: str | None = None
+    target_age_band_version: int | None = None
     current_version_no: int = Field(ge=1)
     review_state: str
     visibility: str

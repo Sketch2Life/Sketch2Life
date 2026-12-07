@@ -131,6 +131,8 @@ export interface LessonSummary {
   lesson_id: string;
   title: string;
   topic: string;
+  target_age_band_ref?: string | null;
+  target_age_band_version?: number | null;
   current_version_no: number;
   review_state: string;
   visibility: string;
