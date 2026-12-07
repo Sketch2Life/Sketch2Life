@@ -179,7 +179,8 @@ export function parseDrawingGuideSteps(value: string | null | undefined): Drawin
       : { kind: 'empty', reason: 'ambiguous' };
   }
 
-  return { kind: 'empty', reason: 'ambiguous' };
+  const steps = lines.map((line, index) => numbered[index]?.text ?? bullets[index]?.[1].trim() ?? line);
+  return { kind: 'steps', steps };
 }
 
 export function clampDrawingGuideIndex(index: number, stepCount: number): number {

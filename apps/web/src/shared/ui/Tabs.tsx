@@ -55,8 +55,8 @@ export function Tabs({
             onClick={() => onValueChange(item.value)}
             onKeyDown={(event) => moveFocus(event, index)}
             className={cn(
-              "box-border m-0 min-h-10 shrink-0 appearance-none rounded-control border-0 bg-transparent px-3 py-2 font-ui text-sm font-semibold leading-5 text-ink-soft transition-colors duration-150 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
-              selected && "bg-paper text-primary-ink shadow-cozy",
+              "box-border m-0 min-h-10 shrink-0 appearance-none rounded-control border-0 px-3 py-2 font-ui text-sm font-semibold leading-5 transition-colors duration-150 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
+              selected ? "bg-paper text-primary-ink shadow-cozy" : "bg-transparent text-ink-soft",
             )}
           >
             {item.label}

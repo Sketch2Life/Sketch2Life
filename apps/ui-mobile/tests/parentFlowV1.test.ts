@@ -234,7 +234,7 @@ describe('parentFlowV1 pure flow decisions', () => {
     expect(isCurrentAuthorizedLesson(summary, { ...detail, access_expires_at: '2026-11-12T00:00:00.000Z' }, now)).toBe(false);
   });
 
-  it('accepts only explicitly ordered guides with four to eight steps', () => {
+  it('accepts guides with four to eight steps', () => {
     const fourSteps = '1. Draw a circle.\n2. Add two wings.\n3. Add small dots.\n4. Color the wings.';
     const eightSteps = '- one\n- two\n- three\n- four\n- five\n- six\n- seven\n- eight';
     expect(parseDrawingGuideSteps(fourSteps)).toEqual({
@@ -245,6 +245,14 @@ describe('parentFlowV1 pure flow decisions', () => {
     });
     expect(parseDrawingGuideSteps('1. one\n2. two\n3. three')).toEqual({ kind: 'empty', reason: 'ambiguous' });
     expect(parseDrawingGuideSteps('1. one\n2. two\n3. three\n4. four\n5. five\n6. six\n7. seven\n8. eight\n9. nine'))
+      .toEqual({ kind: 'empty', reason: 'ambiguous' });
+    expect(parseDrawingGuideSteps('Vẽ thân thuyền\nVẽ cột buồm\nVẽ cánh buồm\nVẽ sóng nước')).toEqual({
+      kind: 'steps', steps: ['Vẽ thân thuyền', 'Vẽ cột buồm', 'Vẽ cánh buồm', 'Vẽ sóng nước'],
+    });
+    expect(parseDrawingGuideSteps('1. one\ntwo\n- three\n4. four')).toEqual({
+      kind: 'steps', steps: ['one', 'two', 'three', 'four'],
+    });
+    expect(parseDrawingGuideSteps('1. one\n3. three\n2. two\n4. four'))
       .toEqual({ kind: 'empty', reason: 'ambiguous' });
     expect(parseDrawingGuideSteps('')).toEqual({ kind: 'empty', reason: 'missing' });
     expect(parseDrawingGuideSteps('Draw a body, then add wings.')).toEqual({ kind: 'empty', reason: 'ambiguous' });

@@ -87,3 +87,12 @@ def test_a_scene_shows_the_painted_thing_in_place_of_the_drawn_one(tmp_path) -> 
     middle = (shown.things[0].picture.width // 2, shown.things[0].picture.height // 2)
     assert shown.things[0].picture.getpixel(middle)[:3] == (30, 60, 210)
     assert drawn.things[0].picture.size != shown.things[0].picture.size
+
+
+def test_rainbow_bands_touch_at_the_centre() -> None:
+    from sketch2life.infrastructure.story_video.layers.things import prop_picture
+
+    picture = prop_picture("rainbow", 300)
+    alpha = picture.getchannel("A")
+    x = picture.width // 2
+    assert all(alpha.getpixel((x, y)) > 0 for y in range(22, 145))
