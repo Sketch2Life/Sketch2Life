@@ -13111,7 +13111,10 @@ FEAT083_OPERATIONS: dict[tuple[str, str], OperationMetadata] = {
     },
     ("get", "/api/svg-catalog/v1/organizations/{organization_id}/assets"): {
         "purpose": "List Teacher Assets",
-        "request_inputs": "path `organization_id*`: string; query `limit`: string",
+        "request_inputs": (
+            "path `organization_id*`: string; query `limit`: integer; query `offset`: integer; "
+            "query `q`: string; query `review_state`: string; query `source`: string"
+        ),
         "surface": "SVG catalog and Parent topic guides",
         "tag": "Parent StoryRuns",
         "handler": "svg_catalog.py::list_teacher_assets",

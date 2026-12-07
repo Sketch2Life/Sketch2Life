@@ -196,11 +196,20 @@ def setting_of(
                 stage = replace(stage, action="cross", goal=None)
             elif stage.action != "go_to":
                 spans = ()
+            # Rain falls over the whole frame when the words say so; a painted raindrops prop
+            # alone is a small patch of drops, so it is replaced by the rain, or dropped.
+            raining = (
+                scene.directed and scene.setting.casefold().startswith("rain ")
+            ) or any(word in scene.narration.casefold() for word in ("mưa", "rain"))
+            if pictures is not None and not raining:
+                kept = tuple(prop for prop in pictures.props if not _is_raindrops(prop.name))
+                if len(kept) != len(pictures.props):
+                    pictures = replace(pictures, props=kept)
             setting = setting_for(
                 stage, index, size, key=assets.drawing_sha256, facing=assets.facing,
                 pictures=assets.pictures, painted_things=assets.things,
                 painted=pictures,
-                rain=scene.directed and scene.setting.casefold().startswith("rain "),
+                rain=raining,
                 bird=assets.renderer._bird,
                 subject_width=math.ceil(assets.renderer._subject.width * VIEW_SIZE[stage.view]),
             )
@@ -208,6 +217,11 @@ def setting_of(
                 setting = replace(setting, travel=spans)
             return setting
     return None
+
+
+def _is_raindrops(name: str) -> bool:
+    words = name.casefold().replace("_", " ")
+    return ("raindrop" in words or "giọt mưa" in words) and "rainbow" not in words
 
 
 def _with_goal(

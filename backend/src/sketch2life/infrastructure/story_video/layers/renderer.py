@@ -1765,7 +1765,7 @@ class LayerRenderer:
             along = setting.shift(progress)
             sky_order = {"cloud": 0, "rainbow": 1, "raindrops": 3}
             for thing in sorted(setting.things, key=lambda item: sky_order.get(item.name, 2)):
-                if thing.name == "raindrops" and effect == "rain":
+                if "raindrop" in thing.name.casefold().replace("_", " ") and effect == "rain":
                     continue
                 if setting.stage.action == "play" and thing.name == setting.stage.goal:
                     centre, ground, angle = self._play_prop(thing, scene, ms)

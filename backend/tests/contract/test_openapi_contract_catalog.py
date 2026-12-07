@@ -57,6 +57,14 @@ from sketch2life.interfaces.http.routers.lesson_library import get_lesson_librar
 
 HTTP_METHODS = {"get", "post", "put", "patch", "delete", "options", "head"}
 
+# Web single-session feature: claim and inspect a browser session.
+# School Manager teacher invitations: list the school's teachers.
+RECENT_RUNTIME_OPERATIONS = {
+    ("post", "/api/auth/v1/web-session/claim"): "Claim Session",
+    ("get", "/api/auth/v1/web-session/status"): "Session Status",
+    ("get", "/api/be1/v1/organizations/{organization_id}/teachers"): "List School Teachers",
+}
+
 
 def test_capacity_purchase_openapi_contract_exposes_invoice_kind() -> None:
     path = "/api/be1/v1/organizations/{organization_id}/capacity/purchases"
@@ -562,8 +570,12 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
 
     assert spec["openapi"] == "3.1.0"
     assert spec["tags"] == public_tags(TAG_DESCRIPTIONS)
-    assert len(operations) == 279 + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS) + len(
-        QUOTA_OPERATIONS
+    assert len(operations) == (
+        280  # FEAT-115 adds the Parent group lesson list.
+        + 1  # Platform Admin lesson suggestion is also in the runtime-only set.
+        + len(RECENT_RUNTIME_OPERATIONS)
+        + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS)
+        + len(QUOTA_OPERATIONS)
     )
     catalog_operations = set(MOUNTED_OPERATIONS)
     assert (
@@ -605,7 +617,10 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
     # 202.
     # T-6c adds the active-run conflict GET and force-close POST.
     # FEAT-063 Sketch Deck adds an occurrence-pinned GET/POST and a direct Teacher AI POST.
-    assert len(catalog_paths) == 222
+    # Teacher profile feature: PATCH is already in MOUNTED_OPERATIONS.
+    assert ("patch", "/api/teacher/v1/me/profile") in catalog_operations
+    # FEAT-115 adds the Parent group lesson list (one path, one operation).
+    assert len(catalog_paths) == 223
     assert MOUNTED_OPERATION_COUNT == 136
     assert (
         len(catalog_operations)
@@ -649,10 +664,13 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
         + 2
         + 1
         + 2
-        == 254
+        + 1  # Teacher profile display name update.
+        + 1  # FEAT-115 Parent group lesson list.
+        == 256
     )
     assert set(operations) - catalog_operations == (
         PILOT_ONLY_OPERATIONS
+        | set(RECENT_RUNTIME_OPERATIONS)
         | PR22_UNCATALOGUED_OPERATIONS
         | ADMIN_OPERATIONS
         | (QUOTA_OPERATIONS - catalog_operations)
@@ -663,6 +681,10 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
             )
         }
     )
+    for key, summary in RECENT_RUNTIME_OPERATIONS.items():
+        assert operations[key]["summary"] == summary
+        assert operations[key]["security"] == [{"HTTPBearer": []}]
+        assert "200" in operations[key]["responses"]
     assert PILOT_ONLY_OPERATIONS.isdisjoint(MOUNTED_OPERATIONS)
     assert PR22_UNCATALOGUED_OPERATIONS.isdisjoint(MOUNTED_OPERATIONS)
     profile_lookup = operations[
@@ -673,7 +695,7 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
     ]
     assert "x-contract-surface" not in profile_lookup
     assert len(PILOT_ONLY_OPERATIONS) == 5
-    assert len(PR22_UNCATALOGUED_OPERATIONS) == 23
+    assert len(PR22_UNCATALOGUED_OPERATIONS) == 24
 
     activity_operations = {
         "/api/parent/v1/ai/story-runs/{run_id}/activity-suggestions": (
@@ -764,7 +786,17 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
             response["status"]: response
             for response in published_responses(key, contract["responses"])
         }
-        assert set(operation["responses"]) == set(declared_responses)
+        runtime_statuses = set(operation["responses"])
+        if "422" in runtime_statuses and "422" not in declared_responses:
+            validation = operation["responses"]["422"]
+            assert validation["description"] == "Validation Error"
+            assert "HTTPValidationError" in _schema_refs(validation)
+            assert any(
+                parameter["name"] == "X-Web-Session-Id"
+                for parameter in operation.get("parameters", [])
+            )
+            runtime_statuses.remove("422")
+        assert runtime_statuses == set(declared_responses)
         for status, response_contract in declared_responses.items():
             runtime_response = operation["responses"][status]
             expected_response_description = (
@@ -802,6 +834,10 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
             (parameter["in"], parameter["name"]): bool(parameter.get("required"))
             for parameter in operation.get("parameters", [])
         }
+        # Web single-session authentication adds an optional shared header.
+        session_header = ("header", "X-Web-Session-Id")
+        if session_header not in expected_parameters and session_header in actual_parameters:
+            assert actual_parameters.pop(session_header) is False
         assert actual_parameters == expected_parameters
 
         expected_bodies = CONTRACT_REQUEST_BODY.findall(contract["request_inputs"])
@@ -1305,8 +1341,12 @@ def test_runtime_openapi_operation_ids_are_non_empty_and_unique(
         for method, operation in path_item.items()
         if method.lower() in HTTP_METHODS
     ]
-    assert len(operation_ids) == 279 + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS) + len(
-        QUOTA_OPERATIONS
+    assert len(operation_ids) == (
+        280  # FEAT-115 adds the Parent group lesson list.
+        + 1  # Platform Admin lesson suggestion is also in the runtime-only set.
+        + len(RECENT_RUNTIME_OPERATIONS)
+        + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS)
+        + len(QUOTA_OPERATIONS)
     )
     assert all(isinstance(value, str) and value for value in operation_ids)
     assert len(set(operation_ids)) == len(operation_ids)
