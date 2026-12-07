@@ -33,11 +33,12 @@ describe('FEAT-105 the quota card on the settings screen', () => {
 
   it('is the first thing on the settings screen and is loaded on arrival', () => {
     const screen = source('screens/ProfileScreen.tsx');
-    expect(screen.indexOf('<QuotaSummaryCard')).toBeGreaterThan(0);
-    expect(screen.indexOf('<QuotaSummaryCard')).toBeLessThan(screen.indexOf('styles.profileListCard'));
-    expect(screen).not.toContain('<ListRow icon="videocam-outline"');
+    // FEAT-115: the units left are one row with its value, as platform settings show a current value.
+    expect(screen).toContain('<ListRow icon="videocam-outline" label="Lượt tạo video" value={quotaValue}');
+    expect(screen).not.toContain('<QuotaSummaryCard');
     const app = source('ParentExpoApp.tsx');
-    expect(app).toContain("if (parent.step !== 'profile') return undefined;");
+    // FEAT-115: the home screen shows the units left too.
+    expect(app).toContain("if (parent.step !== 'profile' && parent.step !== 'home') return undefined;");
     expect(app).toContain('quotaState={settingsQuota}');
   });
 });
@@ -47,8 +48,8 @@ describe('FEAT-105 home and tabs', () => {
     const home = source('screens/HomeScreen.tsx');
     expect(home).not.toContain('Tập vẽ');
     expect(home).not.toContain('onOpenDrawingGuide');
-    expect(home).toContain('Bài học sáng tạo');
-    expect(home).toContain('onPress={onOpenLessons}');
+    expect(home).not.toContain('label="Kho giáo án"');
+    expect(home).toContain('onMore={onOpenLessons}');
     expect(source('ParentExpoApp.tsx')).not.toContain('drawingGuideEntryRequested');
   });
 

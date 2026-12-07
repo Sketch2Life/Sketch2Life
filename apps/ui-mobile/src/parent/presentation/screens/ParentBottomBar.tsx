@@ -9,6 +9,8 @@ export type ParentMainTab = 'home' | 'lessons' | 'activity' | 'profiles';
 type Props = {
   activeTab: ParentMainTab;
   onNavigate: (tab: ParentMainTab) => void;
+  /** FEAT-115 rev 4: tabs with something waiting for an answer get a red dot. */
+  badges?: Partial<Record<ParentMainTab, boolean>>;
   onStart: () => void;
   startLabel: 'Bắt đầu' | 'Tiếp tục';
 };
@@ -16,13 +18,13 @@ type Props = {
 const tabs: { id: ParentMainTab; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
   { id: 'home', label: 'Trang chủ', icon: 'home-outline' },
   { id: 'lessons', label: 'Giáo án', icon: 'library-outline' },
-  { id: 'activity', label: 'Truyện', icon: 'book-outline' },
+  { id: 'activity', label: 'Video', icon: 'film-outline' },
   { id: 'profiles', label: 'Cài đặt', icon: 'settings-outline' },
 ];
 
 const barHeight = 64;
 
-export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel }: Props): React.JSX.Element {
+export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel, badges = {} }: Props): React.JSX.Element {
   const [startFocused, setStartFocused] = useState(false);
   const { bottom, left, right } = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
@@ -33,7 +35,7 @@ export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel }: 
     <View style={[styles.bar, { height: totalBarHeight, flexBasis: totalBarHeight, paddingLeft: left, paddingRight: right }]}>
       <View style={[styles.tabList, { height: contentHeight }]} accessibilityRole="tablist">
         {tabs.slice(0, 2).map((tab) => (
-          <ParentBottomBarItem key={tab.id} tab={tab} active={activeTab === tab.id} onNavigate={onNavigate} />
+          <ParentBottomBarItem key={tab.id} tab={tab} active={activeTab === tab.id} badge={Boolean(badges[tab.id])} onNavigate={onNavigate} />
         ))}
         <View style={styles.centerSlot} accessible={false}>
           <Pressable
@@ -48,7 +50,7 @@ export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel }: 
           </Pressable>
         </View>
         {tabs.slice(2).map((tab) => (
-          <ParentBottomBarItem key={tab.id} tab={tab} active={activeTab === tab.id} onNavigate={onNavigate} />
+          <ParentBottomBarItem key={tab.id} tab={tab} active={activeTab === tab.id} badge={Boolean(badges[tab.id])} onNavigate={onNavigate} />
         ))}
       </View>
     </View>
@@ -58,10 +60,12 @@ export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel }: 
 function ParentBottomBarItem({
   tab,
   active,
+  badge,
   onNavigate,
 }: {
   tab: (typeof tabs)[number];
   active: boolean;
+  badge: boolean;
   onNavigate: Props['onNavigate'];
 }): React.JSX.Element {
   const [focused, setFocused] = useState(false);
@@ -69,14 +73,17 @@ function ParentBottomBarItem({
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={tab.label}
+      accessibilityLabel={badge ? `${tab.label}, có mục mới` : tab.label}
       accessibilityState={{ selected: active }}
       onPress={() => onNavigate(tab.id)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={({ pressed }) => [styles.item, active && styles.activeItem, focused && styles.focusRing, pressed && styles.pressed]}
     >
-      <Ionicons name={active && tab.id === 'home' ? 'home' : tab.icon} size={24} color={active ? palette.violet : palette.muted} accessible={false} />
+      <View>
+        <Ionicons name={active && tab.id === 'home' ? 'home' : tab.icon} size={24} color={active ? palette.violet : palette.muted} accessible={false} />
+        {badge ? <View style={styles.badgeDot} accessible={false} /> : null}
+      </View>
       <Text numberOfLines={2} style={[styles.label, active && styles.activeLabel]}>{tab.label}</Text>
     </Pressable>
   );
@@ -93,5 +100,6 @@ const styles = StyleSheet.create({
   focusRing: { borderColor: palette.focus, borderWidth: 3 },
   pressed: { opacity: 0.82 },
   label: { color: palette.muted, fontSize: 12, lineHeight: 15, fontWeight: '700', textAlign: 'center' },
+  badgeDot: { position: 'absolute', top: -2, right: -6, width: 11, height: 11, borderRadius: radius.full, backgroundColor: palette.dangerFill, borderWidth: 2, borderColor: palette.white },
   activeLabel: { color: palette.violet, fontWeight: '800' },
 });

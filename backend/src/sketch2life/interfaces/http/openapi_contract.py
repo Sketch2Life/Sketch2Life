@@ -14094,6 +14094,25 @@ MOUNTED_OPERATIONS[(
                          'media_type': 'application/json',
                          'schema_name': 'HTTPValidationError'}))}
 MOUNTED_OPERATIONS[(
+    "get",
+    "/api/lesson-library/v1/me/parent-groups/{parent_group_id}/lessons",
+)] = {   'purpose': 'FEAT-115: Parent xem các giáo án được chia sẻ cho một nhóm mình đã tham gia.',
+    'request_inputs': 'path `parent_group_id*`: string; query `limit`: integer (default 50, minimum 1, maximum 100)',
+    'surface': 'Lesson Library',
+    'tag': 'Parent — Invitations & Lesson Library',
+    'handler': 'lesson_library.py::list_parent_group_lessons',
+    'authentication': 'HTTPBearer (bearer)',
+    'verification': 'Only an ACTIVE membership of the authenticated Parent in an active group opens the list; any '
+                    'other group answers 404. Unit-tested in test_parent_group_membership_routes.py.',
+    'responses': (   {   'status': '200',
+                         'description': 'Successful Response',
+                         'media_type': 'application/json',
+                         'schema_name': 'ParentLessonPageV1'},
+                     {   'status': '422',
+                         'description': 'Validation Error',
+                         'media_type': 'application/json',
+                         'schema_name': 'HTTPValidationError'})}
+MOUNTED_OPERATIONS[(
     "post",
     "/api/lesson-library/v1/organizations/{organization_id}/parent-groups/{parent_group_id}/invitations",
 )] = {   'purpose': 'Manager mời một phụ huynh vào nhóm của trường.',

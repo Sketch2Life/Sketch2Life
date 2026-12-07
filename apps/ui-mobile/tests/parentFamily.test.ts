@@ -37,6 +37,15 @@ describe('parent family readers', () => {
     expect(readParentGroupMembershipPage({ items: 'x', next_cursor: null })).toBeNull();
   });
 
+  it('reads the group names and counts when present and tolerates older answers without them', () => {
+    const named = readParentGroupMembershipPage({ items: [{ ...membership, group_display_name: 'Lớp Chồi 1', organization_display_name: 'Trường Hoa Sen', member_count: 22, shared_lesson_count: 7 }], next_cursor: null });
+    expect(named?.items[0]).toMatchObject({ group_display_name: 'Lớp Chồi 1', organization_display_name: 'Trường Hoa Sen', member_count: 22, shared_lesson_count: 7 });
+    const older = readParentGroupMembershipPage({ items: [membership], next_cursor: null });
+    expect(older?.items[0]).toMatchObject({ group_display_name: null, member_count: null });
+    const odd = readParentGroupMembershipPage({ items: [{ ...membership, member_count: -1, shared_lesson_count: 'many' }], next_cursor: null });
+    expect(odd?.items[0]).toMatchObject({ member_count: null, shared_lesson_count: null });
+  });
+
   it('treats a state with no feedback as an empty answer, not an error', () => {
     expect(readLessonFeedbackState({ lesson_id: 'l-1', feedback: null })).toEqual({ feedback: null });
     expect(readLessonFeedbackState({ lesson_id: 'l-1', feedback })?.feedback?.reply_count).toBe(1);
@@ -77,6 +86,23 @@ describe('parent family requests', () => {
     expect(JSON.parse(String(requests[1].init?.body))).toEqual({ feedback_text: 'Bé rất thích' });
     expect(JSON.parse(String(requests[2].init?.body))).toEqual({ expected_revision: 2, category: 'Cần thêm thời gian', note: null });
     expect(JSON.parse(String(requests[3].init?.body))).toEqual({ entry_kind: 'OBSERVATION', short_text: 'Thích màu xanh', source_kind: 'PARENT_ENTERED' });
+  });
+
+  it('leaves a group through the membership route with the revision it read', async () => {
+    const { api, requests } = apiWith([{ ...membership, state: 'REVOKED', revision: 3 }]);
+    const left = await api.leaveParentGroup({ ...membership, state: 'ACTIVE', expires_at: null, accepted_at: membership.accepted_at } as never);
+    expect(left.state).toBe('REVOKED');
+    expect(`${requests[0].init?.method} ${new URL(requests[0].url).pathname}`)
+      .toBe('DELETE /api/lesson-library/v1/organizations/org-1/parent-groups/g-1/members/m-1');
+    const headers = requests[0].init?.headers as Record<string, string>;
+    expect(headers['If-Match']).toBe('"2"');
+    expect(headers['Idempotency-Key']).toMatch(/^[!-~]{1,128}$/);
+  });
+
+  it('reads the lessons of one group', async () => {
+    const { api, requests } = apiWith([{ contract: 'ParentLessonPageV1', items: [], next_cursor: null }]);
+    await api.listParentGroupLessons('g/1');
+    expect(new URL(requests[0].url).pathname).toBe('/api/lesson-library/v1/me/parent-groups/g%2F1/lessons');
   });
 
   it('rejects an answer that is not what the contract promises', async () => {

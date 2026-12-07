@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { LessonDetail, LessonInvitation, LessonSummary, ParentGroupInvitation } from '../../domain/types';
 import { LessonFeedbackSection } from '../components/LessonFeedbackSection';
@@ -7,6 +7,7 @@ import { LessonSearchField } from '../components/LessonSearchField';
 import type { LessonFeedbackState } from '../navigation/useLessonFeedback';
 import { Card, Notice, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette } from '../components/ui';
 import { ALL_LESSONS_TOPIC, buildLessonCatalogViewModel } from './catalogViewModel';
+import { pictureForText } from '../components/topicVisuals';
 
 type Props = {
   lessons: LessonSummary[];
@@ -126,13 +127,12 @@ function LessonRow({
       style={({ pressed }) => [styles.lessonRow, isOpen && styles.lessonRowOpen, pressed && styles.lessonRowPressed]}
     >
       <View style={[styles.lessonIconTile, isOpen && styles.lessonIconTileOpen]}>
-        {busy
-          ? <ActivityIndicator size="small" color={colors.purple} />
-          : <Ionicons name="book-outline" size={23} color={colors.purple} accessible={false} />}
+        {/* FEAT-115: the topic picture says what the lesson is about, so the topic line is gone. */}
+        <Image source={pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
+        {busy ? <View style={styles.lessonBusy}><ActivityIndicator size="small" color={colors.purple} /></View> : null}
       </View>
       <View style={styles.lessonRowCopy}>
         <Text style={styles.lessonTitle} numberOfLines={2}>{lesson.title}</Text>
-        <Text style={styles.lessonTopic} numberOfLines={1}>{lesson.topic || 'Bài học'}</Text>
         <View style={styles.lessonMetaRow}>
           <StatusPill label={accessLabel(lesson.access_source)} />
           <Text style={styles.activityCount}>{lesson.activity_count} hoạt động</Text>
@@ -167,6 +167,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
   const [selectedTopic, setSelectedTopic] = useState(ALL_LESSONS_TOPIC);
   const [query, setQuery] = useState('');
   const [inbox, setInbox] = useState(false);
+  const [inboxTab, setInboxTab] = useState<'lessons' | 'groups'>('lessons');
   const catalog = buildLessonCatalogViewModel(props.lessons, selectedTopic, query);
   const showTopicFilters = !isPicker && catalog.topics.length > 1;
   const selectedVersion = props.selectedLesson
@@ -259,71 +260,97 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
     </Card>
   ) : null;
   if (inbox && !isPicker) {
+    const lessonOpen = (state: string): boolean => ['PENDING', 'INVITED'].includes(state.toUpperCase());
+    // Waiting invitations come first; answered ones sit below under their own heading.
+    const lessonItems = [...props.lessonInvitations].sort((a, b) => Number(lessonOpen(b.state)) - Number(lessonOpen(a.state)));
+    const groupItems = [...props.groupInvitations].sort((a, b) => Number(b.state === 'INVITED') - Number(a.state === 'INVITED'));
     return (
       <ScreenFrame title="Lời mời" onBack={() => { props.onClearError?.(); setInbox(false); }} safeAreaEdges={['top', 'right', 'left']}>
         {errorNotice}
 
-        <SectionTitle>Lời mời bài học</SectionTitle>
-        <Card style={styles.invitationCard}>
-          {!props.loading && !props.error && props.lessonInvitations.length === 0 ? (
-            <Text style={styles.stateBody}>Chưa có lời mời bài học nào.</Text>
-          ) : null}
-          {props.lessonInvitations.map((item, index) => {
-            const canRespond = ['PENDING', 'INVITED'].includes(item.state.toUpperCase());
-            const actionBusy = props.loadingId === item.access_grant_id;
-            const expires = expiryLabel(item.expires_at);
-            return (
-              <View key={item.access_grant_id} style={[styles.invitationItem, index > 0 && styles.invitationDivider]}>
-                <View style={styles.invitationItemTitleRow}>
-                  <Text style={styles.invitationTitle}>Bài học được chia sẻ</Text>
-                  <StatusPill label={lessonInvitationStateLabel(item.state)} selected={canRespond} />
-                </View>
-                {expires ? <Text style={styles.activityMeta}>{expires}</Text> : null}
-                {canRespond ? (
-                  <View style={styles.invitationActions}>
-                    <PrimaryLessonButton
-                      label={actionBusy ? 'Đang xử lý…' : 'Chấp nhận'}
-                      busy={actionBusy}
-                      disabled={Boolean(props.loadingId)}
-                      onPress={() => props.onAcceptLessonInvitation(item.access_grant_id)}
-                    />
-                    <TextButton
-                      label="Từ chối"
-                      disabled={Boolean(props.loadingId)}
-                      onPress={() => props.onDeclineLessonInvitation(item.access_grant_id)}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </Card>
+        <View style={styles.inboxTabs} accessibilityRole="tablist">
+          {([['lessons', 'Giáo án', waitingLessons], ['groups', 'Nhóm phụ huynh', waitingGroups]] as const).map(([id, label, count]) => (
+            <Pressable
+              key={id}
+              accessibilityRole="tab"
+              accessibilityLabel={count > 0 ? `${label}, ${count} đang chờ trả lời` : label}
+              accessibilityState={{ selected: inboxTab === id }}
+              onPress={() => setInboxTab(id)}
+              style={[styles.inboxTab, inboxTab === id && styles.inboxTabSelected]}
+            >
+              <Text style={[styles.inboxTabText, inboxTab === id && styles.inboxTabTextSelected]}>{label}</Text>
+              {count > 0 ? <View style={styles.inboxCount}><Text style={styles.inboxCountText}>{count}</Text></View> : null}
+            </Pressable>
+          ))}
+        </View>
 
-        <SectionTitle>Nhóm phụ huynh</SectionTitle>
-        <Card style={styles.invitationCard}>
-          {!props.loading && !props.error && props.groupInvitations.length === 0 ? (
-            <Text style={styles.stateBody}>Chưa có lời mời nhóm nào.</Text>
-          ) : null}
-          {props.groupInvitations.map((item, index) => {
-            const actionBusy = props.loadingId === item.membership_id;
-            return (
-              <View key={item.membership_id} style={[styles.invitationItem, index > 0 && styles.invitationDivider]}>
-                <View style={styles.invitationItemTitleRow}>
-                  <Text style={styles.invitationTitle}>Nhóm phụ huynh</Text>
-                  <StatusPill label={parentGroupInvitationStateLabel(item.state)} selected={item.state === 'INVITED'} />
-                </View>
-                {item.state === 'INVITED' ? (
-                  <SecondaryButton
-                    label={actionBusy ? 'Đang xử lý…' : 'Chấp nhận lời mời'}
-                    disabled={Boolean(props.loadingId)}
-                    onPress={() => props.onAcceptGroupInvitation(item.membership_id)}
-                  />
-                ) : null}
-              </View>
-            );
-          })}
-          {props.onOpenGroups ? <TextButton label="Xem các nhóm của bạn" onPress={props.onOpenGroups} /> : null}
-        </Card>
+        {inboxTab === 'lessons' ? (
+          <>
+            {!props.loading && !props.error && lessonItems.length === 0 ? (
+              <Card style={styles.invitationCard}><Text style={styles.stateBody}>Chưa có lời mời bài học nào.</Text></Card>
+            ) : null}
+            {lessonItems.map((item, index) => {
+              const canRespond = lessonOpen(item.state);
+              const actionBusy = props.loadingId === item.access_grant_id;
+              const expires = expiryLabel(item.expires_at);
+              const firstAnswered = !canRespond && (index === 0 || lessonOpen(lessonItems[index - 1]!.state));
+              return (
+                <React.Fragment key={item.access_grant_id}>
+                  {firstAnswered ? <SectionTitle>Đã trả lời</SectionTitle> : null}
+                  <Card style={styles.invitationCard}>
+                    <View style={styles.invitationItemTitleRow}>
+                      {canRespond ? <View style={styles.newDot} accessible={false} /> : null}
+                      <Text style={styles.invitationTitle}>Bài học được chia sẻ</Text>
+                      <StatusPill label={lessonInvitationStateLabel(item.state)} selected={canRespond} />
+                    </View>
+                    {expires ? <Text style={styles.activityMeta}>{expires}</Text> : null}
+                    {canRespond ? (
+                      <View style={styles.invitationActions}>
+                        <PrimaryLessonButton
+                          label={actionBusy ? 'Đang xử lý…' : 'Chấp nhận'}
+                          busy={actionBusy}
+                          disabled={Boolean(props.loadingId)}
+                          onPress={() => props.onAcceptLessonInvitation(item.access_grant_id)}
+                        />
+                        <TextButton
+                          label="Từ chối"
+                          disabled={Boolean(props.loadingId)}
+                          onPress={() => props.onDeclineLessonInvitation(item.access_grant_id)}
+                        />
+                      </View>
+                    ) : null}
+                  </Card>
+                </React.Fragment>
+              );
+            })}
+          </>
+        ) : (
+          <>
+            {!props.loading && !props.error && groupItems.length === 0 ? (
+              <Card style={styles.invitationCard}><Text style={styles.stateBody}>Chưa có lời mời nhóm nào.</Text></Card>
+            ) : null}
+            {groupItems.map((item) => {
+              const actionBusy = props.loadingId === item.membership_id;
+              return (
+                <Card key={item.membership_id} style={styles.invitationCard}>
+                  <View style={styles.invitationItemTitleRow}>
+                    {item.state === 'INVITED' ? <View style={styles.newDot} accessible={false} /> : null}
+                    <Text style={styles.invitationTitle}>Nhóm phụ huynh</Text>
+                    <StatusPill label={parentGroupInvitationStateLabel(item.state)} selected={item.state === 'INVITED'} />
+                  </View>
+                  {item.state === 'INVITED' ? (
+                    <SecondaryButton
+                      label={actionBusy ? 'Đang xử lý…' : 'Chấp nhận lời mời'}
+                      disabled={Boolean(props.loadingId)}
+                      onPress={() => props.onAcceptGroupInvitation(item.membership_id)}
+                    />
+                  ) : null}
+                </Card>
+              );
+            })}
+            {props.onOpenGroups ? <TextButton label="Xem các nhóm của bạn" onPress={props.onOpenGroups} /> : null}
+          </>
+        )}
       </ScreenFrame>
     );
   }
@@ -346,7 +373,8 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
             onPress={() => { props.onClearError?.(); setInbox(true); }}
             style={({ pressed }) => [styles.inboxButton, pressed && styles.lessonRowPressed]}
           >
-            <Ionicons name="mail-outline" size={23} color={colors.purple} accessible={false} />
+            <Ionicons name="mail-outline" size={20} color={colors.purple} accessible={false} />
+            <Text style={styles.inboxLabel}>Lời mời</Text>
             {waiting > 0 ? <View style={styles.inboxCount}><Text style={styles.inboxCountText}>{waiting}</Text></View> : null}
           </Pressable>
         )}
@@ -399,6 +427,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
               <Ionicons name="book-outline" size={29} color={colors.purple} accessible={false} />
             </View>
             <Text style={styles.emptyTitle}>Chưa có bài học</Text>
+            <Text style={styles.emptyBody}>Giáo án công khai và giáo án trường chia sẻ cho bạn sẽ hiện ở đây.</Text>
           </View>
         ) : null}
 
@@ -454,8 +483,15 @@ const colors = {
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
   inboxButton: { minWidth: 52, minHeight: 52, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.lavender, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  inboxCount: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
+  inboxCount: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: palette.dangerFill, alignItems: 'center', justifyContent: 'center' },
+  inboxTabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 999, backgroundColor: colors.lavender },
+  inboxTab: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999 },
+  inboxTabSelected: { backgroundColor: '#FFFFFF' },
+  inboxTabText: { color: colors.mutedPurple, fontSize: 15, lineHeight: 20, fontWeight: '800' },
+  inboxTabTextSelected: { color: colors.deepPurple },
+  newDot: { width: 10, height: 10, borderRadius: 999, backgroundColor: palette.dangerFill },
   inboxCountText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, fontWeight: '800' },
+  inboxLabel: { color: colors.purple, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   resultHeading: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 },
   resultTitle: { color: colors.deepPurple, fontSize: 18, fontWeight: '800', lineHeight: 25 },
   resultCount: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
@@ -502,6 +538,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 52,
   },
+  lessonPicture: { height: 72, width: 72 },
+  lessonBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.7)' },
   lessonIconTileOpen: { backgroundColor: '#E5D4FF' },
   lessonRowCopy: { flex: 1, gap: 3, minWidth: 0 },
   lessonTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 21 },
@@ -535,6 +573,7 @@ const styles = StyleSheet.create({
     width: 62,
   },
   emptyTitle: { color: colors.deepPurple, fontSize: 17, fontWeight: '800', lineHeight: 23, textAlign: 'center' },
+  emptyBody: { color: colors.mutedPurple, fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 300 },
   detailCard: {
     backgroundColor: '#FFFFFF',
     borderColor: colors.border,

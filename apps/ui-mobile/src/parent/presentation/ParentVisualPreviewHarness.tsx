@@ -119,11 +119,11 @@ type PreviewId = (typeof previewTabs)[number]['id'];
 const noop = (): void => undefined;
 const previewGroups: ParentGroupsState = {
   items: [
-    { membership_id: 'm1', parent_group_id: 'g1', organization_id: 'o1', state: 'INVITED', invited_at: '2026-11-20T08:00:00Z', expires_at: '2026-12-20T08:00:00Z', accepted_at: null, revision: 1 },
-    { membership_id: 'm2', parent_group_id: 'g2', organization_id: 'o1', state: 'ACTIVE', invited_at: '2026-10-02T08:00:00Z', expires_at: null, accepted_at: '2026-10-03T08:00:00Z', revision: 2 },
+    { membership_id: 'm1', parent_group_id: 'g1', organization_id: 'o1', state: 'INVITED', invited_at: '2026-11-20T08:00:00Z', expires_at: '2026-12-20T08:00:00Z', accepted_at: null, revision: 1, group_display_name: 'Lớp Mầm 2', organization_display_name: 'Trường Mầm non Hoa Sen', member_count: 18, shared_lesson_count: 4 },
+    { membership_id: 'm2', parent_group_id: 'g2', organization_id: 'o1', state: 'ACTIVE', invited_at: '2026-10-02T08:00:00Z', expires_at: null, accepted_at: '2026-10-03T08:00:00Z', revision: 2, group_display_name: 'Lớp Chồi 1', organization_display_name: 'Trường Mầm non Hoa Sen', member_count: 22, shared_lesson_count: 7 },
     { membership_id: 'm3', parent_group_id: 'g3', organization_id: 'o2', state: 'DECLINED', invited_at: '2026-09-01T08:00:00Z', expires_at: null, accepted_at: null, revision: 2 },
   ],
-  loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop,
+  loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop, leave: noop,
 };
 const previewNotes: ChildNotesState = {
   supportLoaded: true, entriesLoaded: true, supportError: '', entriesError: '',
@@ -593,7 +593,6 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       selectedProfile={null}
       activeRun={previewContextRun}
       error=""
-      onStart={ignoreAction}
       onManageProfiles={ignoreAction}
       onOpenLessons={ignoreAction}
       onResumeRun={ignoreAction}
@@ -603,7 +602,6 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       selectedProfile={previewProfile}
       activeRun={null}
       error=""
-      onStart={ignoreAction}
       onManageProfiles={ignoreAction}
       onOpenLessons={ignoreAction}
       onResumeRun={ignoreAction}
@@ -619,14 +617,8 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       busy=""
       pendingDeletionLoadingId=""
       consentState={createUnavailableParentConsentState('route-not-in-be-handoff')}
-      onSelect={ignoreAction}
+      onOpenChild={ignoreAction}
       onCreate={ignoreAction}
-      onEdit={ignoreAction}
-      onRequestDeletion={ignoreAction}
-      onRefreshPendingDeletion={ignoreAction}
-      onContinue={ignoreAction}
-      onResumeRun={ignoreAction}
-      onBackHome={ignoreAction}
     />,
     'family-unselected': <ProfileScreen
       profiles={[previewProfile]}
@@ -637,14 +629,8 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       busy=""
       pendingDeletionLoadingId=""
       consentState={createUnavailableParentConsentState('route-not-in-be-handoff')}
-      onSelect={ignoreAction}
+      onOpenChild={ignoreAction}
       onCreate={ignoreAction}
-      onEdit={ignoreAction}
-      onRequestDeletion={ignoreAction}
-      onRefreshPendingDeletion={ignoreAction}
-      onContinue={ignoreAction}
-      onResumeRun={ignoreAction}
-      onBackHome={ignoreAction}
     />,
     'profile-create': <ProfileFormScreen mode="create" profile={null} busy={false} error="" fieldErrors={{}} onCreate={pendingPreviewProfile} onUpdate={pendingPreviewProfile} onBack={ignoreAction} />,
     'profile-edit': <ProfileFormScreen mode="edit" profile={previewProfile} busy={false} error="" fieldErrors={{}} onCreate={pendingPreviewProfile} onUpdate={pendingPreviewProfile} onBack={ignoreAction} />,
@@ -696,8 +682,8 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
     'share-grants': <ShareGrantsScreen childName="Bé Mai" shares={previewShares} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
     'share-code': <ShareGrantsScreen childName="Bé Mai" shares={{ ...previewShares, code: { grantId: 's2', value: 'k3Jf9xQmV2pLzR8aT5wY' } }} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
     'share-lessons': <ShareDeliveriesScreen childName="Bé Mai" deliveries={previewShareLessons} onBack={ignoreAction} />,
-    groups: <ParentGroupsScreen groups={previewGroups} onBack={ignoreAction} />,
-    'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} onBack={ignoreAction} />,
+    groups: <ParentGroupsScreen groups={previewGroups} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
+    'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
     notes: <ChildNotesScreen childName="Bé Mai" notes={previewNotes} onBack={ignoreAction} />,
     picker: <LessonPickerScreen
       lessons={previewLessons}
@@ -777,9 +763,9 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       onBack={ignoreAction}
     />,
     handoff: <HandoffScreen storyTitle="Mô phỏng · kịch bản đã xác nhận" events={[]} videoCapability={unavailable('video')} jobStage={{ state: 'unavailable', stage: 'unavailable' }} onResumeActiveRun={ignoreAction} />,
-    history: <StoryHistoryScreen capability={unavailable('run-history')} runs={[]} loading={false} error="" hasMore={false} contents={{}} onRetryContents={ignoreAction} onLoad={ignoreAction} onLoadMore={ignoreAction} onCancel={ignoreAction} onDelete={ignoreAction} onWatch={ignoreAction} onBack={ignoreAction} />,
+    history: <StoryHistoryScreen capability={unavailable('run-history')} runs={[]} loading={false} error="" hasMore={false} contents={{}} onRetryContents={ignoreAction} onLoad={ignoreAction} onLoadMore={ignoreAction} onCancel={ignoreAction} onDelete={ignoreAction} onWatch={ignoreAction} onCapture={ignoreAction} />,
     'lesson-history': <LessonHistoryScreen capability={unavailable('lesson-history')} deliveries={[]} loading={false} error="" hasMore={false} onLoad={ignoreAction} onLoadMore={ignoreAction} onSubmitFeedback={pendingPreviewAsync} onBack={ignoreAction} />,
-    'history-data': <StoryHistoryScreen capability={available('run-history')} runs={previewRuns} loading={false} error="" hasMore={false} contents={previewRunContents} onRetryContents={ignoreAction} onLoad={ignoreAction} onLoadMore={ignoreAction} onCancel={ignoreAction} onDelete={ignoreAction} onWatch={ignoreAction} onBack={ignoreAction} />,
+    'history-data': <StoryHistoryScreen capability={available('run-history')} runs={previewRuns} loading={false} error="" hasMore={false} contents={previewRunContents} onRetryContents={ignoreAction} onLoad={ignoreAction} onLoadMore={ignoreAction} onCancel={ignoreAction} onDelete={ignoreAction} onWatch={ignoreAction} onCapture={ignoreAction} />,
     quota: <QuotaScreen
       capability={unavailable('quota')}
       quota={null}

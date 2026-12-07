@@ -97,6 +97,6 @@ describe('FEAT-105 history screen', () => {
     expect(hook).toContain('store.owner === owner');
     expect(hook).not.toMatch(/AsyncStorage|SecureStore|FileSystem/);
     const app = source('ParentExpoApp.tsx');
-    expect(app).toContain("useRunContents(application, platform.runs, parent.step === 'history', accountSubject)");
+    expect(app).toContain("useRunContents(application, platform.runs, parent.step === 'history' || parent.step === 'home', accountSubject)");
   });
 });

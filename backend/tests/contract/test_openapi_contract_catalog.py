@@ -1137,8 +1137,15 @@ def test_parent_group_membership_openapi_schema_adds_organization_id(
         "accepted_at",
         "revision",
         "revision_source",
+        # FEAT-115: optional names and counts, so older clients keep working.
+        "group_display_name",
+        "organization_display_name",
+        "member_count",
+        "shared_lesson_count",
     }
     assert "organization_id" in membership["required"]
+    for optional in ("group_display_name", "organization_display_name", "member_count", "shared_lesson_count"):
+        assert optional not in membership.get("required", [])
 
     assert membership["properties"]["organization_id"]["type"] == "string"
 

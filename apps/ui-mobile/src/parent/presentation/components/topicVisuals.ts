@@ -59,3 +59,28 @@ export function getDrawingSubjectVisual(subjectId: string, topicId: string, inde
     backgroundColor: SUBJECT_ART_BACKGROUNDS[index % SUBJECT_ART_BACKGROUNDS.length],
   };
 }
+
+/** FEAT-115: words in a lesson topic, story title or drawing subject that pick one of the topic pictures. */
+const PICTURE_WORDS: readonly (readonly [string, readonly string[]])[] = [
+  ['ocean', ['biển', 'cá', 'cua', 'sứa', 'bạch tuộc', 'cá heo', 'cá voi', 'sao biển', 'ocean', 'fish', 'sea']],
+  ['transport', ['thuyền', 'tàu', 'xe', 'máy bay', 'ô tô', 'boat', 'car', 'train', 'plane', 'bus']],
+  ['space', ['sao', 'trăng', 'mặt trời', 'vũ trụ', 'tên lửa', 'hành tinh', 'space', 'moon', 'star', 'rocket']],
+  ['animals', ['chó', 'mèo', 'thỏ', 'gà', 'vịt', 'voi', 'gấu', 'ngựa', 'rùa', 'chim', 'bướm', 'ong', 'kiến',
+    'con vật', 'động vật', 'dog', 'cat', 'bird', 'animal', 'butterfly']],
+  ['nature', ['cây', 'hoa', 'lá', 'rừng', 'núi', 'mưa', 'cầu vồng', 'vườn', 'tree', 'flower', 'nature', 'garden']],
+  ['fairy-tale', ['cổ tích', 'công chúa', 'lâu đài', 'phép', 'rồng', 'tiên', 'fairy', 'castle', 'dragon']],
+];
+
+const FALLBACK_PICTURE: ImageSourcePropType = require('../../../../assets/home/home-story-hero.png');
+
+/** The topic picture that fits the words best, else the home story picture. Never empty. */
+export function pictureForText(...texts: readonly (string | null | undefined)[]): ImageSourcePropType {
+  // Whole words only: "các" must not read as "cá".
+  const words = ` ${texts.filter(Boolean).join(' ').toLocaleLowerCase('vi-VN').normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ')} `;
+  if (words.trim()) {
+    for (const [topic, keys] of PICTURE_WORDS) {
+      if (keys.some((key) => words.includes(` ${key} `))) return TOPIC_VISUALS[topic]?.image ?? FALLBACK_PICTURE;
+    }
+  }
+  return FALLBACK_PICTURE;
+}

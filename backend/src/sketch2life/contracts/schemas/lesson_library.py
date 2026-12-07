@@ -325,6 +325,12 @@ class ParentGroupMembershipV1(StrictLessonModel):
     accepted_at: AwareDatetime | None = None
     revision: int = Field(ge=1)
     revision_source: Literal["recorded", "reconstructed_from_current_row"] | None = None
+    # FEAT-115: what the Parent needs to recognise the group. Optional, so older clients and older
+    # responses (accept, decline) stay valid. Counts only; no other Parent is ever named.
+    group_display_name: str | None = None
+    organization_display_name: str | None = None
+    member_count: int | None = Field(default=None, ge=0)
+    shared_lesson_count: int | None = Field(default=None, ge=0)
 
 
 class ParentGroupInvitationPageV1(StrictLessonModel):

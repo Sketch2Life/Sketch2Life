@@ -13,6 +13,8 @@ export type ParentGroupsState = {
   reload: () => void;
   accept: (membershipId: string) => void;
   decline: (membershipId: string) => void;
+  /** FEAT-115: the parent leaves a group they joined. */
+  leave: (membership: ParentGroupMembership) => void;
 };
 
 /** The groups a parent was invited to or joined. Reads on arrival and again after every answer the parent gives. */
@@ -77,5 +79,6 @@ export function useParentGroups(application: ParentApplicationModule, active: bo
     reload: () => { setError(''); void read(); },
     accept: (id) => answer(id, () => application.family.acceptGroupInvitation(id)),
     decline: (id) => answer(id, () => application.family.declineGroupInvitation(id)),
+    leave: (membership) => answer(membership.membership_id, () => application.family.leaveGroup(membership)),
   };
 }

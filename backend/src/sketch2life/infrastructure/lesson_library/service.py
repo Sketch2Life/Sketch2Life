@@ -61,6 +61,7 @@ from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     Be1CommandReceiptModel,
     OrganizationAssignmentModel,
+    OrganizationModel,
 )
 from sketch2life.infrastructure.persistence.core_models import (
     CoreAggregateRevisionModel,
@@ -3121,19 +3122,48 @@ class LessonLibraryService:
 
     @staticmethod
     def _membership_with_organization_stmt() -> Any:
+        # FEAT-115: the group's and school's names and two counts, read with the membership.
+        organizations = OrganizationModel.__table__
+        accepted = PARENT_GROUP_MEMBERS.alias("accepted_members")
+        member_count = (
+            select(func.count())
+            .select_from(accepted)
+            .where(
+                accepted.c.parent_group_id == PARENT_GROUP_MEMBERS.c.parent_group_id,
+                accepted.c.state == "active",
+            )
+            .scalar_subquery()
+        )
+        shared_lesson_count = (
+            select(func.count(func.distinct(ACCESS_GRANTS.c.lesson_id)))
+            .where(
+                ACCESS_GRANTS.c.audience_kind == "PARENT_GROUP",
+                ACCESS_GRANTS.c.audience_ref == PARENT_GROUP_MEMBERS.c.parent_group_id,
+                ACCESS_GRANTS.c.state == "ACTIVE",
+                or_(ACCESS_GRANTS.c.expires_at.is_(None), ACCESS_GRANTS.c.expires_at > func.now()),
+            )
+            .scalar_subquery()
+        )
         return select(
             PARENT_GROUP_MEMBERS,
             PARENT_GROUPS.c.organization_id.label("organization_id"),
+            PARENT_GROUPS.c.display_name.label("group_display_name"),
+            organizations.c.display_name.label("organization_display_name"),
+            member_count.label("member_count"),
+            shared_lesson_count.label("shared_lesson_count"),
         ).select_from(
             PARENT_GROUP_MEMBERS.join(
                 PARENT_GROUPS,
                 PARENT_GROUPS.c.parent_group_id == PARENT_GROUP_MEMBERS.c.parent_group_id,
+            ).outerjoin(
+                organizations,
+                organizations.c.organization_id == PARENT_GROUPS.c.organization_id,
             )
         )
 
     @staticmethod
     def _membership_response(row: Any) -> dict[str, Any]:
-        return {
+        response = {
             "contract": "ParentGroupMembershipV1",
             "membership_id": row["membership_id"],
             "parent_group_id": row["parent_group_id"],
@@ -3144,6 +3174,12 @@ class LessonLibraryService:
             "accepted_at": row["accepted_at"],
             "revision": row["revision"],
         }
+        # FEAT-115: present only when the row was read with the names and counts.
+        keys = row.keys() if hasattr(row, "keys") else ()
+        for key in ("group_display_name", "organization_display_name", "member_count", "shared_lesson_count"):
+            if key in keys and row[key] is not None:
+                response[key] = int(row[key]) if key.endswith("_count") else row[key]
+        return response
 
     def list_lesson_invitations(
         self, *, parent_principal_ref: str, limit: int, cursor: str | None,
@@ -3285,6 +3321,7 @@ class LessonLibraryService:
         search_filters: dict[str, Any] | None = None,
         cursor_scope: dict[str, Any] | None = None,
         sort_by: str = "created_at",
+        parent_group_id: str | None = None,
     ) -> list[dict[str, Any]]:
         now = datetime.now(UTC)
         base_from = ACCESS_GRANTS.join(
@@ -3330,7 +3367,10 @@ class LessonLibraryService:
                 )
             return self._cursor_filter(query, cursor, sort_col, LIBRARY_ITEMS.c.lesson_id)
 
-        if source_kind == "PUBLIC":
+        if parent_group_id is not None:
+            # FEAT-115: the lessons shared with one group the Parent belongs to.
+            kinds = ("PARENT_GROUP",)
+        elif source_kind == "PUBLIC":
             kinds = ("PUBLIC",)
         elif source_kind == "SHARED":
             kinds = ("PRINCIPAL", "PARENT_GROUP")
@@ -3380,6 +3420,8 @@ class LessonLibraryService:
                 LIBRARY_ITEMS.c.state == "ACTIVE",
                 LIBRARY_ITEMS.c.moderation_state == "VISIBLE",
             )
+            if parent_group_id is not None:
+                group_stmt = group_stmt.where(ACCESS_GRANTS.c.audience_ref == parent_group_id)
             group_stmt = _apply_lesson_search_filters(group_stmt, search_filters)
             group_stmt = with_cursor(group_stmt)
             scoped.extend(self._rows_as_parent_access(group_stmt, limit, sort_col=sort_col))
@@ -3487,6 +3529,56 @@ class LessonLibraryService:
                 }
             )
         return {"contract": "ParentLessonPageV1", "items": items, "next_cursor": next_cursor}
+
+    def list_parent_group_lessons(
+        self, *, parent_principal_ref: str, parent_group_id: str, limit: int,
+    ) -> dict[str, Any]:
+        """FEAT-115: lessons shared with a group the Parent has joined; any other group reads as absent."""
+
+        if not 1 <= limit <= 100:
+            fail(400, "INVALID_REQUEST", "limit must be between 1 and 100")
+        audience_refs = self._parent_audience_refs(parent_principal_ref)
+        joined = self.db.execute(
+            select(PARENT_GROUP_MEMBERS.c.membership_id)
+            .select_from(
+                PARENT_GROUP_MEMBERS.join(
+                    PARENT_GROUPS,
+                    PARENT_GROUPS.c.parent_group_id == PARENT_GROUP_MEMBERS.c.parent_group_id,
+                )
+            )
+            .where(
+                PARENT_GROUP_MEMBERS.c.parent_group_id == parent_group_id,
+                PARENT_GROUP_MEMBERS.c.parent_principal_ref.in_(audience_refs),
+                PARENT_GROUP_MEMBERS.c.state == "active",
+                PARENT_GROUPS.c.state == "active",
+            )
+        ).first()
+        if joined is None:
+            fail(404, "RESOURCE_NOT_FOUND", "Parent group was not found")
+        rows = self._parent_access_rows(
+            parent_principal_ref=parent_principal_ref,
+            capability="VIEW",
+            source_kind="SHARED",
+            limit=limit,
+            parent_group_id=parent_group_id,
+        )[:limit]
+        items: list[dict[str, Any]] = []
+        for row in rows:
+            full = self._full_content_from_access(row)
+            items.append(
+                {
+                    "contract": "ParentLessonSummaryV1",
+                    "lesson_id": row["lesson_id"],
+                    "version_id": row["version_id"],
+                    "title": full["title"],
+                    "topic": full["topic"],
+                    "target_age_band_ref": full["target_age_band_ref"],
+                    "target_age_band_version": full["target_age_band_version"],
+                    "activity_count": len(full["activities"]),
+                    "access_source": row["access_source"],
+                }
+            )
+        return {"contract": "ParentLessonPageV1", "items": items, "next_cursor": None}
 
     def search_public_lessons(
         self, *, organization_id: str, actor: str, q: str | None, topic: str | None,

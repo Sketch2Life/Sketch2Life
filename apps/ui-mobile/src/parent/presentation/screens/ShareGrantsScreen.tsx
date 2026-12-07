@@ -72,6 +72,15 @@ function GrantRow({ grant, locked, onRevoke }: { grant: ShareGrant; locked: bool
 }
 
 export function ShareGrantsScreen({ childName, shares, onOpenLessons, onBack }: Props): React.JSX.Element {
+  return (
+    <ScreenFrame title="Chia sẻ với giáo viên" onBack={onBack} safeAreaEdges={['top', 'right', 'left']}>
+      <ShareGrantsContent childName={childName} shares={shares} onOpenLessons={onOpenLessons} />
+    </ScreenFrame>
+  );
+}
+
+/** FEAT-115: the share codes and their state, without a frame, so the teacher screen can hold them. */
+export function ShareGrantsContent({ childName, shares, onOpenLessons }: Omit<Props, 'onBack'>): React.JSX.Element {
   const open = shares.grants.filter((grant) => grant.state === 'INVITED' || grant.state === 'ACTIVE');
   const past = shares.grants.filter((grant) => grant.state !== 'INVITED' && grant.state !== 'ACTIVE');
   const empty = shares.loaded && shares.grants.length === 0 && !shares.error;
@@ -86,7 +95,7 @@ export function ShareGrantsScreen({ childName, shares, onOpenLessons, onBack }: 
   );
 
   return (
-    <ScreenFrame title="Chia sẻ với giáo viên" onBack={onBack} safeAreaEdges={['top', 'right', 'left']}>
+    <>
       {shares.error ? <Notice text={shares.error} tone="error" actionLabel="Tải lại" onAction={shares.reload} /> : null}
 
       {shares.code ? <CodeTicket value={shares.code.value} onDone={shares.dismissCode} /> : null}
@@ -120,7 +129,7 @@ export function ShareGrantsScreen({ childName, shares, onOpenLessons, onBack }: 
       {shares.grants.some((grant) => grant.state !== 'INVITED') ? (
         <SecondaryButton label="Xem bài giáo viên đã dạy" onPress={onOpenLessons} />
       ) : null}
-    </ScreenFrame>
+    </>
   );
 }
 

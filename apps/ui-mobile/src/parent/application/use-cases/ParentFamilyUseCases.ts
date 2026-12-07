@@ -1,12 +1,22 @@
 import type { ParentApiPort } from '../ports/ParentPorts';
-import type { ContextEntryKind } from '../parentFamily';
+import type { ContextEntryKind, ParentGroupMembership, ParentGroupMembershipPage } from '../parentFamily';
 import type { ShareField } from '../parentShares';
 
 /** Groups, lesson feedback and the notes a parent keeps about a child. */
 export class ParentFamilyUseCases {
   constructor(private readonly api: ParentApiPort) {}
 
-  listGroups() { return this.api.listParentGroupMemberships(); }
+  /** FEAT-115: joined groups and waiting invitations together, newest invitation first. */
+  async listGroups(): Promise<ParentGroupMembershipPage> {
+    const [joined, invited] = await Promise.all([
+      this.api.listParentGroupMemberships(),
+      this.api.listParentGroupInvitationPage(),
+    ]);
+    const seen = new Set(joined.items.map((item) => item.membership_id));
+    return { items: [...invited.items.filter((item) => !seen.has(item.membership_id)), ...joined.items], next_cursor: null };
+  }
+  listGroupLessons(parentGroupId: string) { return this.api.listParentGroupLessons(parentGroupId); }
+  leaveGroup(membership: ParentGroupMembership) { return this.api.leaveParentGroup(membership); }
   declineGroupInvitation(membershipId: string) { return this.api.declineParentGroupInvitation(membershipId); }
   acceptGroupInvitation(membershipId: string) { return this.api.acceptParentGroupInvitation(membershipId); }
 

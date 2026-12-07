@@ -665,6 +665,33 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
+  listParentGroupInvitationPage(): Promise<ParentGroupMembershipPage> {
+    return this.readChecked('/api/lesson-library/v1/me/parent-group-invitations?limit=50', readParentGroupMembershipPage);
+  }
+
+  listParentGroupLessons(parentGroupId: string) {
+    return this.request<{ contract: string; items: LessonSummary[]; next_cursor: string | null }>(
+      `/api/lesson-library/v1/me/parent-groups/${encodeURIComponent(parentGroupId)}/lessons?limit=50`,
+      'GET',
+    );
+  }
+
+  /** FEAT-115: the Parent's own leave, through the membership route the server already offers. */
+  leaveParentGroup(membership: ParentGroupMembership): Promise<ParentGroupMembership> {
+    const path = [
+      '/api/lesson-library/v1/organizations', encodeURIComponent(membership.organization_id),
+      'parent-groups', encodeURIComponent(membership.parent_group_id),
+      'members', encodeURIComponent(membership.membership_id),
+    ].join('/');
+    return this.readChecked(
+      path,
+      readParentGroupMembership,
+      'DELETE',
+      undefined,
+      { 'Idempotency-Key': createIdempotencyKey(), 'If-Match': `"${membership.revision}"` },
+    );
+  }
+
   getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }> {
     return this.readChecked(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}/feedback`, readLessonFeedbackState);
   }
@@ -1026,7 +1053,7 @@ export class ParentApi implements ParentApiPort {
   private async readChecked<T>(
     path: string,
     reader: (value: unknown) => T | null,
-    method: 'GET' | 'POST' | 'PUT' = 'GET',
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
     body?: unknown,
     headers: Record<string, string> = {},
   ): Promise<T> {

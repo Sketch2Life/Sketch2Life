@@ -1,5 +1,5 @@
 import React, { type PropsWithChildren, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
@@ -207,20 +207,24 @@ export function ListGroup({ children }: PropsWithChildren): React.JSX.Element {
   );
 }
 
-export function ListRow({ icon, label, onPress, disabled = false, spoken }: {
+export function ListRow({ icon, label, onPress, disabled = false, spoken, value, attention = false }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   disabled?: boolean;
   /** What a screen reader says, when it should say more than the row shows. */
   spoken?: string;
+  /** FEAT-115: the current value, shown at the end of the row (for example "101 còn lại"). */
+  value?: string | null;
+  /** FEAT-115: something here waits for the parent; a dot is drawn before the value. */
+  attention?: boolean;
 }): React.JSX.Element {
   const [focused, setFocused] = useState(false);
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
-      accessibilityLabel={spoken ?? label}
+      accessibilityLabel={[spoken ?? label, value].filter(Boolean).join('. ')}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -231,8 +235,43 @@ export function ListRow({ icon, label, onPress, disabled = false, spoken }: {
     >
       <Ionicons name={icon} size={22} color={disabled ? palette.disabledText : palette.violet} accessible={false} />
       <Text style={[styles.listLabel, disabled && styles.disabledLabel]}>{label}</Text>
+      {attention ? <View style={styles.attentionDot} accessible={false} /> : null}
+      {value ? <Text numberOfLines={1} style={styles.listValue}>{value}</Text> : null}
       <Ionicons name="chevron-forward" size={18} color={palette.muted} accessible={false} />
     </TouchableOpacity>
+  );
+}
+
+/** FEAT-115: a titled group of rows, as platform settings screens do. */
+export function SettingsSection({ title, children }: PropsWithChildren<{ title?: string }>): React.JSX.Element {
+  return (
+    <View style={styles.settingsSection}>
+      {title ? <Text accessibilityRole="header" style={styles.settingsSectionTitle}>{title}</Text> : null}
+      <ListGroup>{children}</ListGroup>
+    </View>
+  );
+}
+
+/** FEAT-115: a list row that turns something on or off in place, with no screen behind it. */
+export function SwitchRow({ icon, label, value, onValueChange, spoken }: {
+  icon: IconName;
+  label: string;
+  value: boolean;
+  onValueChange: (value: boolean) => void;
+  spoken?: string;
+}): React.JSX.Element {
+  return (
+    <View style={styles.listRow}>
+      <Ionicons name={icon} size={22} color={palette.violet} accessible={false} />
+      <Text style={styles.listLabel}>{label}</Text>
+      <Switch
+        value={value}
+        onValueChange={onValueChange}
+        accessibilityLabel={spoken ?? label}
+        trackColor={{ false: '#D8D1DE', true: '#CBB0F3' }}
+        thumbColor={value ? palette.violet : palette.white}
+      />
+    </View>
   );
 }
 
@@ -520,6 +559,10 @@ const styles = StyleSheet.create({
   listDivider: { borderTopWidth: 1, borderTopColor: palette.line },
   listRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.s },
   listLabel: { flex: 1, minWidth: 0, color: palette.ink, fontSize: textSize.body, lineHeight: 20, fontWeight: '700' },
+  listValue: { maxWidth: '45%', color: palette.muted, fontSize: textSize.small, lineHeight: 18, fontWeight: '700' },
+  attentionDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: palette.dangerFill },
+  settingsSection: { gap: 8 },
+  settingsSectionTitle: { paddingHorizontal: 4, color: palette.muted, fontSize: textSize.small, lineHeight: 18, fontWeight: '800' },
   button: { minHeight: touchTargets.primary, borderRadius: radius.full, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 12 },
   primaryButton: { backgroundColor: palette.action },
   secondaryButton: { backgroundColor: palette.lavender },

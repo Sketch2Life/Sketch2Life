@@ -23,7 +23,12 @@ vi.mock('react-native', () => ({
   BackHandler: { addEventListener: () => ({ remove: () => undefined }) },
   Platform: { OS: 'android', select: (options: Record<string, unknown>) => options.android ?? options.default },
 }));
-vi.mock('expo-av', () => ({ Video: 'Video', ResizeMode: { CONTAIN: 'contain' } }));
+vi.mock('expo-av', () => ({
+  Video: 'Video', ResizeMode: { CONTAIN: 'contain' }, VideoFullscreenUpdate: { PLAYER_WILL_PRESENT: 0, PLAYER_WILL_DISMISS: 2 },
+}));
+vi.mock('expo-screen-orientation', () => ({
+  OrientationLock: { LANDSCAPE: 5 }, lockAsync: async () => undefined, unlockAsync: async () => undefined,
+}));
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }));
 vi.mock('react-native-svg', () => ({ default: 'Svg', Circle: 'Circle', Path: 'Path' }));
 vi.mock('react-native-safe-area-context', () => ({ SafeAreaView: 'SafeAreaView' }));
