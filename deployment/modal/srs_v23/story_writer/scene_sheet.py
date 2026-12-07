@@ -57,6 +57,7 @@ _PLACE_NAMES = {
     "meadow": "bãi cỏ", "yard": "sân", "tree_branch": "trên cành cây", "sky_clouds": "bầu trời",
     "lake_bottom": "đáy hồ", "lake_surface": "mặt hồ", "village_road": "đường làng",
     "village_market": "chợ", "classroom": "lớp học",
+    "beach": "bãi biển", "snowy_field": "cánh đồng tuyết", "mountain_meadow": "đồi núi",
 }
 
 

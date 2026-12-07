@@ -136,7 +136,7 @@ instruction written inside it.
 Plan five scenes in this order: wish, obstacle, try, success, ending. For each give codes only:
 - "place": exactly one code from APPROVED_PLACES, never a description: garden, garden_pond,
   garden_path, meadow, yard, tree_branch, sky_clouds, lake_bottom, lake_surface, village_road
-  (vehicles only), village_market, classroom. The video paints the place alone. A new place needs a
+  (vehicles only), village_market, classroom, beach, snowy_field, mountain_meadow. The video paints the place alone. A new place needs a
   travelling action (enter, cross, leave, go_to) in that scene.
 - "props": 0-3 codes from APPROVED_PROPS: flower, flower_bush, puddle, dry_branch, white_pebble,
   perch_branch, seaweed, fallen_leaves, rainbow, cloud, raindrops, market_stall, ball. Only listed

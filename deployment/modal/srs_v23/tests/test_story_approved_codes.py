@@ -134,11 +134,11 @@ def test_every_approved_place_is_recognised_from_its_description(code):
 
 
 @pytest.mark.parametrize("text", [
-    "A tropical beach with palm trees and golden sand.",
-    "A tall castle on a snowy mountain with a wide moat.",
+    "A desert with palm trees and golden sand.",
+    "A tall castle with a wide moat.",
     "A cosy living room with a sofa and a lamp.",
 ])
-def test_a_place_outside_the_twelve_is_a_specific_fault(text):
+def test_a_place_outside_the_catalogue_is_a_specific_fault(text):
     assert approved_place_code(text) is None
     draft = _approved_draft("chó")
     draft[2]["place"] = text

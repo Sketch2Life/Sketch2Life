@@ -328,6 +328,7 @@ def approved_prop_code(name: str) -> str | None:
 APPROVED_PLACES = (
     "garden", "garden_pond", "garden_path", "meadow", "yard", "tree_branch", "sky_clouds",
     "lake_bottom", "lake_surface", "village_road", "village_market", "classroom",
+    "beach", "snowy_field", "mountain_meadow",
 )
 VEHICLE_ONLY_PLACES = frozenset({"village_road"})
 # One English description per code: stored as the scene background, so it names no separate object.
@@ -346,6 +347,9 @@ _PLACE_PATTERNS = (
     ("village_road", r"village road|road|street|lane"),
     ("village_market", r"market|stalls?"),
     ("classroom", r"classroom|school"),
+    ("beach", r"beach|seashore|sandy shore|seaside"),
+    ("snowy_field", r"snow|snowy|winter"),
+    ("mountain_meadow", r"mountain|mountains|hill|hills"),
 )
 
 

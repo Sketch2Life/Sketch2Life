@@ -9,6 +9,7 @@ from typing import Final
 PLACES: Final = (
     "garden", "garden_pond", "garden_path", "meadow", "yard", "tree_branch",
     "sky_clouds", "lake_bottom", "lake_surface", "village_road", "village_market", "classroom",
+    "beach", "snowy_field", "mountain_meadow",
 )
 PROPS: Final = (
     "flower", "flower_bush", "puddle", "dry_branch", "white_pebble", "perch_branch",
@@ -35,6 +36,9 @@ _PLACE_PATTERNS: Final = (
     ("village_road", r"village road|road|street|lane"),
     ("village_market", r"market|stalls?"),
     ("classroom", r"classroom|school"),
+    ("beach", r"beach|seashore|sandy shore|seaside"),
+    ("snowy_field", r"snow|snowy|winter"),
+    ("mountain_meadow", r"mountain|mountains|hill|hills"),
 )
 # Older template and script wording, read only when the writer's patterns name nothing.
 _OLDER_PLACE_PATTERNS: Final = (

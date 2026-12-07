@@ -51,6 +51,9 @@ PLACE_SCENERY = {
     "forest": "A bright forest clearing with tall trees and soft grass.",
     "farm": "A farm yard with a red barn and a wooden fence.",
     "pond": "A small pond with reeds and lily pads beside green grass.",
+    "beach": "A sunny sandy beach with small blue waves along the seashore.",
+    "snow": "A snowy field with white snow and a few snowy pine trees.",
+    "mountain": "A green hill meadow with soft mountains far away.",
 }
 
 

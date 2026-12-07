@@ -227,7 +227,7 @@ def sized_subject(art: SubjectArt, size: tuple[int, int], scale: float = 1.0) ->
     )
 
 
-def _water_level(backdrop: Backdrop) -> float:
+def _water_band_level(backdrop: Backdrop) -> float | None:
     """Find the lowest broad blue-green band near the middle of a backdrop.
 
     Use the interior of the band so small waves and rocking stay clear of the shore.
@@ -248,9 +248,14 @@ def _water_level(backdrop: Backdrop) -> float:
                 bands.append((start, index + 25))
             start = None
     if not bands:
-        return backdrop.ground_y
+        return None
     top, bottom = bands[-1]
     return (top + bottom) / 200
+
+
+def _water_level(backdrop: Backdrop) -> float:
+    level = _water_band_level(backdrop)
+    return backdrop.ground_y if level is None else level
 
 
 class LayerRenderer:
@@ -342,6 +347,7 @@ class LayerRenderer:
         self._start_seconds = 0.0
         self.text_scene = 0
         self.expected_drawn_text: ExpectedDrawnText | None = None
+        self._pushes: tuple[tuple[Image.Image, int] | None, ...] = (None, None)
         self.hide_text = False
         self.record_text_regions = False
         self._text_ms = 0.0
@@ -1320,12 +1326,18 @@ class LayerRenderer:
                 None if walk is None else (walk, elapsed),
                 airborne, ms / 1000, dx, rise, float(self._bird), None, centre_x=centre_x,
             )
+        if self._family == "boat":
+            angle = 2 * math.sin(ms / 600) * math.sin(math.pi * share)
+            layer = layer.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
         box = layer.getbbox() or (0, 0, layer.width, layer.height)
         self._feet_now = crossing.feet
         sole = box[3] if planted_sole is None else planted_sole
-        y = round(crossing.feet) - sole if self._on_ground else round(
-            crossing.feet - (self._subject.height + layer.height) / 2
-        )
+        if self._family == "boat":
+            y = round(crossing.feet) - box[3] + round(2 * math.sin(ms / 500))
+        else:
+            y = round(crossing.feet) - sole if self._on_ground else round(
+                crossing.feet - (self._subject.height + layer.height) / 2
+            )
         x = round(centre_x - layer.width / 2)
         return layer, x, y, (x, y)
 
@@ -1339,7 +1351,15 @@ class LayerRenderer:
         self._entry = self._exit = None
         if setting is None or (self._bird and setting.perch is not None):
             enter = leave = False
-        scene = self._crossing_window(scene, count, enter, leave)
+        scene = self._crossing_window(
+            scene, count, enter or self._pushes[0] is not None,
+            leave or self._pushes[1] is not None,
+        )
+        push_ticks = max(1, round(0.45 * self.fps))
+        if not enter and self._pushes[0] is not None and self._entry_end:
+            self._entry_end = min(self._entry_end, push_ticks * 1000 / self.fps)
+        if not leave and self._pushes[1] is not None and self._exit_start is not None:
+            self._exit_start = max(self._exit_start, (count - 1 - push_ticks) * 1000 / self.fps)
         scene = self._prepare_motion(scene, setting, start_at)
         walked = sum(walk.distance for _start, _before, walk in self._walks)
         if self._stage_walks:
@@ -1350,9 +1370,9 @@ class LayerRenderer:
         # The staged path reserves headroom and the pose clamps to the frame.
         # Rotation can exceed that envelope, so check it (and the unstaged path).
         limit = self._motion_limit(scene, count) if setting is None or rotating else 1.0
-        if self._entry_end:
+        if enter and self._entry_end:
             self._entry = self._crossing(scene, 0, self._entry_end, enter=True, limit=limit)
-        if self._exit_start is not None:
+        if leave and self._exit_start is not None:
             self._exit = self._crossing(
                 scene, self._exit_start, self._last_ms(scene), enter=False, limit=limit,
             )
@@ -1772,6 +1792,26 @@ class LayerRenderer:
                 picture.paste(front_layer, (0, 0), front_layer)
         for event in active:
             self._picture(picture, event, ms)
+        # Composite the moving scene before drawing text, which stays screen-fixed.
+        push = None
+        share = 0.0
+        if self._pushes[0] is not None and self._entry_end and ms <= self._entry_end:
+            push = self._pushes[0]
+            share = 1 - _ease(0.5 + 0.5 * ms / self._entry_end)
+        elif (self._pushes[1] is not None and self._exit_start is not None
+              and ms >= self._exit_start):
+            push = self._pushes[1]
+            duration = max(1, self._last_ms(scene) - self._exit_start)
+            share = _ease(0.5 * (ms - self._exit_start) / duration)
+        if push is not None:
+            neighbour, direction = push
+            entering = push is self._pushes[0]
+            offset = round(direction * self.size[0] * share * (-1 if entering else 1))
+            pushed = Image.new(picture.mode, self.size)
+            pushed.paste(picture, (offset, 0))
+            neighbour_x = offset + direction * self.size[0] * (1 if entering else -1)
+            pushed.paste(neighbour, (neighbour_x, 0))
+            picture = pushed
         draw = ImageDraw.Draw(picture)
         self._shown_picture = picture
         if active:

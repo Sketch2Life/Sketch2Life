@@ -8,7 +8,8 @@ from __future__ import annotations
 from typing import Final
 
 PLACES: Final = (
-    "meadow", "road", "garden", "water", "sky", "night", "room", "forest", "farm", "pond"
+    "meadow", "road", "garden", "water", "sky", "night", "room", "forest", "farm", "pond",
+    "beach", "snow", "mountain",
 )
 _NO_GROUND: Final = ("water", "sky")
 

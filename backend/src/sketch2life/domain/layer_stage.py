@@ -20,7 +20,9 @@ from sketch2life.domain.layer_places import PLACES
 LIGHTS: Final = ("day", "evening", "night")
 VIEWS: Final = ("wide", "medium", "close")
 THINGS: Final = ("flower", "hive", "branch", "tree", "nest", "house", "rock", "bush")
-ACTIONS: Final = ("stay", "enter", "leave", "go_to", "land_on", "cross", "rise", "descend", "bob", "wag", "wave")
+ACTIONS: Final = (
+    "stay", "enter", "leave", "go_to", "land_on", "cross", "rise", "descend", "bob", "wag", "wave",
+)
 _MOST_THINGS: Final = 2
 _WATERS: Final = ("water", "pond")
 _HIVE_DWELLERS: Final = ("ong",)
@@ -29,6 +31,12 @@ _HOMES: Final = ("hive", "nest", "house")
 # Phrases in order of preference within one text; the longest match at a place wins. A value
 # beginning with "-" is read and ignored, so that "trái cây" is not a tree.
 _PLACE_WORDS: Final = {
+    "bãi biển": "beach", "bờ biển": "beach", "bãi cát": "beach",
+    "tuyết": "snow", "mùa đông": "snow", "băng tuyết": "snow",
+    "ngọn núi": "mountain", "núi": "mountain", "đồi": "mountain", "sườn đồi": "mountain",
+    "beach": "beach", "seashore": "beach", "seaside": "beach", "sandy shore": "beach",
+    "snow": "snow", "snowy": "snow", "winter": "snow",
+    "mountain": "mountain", "mountains": "mountain", "hill": "mountain", "hills": "mountain",
     "dưới biển": "water", "đại dương": "water", "biển": "water", "dưới nước": "water",
     "ao": "pond", "hồ": "pond", "đầm": "pond",
     "rừng": "forest", "trang trại": "farm", "nông trại": "farm", "sân": "farm",
@@ -63,7 +71,7 @@ _THING_WORDS: Final = {
     "rock": "rock", "stone": "rock",
 }
 _LACKING: Final = {
-    "quả bóng": "ball", "cây cầu": "bridge", "ngọn núi": "mountain", "con thuyền": "boat",
+    "quả bóng": "ball", "cây cầu": "bridge", "con thuyền": "boat",
     "cái bàn": "table", "cái ghế": "chair", "cái giường": "bed",
 }
 # Going there, not "mang về tổ" (bringing something home later).
