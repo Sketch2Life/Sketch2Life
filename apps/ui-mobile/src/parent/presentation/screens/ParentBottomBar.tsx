@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { palette, radius } from '../components/ui';
@@ -25,11 +25,13 @@ const barHeight = 64;
 export function ParentBottomBar({ activeTab, onNavigate, onStart, startLabel }: Props): React.JSX.Element {
   const [startFocused, setStartFocused] = useState(false);
   const { bottom, left, right } = useSafeAreaInsets();
-  const totalBarHeight = barHeight + bottom;
+  const { fontScale } = useWindowDimensions();
+  const contentHeight = Math.max(barHeight, Math.ceil(48 + 18 * fontScale));
+  const totalBarHeight = contentHeight + bottom;
 
   return (
     <View style={[styles.bar, { height: totalBarHeight, flexBasis: totalBarHeight, paddingLeft: left, paddingRight: right }]}>
-      <View style={styles.tabList} accessibilityRole="tablist">
+      <View style={[styles.tabList, { height: contentHeight }]} accessibilityRole="tablist">
         {tabs.slice(0, 2).map((tab) => (
           <ParentBottomBarItem key={tab.id} tab={tab} active={activeTab === tab.id} onNavigate={onNavigate} />
         ))}
@@ -75,7 +77,7 @@ function ParentBottomBarItem({
       style={({ pressed }) => [styles.item, active && styles.activeItem, focused && styles.focusRing, pressed && styles.pressed]}
     >
       <Ionicons name={active && tab.id === 'home' ? 'home' : tab.icon} size={24} color={active ? palette.violet : palette.muted} accessible={false} />
-      <Text numberOfLines={1} style={[styles.label, active && styles.activeLabel]}>{tab.label}</Text>
+      <Text numberOfLines={2} style={[styles.label, active && styles.activeLabel]}>{tab.label}</Text>
     </Pressable>
   );
 }

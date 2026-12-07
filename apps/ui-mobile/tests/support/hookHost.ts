@@ -2,8 +2,8 @@
  * A very small host for rendering real app components in vitest without a React renderer package.
  * It replaces only the hooks (`useState`, `useRef`, `useEffect`, `useMemo`, `useCallback`); elements stay
  * real React elements. Function components are called with per-position hook slots, string element types
- * (the mocked native primitives) become tree nodes. It is not a React renderer: no scheduling priorities,
- * no context, no class components. A component that needs more fails loudly.
+ * (the mocked native primitives) become tree nodes. Context reads use the default value only; this host
+ * does not implement providers, scheduling priorities or class components.
  */
 import type { ReactElement, ReactNode } from 'react';
 
@@ -57,6 +57,9 @@ export const hooks = {
   },
   useCallback<T>(callback: T, deps: readonly unknown[]) {
     return hooks.useMemo(() => callback, deps);
+  },
+  useContext<T>(context: { _currentValue: T }): T {
+    return context._currentValue;
   },
 };
 

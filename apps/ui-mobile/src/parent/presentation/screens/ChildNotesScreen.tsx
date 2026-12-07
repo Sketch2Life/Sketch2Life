@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: palette.ink, fontSize: textSize.section, fontWeight: '800' },
   cardHint: { color: palette.muted, fontSize: textSize.small, lineHeight: 19 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: palette.lavender },
+  chip: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: palette.lavender },
   chipOn: { backgroundColor: palette.violet },
   chipText: { color: palette.violetDeep, fontSize: textSize.small, fontWeight: '700' },
   chipTextOn: { color: palette.actionText },

@@ -123,6 +123,26 @@ function DetailLine({ label, text }: { label: string; text: string }): React.JSX
   );
 }
 
+function ActivityInstructions({ text }: { text: string }): React.JSX.Element | null {
+  if (!text.trim()) return null;
+  const steps = text.trim().split(/(?=\b\d+\s*[.)]\s+)/u).map((part) => part.trim()).filter(Boolean);
+  if (steps.length < 2) return <DetailLine label="Cách làm" text={text} />;
+  return (
+    <View style={styles.detailLine}>
+      <Text style={styles.detailLabel}>Cách làm</Text>
+      {steps.map((step, index) => {
+        const number = /^(\d+)\s*[.)]\s*/u.exec(step);
+        return (
+          <View key={`${index}-${step}`} style={styles.instructionRow}>
+            <View style={styles.instructionNumber}><Text style={styles.instructionNumberText}>{number?.[1] ?? index + 1}</Text></View>
+            <Text style={styles.instructionText}>{number ? step.slice(number[0].length) : step}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
   run: ParentStoryRunSummary;
   content: RunContent | null | undefined;
@@ -140,11 +160,23 @@ function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
 
   return (
     <>
-      <Card style={styles.runCard}>
-        <RunHeading run={run} title={copy.title} about={copy.about} date={copy.date} />
-        {run.run_state === 'COMPLETED' && !run.deleting ? (
-          <PrimaryButton label="Xem lại video" onPress={() => onWatch(run.run_id)} />
-        ) : null}
+      <Card style={styles.detailHero}>
+        <View style={styles.detailHeroTop}>
+          <View style={styles.detailHeroIcon}><Ionicons name={runIcon(run.run_state)} size={24} color={historyColors.purple} accessible={false} /></View>
+          <View style={styles.detailHeroCopy}>
+            <Text style={styles.detailEyebrow}>Buổi học của bé</Text>
+            <Text style={styles.detailHeroTitle}>{copy.title}</Text>
+          </View>
+        </View>
+        {copy.about ? <Text style={styles.detailHeroAbout}>{copy.about}</Text> : null}
+        <View style={styles.detailHeroFooter}>
+          <View style={styles.runStatePill}>
+            <View style={[styles.runStateDot, run.run_state === 'COMPLETED' && styles.runStateDotComplete, run.run_state === 'FAILED' && styles.runStateDotFailed]} />
+            <Text style={styles.runStateText}>{run.deleting ? 'Đang xóa' : runStateLabel(run.run_state)}</Text>
+          </View>
+          {copy.date ? <Text style={styles.runMeta}>{copy.date}</Text> : null}
+        </View>
+        {run.run_state === 'COMPLETED' && !run.deleting ? <PrimaryButton label="Xem lại video" onPress={() => onWatch(run.run_id)} /> : null}
       </Card>
 
       {content === undefined && !run.deleting ? <Notice text="Đang tải nội dung…" /> : null}
@@ -152,15 +184,18 @@ function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
 
       {activity ? (
         <>
-          <SectionTitle>Hoạt động</SectionTitle>
-          <Card style={styles.runCard}>
-            <Text style={styles.runTitle}>{activity.title}</Text>
+          <SectionTitle>Hoạt động cùng bé</SectionTitle>
+          <Card style={styles.detailContentCard}>
+            <View style={styles.activityHeading}>
+              <View style={styles.activityIcon}><Ionicons name="color-palette-outline" size={21} color={historyColors.purple} accessible={false} /></View>
+              <Text style={styles.activityTitle}>{activity.title}</Text>
+            </View>
             <DetailLine label="Mục tiêu" text={activity.objective} />
             <DetailLine label="Cần có" text={activity.materials_text} />
             <DetailLine label="Chuẩn bị" text={activity.preparation_text} />
-            <DetailLine label="Cách làm" text={activity.instructions_text} />
+            <ActivityInstructions text={activity.instructions_text} />
             <DetailLine label="Quan sát bé" text={activity.observation_notes} />
-            {activity.safety_notes.trim() ? <Text style={styles.safetyNote}>Lưu ý an toàn: {activity.safety_notes}</Text> : null}
+            {activity.safety_notes.trim() ? <View style={styles.safetyBox}><Ionicons name="shield-checkmark-outline" size={19} color={palette.warning} accessible={false} /><Text style={styles.safetyNote}>Lưu ý an toàn: {activity.safety_notes}</Text></View> : null}
           </Card>
         </>
       ) : null}
@@ -168,11 +203,14 @@ function RunDetail({ run, content, onRetry, onCancel, onDelete, onWatch }: {
       {story ? (
         <>
           <SectionTitle>Câu chuyện</SectionTitle>
-          <Card style={styles.runCard}>
-            <Text style={styles.runTitle}>{story.title}</Text>
-            <Text style={styles.detailText}>{story.story.opening}</Text>
-            <Text style={styles.detailText}>{story.story.middle}</Text>
-            <Text style={styles.detailText}>{story.story.ending}</Text>
+          <Card style={styles.detailContentCard}>
+            <View style={styles.activityHeading}>
+              <View style={styles.activityIcon}><Ionicons name="book-outline" size={21} color={historyColors.purple} accessible={false} /></View>
+              <Text style={styles.activityTitle}>{story.title}</Text>
+            </View>
+            <DetailLine label="Mở đầu" text={story.story.opening} />
+            <DetailLine label="Diễn biến" text={story.story.middle} />
+            <DetailLine label="Kết thúc" text={story.story.ending} />
           </Card>
         </>
       ) : null}
@@ -307,10 +345,27 @@ const styles = StyleSheet.create({
   runStateText: { color: historyColors.deepPurple, fontSize: 13, fontWeight: '700', lineHeight: 18 },
   runMeta: { color: palette.muted, fontSize: 13, lineHeight: 18, flexShrink: 1, minWidth: 0 },
   runDescription: { color: historyColors.deepPurple, fontSize: 13, lineHeight: 19, flexShrink: 1, minWidth: 0 },
-  detailLine: { gap: 2, minWidth: 0 },
-  detailLabel: { color: palette.muted, fontSize: 13, lineHeight: 18, fontWeight: '700' },
-  detailText: { color: palette.ink, fontSize: 15, lineHeight: 22, flexShrink: 1, minWidth: 0 },
-  safetyNote: { backgroundColor: palette.warningSoft, borderRadius: 12, color: palette.warning, fontSize: 13, lineHeight: 19, padding: 10 },
+  detailHero: { backgroundColor: '#FFFFFF', borderRadius: 20, gap: 15, minWidth: 0, padding: 20, shadowColor: historyColors.deepPurple, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.06, shadowRadius: 14, elevation: 2 },
+  detailHeroTop: { alignItems: 'flex-start', flexDirection: 'row', gap: 12 },
+  detailHeroIcon: { alignItems: 'center', backgroundColor: historyColors.lavender, borderRadius: 12, height: 50, justifyContent: 'center', width: 50 },
+  detailHeroCopy: { flex: 1, gap: 5, minWidth: 0 },
+  detailEyebrow: { color: historyColors.purple, fontSize: 13, fontWeight: '800', lineHeight: 18 },
+  detailHeroTitle: { color: historyColors.deepPurple, fontSize: 20, fontWeight: '800', lineHeight: 26, flexShrink: 1 },
+  detailHeroAbout: { color: palette.ink, fontSize: 14, lineHeight: 20 },
+  detailHeroFooter: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'space-between' },
+  detailContentCard: { backgroundColor: '#FFFFFF', borderRadius: 20, gap: 0, minWidth: 0, paddingHorizontal: 20, paddingVertical: 5, shadowColor: historyColors.deepPurple, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.05, shadowRadius: 13, elevation: 2 },
+  activityHeading: { alignItems: 'center', flexDirection: 'row', gap: 11, paddingVertical: 16 },
+  activityIcon: { alignItems: 'center', backgroundColor: historyColors.lavender, borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
+  activityTitle: { color: historyColors.deepPurple, flex: 1, fontSize: 17, fontWeight: '800', lineHeight: 23 },
+  detailLine: { borderTopColor: '#F0E9F6', borderTopWidth: 1, gap: 6, minWidth: 0, paddingVertical: 15 },
+  detailLabel: { color: historyColors.purple, fontSize: 13, lineHeight: 18, fontWeight: '800' },
+  detailText: { color: palette.ink, fontSize: 15, lineHeight: 23, flexShrink: 1, minWidth: 0 },
+  instructionRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 11, paddingVertical: 5 },
+  instructionNumber: { alignItems: 'center', backgroundColor: historyColors.lavender, borderRadius: 12, height: 27, justifyContent: 'center', width: 27 },
+  instructionNumberText: { color: historyColors.purple, fontSize: 13, fontWeight: '800' },
+  instructionText: { color: palette.ink, flex: 1, fontSize: 15, lineHeight: 23 },
+  safetyBox: { alignItems: 'flex-start', backgroundColor: palette.warningSoft, borderRadius: 12, flexDirection: 'row', gap: 9, marginBottom: 15, padding: 12 },
+  safetyNote: { color: palette.warning, flex: 1, fontSize: 13, lineHeight: 19 },
 });
 
 function runIcon(value: string): React.ComponentProps<typeof Ionicons>['name'] {

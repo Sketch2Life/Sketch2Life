@@ -122,7 +122,7 @@ describe('R0 parent primitives accessibility contracts', () => {
     expect(uiSource).toContain('return <View style={[styles.card, style]}>{children}</View>;');
     expect(uiSource).not.toContain('cardOutlinePath');
     expect(uiSource).not.toContain('preserveAspectRatio="none"');
-    expect(bottomBarSource).toContain('const totalBarHeight = barHeight + bottom;');
+    expect(bottomBarSource).toContain('const totalBarHeight = contentHeight + bottom;');
     expect(bottomBarSource).toContain('const barHeight = 64;');
     expect(bottomBarSource).toContain('size={24}');
     expect(bottomBarSource).toContain('fontSize: 12');
@@ -133,7 +133,7 @@ describe('R0 parent primitives accessibility contracts', () => {
   });
 
   it('keeps minimum and preferred targets and optional prop defaults in the source contract', () => {
-    expect(uiSource).toMatch(/minimum:\s*44/);
+    expect(uiSource).toMatch(/minimum:\s*48/);
     expect(uiSource).toMatch(/primary:\s*52/);
     expect(uiSource).toMatch(/navigation:\s*52/);
     expect(uiSource).toContain('backDisabled = false');
@@ -202,7 +202,14 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(googleSignInButtonSource).toContain('minHeight: 52');
     expect(googleSignInButtonSource).toContain('name="logo-google" size={18}');
     expect(settingsScreenSource).toContain('Chỉ cho buổi này, chưa lưu vào tài khoản.');
-    expect(settingsScreenSource).toContain('Bật gợi ý nét vẽ trong phiên hiện tại');
+    expect(settingsScreenSource).toContain('Gợi ý nét vẽ');
+    expect(settingsScreenSource).toContain('accessibilityRole="switch"');
+    expect(settingsScreenSource).toContain('accessibilityState={{ checked: props.sketchGuideEnabled }}');
+    expect(settingsScreenSource).toContain('SwitchIndicator checked={props.sketchGuideEnabled}');
+    expect(settingsScreenSource).not.toContain('<Switch');
+    expect(ideaScreenSource).toContain('SwitchIndicator checked={props.guideEnabled}');
+    expect(ideaScreenSource).not.toContain('<Switch');
+    expect(uiSource).toContain('export function SwitchIndicator');
     expect(settingsScreenSource).not.toContain('line-sketch');
     expect(settingsScreenSource).toContain('title="Trong buổi vẽ" onBack={props.onBack}');
   });
@@ -213,9 +220,9 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
     expect(authScreenSource).toContain('styles.backgroundImage');
     expect(authScreenSource).toContain('styles.formCard');
     expect(accountScreenSource).toContain('style={styles.emailRow}');
-    expect(settingsScreenSource).toContain('style={styles.preferenceRow}');
+    expect(settingsScreenSource).toContain('styles.preferenceRow, pressed && styles.preferencePressed');
     expect(homeScreenSource).toContain('styles.profileSelector');
-    expect(homeScreenSource).toContain('styles.actions');
+    expect(homeScreenSource).toContain('styles.lessonsSection');
     expect(profileScreenSource).toContain('style={styles.profileListCard}');
     expect(profileFormSource).toContain('style={styles.fieldsCard}');
     expect(profileFormSource).toContain('style={styles.genderGrid}');
@@ -258,16 +265,16 @@ describe('L1 Vietnamese copy and paper presentation contracts', () => {
   it('keeps home and profile actions on the existing run, selection, and eligibility conditions', () => {
     expect(homeScreenSource).toContain('Từ nét vẽ đến câu chuyện');
     expect(homeScreenSource).toContain("require('../../../../assets/home/home-story-hero.png')");
-    expect(homeScreenSource).toContain('label="Chụp tranh"');
-    expect(homeScreenSource).toContain('Chọn ảnh từ thư viện');
+    expect(homeScreenSource).not.toContain('label="Chụp tranh"');
+    expect(homeScreenSource).not.toContain('Chọn ảnh từ thư viện');
     expect(homeScreenSource).toContain('visibleRun = activeRun && !terminalRunStates.has(activeRun.run_state)');
     expect(homeScreenSource).toContain('function runProgressState(run: ParentStoryRunV1)');
     expect(homeScreenSource).not.toContain('home-creative-duo.png');
     expect(homeScreenSource).not.toContain('percent:');
     expect(homeScreenSource).toContain('accessibilityLabel={`${title}. ${subtitle}`}');
     expect(homeScreenSource).toContain('onPress={onOpenLessons}');
-    expect(homeScreenSource).toContain('onPress={onStart}');
-    expect(homeScreenSource).toContain('onPress={onPickFromLibrary}');
+    expect(parentExpoAppSource).toContain('startCaptureFlow(null)');
+    expect(parentExpoAppSource).toContain('if (parent.activeRun)');
     expect(homeScreenSource).toContain('setProfilePickerVisible(true)');
     expect(homeScreenSource).toContain('Quản lý hồ sơ');
     expect(homeScreenSource).not.toContain('Tạo hồ sơ để lưu độ tuổi và sở thích cho từng buổi.');
@@ -484,7 +491,7 @@ describe('R2 backend route boundary', () => {
     expect(lessonGallerySource).not.toContain('Có thể tiếp tục không cần bài giảng');
     expect(lessonGallerySource).not.toContain('Tiếp tục không dùng bài giảng');
     expect(ideaScreenSource).not.toContain('cause.message');
-    expect(lessonGallerySource).toContain('`Phiên bản ${props.selectedLesson.version_no}`');
+    expect(lessonGallerySource).toContain('Phiên bản {props.selectedLesson.version_no}');
     expect(lessonGallerySource).toContain('lessonInvitationStateLabel(item.state)');
     expect(lessonGallerySource).toContain('parentGroupInvitationStateLabel(item.state)');
     expect(lessonGallerySource).toContain("catalog.emptyState === 'no-lessons' && !props.loading && !props.error");
@@ -513,8 +520,8 @@ describe('R2 backend route boundary', () => {
     expect(transcriptReviewSource).toContain('emptyCard: { backgroundColor: palette.white, gap: 12, minWidth: 0 }');
     expect(understandingScreenSource).toContain('candidateCard: { gap: 13 }');
     expect(understandingScreenSource).toContain('label="Xác nhận chủ thể"');
-    expect(contextScreenSource).toContain('snapshotCard: { backgroundColor: palette.white, gap: 14, minWidth: 0 }');
-    expect(contextScreenSource).toContain('Sở thích được phép dùng: {snapshot.interests_summary}');
+    expect(contextScreenSource).toContain('snapshotCard: { backgroundColor: palette.white');
+    expect(contextScreenSource).toContain('Sở thích được phép sử dụng');
     expect(contextScreenSource).not.toContain('consent');
     expect(contextScreenSource).toContain('snapshotText: { color: palette.ink, fontSize: 14, lineHeight: 21, minWidth: 0, flexShrink: 1 }');
     expect(contextScreenSource).toContain('</Card>\n\n      {props.contextRun && !subjectConfirmed ? <Notice');
@@ -529,7 +536,7 @@ describe('R2 backend route boundary', () => {
     expect(previewHarnessSource).toContain('numberOfLines={1} allowFontScaling={false} style={styles.marker}');
     expect(previewHarnessSource).toContain('style={styles.tabStrip}');
     expect(previewHarnessSource).toContain('tabStrip: { height: 56, maxHeight: 56, flexGrow: 0, flexShrink: 0 }');
-    expect(previewHarnessSource).toContain('tab: { minHeight: 44');
+    expect(previewHarnessSource).toContain('tab: { minHeight: 48');
     expect(previewHarnessSource).toContain("{ id: 'profiles', label: 'Cài đặt' }");
     expect(previewHarnessSource).toContain("{ id: 'family-unselected', label: 'Cài đặt · chưa chọn' }");
     expect(previewHarnessSource).toContain("{ id: 'home-new', label: 'Trang chủ · buổi mới' }");

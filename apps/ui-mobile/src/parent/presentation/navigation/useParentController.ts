@@ -843,8 +843,15 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   async function chooseLesson(lessonId: string): Promise<void> {
+    if (lessonLoadingId) return;
+    if (galleryMode === 'gallery' && galleryLesson?.lesson_id === lessonId) {
+      setGalleryLesson(null);
+      setLessonError('');
+      return;
+    }
     setLessonLoadingId(lessonId);
     setLessonError('');
+    if (galleryMode === 'gallery') setGalleryLesson(null);
     try {
       const summaries = lessons.filter((item) => item.lesson_id === lessonId);
       const summary = summaries[0];

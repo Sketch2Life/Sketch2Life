@@ -64,6 +64,10 @@ function expiryLabel(value: string | null): string | null {
   return `Có hiệu lực đến ${date.toLocaleDateString('vi-VN')}`;
 }
 
+function drawingSteps(value: string): string[] {
+  return value.trim().split(/(?=Bước\s+\d+\s*:)/iu).map((step) => step.trim()).filter(Boolean);
+}
+
 function StatusPill({ label, selected = false }: { label: string; selected?: boolean }): React.JSX.Element {
   return (
     <View style={[styles.statusPill, selected && styles.statusPillSelected]}>
@@ -115,7 +119,8 @@ function LessonRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${lesson.title}, ${lesson.topic || 'bài học'}, ${lesson.activity_count} hoạt động, ${accessLabel(lesson.access_source)}`}
-      accessibilityState={{ selected: isOpen, busy }}
+      accessibilityHint={isOpen ? 'Chạm để thu gọn nội dung' : 'Chạm để xem nội dung bài học'}
+      accessibilityState={{ selected: isOpen, expanded: isOpen, busy }}
       onPress={onPress}
       disabled={busy}
       style={({ pressed }) => [styles.lessonRow, isOpen && styles.lessonRowOpen, pressed && styles.lessonRowPressed]}
@@ -134,8 +139,8 @@ function LessonRow({
         </View>
       </View>
       <View style={styles.lessonRowEnd}>
-        {isPreset ? <StatusPill label="Đang dùng" selected /> : isOpen ? <StatusPill label="Đang xem" /> : null}
-        <Ionicons name="chevron-forward" size={19} color={colors.mutedPurple} accessible={false} />
+        {isPreset ? <Ionicons name="checkmark-circle" size={20} color={colors.purple} accessible={false} /> : null}
+        <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={19} color={colors.mutedPurple} accessible={false} />
       </View>
     </Pressable>
   );
@@ -175,12 +180,14 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
 
   const detail = props.selectedLesson ? (
     <Card style={styles.detailCard}>
-      {selectedVersion ? <StatusPill label="Đang dùng" selected /> : null}
-      <Text style={styles.detailTitle}>{props.selectedLesson.title}</Text>
-      <Text style={styles.detailMeta}>
-        {[props.selectedLesson.topic, `Phiên bản ${props.selectedLesson.version_no}`, accessLabel(props.selectedLesson.access_source)]
-          .filter(Boolean).join(', ')}
-      </Text>
+      <View style={styles.detailHeader}>
+        <View style={styles.detailHeaderCopy}>
+          <Text style={styles.detailEyebrow}>Nội dung giáo án</Text>
+          <Text style={styles.detailTitle}>{props.selectedLesson.title}</Text>
+          <Text style={styles.detailMeta}>Phiên bản {props.selectedLesson.version_no} · {accessLabel(props.selectedLesson.access_source)}</Text>
+        </View>
+        {selectedVersion ? <StatusPill label="Đang dùng" selected /> : null}
+      </View>
 
       {props.selectedLesson.drawing_subject.trim() ? (
         <View style={styles.subjectCallout}>
@@ -205,7 +212,15 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
 
       {props.selectedLesson.drawing_steps_text.trim() ? (
         <DetailSection icon="create-outline" title="Các bước vẽ">
-          <Text style={styles.bodyText}>{props.selectedLesson.drawing_steps_text}</Text>
+          {drawingSteps(props.selectedLesson.drawing_steps_text).map((step, index) => {
+            const match = /^Bước\s+(\d+)\s*:\s*/iu.exec(step);
+            return (
+              <View key={`${index}-${step}`} style={styles.stepRow}>
+                <View style={styles.stepNumber}><Text style={styles.stepNumberText}>{match?.[1] ?? index + 1}</Text></View>
+                <Text style={styles.stepText}>{match ? step.slice(match[0].length).trim() : step}</Text>
+              </View>
+            );
+          })}
         </DetailSection>
       ) : null}
 
@@ -243,9 +258,6 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
       {props.feedback && !isPicker ? <LessonFeedbackSection state={props.feedback} /> : null}
     </Card>
   ) : null;
-  const openRowShown = catalog.visibleLessons.some((lesson) => props.selectedLesson?.lesson_id === lesson.lesson_id
-    && props.selectedLesson.version_id === lesson.version_id);
-
   if (inbox && !isPicker) {
     return (
       <ScreenFrame title="Lời mời" onBack={() => { props.onClearError?.(); setInbox(false); }} safeAreaEdges={['top', 'right', 'left']}>
@@ -320,6 +332,7 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
     <ScreenFrame
       title={isPicker ? 'Chọn bài học' : 'Kho giáo án'}
       onBack={isPicker ? props.onBack : undefined}
+      scrollKey={props.selectedLesson?.version_id ?? props.loadingId}
       safeAreaEdges={isPicker ? ['top', 'right', 'bottom', 'left'] : ['top', 'right', 'left']}
     >
       {errorNotice}
@@ -367,7 +380,10 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
         ) : null}
 
         {catalog.visibleLessons.length > 0 ? (
-          <Text accessibilityLiveRegion="polite" style={styles.resultCount}>{catalog.visibleLessons.length} giáo án</Text>
+          <View style={styles.resultHeading}>
+            <Text style={styles.resultTitle}>Bài học cho bé</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.resultCount}>{catalog.visibleLessons.length} giáo án</Text>
+          </View>
         ) : null}
 
         {props.loading && props.lessons.length === 0 ? (
@@ -421,8 +437,6 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
         </View>
       ) : null}
 
-      {/* A lesson opened elsewhere and not in the list still shows; a search that hides it hides it. */}
-      {openRowShown || query.trim() ? null : detail}
     </ScreenFrame>
   );
 }
@@ -438,13 +452,15 @@ const colors = {
 };
 
 const styles = StyleSheet.create({
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  inboxButton: { minWidth: 52, minHeight: 52, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.lavender, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  inboxButton: { minWidth: 52, minHeight: 52, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.lavender, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   inboxCount: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
   inboxCountText: { color: '#FFFFFF', fontSize: 13, lineHeight: 18, fontWeight: '800' },
-  resultCount: { color: palette.muted, fontSize: 13, lineHeight: 18 },
-  catalogCard: { gap: 12, minWidth: 0 },
-  topicFilters: { alignItems: 'center', gap: 8, paddingRight: 4 },
+  resultHeading: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginTop: 9 },
+  resultTitle: { color: colors.deepPurple, fontSize: 18, fontWeight: '800', lineHeight: 25 },
+  resultCount: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
+  catalogCard: { gap: 13, minWidth: 0 },
+  topicFilters: { alignItems: 'center', gap: 8, paddingRight: 4, paddingVertical: 2 },
   topicChip: {
     alignItems: 'center',
     backgroundColor: colors.warmSurface,
@@ -452,8 +468,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 42,
-    paddingHorizontal: 15,
+    minHeight: 48,
+    paddingHorizontal: 16,
   },
   topicChipSelected: { backgroundColor: colors.purple, borderColor: colors.purple },
   topicChipPressed: { opacity: 0.78 },
@@ -461,29 +477,34 @@ const styles = StyleSheet.create({
   topicChipTextSelected: { color: '#FFFFFF' },
   lessonRow: {
     alignItems: 'center',
-    backgroundColor: colors.warmSurface,
+    backgroundColor: '#FFFFFF',
     borderColor: '#EEE5F6',
     borderRadius: 20,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 11,
-    minHeight: 92,
-    paddingHorizontal: 11,
-    paddingVertical: 11,
+    minHeight: 90,
+    paddingHorizontal: 13,
+    paddingVertical: 13,
+    shadowColor: '#281451',
+    shadowOpacity: 0.055,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
-  lessonRowOpen: { backgroundColor: colors.softLavender, borderColor: '#CDB6EF' },
+  lessonRowOpen: { backgroundColor: '#F9F5FF', borderColor: '#B692EA' },
   lessonRowPressed: { opacity: 0.82 },
   lessonIconTile: {
     alignItems: 'center',
     backgroundColor: '#F1E7FF',
     borderRadius: 12,
-    height: 48,
+    height: 52,
     justifyContent: 'center',
-    width: 48,
+    width: 52,
   },
   lessonIconTileOpen: { backgroundColor: '#E5D4FF' },
   lessonRowCopy: { flex: 1, gap: 3, minWidth: 0 },
-  lessonTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 20 },
+  lessonTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 21 },
   lessonTopic: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   lessonMetaRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 3 },
   statusPill: {
@@ -499,7 +520,7 @@ const styles = StyleSheet.create({
   statusPillText: { color: colors.deepPurple, fontSize: 13, fontWeight: '700', lineHeight: 18 },
   statusPillTextSelected: { color: colors.purple },
   activityCount: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
-  lessonRowEnd: { alignItems: 'flex-end', gap: 7, justifyContent: 'center' },
+  lessonRowEnd: { alignItems: 'center', gap: 7, justifyContent: 'center' },
   loadingState: { alignItems: 'center', flexDirection: 'row', gap: 11, paddingVertical: 14 },
   inlineLoading: { alignItems: 'center', flexDirection: 'row', gap: 10, paddingHorizontal: 5, paddingVertical: 3 },
   stateBody: { color: palette.muted, fontSize: 13, lineHeight: 19, flexShrink: 1 },
@@ -515,26 +536,38 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.deepPurple, fontSize: 17, fontWeight: '800', lineHeight: 23, textAlign: 'center' },
   detailCard: {
-    backgroundColor: '#FFFEFC',
+    backgroundColor: '#FFFFFF',
     borderColor: colors.border,
     borderRadius: 20,
-    borderWidth: 1.2,
-    gap: 15,
-    padding: 17,
+    borderWidth: 1,
+    gap: 20,
+    padding: 18,
     minWidth: 0,
+    shadowColor: '#281451',
+    shadowOpacity: 0.06,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 2,
   },
-  detailTitle: { color: colors.deepPurple, fontSize: 21, fontWeight: '800', lineHeight: 27 },
+  detailHeader: { gap: 10 },
+  detailHeaderCopy: { gap: 6 },
+  detailEyebrow: { color: colors.purple, fontSize: 13, fontWeight: '800' },
+  detailTitle: { color: colors.deepPurple, fontSize: 20, fontWeight: '800', lineHeight: 27 },
   detailMeta: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
-  subjectCallout: { alignItems: 'center', backgroundColor: colors.softLavender, borderRadius: 12, flexDirection: 'row', gap: 11, padding: 13 },
+  subjectCallout: { alignItems: 'center', backgroundColor: colors.softLavender, borderRadius: 12, flexDirection: 'row', gap: 12, padding: 15 },
   subjectCopy: { flex: 1, gap: 2, minWidth: 0 },
   subjectLabel: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
   subjectTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 21 },
-  detailSection: { gap: 9, minWidth: 0 },
-  detailSectionHeading: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  detailSectionTitle: { color: colors.deepPurple, fontSize: 14, fontWeight: '800', lineHeight: 20, flexShrink: 1 },
+  detailSection: { gap: 12, minWidth: 0, borderTopColor: '#F0E9F6', borderTopWidth: 1, paddingTop: 18 },
+  detailSectionHeading: { alignItems: 'center', flexDirection: 'row', gap: 9 },
+  detailSectionTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 21, flexShrink: 1 },
   bulletRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 9, paddingLeft: 2 },
   bullet: { backgroundColor: colors.purple, borderRadius: 999, height: 7, marginTop: 6, width: 7 },
-  bodyText: { color: palette.ink, flexShrink: 1, fontSize: 13, lineHeight: 19, minWidth: 0 },
+  bodyText: { color: palette.ink, flexShrink: 1, fontSize: 14, lineHeight: 21, minWidth: 0 },
+  stepRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 11, paddingVertical: 3 },
+  stepNumber: { alignItems: 'center', backgroundColor: colors.lavender, borderRadius: 12, height: 27, justifyContent: 'center', width: 27 },
+  stepNumberText: { color: colors.purple, fontSize: 13, fontWeight: '800' },
+  stepText: { color: palette.ink, flex: 1, fontSize: 14, lineHeight: 21 },
   activityItem: { backgroundColor: colors.warmSurface, borderRadius: 12, gap: 7, padding: 12 },
   activityTitle: { color: colors.deepPurple, fontSize: 14, fontWeight: '800', lineHeight: 19 },
   activityMeta: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },

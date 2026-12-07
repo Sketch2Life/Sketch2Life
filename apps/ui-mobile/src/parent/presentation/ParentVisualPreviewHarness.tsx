@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type {
   Activity,
@@ -565,6 +566,9 @@ function UnderstandingPreview(): React.JSX.Element {
 
 export function ParentVisualPreviewHarness(): React.JSX.Element {
   const [activePreview, setActivePreview] = useState<PreviewId>('auth');
+  const [previewRewrite, setPreviewRewrite] = useState('');
+  const [previewGuideEnabled, setPreviewGuideEnabled] = useState(false);
+  const insets = useSafeAreaInsets();
   // Android Back answers the screen's own arrow here too, as in the app.
   useAppBack('home', ignoreAction);
   const previewScreens: Record<PreviewId, React.JSX.Element> = {
@@ -580,8 +584,8 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
     />,
     account: <AccountScreen user={previewUser} busy={false} error="" onChangePassword={pendingPreviewAsync} onResetPassword={pendingPreviewAsync} onBack={ignoreAction} />,
     settings: <SettingsScreen
-      sketchGuideEnabled={false}
-      onSketchGuideEnabled={ignoreAction}
+      sketchGuideEnabled={previewGuideEnabled}
+      onSketchGuideEnabled={setPreviewGuideEnabled}
       onBack={ignoreAction}
     />,
     home: <HomeScreen
@@ -723,7 +727,7 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       topic="Khu vườn và thiên nhiên"
       idea="Mô phỏng · quan sát lá và bướm."
       audio={null}
-      guideEnabled={false}
+      guideEnabled={previewGuideEnabled}
       guideBase64=""
       guideBusy={false}
       guideError=""
@@ -732,7 +736,7 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       error=""
       onIdea={ignoreAction}
       onAudio={ignoreAction}
-      onGuideToggle={ignoreAction}
+      onGuideToggle={setPreviewGuideEnabled}
       onGenerateGuide={ignoreAction}
       onOpenLessons={ignoreAction}
       onContinue={ignoreAction}
@@ -752,7 +756,7 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       storyReady
       blockedReason="Mô phỏng · lựa chọn hoạt động chưa được lưu."
       rewriteCount={0}
-      rewriteInstruction=""
+      rewriteInstruction={previewRewrite}
       busy={false}
       attempted={false}
       canConfirm={false}
@@ -765,7 +769,7 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
       onlyCancel={false}
       rewritesLeft={3}
       onOpenVideo={ignoreAction}
-      onRewriteInstruction={ignoreAction}
+      onRewriteInstruction={setPreviewRewrite}
       onRewrite={ignoreAction}
       onConfirm={ignoreAction}
       onRefresh={ignoreAction}
@@ -849,7 +853,7 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
 
   return (
     <View style={styles.container}>
-      <View style={styles.markerWrap}>
+      <View style={[styles.markerWrap, { paddingTop: Math.max(4, insets.top + 4) }]}>
         <Text accessibilityRole="header" numberOfLines={1} allowFontScaling={false} style={styles.marker}>BẢN XEM TRƯỚC · DỮ LIỆU MÔ PHỎNG</Text>
       </View>
       <ScreenScrollView
@@ -886,10 +890,10 @@ const styles = StyleSheet.create({
   marker: { color: palette.ink, fontSize: 9, lineHeight: 12, fontWeight: '900', letterSpacing: 0.3, flexShrink: 1 },
   tabStrip: { height: 56, maxHeight: 56, flexGrow: 0, flexShrink: 0 },
   tabList: { minHeight: 56, maxHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12 },
-  tab: { minHeight: 44, justifyContent: 'center', borderWidth: 1.5, borderColor: palette.line, borderRadius: 999, paddingHorizontal: 12, backgroundColor: palette.white },
+  tab: { minHeight: 48, justifyContent: 'center', borderWidth: 1.5, borderColor: palette.line, borderRadius: 999, paddingHorizontal: 12, backgroundColor: palette.white },
   selectedTab: { borderWidth: 2, backgroundColor: palette.lavender },
   pressedTab: { opacity: 0.78 },
-  tabText: { color: palette.muted, fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  tabText: { color: palette.muted, fontSize: 12, lineHeight: 16, fontWeight: '700' },
   selectedTabText: { color: palette.ink },
   screenContent: { flex: 1, minHeight: 0, backgroundColor: palette.background },
   bottomBarPreview: { flex: 1, justifyContent: 'flex-end', backgroundColor: palette.background },

@@ -74,7 +74,7 @@ describe('FEAT-102 calm parent design', () => {
     expect(bar).toContain("label: 'Cài đặt'");
     expect(bar).not.toContain('Sáng tạo</Text>');
     expect(bar).toContain("'Tiếp tục buổi sáng tạo đang mở' : 'Mở luồng sáng tạo'");
-    expect(bar).toContain('const totalBarHeight = barHeight + bottom;');
+    expect(bar).toContain('const totalBarHeight = contentHeight + bottom;');
   });
 
   it('still says what the specification asks a screen to say', () => {

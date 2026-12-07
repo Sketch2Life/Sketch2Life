@@ -35,6 +35,6 @@ export function LessonSearchField({ value, onChange }: { value: string; onChange
 const styles = StyleSheet.create({
   box: { flex: 1, minWidth: 0, minHeight: 52, paddingLeft: 16, paddingRight: 4, borderRadius: radius.full, borderWidth: 2, borderColor: palette.line, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 8 },
   boxFocused: { borderColor: palette.violet },
-  input: { flex: 1, minWidth: 0, paddingVertical: 8, color: palette.ink, fontSize: textSize.body },
-  clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  input: { flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, color: palette.ink, fontSize: textSize.body },
+  clear: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

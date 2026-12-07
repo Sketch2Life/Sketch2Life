@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   topicIcon: { alignItems: 'center', borderRadius: 12, height: 44, justifyContent: 'center', overflow: 'hidden', width: 44 },
   topicImage: { height: '100%', width: '100%' },
   topic: { flex: 1, minWidth: 0, color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
-  shuffle: { alignItems: 'center', backgroundColor: palette.lavender, borderRadius: radius.full, flexDirection: 'row', gap: 6, minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 },
+  shuffle: { alignItems: 'center', backgroundColor: palette.lavender, borderRadius: radius.full, flexDirection: 'row', gap: 6, minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 },
   shuffleLabel: { color: palette.violetDeep, fontSize: 13, fontWeight: '800' },
   list: { gap: 10 },
   card: { alignItems: 'center', backgroundColor: palette.white, borderColor: 'transparent', borderRadius: radius.m, borderWidth: 2, flexDirection: 'row', gap: 12, minHeight: 72, paddingHorizontal: 12, paddingVertical: 10 },

@@ -41,7 +41,7 @@ export function ScreenScrollView(props: React.ComponentProps<typeof ScrollView>)
 }
 
 const touchTargets = {
-  minimum: 44,
+  minimum: 48,
   primary: 52,
   navigation: 52,
 } as const;
@@ -72,6 +72,12 @@ const contrastPairs = [
   { name: 'Focus ring on lavender', foreground: palette.focus, background: palette.lavender, minimumRatio: 3 },
 ] as const;
 
+const LearningHomeNavigationContext = React.createContext<(() => void) | null>(null);
+
+export function LearningHomeNavigation({ onHome, children }: PropsWithChildren<{ onHome: (() => void) | null }>): React.JSX.Element {
+  return <LearningHomeNavigationContext.Provider value={onHome}>{children}</LearningHomeNavigationContext.Provider>;
+}
+
 export function ScreenFrame({
   title,
   stage,
@@ -79,6 +85,7 @@ export function ScreenFrame({
   backDisabled = false,
   contentCentered = false,
   scrollEnabled = true,
+  scrollKey,
   safeAreaEdges = ['top', 'right', 'bottom', 'left'],
   footer,
   children,
@@ -89,11 +96,15 @@ export function ScreenFrame({
   backDisabled?: boolean;
   contentCentered?: boolean;
   scrollEnabled?: boolean;
+  /** Reset scroll when the content switches to a different item. */
+  scrollKey?: string;
   safeAreaEdges?: Edge[];
   /** The screen's actions: they stay in reach while the content scrolls. */
   footer?: React.ReactNode;
 }>): React.JSX.Element {
   const [backFocused, setBackFocused] = useState(false);
+  const [homeFocused, setHomeFocused] = useState(false);
+  const onHome = React.useContext(LearningHomeNavigationContext);
   useScreenBack(onBack, backDisabled);
 
   return (
@@ -115,8 +126,21 @@ export function ScreenFrame({
             </TouchableOpacity>
           ) : null}
           <Text accessibilityRole="header" style={styles.heading}>{title}</Text>
+          {onHome ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Về trang chủ"
+              onPress={onHome}
+              onFocus={() => setHomeFocused(true)}
+              onBlur={() => setHomeFocused(false)}
+              style={[styles.homeButton, homeFocused && styles.focusRing]}
+            >
+              <Ionicons name="home-outline" size={22} color={palette.violetDeep} accessible={false} />
+            </TouchableOpacity>
+          ) : null}
         </View>
         <ScreenScrollView
+          key={scrollKey}
           style={styles.contentScroll}
           contentContainerStyle={[styles.scrollContent, contentCentered && styles.centeredScrollContent]}
           keyboardShouldPersistTaps="handled"
@@ -160,6 +184,15 @@ export function StepPath({ stage, labels = true }: { stage: FlowStage; labels?: 
 
 export function Card({ children, style }: PropsWithChildren<{ style?: object }>): React.JSX.Element {
   return <View style={[styles.card, style]}>{children}</View>;
+}
+
+/** Visual-only switch thumb. The enclosing control owns the 48dp tap target and accessibility state. */
+export function SwitchIndicator({ checked }: { checked: boolean }): React.JSX.Element {
+  return (
+    <View accessible={false} style={[styles.switchTrack, checked && styles.switchTrackOn]}>
+      <View style={styles.switchThumb} />
+    </View>
+  );
 }
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -467,6 +500,7 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   topBar: { minHeight: 68, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   backButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
+  homeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, minWidth: 0, color: palette.ink, fontSize: textSize.title, lineHeight: 30, fontWeight: '800' },
   contentScroll: { flex: 1, minHeight: 0 },
   scrollContent: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 16 },
@@ -479,6 +513,9 @@ const styles = StyleSheet.create({
   pathLabel: { color: palette.muted, fontSize: textSize.small, lineHeight: 18 },
   pathLabelOn: { color: palette.violet, fontWeight: '800' },
   card: { backgroundColor: palette.white, borderRadius: radius.m, padding: 16, gap: 12 },
+  switchTrack: { width: 48, height: 28, padding: 4, borderRadius: radius.full, alignItems: 'flex-start', justifyContent: 'center', backgroundColor: '#D8D1DE' },
+  switchTrackOn: { alignItems: 'flex-end', backgroundColor: '#CBB0F3' },
+  switchThumb: { width: 20, height: 20, borderRadius: radius.full, backgroundColor: palette.white, elevation: 1 },
   listGroup: { backgroundColor: palette.white, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 4 },
   listDivider: { borderTopWidth: 1, borderTopColor: palette.line },
   listRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.s },

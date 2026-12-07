@@ -234,7 +234,7 @@ const styles = StyleSheet.create({
   replay: {
     alignSelf: 'center',
     marginTop: 8,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 18,
     justifyContent: 'center',
   },

@@ -8,7 +8,7 @@ describe('Parent learning path capture intent', () => {
 
     expect(entryRoute).toContain('clearPendingCaptureIntent(); void parent.beginTopicPath();');
     expect(entryRoute).toContain('clearPendingCaptureIntent(); parent.beginLessonPath();');
-    expect(source).toContain('function startCaptureFlow(source: \'camera\' | \'gallery\')');
+    expect(source).toContain("function startCaptureFlow(source: 'camera' | 'gallery' | null");
     expect(source).toContain('setPendingCaptureSource(source);');
   });
 
