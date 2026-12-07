@@ -347,20 +347,26 @@ def _fallen_leaves(pen: _Crayon) -> None:
 
 
 def _rainbow(pen: _Crayon) -> None:
-    bands = ((226, 74, 66), (244, 152, 56), (250, 214, 72), (104, 186, 96), (88, 150, 226),
-             (146, 104, 204))
+    bands = ((226, 100, 92), (235, 158, 92), (237, 211, 112), (127, 185, 119),
+             (113, 161, 215), (158, 129, 202))
     thick = .075 * pen.width
     for number, colour in enumerate(bands):
         inset = number * thick * .98
-        pen.draw.arc(
-            (.04 * pen.width + inset, .06 * pen.height + inset,
-             .96 * pen.width - inset, 1.78 * pen.height - inset),
-            180, 360, fill=(*colour, 255), width=round(thick) + 2,
-        )
+        for _ in range(5):
+            radius_x = .46 * pen.width - inset
+            radius_y = .86 * pen.height - inset
+            points = []
+            for step in range(81):
+                angle = math.pi + math.pi * step / 80
+                jitter = pen.jitter.uniform(-.08, .08) * thick
+                points.append((.5 * pen.width + (radius_x + jitter) * math.cos(angle),
+                               .92 * pen.height + (radius_y + jitter) * math.sin(angle)))
+            pen.draw.line(points, fill=(*colour, 255), joint="curve",
+                          width=round(thick * pen.jitter.uniform(1.02, 1.10)) + 2)
     for x in (.11, .89):
         for dx, dy, across in ((-.06, .0, .06), (.05, .01, .06), (0, -.06, .07)):
-            pen.blob(x + dx, .9 + dy, across, .1, (246, 247, 250))
-        _fill(pen, (x - .09, .82, x + .09, .98), (246, 247, 250))
+            pen.blob(x + dx, .9 + dy, across, .1, (226, 230, 238))
+        _fill(pen, (x - .09, .82, x + .09, .98), (226, 230, 238))
 
 
 def _cloud(pen: _Crayon) -> None:

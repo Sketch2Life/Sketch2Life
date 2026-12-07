@@ -250,6 +250,16 @@ def _water_band_level(backdrop: Backdrop) -> float | None:
     if not bands:
         return None
     top, bottom = bands[-1]
+    if backdrop.place == "beach" and top < 40:
+        # A blue sky can join the sea; find the darker shoreline-facing band.
+        brightness = [sum(sum(sample.getpixel((x, y))) for x in range(25, 55)) / 90
+                      for y in range(100)]
+        candidates = range(max(top + 4, 32), min(bottom - 6, 55))
+        split = max(candidates, key=lambda y: sum(brightness[y - 4:y])
+                    - sum(brightness[y:y + 4]), default=top)
+        drop = sum(brightness[split - 4:split]) - sum(brightness[split:split + 4])
+        if split != top and drop > 40:
+            top = split
     return (top + bottom) / 200
 
 
