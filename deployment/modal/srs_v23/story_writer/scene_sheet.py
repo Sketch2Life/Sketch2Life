@@ -45,11 +45,35 @@ from story_writer.kinds import (
     approved_place_code,
     motion_family,
 )
-from story_writer.lexicon import PROP_WORDS, named_props
+from story_writer.lexicon import PLACE_WORDS, PROP_WORDS, named_props, spoken
 from story_writer.plan import STORY_KEYS, _idea_text, _Plan, code_name
 from story_writer.prompts import prompt_text
 
 _LOG = logging.getLogger("video_director")
+
+
+def wished_codes(plan: _Plan) -> set[str]:
+    """Recognize catalogue wishes without treating adult text as executable instructions."""
+    from story_writer.kinds import _PLACE_PATTERNS, _PROP_WORDS
+
+    text = spoken(" ".join(str(plan.data.get(key) or "") for key in
+                           ("adult_confirmed_idea", "adult_rewrite_hint")), plan.name)
+    found = {code for _, code in named_props(text)}
+    places = {**PLACE_WORDS, "biển": ("beach",)}
+    for word, codes in places.items():
+        if re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text):
+            found.add(codes[0])
+    for code, pattern in _PLACE_PATTERNS:
+        if re.search(rf"(?<!\w)(?:{pattern})(?!\w)", text):
+            found.add(code)
+    for code, words in _PROP_WORDS:
+        if any(re.search(rf"(?<!\w){re.escape(word)}(?!\w)", text) for word in words):
+            found.add(code)
+    return found & (set(approved_places(motion_family(plan.subject))) | set(APPROVED_PROPS))
+
+
+def sheet_codes(sheet: Sheet) -> set[str]:
+    return {code for row in sheet.rows for code in (row["place"], *row["props"])}
 
 # The Vietnamese words the writer is given for each place code.
 _PLACE_NAMES = {

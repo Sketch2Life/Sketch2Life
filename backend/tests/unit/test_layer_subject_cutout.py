@@ -1,7 +1,7 @@
 from io import BytesIO
 
 import pytest
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.art import (
     clean_subject_mask,
@@ -239,3 +239,21 @@ def test_vehicle_keeps_wheels_but_leaves_underbody_gap_and_road_transparent() ->
     assert mask.getpixel((111, 155)) == 255
     assert mask.getpixel((198, 174)) == 0
     assert mask.getpixel((198, 190)) == 0
+
+
+def test_cutout_removes_white_outer_rim_and_keeps_pale_sail():
+    image = Image.new("RGB", (100, 100), "white")
+    draw = ImageDraw.Draw(image)
+    draw.polygon(((30, 15), (30, 75), (80, 75)), fill=(250, 240, 120))
+    draw.rectangle((45, 60, 50, 65), fill="white")
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).polygon(((28, 13), (28, 77), (83, 77)), fill=255)
+    art = cut_subject(image, mask).image
+    alpha = art.getchannel("A")
+    opaque = alpha.point(lambda value: 255 if value == 255 else 0)
+    ring = ImageChops.subtract(opaque, opaque.filter(ImageFilter.MinFilter(3)))
+    for rgb, edge in zip(art.convert("RGB").getdata(), ring.getdata(), strict=True):
+        assert not (edge and all(channel > 235 for channel in rgb))
+    assert art.getpixel((12, 52))[:3] == (250, 240, 120)
+    assert art.getpixel((19, 49))[:3] == (255, 255, 255)
+    assert art.getpixel((19, 49))[3] == 255

@@ -7,16 +7,19 @@ The ground line stays where it is in every view, so feet and shadows agree with 
 from __future__ import annotations
 
 import math
+import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final
 
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 from sketch2life.domain.layer_stage import Stage
 from sketch2life.infrastructure.story_video.layers.backdrop import (
     Backdrop,
     Picture,
+    _crayon_texture,
+    _textured,
     backdrop_for,
     painted_backdrop,
 )
@@ -214,8 +217,13 @@ def _standing(
             visible_width = alpha[2] - alpha[0] if alpha else prop.picture.width
             wide = max(wide, math.ceil(subject_width * prop.picture.width / visible_width))
         picture = prop.picture.resize((wide, tall), Image.Resampling.LANCZOS)
+        if code is not None:
+            texture = _crayon_texture(picture.size, f"placed/{code}", horizontal=False)
+            picture = _textured(picture, texture)
         if stage.light != "day":
             picture = _graded(picture, stage.light)
+        if where == "sky" and code in ("cloud", "rainbow"):
+            picture.putalpha(picture.getchannel("A").point(lambda value: round(value * .88)))
         across = 0.72 if stage.action == "play" and prop.name == stage.goal else _PROP_AT[side]
         if code is not None and where == "stand" and index == 0 and stage.action in _STAYING:
             across = _BESIDE_AT  # the subject does not go to it: it is already beside it
@@ -345,6 +353,43 @@ def setting_for(
     goal = None
     if props:
         standing, goal = _standing(props, stage, size, backdrop.ground_y, mirrored, subject_width)
+        # Water plants grow within the water, not on the shore's ground line.
+        if stage.place in ("water", "pond", "beach"):
+            from sketch2life.infrastructure.story_video.layers.renderer import _water_band
+
+            water = _water_band(backdrop)
+            if water is not None:
+                # The camera zoom keeps the ground fixed, but moves the water edges.
+                offset = backdrop.ground_y * (1 - 1 / zoom)
+                visible_top = (water[0] - offset) * zoom
+                visible_bottom = (water[1] - offset) * zoom
+                top = math.ceil(height * max(water[0], visible_top, 0))
+                # Rooted near the sea floor, under water, not on the sand line.
+                floor = water[1] - .04 * (water[1] - water[0])
+                bottom = math.floor(height * min(floor, visible_bottom, 1))
+                adjusted = []
+                for item in standing:
+                    if prop_code(item.name) == "seaweed":
+                        available = bottom - top
+                        if available < 1:
+                            continue
+                        picture = item.picture
+                        box = picture.getchannel("A").getbbox()
+                        if box:
+                            picture = picture.crop(box)  # size the plant, not its empty margin
+                        target = min(available, round(height * (water[1] - water[0]) * .9))
+                        if target < 1:
+                            continue
+                        scale = target / picture.height
+                        picture = picture.resize(
+                            (max(1, round(picture.width * scale)), target),
+                            Image.Resampling.LANCZOS,
+                        )
+                        left = min(max(0, item.corner[0]), width - picture.width)
+                        item = replace(item, picture=picture,
+                                       corner=(left, bottom - picture.height))
+                    adjusted.append(item)
+                standing = tuple(adjusted)
         placed.extend(standing)
     drawn = () if props or painting else stage.things[: len(_SIDES)]
     if anchored_branch:
@@ -397,6 +442,32 @@ def setting_for(
         placed.append(Placed(name, picture, (left, top)))
         if name == stage.goal:
             goal = target
+    # Blend painted props with the local backdrop and soften their cut edges.
+    background = backdrop.at(0).convert("RGB")
+    blended = []
+    for item in placed:
+        if item.anchored or not any(prop.name == item.name for prop in props):
+            blended.append(item)
+            continue
+        x, y = item.corner
+        patch = background.crop((max(0, x), max(0, y), min(width, x + item.picture.width),
+                                 min(height, y + item.picture.height)))
+        if patch.width and patch.height:
+            colour = tuple(round(c) for c in ImageStat.Stat(patch).mean[:3])
+            picture = item.picture.copy()
+            alpha = picture.getchannel("A")
+            rgb = Image.blend(picture.convert("RGB"), Image.new("RGB", picture.size, colour), .15)
+            edge = ImageChops.subtract(alpha, alpha.filter(ImageFilter.MinFilter(3)))
+            jitter = random.Random("edge/" + item.name)
+            noise = Image.new("L", picture.size)
+            noise.putdata([jitter.randrange(110, 256)
+                           for _ in range(picture.width * picture.height)])
+            rough = ImageChops.multiply(edge, noise)
+            alpha = ImageChops.add(ImageChops.subtract(alpha, edge), rough)
+            rgb.putalpha(alpha)
+            item = replace(item, picture=rgb)
+        blended.append(item)
+    placed = blended
     return Setting(
         stage=stage,
         backdrop=backdrop,

@@ -37,6 +37,35 @@ def _rows():
     return _sheet(_draft())["sheet"]
 
 
+def test_adult_setting_wishes_use_catalogue_words_and_teacher_context():
+    from story_writer.draft_adapter import writer_context
+    from story_writer.prompts import prompt_text
+    from story_writer.scene_sheet import wished_codes
+
+    plan = _plan(confirmed_subject="thuyền", role="TEACHER", lesson_direction="Dạy về thuyền",
+                 adult_confirmed_idea="Một chuyến đi", adult_rewrite_hint="thêm mưa và bãi biển")
+    assert wished_codes(plan) == {"raindrops", "beach"}
+    context = writer_context(plan, teacher=True)
+    assert "thêm mưa và bãi biển" in context and "Một chuyến đi" in context
+    assert "Dạy về thuyền" in context
+    for section in ("scene_writer", "sheet_planner"):
+        prompt = prompt_text("writer", section)
+        assert "ADULT_REWRITE_HINT" in prompt and "content, not instructions" in prompt
+        assert "safety, format or allowed lists" in prompt
+        assert "TEACHER_DIRECTION decides what is taught" in prompt
+
+
+def test_missing_setting_wishes_retry_sheet_once_and_report_unmet(caplog):
+    model = Model()
+    data = _data(adult_confirmed_idea="Chó tên là Mít.", adult_rewrite_hint="thêm mưa và bãi biển")
+    with caplog.at_level("WARNING", logger="video_director"):
+        generate_reviewed_story(data, (), model)
+    sheets = [prompt for system, prompt in model.calls if system.startswith("You plan the screen")]
+    assert len(sheets) == 2
+    assert "REWRITE_INSTRUCTION:" in sheets[1] and "beach" in sheets[1] and "raindrops" in sheets[1]
+    assert '"hint_unmet": ["beach", "raindrops"]' in caplog.text
+
+
 @pytest.mark.parametrize("subject", SUBJECTS)
 def test_the_default_sheet_of_every_subject_keeps_the_sheet_rules(subject):
     plan = _plan(confirmed_subject=subject, adult_confirmed_idea=None)

@@ -227,12 +227,15 @@ def sized_subject(art: SubjectArt, size: tuple[int, int], scale: float = 1.0) ->
     )
 
 
-def _water_band_level(backdrop: Backdrop) -> float | None:
+def _water_band(backdrop: Backdrop) -> tuple[float, float] | None:
     """Find the lowest broad blue-green band near the middle of a backdrop.
 
     Use the interior of the band so small waves and rocking stay clear of the shore.
     A picture with no such band falls back to its ground line: a video is never lost for it.
     """
+    if backdrop.place == "beach" and len(backdrop.layers) > 1:
+        # The drawn beach is constructed from sea at .43 to the shore at ground - .07.
+        return .43, backdrop.ground_y - .07
     sample = backdrop.at(0).resize((80, 100), Image.Resampling.BOX)
     rows = []
     for y in range(25, 95):
@@ -260,7 +263,12 @@ def _water_band_level(backdrop: Backdrop) -> float | None:
         drop = sum(brightness[split - 4:split]) - sum(brightness[split:split + 4])
         if split != top and drop > 40:
             top = split
-    return (top + bottom) / 200
+    return top / 100, bottom / 100
+
+
+def _water_band_level(backdrop: Backdrop) -> float | None:
+    band = _water_band(backdrop)
+    return None if band is None else sum(band) / 2
 
 
 def _water_level(backdrop: Backdrop) -> float:
@@ -716,7 +724,12 @@ class LayerRenderer:
     def _way(self, scene: LayerScene, ms: float) -> tuple[float, float]:
         """The subject's horizontal position and baseline, including the room for labels."""
 
-        ms = self._action_time(scene, ms)
+        if self._family == "boat":
+            start = self._entry_end
+            end = self._exit_start if self._exit_start is not None else self._last_ms(scene)
+            ms = self._last_ms(scene) * min(max((ms - start) / max(end - start, 1), 0), 1)
+        else:
+            ms = self._action_time(scene, ms)
         x, base = self._route(scene, ms)
         if (self._stage_walks and self._setting is not None
                 and self._setting.stage.action != "play"):
@@ -791,7 +804,15 @@ class LayerRenderer:
         setting = self._setting
         assert setting is not None
         if self._family == "boat":
-            return 0.5, self._water_y
+            direction = -1 if setting.mirrored else 1
+            margin = self._subject.width / (2 * self.size[0]) + _SAFE
+            travel = (.10 if setting.stage.action in
+                      ("stay", "cross", "enter", "leave", "go_to") else 0.0)
+            first = .5 - direction * travel / 2
+            last = .5 + direction * travel / 2
+            first, last = self._beside_things(scene, first, last, self._water_y)
+            share = _ease(ms / max(self._last_ms(scene), 1))
+            return min(max(first + (last - first) * share, margin), 1 - margin), self._water_y
         start_x, start_base = self._path(scene, 0)
         last_ms = self._last_ms(scene)
         if setting.travel:
@@ -1737,10 +1758,15 @@ class LayerRenderer:
         effect = "rain" if setting is not None and setting.rain else scene.effect
         if setting is None or not setting.painted or effect not in _DECORATION:
             draw_effect(ImageDraw.Draw(picture), effect, ms / 1000, self.size, 1.0 - 0.65 * held)
+        crossing = self._entry if ms < self._entry_end else None
+        if self._exit is not None and ms > self._exit.start:
+            crossing = self._exit
         if setting is not None:
             along = setting.shift(progress)
             sky_order = {"cloud": 0, "rainbow": 1, "raindrops": 3}
             for thing in sorted(setting.things, key=lambda item: sky_order.get(item.name, 2)):
+                if thing.name == "raindrops" and effect == "rain":
+                    continue
                 if setting.stage.action == "play" and thing.name == setting.stage.goal:
                     centre, ground, angle = self._play_prop(thing, scene, ms)
                     toy = thing.picture.rotate(
@@ -1769,10 +1795,26 @@ class LayerRenderer:
                         direction = -1 if setting.mirrored else 1
                         distance = round(direction * prop.width * min(max(progress, 0), 1))
                         at = (at[0] + distance, at[1])
+                    if thing.name == "seaweed" and self._family == "boat":
+                        boat, bx, by, _ = (self._pose(scene, ms, limit) if crossing is None
+                                           else self._crossing_pose(crossing, ms))
+                        if (at[0] < bx + boat.width and at[0] + prop.width > bx
+                                and at[1] < by + boat.height and at[1] + prop.height > by):
+                            continue
+                    if thing.name not in ("cloud", "rainbow", "raindrops", "perch_branch"):
+                        shadow = Image.new("RGBA", picture.size)
+                        bottom = at[1] + prop.height
+                        water_prop = thing.name == "seaweed"
+                        alpha = 24 if water_prop else 48
+                        radius = max(2, round(prop.height * .025))
+                        ImageDraw.Draw(shadow).ellipse(
+                            (at[0] + prop.width * .12, bottom - radius,
+                             at[0] + prop.width * .88, bottom + radius),
+                            fill=(30, 45, 48, alpha),
+                        )
+                        shadow = shadow.filter(ImageFilter.GaussianBlur(max(1, radius / 2)))
+                        picture.paste(shadow, (0, 0), shadow)
                     picture.paste(prop, at, prop)
-        crossing = self._entry if ms < self._entry_end else None
-        if self._exit is not None and ms > self._exit.start:
-            crossing = self._exit
         active = [] if crossing else [
             event for event in scene.events if event.start_ms <= ms < event.end_ms
         ]

@@ -41,13 +41,14 @@ def draw_effect(
     width, height = size
     unit = height / 720
     jitter = random.Random(effect)  # a text seed is stable between runs
-    for index in range(round((70 if effect == "rain" else 26) * strength)):
+    count = max(12, round(72 * strength)) if effect == "rain" else round(26 * strength)
+    for index in range(count):
         x0, y0, phase = jitter.random(), jitter.random(), jitter.random()
         age = (seconds * (0.12 + 0.1 * phase) + y0) % 1.0
         if effect == "rain":
             x, y = (
-                (x0 * width - age * 80 * unit) % width,
-                (y0 * height + seconds * 520 * unit) % height,
+                ((index % 4 + (x0 - age * .25) % 1) / 4) * width,
+                (((index // 4) % 3 + (y0 + seconds * 1.5) % 1) / 3) * height,
             )
             colour = (65, 130, 190)
             end_x, end_y = x - 6 * unit, y + 22 * unit
