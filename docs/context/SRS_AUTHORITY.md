@@ -78,3 +78,7 @@ As of 2026-12-01, the canonical working product source is the same path with 736
 ## Current FEAT-063 pointer after Rev81 (final sign-off)
 
 As of 2026-12-06, the canonical product source is the same path with 740313 bytes / SHA-256 E862FC7E650B43D66C386C54E63E4F703AA02DD7136E6E3228604B2CE4AFDB51 (before this edit: 739656 bytes). Rev81 records the product owner sign-off of the SRS as final (D-226) and carries the web-versus-SRS alignment D-221 to D-225. DATA_TABLE_REGISTER.md is not signed with it.
+
+## Current FEAT-063 pointer after Rev82
+
+As of 2026-12-08, the canonical product source is the same path with 746028 bytes / SHA-256 6E5EFCCC6693E85142DCFDEB3BEE2127B2909A1649DA7ED70063154BA218F6D8 (before this edit: 740313 bytes / SHA-256 E862FC7E650B43D66C386C54E63E4F703AA02DD7136E6E3228604B2CE4AFDB51). Rev82 is a documentation update after the final sign-off, decided by the product owner on 2026-12-08: new section 31.24 records the as-built code structure (apps/ui-mobile, apps/web, backend modules, workers, Modal apps) and replaces the proposed tree of section 9.2 and the app paths apps/mobile and apps/teacher-ui in sections 9.2 and 9.3; pointer marks were added at the old places, plus one revision row, one contents entry and a header note. No requirement, business rule or acceptance case changed, and the D-226 sign-off is not reopened. The English copy beside it is now 728159 bytes / SHA-256 6C7C3A0E5222B8A1A39F5F5B5D432EDF4D971132D27E1D8775553662FF3ADC06; it stays machine-translated and not canonical. DATA_TABLE_REGISTER.md is unchanged.

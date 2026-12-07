@@ -1,7 +1,7 @@
 # Sketch2Life — Đặc tả yêu cầu phần mềm (SRS) và Kiến trúc đích
 
 **Feature:** FEAT-063 — Thiết kế lại kiến trúc toàn repository  
-**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
+**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06; Rev82 documentation update 2026-12-08), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
 **Phiên bản:** 2.7-final
 **Cập nhật:** 2026-12-06
 **Tài liệu kèm theo:** [DATA_TABLE_REGISTER.md](DATA_TABLE_REGISTER.md)  
@@ -50,6 +50,7 @@
 | 2.7-draft / Rev79 | 2026-11-29 | FEAT-063 team (consolidated) | Owner decision of 2026-11-29: LTX and per-scene image-to-video are removed from the video target. The Parent and Teacher story video is a composited video made from the child's own drawing, painted scenery and Vietnamese narration (section 31.22). | Unsigned draft; the safety gate and subtitles are open work |
 | 2.7-draft / Rev80 | 2026-12-01 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-01 (section 31.23): (1) BR-16 – marking a video unsuitable hides it at once and returns the run to script review; regeneration is optional. (2) MoMo is removed; VNPAY is the only payment method. (3) BR-13 – the internal story quality fix (max one round) creates no revision and does not count toward the three rewrites. (4) Exception to the Rev73 rule that safety errors are terminal: a safety failure on a rewrite keeps the previous checked story; the failed rewrite still counts. History rows and earlier decision records are marked, not rewritten. | Unsigned draft |
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
+| 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
 
 | Vai trò sign-off | Người ký | Trạng thái |
 |---|---|---|
@@ -107,6 +108,7 @@
    - [Rev75 — optional FLUX guide picture for the Teacher Sketch Deck](#srs-31-21)
    - [Rev79 — no LTX; composited story video](#srs-31-22)
    - [Rev80 — unsuitable video, VNPAY only, story fix and rewrite safety](#srs-31-23)
+   - [Rev82 — as-built code structure](#srs-31-24)
 32. [Trạng thái triển khai hiện tại (as-built snapshot)](#srs-32)
    - [Rà soát code và đối chiếu target](#srs-32-5)
    - [Source review trên origin/dev hiện hành](#srs-32-6)
@@ -708,7 +710,7 @@ Giữ modular monolith cho đến khi số liệu runtime chứng minh cần tá
 
 Mỗi module sở hữu bảng và quyền ghi của mình. Giao tiếp module dùng command/event có version với opaque reference qua application port. Module không truy vấn bảng riêng module khác để tự suy ra quyền hoặc sửa state.
 
-### 9.2 Cấu trúc code đề xuất
+### 9.2 Cấu trúc code đề xuất [Superseded by §31.24, Rev82]
 
     apps/
       mobile/                         Parent Android (React Native + TypeScript)
@@ -738,8 +740,8 @@ Mỗi module sở hữu bảng và quyền ghi của mình. Giao tiếp module d
 
 | Phạm vi | Baseline/đích đề xuất | Lý do/trạng thái |
 |---|---|---|
-| Parent Android | React Native 0.87 + TypeScript đang pin trong apps/mobile | Giữ baseline repository; khôi phục hành vi tham khảo apps/ui-mobile. Không mô tả 0.87 là bản upstream mới nhất. |
-| Teacher web | React 19 + Vite 8.3 đang pin trong apps/teacher-ui | Giữ app hiện tại, đổi luồng sản phẩm cộng tác sang luồng Teacher riêng. |
+| Parent Android | React Native 0.87 + TypeScript đang pin trong apps/mobile | Giữ baseline repository; khôi phục hành vi tham khảo apps/ui-mobile. Không mô tả 0.87 là bản upstream mới nhất. [Path superseded by §31.24, Rev82: apps/ui-mobile, apps/web] |
+| Teacher web | React 19 + Vite 8.3 đang pin trong apps/teacher-ui | Giữ app hiện tại, đổi luồng sản phẩm cộng tác sang luồng Teacher riêng. [Path superseded by §31.24, Rev82: apps/ui-mobile, apps/web] |
 | Backend | Mục tiêu Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | Python 3.13 cần bug-fix support và tương thích giới hạn <3.14 của repo; đánh giá Python 3.14 sau dependency/Modal runtime review. Giữ baseline 3.12 cho workload cũ đến khi migration được duyệt và xác minh 3.13. |
 | Database | PostgreSQL 17 trong Compose/local demo | Khớp baseline repo/migration và được hỗ trợ. PostgreSQL 18 là major upstream hiện hành; cần đánh giá migration/extension trước nâng cấp, nhất là production. |
 | Queue/cache/limits | Redis 8 + RQ | PostgreSQL/outbox giữ việc bền vững; Redis/RQ dùng dispatch, backpressure và rate limit. |
@@ -3166,6 +3168,73 @@ Rev80. **Precedence.** Where older text in this document says otherwise, this se
 
 **Open, not done.** The code does not yet count a failed rewrite toward the limit (item 4). The English version of this document and `SRS_AUTHORITY.md` must be updated in the same pass.
 
+
+<a id="srs-31-24"></a>
+
+### 31.24 As-built code structure (Rev82, 2026-12-08)
+
+Rev82. **Precedence.** This section replaces the proposed tree in section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3. The layer rules of section 9.1 (dependencies point inward; each module owns its tables; modules talk through application ports and versioned commands/events) are unchanged. Older text stays as history.
+
+**Apps.**
+
+    apps/
+      ui-mobile/                      Parent Android (React Native + Expo, TypeScript)
+        src/parent/domain/            profile rules, story draft, SVG guide, topic matching, subject roles
+        src/parent/application/       family, shares, quota, notifications, run uploads, run history, video wait; ports, use cases
+        src/parent/infrastructure/    auth (Firebase), device, http
+        src/parent/presentation/      ParentExpoApp, navigation, components
+        src/screens/modules/          Capture, Voice, AdultConfirm, SceneUnderstanding, StoryPreview, Completion, ...
+        src/services/                 API client (api.ts)
+        src/{components,config,context}, theme.ts, types.ts   shared
+      web/                            Teacher, School Manager and Platform Admin (React + Vite)
+        src/app/                      App, PortalEntryPage, role routing
+        src/modules/teacher/          classes, workbench, occurrence, API import/lesson, presentation/slides,
+                                      sample run, projection, activities, SVG catalog, history, feedback, profile
+        src/modules/school-manager/   ManagerScreens, be1 (managed profiles)
+        src/modules/platform-admin/   billing, content, directory, SVG catalog, users
+        src/shared/                   api, auth (Firebase SDK, web session), components, hooks, navigation,
+                                      notifications, settings, theme, ui
+
+**Backend** (`backend/src/sketch2life/`, one modular monolith):
+
+    domain/
+      lesson_library/ lesson_occurrences/ learning_content/ story_video/ understanding/
+      video_review/ video_failure/ ai_jobs/ ai_policy/ activity_execution/ knowledge_video/
+      recommendation/ preset_automation/ experience/ session/
+      + single-file domain modules for: billing (billing_capacity, billing_notice),
+        notifications (push_delivery, push_endpoints, story_run_reminder),
+        platform admin, Parent profiles and sharing (parent_profiles, profile_sharing,
+        parent_consent_policy), Teacher profiles (be1_profile_revisions, story_teacher),
+        input safety (drawing_input_safety, story_input_safety, safety_receipt),
+        and the layer video engine rules (layer_beats, layer_moves, layer_places,
+        layer_profiles, layer_rig, layer_scene, layer_stage)
+    application/
+      commands/ queries/ services/ ports/ video_pipeline/
+      + use-case modules per owner (ai_policy_*, learning_content_*, knowledge_video_*,
+        video_review_*, preset_*, activity_*, story_staging, video_playback, ...)
+    contracts/
+      http/ events/ schemas/
+    interfaces/
+      http/ (app, routers/, dependencies/, middleware/)   events/   cli/
+    infrastructure/
+      persistence/ db/                       SQLAlchemy
+      object_storage/ storage/ uploads/      S3-compatible client (MinIO)
+      identity/                              Firebase ID-token verification
+      queue/ ai_jobs/                        Redis / RQ dispatch
+      ai/                                    Modal clients (Qwen, Whisper, TTS); Lightning dev adapters kept from earlier slices
+      story_video/ (layers/, video_worker, sweep_worker)   layer renderer + FFmpeg; FLUX painting and SAM 3 part cutting on Modal
+      documents/                             ClamAV scanner (container or Modal), lesson parser
+      billing/                               VNPAY provider, capacity and quota commerce, reconciliation worker
+      notifications/                         inbox, push delivery (local fake sender only), notification worker
+      platform_admin/                        email worker (SMTP)
+      + one adapter package per domain owner (lesson_library, learning_content, video_review, ...)
+    backend/alembic/                         versioned migrations, grouped by table owner
+
+**Workers.** `video-worker`, `story-sweeper` and `email-worker` run as separate Compose services from the API image. The notification worker and the billing reconciliation worker exist in code but have no Compose service.
+
+**Modal apps** (`deployment/modal/srs_v23/`, development): language-audio (Whisper ASR, VieNeu-TTS), drawing VLM (Qwen3.8-27B-FP8), flux-image (FLUX image klein), part-segment / drawing-segment (SAM 3), malware-scan (ClamAV), video, scratch-purge, pipeline-trials, l4.
+
+**Not built, still target.** A real Web Push sender (only `LocalFakePushSender` exists); the Compose services `worker` (single RQ worker), `otel-collector`, `prometheus`, `grafana` and `mailpit` of section 25.2.
 
 ## 32. Trạng thái triển khai hiện tại (as-built snapshot — 2026-11-06)
 
