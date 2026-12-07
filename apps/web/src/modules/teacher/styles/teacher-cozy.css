@@ -663,7 +663,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-header > div { flex:1;
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header h2, html[data-cozy="1"][data-portal="teacher"] .teacher-class-header p { margin:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--s2l-ui-rule); margin:16px 0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs button { flex:none; min-height:44px; padding:10px 14px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--s2l-ui-ink-soft); font:inherit; font-weight:650; cursor:pointer; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs button[aria-selected="true"] { color:#6d34d6; border-bottom-color:#6d34d6; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs button[aria-selected="true"] { color:var(--s2l-ui-primary-ink); border-bottom-color:var(--s2l-ui-primary); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-card :is(button,summary,input,select):focus-visible { outline:3px solid #6d34d6; outline-offset:2px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-card :is(button,summary,input,select) { min-height:44px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-other, html[data-cozy="1"][data-portal="teacher"] .teacher-class-consents { margin-top:18px; }
@@ -671,11 +671,11 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-other, html[data-cozy=
 
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-top { display:flex; justify-content:space-between; align-items:center; gap:16px; margin:10px 0 20px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-top h1 { margin:0; font-size:30px; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-eyebrow { margin:0; color:#6d34d6; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-eyebrow { margin:0; color:var(--s2l-ui-primary-ink); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats { margin:8px 0 0; gap:8px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats > div { display:flex; align-items:center; gap:4px; padding:5px 12px; border-radius:99px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats strong, html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats span { font-size:13px; font-weight:650; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats strong { color:#6d34d6; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-stats strong { color:var(--s2l-ui-primary-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-layout { grid-template-columns:360px minmax(0,1fr); gap:20px; align-items:stretch; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-card { display:flex; flex-direction:column; min-height:520px; padding:20px; border-radius:20px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-card .teacher-search { position:relative; display:block; margin:2px 0 14px; }
@@ -684,7 +684,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-card .teacher-search i
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-list { margin-top:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-dot { flex:none; width:10px; height:10px; border-radius:50%; background:#3dbb7d; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-create { margin-top:auto; padding-top:14px; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-create > summary { min-height:48px; padding:12px 14px; border:1.5px dashed var(--s2l-ui-rule); border-radius:14px; background:var(--s2l-ui-paper-muted); color:#6d34d6; font-weight:700; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-create > summary { min-height:48px; padding:12px 14px; border:1.5px dashed var(--s2l-ui-rule); border-radius:14px; background:var(--s2l-ui-paper-muted); color:var(--s2l-ui-primary-ink); font-weight:700; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-detail { position:relative; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header { min-height:86px; padding:0 0 18px; border-bottom:1px solid var(--s2l-ui-rule); gap:18px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header .teacher-class-avatar { width:68px; height:68px; font-size:26px; }
@@ -748,7 +748,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-sta
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack > :is(.teacher-directory,.teacher-panel) { box-sizing:border-box; height:100%; min-width:0; padding:20px 22px; border:1px solid var(--s2l-ui-rule); border-radius:20px; background:var(--s2l-ui-paper); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-steps { display:grid; gap:10px; margin:0; padding:0; list-style:none; counter-reset:teacher-step; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-steps li { display:flex; align-items:center; gap:12px; counter-increment:teacher-step; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-steps li::before { content:counter(teacher-step); display:grid; flex:none; width:26px; height:26px; place-items:center; border-radius:50%; background:var(--s2l-ui-paper-muted); color:#6d34d6; font-size:13px; font-weight:700; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-steps li::before { content:counter(teacher-step); display:grid; flex:none; width:26px; height:26px; place-items:center; border-radius:50%; background:var(--s2l-ui-paper-muted); color:var(--s2l-ui-primary-ink); font-size:13px; font-weight:700; }
 @media (max-width:860px) {
   html[data-cozy="1"][data-portal="teacher"] .teacher-overview-hero, html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-dashboard-panels { grid-template-columns:minmax(0,1fr); }
   html[data-cozy="1"][data-portal="teacher"] .teacher-overview-pond { height:200px; }

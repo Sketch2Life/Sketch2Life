@@ -171,6 +171,33 @@ export const PLATFORM_ADMIN_NAVIGATION: PortalNavigationGroup[] = [
   ] },
 ];
 
+/** The Platform Admin sidebar shows one flat list, like the other web roles; related pages open as tabs. */
+export const PLATFORM_ADMIN_SECTIONS = [
+  { href: "/platform/a01-content-moderation", label: "Học liệu", icon: BookOpen, tabs: [
+    { href: "/platform/a01-content-moderation", label: "Học liệu" },
+    { href: "/platform/a02-platform-operations?panel=catalog", label: "Hoạt động" },
+    { href: "/platform/a02-platform-operations?panel=feedback", label: "Phản hồi" },
+    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG" },
+  ] },
+  { href: "/platform/a02-platform-operations?panel=billing", label: "Tài chính & hạn mức", icon: CreditCard, tabs: [
+    { href: "/platform/a02-platform-operations?panel=billing", label: "Thanh toán" },
+    { href: "/platform/a02-platform-operations?panel=quota", label: "Hạn mức video" },
+    { href: "/platform/a02-platform-operations?panel=capacity", label: "Sức chứa lớp" },
+  ] },
+  { href: "/platform/a02-platform-operations?panel=queues", label: "Hệ thống", icon: Activity, tabs: [
+    { href: "/platform/a02-platform-operations?panel=queues", label: "Giám sát vận hành" },
+    { href: "/platform/a02-platform-operations?panel=lifecycle", label: "Dữ liệu & lưu trữ" },
+    { href: "/platform/a02-platform-operations?panel=audit", label: "Nhật ký kiểm toán" },
+    { href: "/platform/a02-platform-operations?panel=settings", label: "Email hệ thống" },
+  ] },
+] as const;
+const PLATFORM_ADMIN_SIDEBAR: PortalNavigationGroup[] = [{ label: "", items: [
+  { href: "/platform/a02-platform-operations", label: "Tổng quan", icon: LayoutDashboard, state: "available" },
+  { href: "/platform/a02-platform-operations?panel=orgs", label: "Trường học", icon: School, state: "available" },
+  { href: "/platform/accounts", label: "Tài khoản & vai trò", icon: Users, state: "available" },
+  ...PLATFORM_ADMIN_SECTIONS.map((section) => ({ href: section.href, label: section.label, icon: section.icon, state: "available" as const })),
+] }];
+
 type SessionToast = { kind: "ok" | "info" | "warn" | "err"; text: string };
 
 function navigationMatches(href: string, pathname: string, search: string, matchPrefix?: boolean) {
@@ -267,7 +294,12 @@ export function WebAppShell({
   const sidebarNavigation = isSchoolManager ? [{ label: "Nhà trường", items: navigation.flatMap((group) => group.items)
     .filter((item) => managerMenuOrder.includes(item.href))
     .sort((a, b) => managerMenuOrder.indexOf(a.href) - managerMenuOrder.indexOf(b.href))
-    .map((item) => ({ ...item, label: SCHOOL_MANAGER_SECTIONS.find((section) => section.href === item.href)?.label ?? item.label })) }] : navigation;
+    .map((item) => ({ ...item, label: SCHOOL_MANAGER_SECTIONS.find((section) => section.href === item.href)?.label ?? item.label })) }]
+    : isPlatformAdmin ? PLATFORM_ADMIN_SIDEBAR : navigation;
+  const adminSection = isPlatformAdmin
+    ? PLATFORM_ADMIN_SECTIONS.find((section) => section.tabs.some((tab) => navigationMatches(tab.href, location.pathname, location.search)))
+    : undefined;
+  const adminPermissionsOpen = isPlatformAdmin && location.pathname === "/platform/a02-platform-operations" && new URLSearchParams(location.search).get("panel") === "permissions";
   const activeGroup = navigation.find((group) =>
     group.items.some((item) => itemMatches(item, location.pathname, location.search)),
   )?.label ?? navigation[0]?.label;
@@ -394,7 +426,10 @@ export function WebAppShell({
               ) : null}
               <div className="s2l-nav-group-items" id={groupId} hidden={isCollapsed}>
               {group.items.map((item, index) => {
-                const active = itemMatches(item, location.pathname, location.search) || (isSchoolManager && managerSection?.href === item.href);
+                const active = itemMatches(item, location.pathname, location.search)
+                  || (isSchoolManager && managerSection?.href === item.href)
+                  || (adminSection?.href === item.href)
+                  || (adminPermissionsOpen && item.href === "/platform/accounts");
                 const Icon = item.icon;
                 const isInbox = item.href === "/teacher/t10-inbox" || item.href === "/school/inbox";
                 const hasNavStatus = navStatus !== undefined && Object.prototype.hasOwnProperty.call(navStatus, item.href);
@@ -478,6 +513,9 @@ export function WebAppShell({
         <main className="s2l-main" id="s2l-main" tabIndex={-1} key={location.pathname + location.search}>
           {isSchoolManager && managerSection && <nav className="s2l-manager-section-tabs" aria-label={managerSection.label}>
             {managerSection.tabs.map((tab) => <Link key={tab.href} to={tab.href} aria-current={tab.href === location.pathname ? "page" : undefined}>{tab.label}</Link>)}
+          </nav>}
+          {adminSection && <nav className="s2l-admin-section-tabs" aria-label={adminSection.label}>
+            {adminSection.tabs.map((tab) => <Link key={tab.href} to={tab.href} aria-current={navigationMatches(tab.href, location.pathname, location.search) ? "page" : undefined}>{tab.label}</Link>)}
           </nav>}
           {children}
         </main>

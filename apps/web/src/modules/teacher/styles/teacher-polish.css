@@ -156,7 +156,7 @@ html[data-cozy="1"][data-portal="teacher"] .tp-story-copy { color: var(--s2l-ui-
 html[data-cozy="1"][data-portal="teacher"] .tp-scene-list { display: grid; gap: 12px; }
 html[data-cozy="1"][data-portal="teacher"] .tp-scene-card { display: grid; min-width: 0; gap: 6px; padding: 14px; border: 1px solid var(--s2l-ui-rule); border-radius: 14px; background: var(--s2l-ui-paper); }
 html[data-cozy="1"][data-portal="teacher"] .tp-scene-card h3 { margin: 0; color: var(--s2l-ui-ink); font-size: 14px; font-weight: 750; }
-html[data-cozy="1"][data-portal="teacher"] .tp-scene-card p { color: var(--s2l-ui-ink-soft); font-size: 13px; line-height: 1.55; }
+html[data-cozy="1"][data-portal="teacher"] .tp-scene-card p { margin: 0; color: var(--s2l-ui-ink-soft); font-size: 13px; line-height: 1.55; }
 html[data-cozy="1"][data-portal="teacher"] .tp-run-video { display: block; width: 100%; max-width: 100%; border: 1px solid var(--s2l-ui-rule); border-radius: 14px; background: #000; }
 html[data-cozy="1"][data-portal="teacher"] .tp-slide-list { display: grid; gap: var(--s2l-form-field-gap); margin: 0; padding: 0; list-style: none; }
 html[data-cozy="1"][data-portal="teacher"] .tp-slide-list > li { min-width: 0; }

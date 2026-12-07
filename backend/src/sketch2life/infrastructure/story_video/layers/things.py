@@ -44,15 +44,23 @@ class _Crayon:
     def shape(self, points: list[tuple[float, float]], fill: Colour) -> None:
         """A filled, outlined shape given in shares of the picture, its edge a little uneven."""
 
-        placed = [(x * self.width, y * self.height) for x, y in points]
+        placed = [(x * self.width + self.jitter.uniform(-1.5, 1.5),
+                   y * self.height + self.jitter.uniform(-1.5, 1.5)) for x, y in points]
         self.draw.polygon(placed, fill=(*fill, 255))
-        edge = tuple(max(0, channel - 70) for channel in fill)
-        for _pass in range(2):
-            shaken = [
-                (x + self.jitter.uniform(-2, 2), y + self.jitter.uniform(-2, 2))
-                for x, y in [*placed, placed[0]]
-            ]
-            self.draw.line(shaken, fill=(*edge, 220), width=self.line, joint="curve")
+        mask = Image.new("L", self.image.size)
+        ImageDraw.Draw(mask).polygon(placed, fill=255)
+        wax = Image.new("RGBA", self.image.size)
+        strokes = ImageDraw.Draw(wax)
+        for _ in range(max(12, round(self.width * self.height / 450))):
+            x = self.jitter.randrange(self.width)
+            y = self.jitter.randrange(self.height)
+            tone = self.jitter.randint(-22, 38)
+            colour = tuple(max(0, min(255, c + tone)) for c in fill)
+            strokes.line((x, y, x + self.jitter.uniform(3, self.width * .12),
+                          y + self.jitter.uniform(-3, 3)), fill=(*colour, 150),
+                         width=max(1, self.line // 2))
+        wax.putalpha(ImageChops.darker(wax.getchannel("A"), mask))
+        self.image.alpha_composite(wax)
 
     def blob(self, x: float, y: float, across: float, down: float, fill: Colour) -> None:
         self.shape(
@@ -319,7 +327,6 @@ def _white_pebble(pen: _Crayon) -> None:
 def _play_ball(pen: _Crayon) -> None:
     _round(pen, .5, .5, .46, .46, (224, 70, 64))
     pen.stem([(.14, .36), (.3, .46), (.5, .5), (.7, .46), (.86, .36)], (250, 246, 236), .08)
-    pen.stem([(.5, .12), (.44, .3), (.5, .5), (.56, .72), (.5, .88)], (250, 214, 72), .07)
     _fill(pen, (.26, .16, .42, .28), (255, 176, 150))
 
 
@@ -338,7 +345,7 @@ def _seaweed(pen: _Crayon) -> None:
 
 
 def _fallen_leaves(pen: _Crayon) -> None:
-    colours: tuple[Colour, ...] = ((226, 142, 52), (204, 96, 48), (236, 186, 66), (178, 104, 56))
+    colours: tuple[Colour, ...] = ((226, 142, 52), (204, 65, 48), (236, 186, 66), (178, 104, 56))
     for number, (x, y, turn) in enumerate((
         (.2, .7, .3), (.5, .76, -.2), (.8, .7, .5), (.33, .5, -.5), (.66, .5, .2), (.5, .3, .9),
         (.14, .48, 1.2), (.86, .46, -.9), (.4, .68, 1.6), (.62, .7, -1.3),
@@ -380,15 +387,11 @@ def _cloud(pen: _Crayon) -> None:
 
 
 def _raindrops(pen: _Crayon) -> None:
-    for x, y, tall in ((.16, .2, .26), (.5, .14, .3), (.84, .24, .26), (.32, .56, .28),
-                       (.68, .6, .3), (.14, .82, .22), (.88, .84, .2), (.5, .88, .2)):
-        wide = tall * .34 * pen.height / pen.width
-        points = [(x, y - tall / 2)]
-        for step in range(9):
-            turn = math.pi * step / 8  # round below
-            points.append((x + wide * math.cos(turn), y + tall * (.18 + .32 * math.sin(turn))))
-        pen.shape(points, (104, 170, 232))
-        _fill(pen, (x - wide * .5, y + tall * .02, x - wide * .05, y + tall * .22), (206, 230, 250))
+    for x, y in ((.13, .13), (.39, .11), (.65, .14), (.9, .12),
+                 (.25, .39), (.51, .37), (.77, .4),
+                 (.13, .65), (.39, .63), (.65, .66), (.9, .64),
+                 (.25, .88), (.51, .87), (.77, .89)):
+        pen.blob(x, y, .022, .065, (65, 130, 190))
 
 
 def _market_stall(pen: _Crayon) -> None:

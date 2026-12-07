@@ -1,5 +1,5 @@
 import { AdminSelect } from '../components/AdminSelect'
-import { Building2, Mail } from 'lucide-react'
+import { Building2, Mail, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BackendApiError, hasFirebaseAuthBridge } from '../../../shared/api/backendApi'
@@ -10,6 +10,7 @@ import { useAdminQuery } from '../components/adminHooks'
 import { AdminSearchInput } from '../components/AdminSearchInput'
 import { AccessibleDialog } from '../../../shared/components/ui'
 import { FormField } from '../../../shared/ui'
+import { ContentAdminPermissionEditor } from './AdminDirectoryPages'
 
 import { readAllPages, commandClient, type Organization } from '../services/adminService'
 import { keyForSignature, userService, type AccountRole, type AccountState, type ManagedAccount } from '../services/userService'
@@ -91,6 +92,7 @@ export function UsersPage() {
   const emailWait = emailTarget ? Math.max(0, Math.ceil(((emailCooldowns[emailTarget.account_id] ?? 0) - emailClock) / 1000)) : 0
   const [roleTarget, setRoleTarget] = useState<ManagedAccount | null>(null)
   const [schoolTarget, setSchoolTarget] = useState<ManagedAccount | null>(null)
+  const [permissionTarget, setPermissionTarget] = useState<ManagedAccount | null>(null)
   const [sendCommand] = useState(commandClient)
   const emailSending = useRef(false)
   const needsSchools = (creating && newRole === 'school_manager') || Boolean(schoolTarget) || accounts.some(a => roleEdits[a.account_id] === 'school_manager' && a.role !== 'school_manager')
@@ -295,7 +297,7 @@ export function UsersPage() {
               <td data-label='Tài khoản'><div className='accounts-person'><span className='accounts-avatar' aria-hidden='true'>{(displayName || account.email || '?').replace(/^\[TEST\]\s*/, '').trim().slice(0, 1).toLocaleUpperCase('vi-VN')}</span><span className='accounts-person-copy'><strong>{displayName || 'Chưa có tên'}</strong><span>{account.email || 'Chưa có email'}</span></span></div></td>
               <td data-label='Vai trò'><button type='button' className='s2l-select-trigger accounts-role-dialog-trigger' disabled={!canManage} aria-label={`Chỉnh vai trò của ${label}`} onClick={() => { setActionError(''); setRoleEdits((current) => ({ ...current, [account.account_id]: account.role ?? '' })); setOrganizationEdits((current) => ({ ...current, [account.account_id]: '' })); setRoleTarget(account) }}>{account.role ? ROLE_LABELS[account.role] : 'Chưa gán vai trò'} <MgIcon name='chevron-down' size={15} /></button></td>
               <td data-label='Trạng thái'><span className={`accounts-status ${account.state === 'active' ? 'is-active' : account.state === 'pending_verification' ? 'is-pending' : 'is-disabled'}`}><span aria-hidden='true' />{account.state === 'active' ? 'Đang hoạt động' : account.state === 'pending_verification' ? 'Chờ xác minh email' : 'Đã khóa'}</span></td>
-<td data-label='Thao tác'><div className='accounts-row-actions'>{account.state !== 'disabled' && account.email && <button type='button' className='accounts-button accounts-button-small accounts-button-secondary' disabled={!canManage} onClick={() => { setActionError(''); setEmailTarget(account) }}>Gửi email thiết lập</button>}<button type='button' className={`accounts-button accounts-button-small ${account.state === 'disabled' ? 'accounts-button-outline' : 'accounts-button-danger'}`} disabled={!canManage} onClick={() => { setActionError(''); setStateTarget(account) }}>{account.state === 'disabled' ? 'Mở lại' : 'Khóa tài khoản'}</button>{account.role === 'school_manager' && <button type='button' className='accounts-button accounts-button-small accounts-school-action' disabled={!canManage} onClick={() => { setActionError(''); setOrganizationEdits((current) => ({ ...current, [account.account_id]: '' })); setSchoolTarget(account) }}><Building2 size={15} aria-hidden='true' /> Chỉnh trường</button>}</div></td>
+<td data-label='Thao tác'><div className='accounts-row-actions'>{account.state !== 'disabled' && account.email && <button type='button' className='accounts-button accounts-button-small accounts-button-secondary' disabled={!canManage} onClick={() => { setActionError(''); setEmailTarget(account) }}>Gửi email thiết lập</button>}<button type='button' className={`accounts-button accounts-button-small ${account.state === 'disabled' ? 'accounts-button-outline' : 'accounts-button-danger'}`} disabled={!canManage} onClick={() => { setActionError(''); setStateTarget(account) }}>{account.state === 'disabled' ? 'Mở lại' : 'Khóa tài khoản'}</button>{account.role === 'platform_admin' && account.state === 'active' && <button type='button' className='accounts-button accounts-button-small accounts-school-action' disabled={!canManage} onClick={() => { setActionError(''); setPermissionTarget(account) }}><ShieldCheck size={15} aria-hidden='true' /> Quyền duyệt</button>}{account.role === 'school_manager' && <button type='button' className='accounts-button accounts-button-small accounts-school-action' disabled={!canManage} onClick={() => { setActionError(''); setOrganizationEdits((current) => ({ ...current, [account.account_id]: '' })); setSchoolTarget(account) }}><Building2 size={15} aria-hidden='true' /> Chỉnh trường</button>}</div></td>
             </tr>
           })}
         </tbody></table></div>}
@@ -313,6 +315,11 @@ export function UsersPage() {
         </div>}
         {actionError && <p role='alert'>{actionError}</p>}
         <div className='accounts-row-actions'><button type='button' className='accounts-button accounts-button-secondary' disabled={mutating} onClick={() => setRoleTarget(null)}>Hủy</button><button type='button' className='accounts-button accounts-button-primary' disabled={mutating || !roleTarget || !roleEdits[roleTarget.account_id] || roleEdits[roleTarget.account_id] === roleTarget.role || (roleEdits[roleTarget.account_id] === 'school_manager' && !organizationEdits[roleTarget.account_id])} onClick={() => roleTarget && void saveRole(roleTarget)}>Lưu vai trò</button></div>
+      </AccessibleDialog>
+      <AccessibleDialog className='platform-accounts accounts-email-dialog accounts-permission-dialog' open={Boolean(permissionTarget)} onOpenChange={(open) => { if (!open) setPermissionTarget(null) }} title='Quyền duyệt nội dung' description={permissionTarget?.email || ''}>
+        <h2>Quyền duyệt nội dung</h2>
+        <p>{permissionTarget?.email}</p>
+        {permissionTarget && <ContentAdminPermissionEditor accountId={permissionTarget.account_id} />}
       </AccessibleDialog>
       <AccessibleDialog className='platform-accounts accounts-email-dialog' open={Boolean(schoolTarget)} onOpenChange={(open) => { if (!open && !mutating) setSchoolTarget(null) }} title='Chỉnh trường' description={schoolTarget?.email || ''} showClose={!mutating}>
         <h2>Chỉnh trường cho Quản lý trường</h2>

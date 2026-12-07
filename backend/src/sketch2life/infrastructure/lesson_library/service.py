@@ -1145,6 +1145,8 @@ class LessonLibraryService:
             "lesson_id": row["lesson_id"],
             "title": row["content_json"].get("title", ""),
             "topic": row["content_json"].get("topic", ""),
+            "target_age_band_ref": row["content_json"].get("target_age_band_ref"),
+            "target_age_band_version": row["content_json"].get("target_age_band_version"),
             "current_version_no": row["version_no"],
             "review_state": row["review_state"],
             "visibility": row["visibility"],

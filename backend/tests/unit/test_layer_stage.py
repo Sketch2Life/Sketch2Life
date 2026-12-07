@@ -247,10 +247,25 @@ def test_boat_keeps_its_place_until_narration_names_another() -> None:
     assert [stage.place for stage in stages] == ["pond", "pond", "pond", "beach", "beach"]
 
 
-def test_first_and_directed_scenes_can_use_proposed_places() -> None:
+def test_only_first_scene_uses_proposed_place_without_narration() -> None:
     scenes = (
         SceneWords(1, "Hello.", proposed=Proposal(place="pond")),
         SceneWords(2, "Hello.", proposed=Proposal(place="water"), directed=True),
     )
     stages = plan_stages(scenes, base_place="beach", family="boat", subject="boat")
-    assert [stage.place for stage in stages] == ["pond", "beach"]
+    assert [stage.place for stage in stages] == ["pond", "pond"]
+
+
+def test_directed_boat_scenes_follow_spoken_place_changes() -> None:
+    narrations = (
+        "Chiếc thuyền buồm dừng lại trên mặt hồ.",
+        "Giọt mưa rơi lộp bộp xuống mặt nước.",
+        "Thuyền buồm tiến tới giữa những giọt mưa.",
+        "Thuyền đi tới bãi biển.",
+        "Cầu vồng hiện lên trên bãi biển.",
+    )
+    scenes = tuple(SceneWords(i + 1, text, proposed=Proposal(place=place), directed=True)
+                   for i, (text, place) in enumerate(zip(
+                       narrations, ("pond", "beach", "beach", "beach", "beach"), strict=True)))
+    stages = plan_stages(scenes, base_place="beach", family="boat", subject="boat")
+    assert [stage.place for stage in stages] == ["pond", "pond", "pond", "beach", "beach"]

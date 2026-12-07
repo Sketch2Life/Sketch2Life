@@ -221,9 +221,11 @@ def _place(
     heard = _found(words.narration, _PLACE_WORDS)
     suited = [place for place in heard if place in PLACES and _suits(place, family)]
     if suited:
+        if family == "boat" and suited[0] == "water" and previous in _WATERS:
+            return previous
         return suited[0]
     wanted.extend(heard)
-    if previous is not None and not words.directed:
+    if previous is not None:
         return previous
     proposed = words.proposed.place if words.proposed else None
     for place in ([proposed] if proposed else []) + _found(words.setting, _PLACE_WORDS):

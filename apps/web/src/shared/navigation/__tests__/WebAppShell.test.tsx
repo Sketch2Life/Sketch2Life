@@ -64,38 +64,35 @@ function renderRoleShell(roleLabel: string, navigation: typeof TEACHER_NAVIGATIO
   );
 }
 
-describe("Platform Admin navigation groups", () => {
-  it("connects each native toggle to its list and keeps the active group open", () => {
+describe("Platform Admin navigation", () => {
+  it("lists the admin links in one plain group like the other web roles", () => {
     renderPlatformShell("/platform/accounts");
-    const groupToggle = screen.getByRole("button", { name: "Quản lý" });
-    const groupId = groupToggle.getAttribute("aria-controls");
-
-    expect(groupToggle.tagName).toBe("BUTTON");
-    expect(groupId).toBeTruthy();
-    expect(groupToggle.getAttribute("aria-expanded")).toBe("true");
-    const groupContent = document.getElementById(groupId ?? "");
-    expect(groupContent).toBeTruthy();
-    expect(groupContent?.hasAttribute("hidden")).toBe(false);
-
-    fireEvent.click(groupToggle);
-    expect(groupToggle.getAttribute("aria-expanded")).toBe("true");
+    const sidebar = screen.getByRole("navigation", { name: "Điều hướng Platform Admin" });
+    expect(within(sidebar).queryAllByRole("button")).toHaveLength(0);
+    expect(within(sidebar).getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Trường học", "Tài khoản & vai trò", "Học liệu", "Tài chính & hạn mức", "Hệ thống"]);
+    expect(within(sidebar).getByRole("link", { name: "Tài khoản & vai trò" }).getAttribute("aria-current")).toBe("page");
+    expect(document.querySelector(".s2l-admin-section-tabs")).toBeNull();
   });
 
-  it("keeps a non-active group preference when navigating to another page", () => {
-    renderPlatformShell();
-    const financeToggle = screen.getByRole("button", { name: "Tài chính & hạn mức" });
-    fireEvent.click(financeToggle);
-    expect(financeToggle.getAttribute("aria-expanded")).toBe("true");
+  it("opens related pages as section tabs and keeps their parent link active", () => {
+    renderPlatformShell("/platform/a02-platform-operations?panel=quota");
+    const sidebar = screen.getByRole("navigation", { name: "Điều hướng Platform Admin" });
+    expect(within(sidebar).getByRole("link", { name: "Tài chính & hạn mức" }).getAttribute("aria-current")).toBe("page");
+    const tabs = screen.getByRole("navigation", { name: "Tài chính & hạn mức" });
+    expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Thanh toán", "Hạn mức video", "Sức chứa lớp"]);
+    expect(within(tabs).getByRole("link", { name: "Hạn mức video" }).getAttribute("aria-current")).toBe("page");
+  });
 
-    fireEvent.click(screen.getByRole("link", { name: "Tài khoản & vai trò" }));
-    expect(screen.getByRole("link", { name: "Tài khoản & vai trò" }).getAttribute("aria-current")).toBe("page");
-    expect(screen.getByRole("button", { name: "Tài chính & hạn mức" }).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("button", { name: "Quản lý" }).getAttribute("aria-expanded")).toBe("true");
+  it("keeps the review permission page under accounts", () => {
+    renderPlatformShell("/platform/a02-platform-operations?panel=permissions");
+    const sidebar = screen.getByRole("navigation", { name: "Điều hướng Platform Admin" });
+    expect(within(sidebar).queryByRole("link", { name: "Phân quyền duyệt" })).toBeNull();
+    expect(within(sidebar).getByRole("link", { name: "Tài khoản & vai trò" }).getAttribute("aria-current")).toBe("page");
   });
 
   it("uses the system email label as the settings panel breadcrumb", () => {
     renderPlatformShell("/platform/a02-platform-operations?panel=settings");
-    expect(screen.getByText("Email hệ thống", { selector: '[aria-current="page"]' })).toBeTruthy();
+    expect(screen.getByText("Email hệ thống", { selector: 'span[aria-current="page"]' })).toBeTruthy();
   });
 });
 
