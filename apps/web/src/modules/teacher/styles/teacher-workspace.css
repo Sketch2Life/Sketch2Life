@@ -266,7 +266,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-editor .teacher-lesso
 /* Whole session row is the click target; the title button stretches over it. */
 .teacher-session-workspace .teacher-table tbody tr { position: relative; cursor: pointer; transition: background-color .12s; }
 .teacher-session-workspace .teacher-table tbody tr:hover { background: var(--s2l-ui-cream); }
-.teacher-session-workspace .teacher-table tbody tr:has([aria-current="true"]) { background: #efe7fb; box-shadow: inset 3px 0 0 var(--s2l-ui-primary, #6d34d6); }
+.teacher-session-workspace .teacher-table tbody tr:has([aria-current="true"]) { background: var(--s2l-ui-row-selected, #efe7fb); box-shadow: inset 3px 0 0 var(--s2l-ui-primary, #6d34d6); }
 .teacher-session-workspace .teacher-table .teacher-row-action { text-align: left; text-decoration: none; }
 .teacher-session-workspace .teacher-table .teacher-row-action::after { content: ""; position: absolute; inset: 0; }
 .teacher-session-workspace .teacher-table .teacher-row-action:focus-visible { outline: none; }
