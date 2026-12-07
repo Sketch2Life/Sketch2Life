@@ -161,3 +161,13 @@ html[data-portal="platform"] .s2l-admin-section-tabs a { padding: 10px 16px; bor
 html[data-portal="platform"] .s2l-admin-section-tabs a:hover { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); }
 html[data-portal="platform"] .s2l-admin-section-tabs a[aria-current="page"] { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); box-shadow: 0 3px 9px color-mix(in srgb, var(--s2l-ui-shadow-tint) 16%, transparent); }
 html[data-portal="platform"] .s2l-admin-section-tabs a:focus-visible { outline: 3px solid var(--s2l-ui-primary); outline-offset: 2px; }
+
+/* Permission dialog: a disabled action must look unavailable. */
+html[data-portal="platform"] .accounts-permission-dialog .pa-permission-editor button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+html[data-portal="platform"] .accounts-permission-dialog .pa-permission-hint {
+  margin: 0;
+  font-size: .8125rem;
+}

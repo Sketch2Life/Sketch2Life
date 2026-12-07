@@ -958,6 +958,7 @@ export function ContentAdminPermissionEditor({ accountId, onChanged }: { account
             <textarea required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} disabled={self} />
           </Field>
           {self && <p className="pa-muted">Bạn không thể tự cấp hoặc thu hồi quyền của mình.</p>}
+          {!self && !reason.trim() && <p className="pa-muted pa-permission-hint">Nhập lý do để {grant?.active ? "thu hồi" : "cấp"} quyền.</p>}
           <Button primary type="submit" disabled={cmd.busy || !reason.trim() || self}>
             {grant?.active ? "Thu hồi quyền" : "Cấp quyền duyệt"}
           </Button>
