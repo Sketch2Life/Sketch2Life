@@ -1,0 +1,55 @@
+{
+ "offline": false,
+ "used_minutes_before": 0.0,
+ "calls": [],
+ "script_seconds": 240.6,
+ "story": {
+  "title": "Chuyến phiêu lưu của con bướm",
+  "scenes": [
+   {
+    "narration": "Đây là con bướm. Con bướm bay ra khỏi bức tranh. Nó đáp xuống một bông hoa nhỏ.",
+    "direction": {
+     "background_en": "A bright meadow with a single red flower and blue sky.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Tranh của con có hai cái râu. Con bướm lắc hai cái râu của nó. Nó ngửi mùi hương của cỏ.",
+    "direction": {
+     "background_en": "A grassy field with tall green blades and a small stone.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó vỗ cánh nhẹ nhàng trên không.",
+    "direction": {
+     "background_en": "A calm blue sky with soft white clouds and a distant tree.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Con bướm đang ở trong bức tranh. Con bướm bay về phía bức tranh. Nó dừng lại trước khung tranh.",
+    "direction": {
+     "background_en": "A cozy room corner with a wooden table and a window.",
+     "props": [
+      {
+       "name_en": "table",
+       "side": "left",
+       "size": "large"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Con bướm bay vào trong bức tranh. Nó nằm yên trên cánh hoa. Con bướm mỉm cười và ngủ.",
+    "direction": {
+     "background_en": "A quiet garden path with a wooden bench and fallen leaves.",
+     "props": []
+    }
+   }
+  ],
+  "review": {
+   "scenes": []
+  }
+ }
+}

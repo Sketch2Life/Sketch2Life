@@ -10,7 +10,7 @@ from __future__ import annotations
 import os
 from logging.config import fileConfig
 
-from sqlalchemy import create_engine
+from sqlalchemy import String, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
@@ -24,17 +24,31 @@ from sketch2life.infrastructure.ai_policy.copy_registry_tables import COPY_METAD
 from sketch2life.infrastructure.ai_policy.tables import METADATA as POLICY_METADATA
 from sketch2life.infrastructure.ai_policy.tables import SCHEMA as POLICY_SCHEMA
 from sketch2life.infrastructure.config.settings import get_core_database_settings
+from sketch2life.infrastructure.knowledge.tables import METADATA as CHECKED_KNOWLEDGE_METADATA
+from sketch2life.infrastructure.knowledge.tables import SCHEMA as CHECKED_KNOWLEDGE_SCHEMA
 from sketch2life.infrastructure.knowledge_video.tables import METADATA as VIDEO_METADATA
 from sketch2life.infrastructure.knowledge_video.tables import SCHEMA as VIDEO_SCHEMA
 from sketch2life.infrastructure.learning_content.tables import METADATA as CONTENT_METADATA
 from sketch2life.infrastructure.learning_content.tables import SCHEMA as CONTENT_SCHEMA
+from sketch2life.infrastructure.lesson_library import (
+    feedback_tables as _feedback_tables,  # noqa: F401
+)
+from sketch2life.infrastructure.lesson_library import (
+    publication_tables as _publication_tables,  # noqa: F401
+)
 from sketch2life.infrastructure.lesson_library.tables import (
     LESSON_METADATA as LESSON_LIBRARY_METADATA,
 )
+from sketch2life.infrastructure.notifications.tables import METADATA as NOTIFICATIONS_METADATA
+from sketch2life.infrastructure.notifications.tables import SCHEMA as NOTIFICATIONS_SCHEMA
 from sketch2life.infrastructure.persistence import be1_models as _be1_models  # noqa: F401
 from sketch2life.infrastructure.persistence import parent_models as _parent_models  # noqa: F401
+from sketch2life.infrastructure.persistence import platform_models as _platform_models  # noqa: F401
+from sketch2life.infrastructure.persistence import svg_catalog_tables  # noqa: F401
+from sketch2life.infrastructure.persistence.billing_models import BillingBase
 from sketch2life.infrastructure.persistence.core_models import CorePersistenceBase
 from sketch2life.infrastructure.persistence.parent_models import ParentPersistenceBase
+from sketch2life.infrastructure.persistence.svg_catalog_tables import METADATA as SVG_CATALOG_METADATA
 from sketch2life.infrastructure.preset_automation.tables import METADATA as PRESET_METADATA
 from sketch2life.infrastructure.preset_automation.tables import SCHEMA as PRESET_SCHEMA
 from sketch2life.infrastructure.story_run_lite.tables import (
@@ -55,7 +69,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = [CorePersistenceBase.metadata, AI_JOBS_METADATA, CONTENT_METADATA]
+target_metadata.append(BillingBase.metadata)
 _MANAGED_SCHEMAS = {None, AI_JOBS_SCHEMA, CONTENT_SCHEMA}
+_MANAGED_SCHEMAS.add("billing")
 _MANAGED_SCHEMAS.add("parent")
 target_metadata.append(LESSON_LIBRARY_METADATA)
 _MANAGED_SCHEMAS.add("lesson")
@@ -85,8 +101,16 @@ _MANAGED_SCHEMAS.add(PILOT_VISION_SCHEMA)
 target_metadata.append(STORY_RUN_LITE_CORE_METADATA)
 target_metadata.append(STORY_RUN_LITE_METADATA)
 _MANAGED_SCHEMAS.add("story")
+target_metadata.append(SVG_CATALOG_METADATA)
 target_metadata.append(ParentPersistenceBase.metadata)
 _MANAGED_SCHEMAS.add("parent")
+
+target_metadata.append(CHECKED_KNOWLEDGE_METADATA)  # FEAT-100
+_MANAGED_SCHEMAS.add(CHECKED_KNOWLEDGE_SCHEMA)
+
+# FEAT-066 T-8a: DDL-C part 1, the notification inbox.
+target_metadata.append(NOTIFICATIONS_METADATA)
+_MANAGED_SCHEMAS.add(NOTIFICATIONS_SCHEMA)
 
 
 def _include_name(name: str | None, type_: str, parent_names: object) -> bool:
@@ -115,6 +139,16 @@ def _database_url() -> str:
     return url.render_as_string(hide_password=False)
 
 
+def _widen_version_table() -> None:
+    """Allow migration identifiers longer than Alembic's 32-char default."""
+
+    # Alembic creates its version table metadata with String(32). This project
+    # has one intentionally descriptive revision id longer than that limit.
+    # Adjust the generated table metadata before Alembic emits DDL or writes a
+    # version row, keeping online and offline migration output consistent.
+    context.get_context()._version.c.version_num.type = String(128)  # noqa: SLF001
+
+
 def run_migrations_offline() -> None:
     context.configure(
         url=_database_url(),
@@ -125,6 +159,7 @@ def run_migrations_offline() -> None:
         include_schemas=True,
         include_name=_include_name,
     )
+    _widen_version_table()
     with context.begin_transaction():
         context.run_migrations()
 
@@ -143,6 +178,7 @@ def run_migrations_online() -> None:
             include_schemas=True,
             include_name=_include_name,
         )
+        _widen_version_table()
         with context.begin_transaction():
             context.run_migrations()
 

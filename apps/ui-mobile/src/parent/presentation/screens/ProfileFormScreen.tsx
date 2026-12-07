@@ -1,108 +1,148 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import type { ConsentPolicy, ParentProfile } from '../../domain/types';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Field, Notice, PrimaryButton, ScreenFrame, palette } from '../components/ui';
+import type { ParentProfileViewV1 } from '../../domain/types';
 import { CHILD_AGE_RANGE_MESSAGE, isSupportedChildAge } from '../../domain/profileRules';
-import { Card, Field, Notice, PrimaryButton, ScreenFrame, SectionTitle, SecondaryButton, palette } from '../components/ui';
+import type { ProfileFieldMessages } from '../navigation/parentFlowV1';
+import { toParentProfileMutationInput } from '../navigation/workflowTypes';
+import type { ChildGenderDraft } from '../navigation/workflowTypes';
+
+type ProfileFormInput = { displayName: string; ageMonths: number; interests: string };
 
 type Props = {
   mode: 'create' | 'edit';
-  profile?: ParentProfile | null;
-  policy: ConsentPolicy | null;
+  profile?: ParentProfileViewV1 | null;
   busy: boolean;
   error: string;
-  onCreate: (input: { displayName: string; ageMonths: number; interests: string }) => Promise<ParentProfile>;
-  onUpdate: (input: { ageMonths: number; displayName: string; interests: string }) => Promise<ParentProfile>;
+  fieldErrors: ProfileFieldMessages;
+  onCreate: (input: ProfileFormInput) => Promise<ParentProfileViewV1>;
+  onUpdate: (input: ProfileFormInput) => Promise<ParentProfileViewV1>;
   onBack: () => void;
 };
 
-export function ProfileFormScreen({ mode, profile = null, policy, busy, error, onCreate, onUpdate, onBack }: Props): React.JSX.Element {
-  const [displayName, setDisplayName] = useState(profile?.current_revision.display_name ?? '');
-  const [ageMonths, setAgeMonths] = useState(String(profile?.current_revision.age_months ?? 72));
-  const [interests, setInterests] = useState(profile?.current_revision.interests_summary ?? '');
-  const [accepted, setAccepted] = useState(false);
+const GENDER_OPTIONS: { value: ChildGenderDraft; label: string }[] = [
+  { value: 'boy', label: 'Bé trai' },
+  { value: 'girl', label: 'Bé gái' },
+  { value: 'prefer_not_to_say', label: 'Không muốn chia sẻ' },
+];
+
+export function ProfileFormScreen({ mode, profile = null, busy, error, fieldErrors, onCreate, onUpdate, onBack }: Props): React.JSX.Element {
+  const [displayName, setDisplayName] = useState(profile?.display_name ?? '');
+  const [ageMonths, setAgeMonths] = useState(profile ? String(profile.age_months) : '');
+  const [interests, setInterests] = useState(profile?.interests_summary ?? '');
+  const [childGender, setChildGender] = useState<ChildGenderDraft>('');
   const isCreate = mode === 'create';
   const parsedAge = Number(ageMonths);
   const ageValid = isSupportedChildAge(parsedAge);
+  const submitDisabled = !displayName.trim() || !ageValid || busy;
+
+  function submit(): void {
+    if (submitDisabled) return;
+    const input = toParentProfileMutationInput({ displayName, ageMonths: parsedAge, interests, childGender });
+    if (isCreate) {
+      void onCreate(input).catch(() => undefined);
+    } else {
+      void onUpdate(input).catch(() => undefined);
+    }
+  }
 
   return (
     <ScreenFrame
-      title={isCreate ? 'Tạo hồ sơ' : 'Cập nhật hồ sơ'}
-      subtitle={isCreate ? 'Thông tin giúp cá nhân hóa từng buổi cùng con.' : 'Lưu thay đổi thành một phiên bản hồ sơ mới.'}
+      title={isCreate ? 'Tạo hồ sơ của bé' : 'Chỉnh sửa hồ sơ'}
       onBack={onBack}
-    >
-      <Card>
-        <Field
-          label="Tên gọi trong ứng dụng"
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="Ví dụ: Bé Mây"
-          autoCapitalize="words"
-        />
-        {!ageValid ? <Notice text={CHILD_AGE_RANGE_MESSAGE} tone="warning" /> : null}
-        <Field
-          label="Tuổi (tháng, từ 36 đến 120)"
-          value={ageMonths}
-          onChangeText={setAgeMonths}
-          keyboardType="number-pad"
-        />
-        <Field
-          label="Sở thích (tùy chọn)"
-          value={interests}
-          onChangeText={setInterests}
-          placeholder="Thiên nhiên, côn trùng…"
-        />
-      </Card>
-
-      <Card>
-        {isCreate ? <>
-        <SectionTitle>Quyền xử lý dữ liệu</SectionTitle>
-        <Text style={{ color: palette.muted, fontSize: 13 }}>Phiên bản {policy?.policy_version ?? 'đang tải'}</Text>
-        <ScrollView
-          nestedScrollEnabled
-          style={{ maxHeight: 190, borderColor: palette.border, borderWidth: 1, borderRadius: 12, padding: 12 }}
-        >
-          <Text style={{ color: palette.ink, fontSize: 13, lineHeight: 19 }}>
-            {policy?.consent_text ?? 'Đang tải nội dung quyền xử lý…'}
-          </Text>
-        </ScrollView>
-        <TouchableOpacity
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: accepted }}
-          onPress={() => setAccepted((value) => !value)}
-          style={{ flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 4 }}
-        >
-          <View
-            style={{
-              width: 22,
-              height: 22,
-              borderRadius: 6,
-              borderWidth: 1,
-              borderColor: accepted ? palette.blue : '#A8B5C5',
-              backgroundColor: accepted ? palette.blue : palette.white,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {accepted ? <Text style={{ color: palette.white, fontWeight: '900' }}>✓</Text> : null}
-          </View>
-          <Text style={{ color: palette.ink, flex: 1, fontSize: 13, lineHeight: 18 }}>
-            Tôi là người lớn có trách nhiệm và đồng ý theo nội dung trên.
-          </Text>
-        </TouchableOpacity>
-        </> : <Notice text={`Phiên bản hiện tại: ${profile?.current_revision.revision ?? '—'}. Lịch sử không bị ghi đè.`} />}
+      backDisabled={busy}
+      footer={<>
         {error ? <Notice text={error} tone="error" /> : null}
-        <PrimaryButton
-          label={isCreate ? 'Lưu hồ sơ' : 'Lưu thay đổi'}
-          busy={busy}
-          disabled={!displayName.trim() || !ageValid || (isCreate && (!accepted || !policy))}
-          onPress={() => {
-            const input = { displayName, ageMonths: Number(ageMonths), interests };
-            if (isCreate) void onCreate(input).catch(() => undefined);
-            else void onUpdate(input).catch(() => undefined);
-          }}
-        />
-        <SecondaryButton label="Quay lại hồ sơ" onPress={onBack} />
-      </Card>
+        <PrimaryButton label={isCreate ? 'Tạo hồ sơ' : 'Lưu thay đổi'} busy={busy} disabled={submitDisabled} onPress={submit} />
+      </>}
+    >
+      <View style={styles.fieldsCard}>
+        <View style={styles.fieldGroup}>
+          <Field
+            label="Tên hiển thị"
+            value={displayName}
+            onChangeText={setDisplayName}
+            placeholder="Nhập tên hiển thị"
+            autoCapitalize="words"
+            returnKeyType="next"
+          />
+          {fieldErrors.display_name ? <Notice text={fieldErrors.display_name} tone="error" /> : null}
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Field
+            label="Tuổi (tháng)"
+            value={ageMonths}
+            onChangeText={setAgeMonths}
+            keyboardType="number-pad"
+            placeholder="Ví dụ: 48"
+          />
+          <Text style={styles.fieldHint}>
+            {ageValid ? `Bé ${Math.floor(parsedAge / 12)} tuổi.` : 'Độ tuổi phù hợp: 36–120 tháng (3–10 tuổi).'}
+          </Text>
+          {ageMonths.trim().length > 0 && !ageValid ? <Notice text={CHILD_AGE_RANGE_MESSAGE} tone="warning" /> : null}
+          {fieldErrors.age_months ? <Notice text={fieldErrors.age_months} tone="error" /> : null}
+        </View>
+
+        <View style={styles.fieldGroup}>
+          <Field
+            label="Sở thích"
+            value={interests}
+            onChangeText={setInterests}
+            placeholder="Ví dụ: vẽ, khủng long, vũ trụ"
+            multiline
+          />
+          {fieldErrors.interests_summary ? <Notice text={fieldErrors.interests_summary} tone="error" /> : null}
+        </View>
+
+        <View style={styles.genderGroup}>
+          <Text style={styles.fieldLabel}>Giới tính của trẻ (tùy chọn)</Text>
+          <View style={styles.genderGrid}>
+            {GENDER_OPTIONS.map((option) => (
+              <GenderOption
+                key={option.value}
+                label={option.label}
+                selected={childGender === option.value}
+                onPress={() => setChildGender((current) => current === option.value ? '' : option.value)}
+              />
+            ))}
+          </View>
+          <Text style={styles.fieldHint}>Giới tính chỉ là bản nháp trên thiết bị, không dùng tạo câu chuyện.</Text>
+        </View>
+      </View>
     </ScreenFrame>
   );
 }
+
+function GenderOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }): React.JSX.Element {
+  return (
+    <TouchableOpacity
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected, selected }}
+      onPress={onPress}
+      activeOpacity={0.86}
+      style={[styles.genderOption, selected && styles.genderOptionSelected]}
+    >
+      <View style={[styles.genderRadio, selected && styles.genderRadioSelected]}>
+        {selected ? <View style={styles.genderRadioDot} /> : null}
+      </View>
+      <Text style={styles.genderOptionLabel}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
+const styles = StyleSheet.create({
+  fieldsCard: { padding: 16, gap: 16, borderRadius: 20, backgroundColor: palette.white, minWidth: 0 },
+  fieldGroup: { gap: 6, minWidth: 0 },
+  fieldHint: { color: palette.muted, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  genderGroup: { gap: 6, minWidth: 0 },
+  fieldLabel: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '700', flexShrink: 1 },
+  genderGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  genderOption: { flexGrow: 1, flexBasis: '48%', minWidth: 0, minHeight: 48, paddingHorizontal: 10, paddingVertical: 8, borderWidth: 2, borderColor: 'transparent', borderRadius: 12, backgroundColor: palette.background, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  genderOptionSelected: { borderColor: palette.violet, backgroundColor: palette.lavender },
+  genderRadio: { width: 20, height: 20, borderRadius: 999, borderWidth: 2, borderColor: palette.fieldBorder, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  genderRadioSelected: { borderColor: palette.violet },
+  genderRadioDot: { width: 10, height: 10, borderRadius: 999, backgroundColor: palette.violet },
+  genderOptionLabel: { color: palette.ink, fontSize: 13, lineHeight: 18, fontWeight: '700', flex: 1, minWidth: 0, flexShrink: 1 },
+});

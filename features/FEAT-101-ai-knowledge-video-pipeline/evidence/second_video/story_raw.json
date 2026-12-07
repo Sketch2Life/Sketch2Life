@@ -1,0 +1,237 @@
+{
+ "schema_version": "sketch2life.story-revision.v1",
+ "language": "vi",
+ "title": "Chuyến phiêu lưu của con bướm",
+ "story": {
+  "opening": "Đây là con bướm. Con bướm bay ra khỏi bức tranh. Nó đáp xuống một bông hoa nhỏ.",
+  "middle": "Tranh của con có hai cái râu. Con bướm lắc hai cái râu của nó. Nó ngửi mùi hương của cỏ. Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó vỗ cánh nhẹ nhàng trên không. Con bướm đang ở trong bức tranh. Con bướm bay về phía bức tranh. Nó dừng lại trước khung tranh.",
+  "ending": "Con bướm bay vào trong bức tranh. Nó nằm yên trên cánh hoa. Con bướm mỉm cười và ngủ."
+ },
+ "duration_ms": 50000,
+ "scenes": [
+  {
+   "scene_index": 1,
+   "title": "Gặp gỡ",
+   "action": "Đây là con bướm. Con bướm bay ra khỏi bức tranh. Nó đáp xuống một bông hoa nhỏ.",
+   "visual_prompt": "The drawn subject moves gently: enter.",
+   "narration": "Đây là con bướm. Con bướm bay ra khỏi bức tranh. Nó đáp xuống một bông hoa nhỏ.",
+   "start_ms": 0,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "hai cái râu",
+    "đôi cánh to"
+   ]
+  },
+  {
+   "scene_index": 2,
+   "title": "Cái râu",
+   "action": "Tranh của con có hai cái râu. Con bướm lắc hai cái râu của nó. Nó ngửi mùi hương của cỏ.",
+   "visual_prompt": "The drawn subject moves gently: stay.",
+   "narration": "Tranh của con có hai cái râu. Con bướm lắc hai cái râu của nó. Nó ngửi mùi hương của cỏ.",
+   "start_ms": 10000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "hai cái râu",
+    "đôi cánh to"
+   ]
+  },
+  {
+   "scene_index": 3,
+   "title": "Đôi cánh",
+   "action": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó vỗ cánh nhẹ nhàng trên không.",
+   "visual_prompt": "The drawn subject moves gently: rise.",
+   "narration": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó vỗ cánh nhẹ nhàng trên không.",
+   "start_ms": 20000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "hai cái râu",
+    "đôi cánh to"
+   ]
+  },
+  {
+   "scene_index": 4,
+   "title": "Quay về",
+   "action": "Con bướm đang ở trong bức tranh. Con bướm bay về phía bức tranh. Nó dừng lại trước khung tranh.",
+   "visual_prompt": "The drawn subject moves gently: go to.",
+   "narration": "Con bướm đang ở trong bức tranh. Con bướm bay về phía bức tranh. Nó dừng lại trước khung tranh.",
+   "start_ms": 30000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "hai cái râu",
+    "đôi cánh to"
+   ]
+  },
+  {
+   "scene_index": 5,
+   "title": "Kết thúc",
+   "action": "Con bướm bay vào trong bức tranh. Nó nằm yên trên cánh hoa. Con bướm mỉm cười và ngủ.",
+   "visual_prompt": "The drawn subject moves gently: stay.",
+   "narration": "Con bướm bay vào trong bức tranh. Nó nằm yên trên cánh hoa. Con bướm mỉm cười và ngủ.",
+   "start_ms": 40000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "hai cái râu",
+    "đôi cánh to"
+   ]
+  }
+ ],
+ "_staging": null,
+ "_staging_issue": "STAGING_NOT_USED",
+ "_learning": {
+  "fact_source": "OBSERVATION",
+  "facts": [
+   {
+    "id": "f1",
+    "key_terms": [
+     "bướm"
+    ],
+    "kind": "WHAT_IT_IS",
+    "part": null,
+    "text": "Đây là con bướm."
+   },
+   {
+    "id": "f2",
+    "key_terms": [
+     "hai cái râu"
+    ],
+    "kind": "PART",
+    "part": "hai cái râu",
+    "text": "Tranh của con có hai cái râu."
+   },
+   {
+    "id": "f3",
+    "key_terms": [
+     "đôi cánh to"
+    ],
+    "kind": "PART",
+    "part": "đôi cánh to",
+    "text": "Tranh của con có đôi cánh to."
+   },
+   {
+    "id": "f4",
+    "key_terms": [
+     "bướm"
+    ],
+    "kind": "USE",
+    "part": null,
+    "text": "Con bướm đang ở trong bức tranh."
+   }
+  ],
+  "scenes": [
+   {
+    "scene_index": 1,
+    "fact_id": "f1",
+    "key_term": "bướm",
+    "part": null,
+    "action_en": "The drawn subject moves gently: enter.",
+    "setting_en": "A bright meadow with a single red flower and blue sky.",
+    "stage": {
+     "place": "meadow",
+     "light": "day",
+     "view": "wide",
+     "move": "enter",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A bright meadow with a single red flower and blue sky.",
+     "props": []
+    }
+   },
+   {
+    "scene_index": 2,
+    "fact_id": "f2",
+    "key_term": "râu",
+    "part": "hai cái râu",
+    "action_en": "The drawn subject moves gently: stay.",
+    "setting_en": "A grassy field with tall green blades and a small stone.",
+    "stage": {
+     "place": "meadow",
+     "light": "day",
+     "view": "close",
+     "move": "stay",
+     "things": [
+      "bush"
+     ]
+    },
+    "direction": {
+     "background_en": "A grassy field with tall green blades and a small stone.",
+     "props": []
+    }
+   },
+   {
+    "scene_index": 3,
+    "fact_id": "f3",
+    "key_term": "cánh",
+    "part": "đôi cánh to",
+    "action_en": "The drawn subject moves gently: rise.",
+    "setting_en": "A calm blue sky with soft white clouds and a distant tree.",
+    "stage": {
+     "place": "sky",
+     "light": "day",
+     "view": "wide",
+     "move": "rise",
+     "things": [
+      "tree"
+     ]
+    },
+    "direction": {
+     "background_en": "A calm blue sky with soft white clouds and a distant tree.",
+     "props": []
+    }
+   },
+   {
+    "scene_index": 4,
+    "fact_id": "f4",
+    "key_term": "bướm",
+    "part": null,
+    "action_en": "The drawn subject moves gently: go to.",
+    "setting_en": "A cozy room corner with a wooden table and a window.",
+    "stage": {
+     "place": "room",
+     "light": "day",
+     "view": "medium",
+     "move": "go_to",
+     "things": [
+      "bush"
+     ]
+    },
+    "direction": {
+     "background_en": "A cozy room corner with a wooden table and a window.",
+     "props": [
+      {
+       "name_en": "table",
+       "side": "left",
+       "size": "large"
+      }
+     ]
+    }
+   },
+   {
+    "scene_index": 5,
+    "fact_id": null,
+    "key_term": "bướm",
+    "part": null,
+    "action_en": "The drawn subject moves gently: stay.",
+    "setting_en": "A quiet garden path with a wooden bench and fallen leaves.",
+    "stage": {
+     "place": "meadow",
+     "light": "day",
+     "view": "wide",
+     "move": "stay",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A quiet garden path with a wooden bench and fallen leaves.",
+     "props": []
+    }
+   }
+  ],
+  "review": {
+   "scenes": []
+  }
+ }
+}

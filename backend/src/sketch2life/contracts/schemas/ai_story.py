@@ -4,9 +4,30 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Literal
+from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+VI_SENTENCE_COMPLETE_V1 = "vi-sentence-complete.v1"
+STORY_SENTENCE_COMPLETENESS_FALSE_POSITIVE_THRESHOLD_V1: Final[float] = 0.0
+_SENTENCE_TERMINALS_V1 = frozenset(".!?…")
+_SENTENCE_CLOSERS_V1 = frozenset("\"'”’»)]}")
+_VI_DANGLING_ENDINGS_V1 = frozenset(
+    {
+        "và",
+        "hoặc",
+        "nhưng",
+        "vì",
+        "nếu",
+        "để",
+        "khi",
+        "rằng",
+        "của",
+        "trong",
+        "trên",
+        "dưới",
+    }
+)
 
 
 class StrictAiModel(BaseModel):
@@ -51,11 +72,20 @@ class StoryRevisionDraftV1(StrictAiModel):
             for value in self.story.values()
         ):
             raise ValueError("story must contain non-empty opening, middle, and ending sections")
+        _validate_display_text(self.title)
+        for value in self.story.values():
+            _validate_display_text(value, complete_sentence=True)
         total = 0
         cursor = 0
         for expected_index, scene in enumerate(self.scenes, start=1):
             if scene.scene_index != expected_index or scene.start_ms != cursor:
                 raise ValueError("scenes must be sequential and have contiguous timing")
+            _validate_display_text(scene.title)
+            _validate_display_text(scene.action, complete_sentence=True, require_terminal=False)
+            _validate_display_text(scene.narration, complete_sentence=True)
+            _validate_display_text(scene.visual_prompt)
+            for anchor in scene.character_anchors:
+                _validate_display_text(anchor)
             cursor += scene.duration_ms
             total += scene.duration_ms
         if total != self.duration_ms or not 30_000 <= total <= 90_000:
@@ -63,57 +93,99 @@ class StoryRevisionDraftV1(StrictAiModel):
         return self
 
 
+def validate_story_sentence_completeness_v1(story: StoryRevisionDraftV1) -> None:
+    """Reject incomplete child-facing sentences with diagnostics that contain no story text."""
+
+    fields = [
+        (f"story.{section}", story.story[section])
+        for section in ("opening", "middle", "ending")
+    ]
+    fields.extend(
+        (f"scenes[{index}].{field}", getattr(scene, field))
+        for index, scene in enumerate(story.scenes, start=1)
+        for field in ("narration",)
+    )
+    for field_path, text in fields:
+        reason = _story_sentence_completeness_reason_v1(text)
+        if reason is not None:
+            raise ValueError(f"{field_path}:{reason}")
+
+
+def _story_sentence_completeness_reason_v1(value: str) -> str | None:
+    text = unicodedata.normalize("NFC", value).strip()
+    while text and text[-1] in _SENTENCE_CLOSERS_V1:
+        text = text[:-1].rstrip()
+    if not text or text[-1] not in _SENTENCE_TERMINALS_V1:
+        return "MISSING_TERMINAL_PUNCTUATION"
+
+    sentence_body = re.sub(r"[.!?…]+$", "", text).rstrip()
+    final_sentence = re.split(
+        r"(?<!\d)\.(?!\d)|[!?…]+", sentence_body
+    )[-1].strip()
+    words = re.findall(r"[^\W\d_]+", final_sentence, flags=re.UNICODE)
+    if not words:
+        return "EMPTY_SENTENCE"
+    if words[-1].casefold() in _VI_DANGLING_ENDINGS_V1:
+        return "DANGLING_VI_ENDING"
+    return None
+
+
 class ConfirmStoryRevisionRequest(StrictAiModel):
     expected_revision: int = Field(ge=1)
     story_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
-def validate_butterfly_lifecycle_v1(story: StoryRevisionDraftV1, *, confirmed_subject: str) -> None:
-    """Reject the specific lifecycle errors observed in the prior synthetic run."""
-
-    normalized_subject = _fold(confirmed_subject)
-    if "buom" not in normalized_subject and "butterfly" not in normalized_subject:
-        return
-    text = _fold(
-        " ".join(
-            [
-                story.story["opening"],
-                story.story["middle"],
-                story.story["ending"],
-                *(f"{scene.action} {scene.narration}" for scene in story.scenes),
-            ]
-        )
-    )
-    forbidden = (
-        r"trung\s+(?:no|nở)\s+(?:(?:ra|thanh)\s+)?(?:con\s+)?buom",
-        r"buom(?:\s+\w+){0,4}\s+(?:tim|kiem|xay|lam)\s+(?:mot\s+)?to",
-        r"butterfly\s+(?:hatches|looks?\s+for|builds?\s+(?:a\s+)?nest)",
-    )
-    if any(re.search(pattern, text) for pattern in forbidden):
-        raise ValueError("EDUCATIONAL_FACT_FORBIDDEN_CLAIM")
-
-    lifecycle_text = _fold(
-        " ".join(story.story[section] for section in ("opening", "middle", "ending"))
-    )
-    required_stages = (
-        r"\btrung\b",
-        r"\b(?:sau\s+buom|au\s+trung)\b",
-        r"\bnhong\b",
-        r"\b(?:buom\s+truong\s+thanh|buom\s+(?:chui|bay)\s+ra\s+khoi\s+nhong)\b",
-    )
-    positions = [
-        (match.start() if (match := re.search(stage, lifecycle_text)) else None)
-        for stage in required_stages
-    ]
-    if any(position is None for position in positions):
-        raise ValueError("EDUCATIONAL_FACT_STAGE_MISSING")
-    if positions != sorted(positions):
-        raise ValueError("EDUCATIONAL_FACT_ORDER_INVALID")
+_INCOMPLETE_VI_SENTENCE_ENDINGS = frozenset(
+    {
+        "bị", "và", "hoặc", "nếu", "khi", "vì", "để", "của",
+        "trong", "trên", "dưới", "bằng", "là", "có",
+        "đang", "nhưng", "rằng", "được",
+    }
+)
 
 
-def _fold(value: str) -> str:
-    normalized = unicodedata.normalize("NFKD", value.casefold())
-    return "".join(character for character in normalized if not unicodedata.combining(character))
+# A location or result word legitimately ends a sentence after these words ("phía trên",
+# "leo qua được"). Keep in step with the story worker in deployment/modal/srs_v23.
+_COMPLETE_ENDING_PREFIXES = (
+    {
+        "trên": frozenset({"bên", "phía", "ở", "lên", "đằng"}),
+        "dưới": frozenset({"bên", "phía", "ở", "xuống", "đằng"}),
+        "trong": frozenset({"bên", "phía", "ở", "vào", "đằng", "nước"}),  # clear water
+        "được": frozenset({"qua", "làm", "tìm", "thấy", "lấy", "đi", "leo", "bò"}),
+    }
+)
+
+
+def _has_non_latin_letter(value: str) -> bool:
+    return any(
+        character.isalpha()
+        and "LATIN" not in unicodedata.name(character, "")
+        for character in value
+    )
+
+
+def _sentence_is_complete(value: str, *, require_terminal: bool = True) -> bool:
+    stripped = value.rstrip().rstrip("\"'”’»)]}")
+    if not stripped or (require_terminal and stripped[-1] not in ".!?…"):
+        return False
+    normalized = unicodedata.normalize("NFC", stripped.casefold())
+    for sentence in re.split(r"(?<!\d)\.|\.(?!\d)|[!?…]+", normalized):
+        words = re.findall(r"[^\W\d_]+|\d+", sentence, flags=re.UNICODE)
+        if not words or words[-1] not in _INCOMPLETE_VI_SENTENCE_ENDINGS:
+            continue
+        previous = words[-2] if len(words) > 1 else ""
+        if previous not in _COMPLETE_ENDING_PREFIXES.get(words[-1], frozenset()):
+            return False
+    return True
+
+
+def _validate_display_text(
+    value: str, *, complete_sentence: bool = False, require_terminal: bool = True
+) -> None:
+    if _has_non_latin_letter(value):
+        raise ValueError("STORY_TEXT_NON_LATIN_SCRIPT")
+    if complete_sentence and not _sentence_is_complete(value, require_terminal=require_terminal):
+        raise ValueError("STORY_TEXT_INCOMPLETE")
 
 
 __all__ = [
@@ -121,5 +193,4 @@ __all__ = [
     "ParentStoryGenerationRequest",
     "StoryRevisionDraftV1",
     "StorySceneV1",
-    "validate_butterfly_lifecycle_v1",
 ]

@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from sketch2life.contracts.schemas.lesson_occurrences import LessonVersionRefV1
+
 OpaqueId = Annotated[str, Field(min_length=1, max_length=256, pattern=r"^[A-Za-z0-9._:-]+$")]
 Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
 ShortText = Annotated[str, Field(min_length=1, max_length=4000)]
@@ -68,6 +70,20 @@ class CreateLessonVersionRequestV1(StrictLessonModel):
     content: LessonContentInputV1
 
 
+RemixVersionId = Annotated[
+    str,
+    Field(min_length=1, max_length=36, pattern=r"^[A-Za-z0-9._:-]+$"),
+]
+
+
+class RemixLessonRequestV1(StrictLessonModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=False)
+
+    contract: Literal["RemixLessonRequestV1"] = "RemixLessonRequestV1"
+    source_version_id: RemixVersionId
+    source_content_sha256: Sha256Hex
+
+
 class CreateLessonUploadSessionRequestV1(StrictLessonModel):
     contract: Literal["CreateLessonUploadSessionRequestV1"] = "CreateLessonUploadSessionRequestV1"
     file_name: Annotated[str, Field(min_length=1, max_length=255)]
@@ -114,7 +130,17 @@ class CreateParentGroupRequestV1(StrictLessonModel):
 
 class InviteParentToGroupRequestV1(StrictLessonModel):
     contract: Literal["InviteParentToGroupRequestV1"] = "InviteParentToGroupRequestV1"
-    parent_principal_ref: OpaqueId
+    parent_principal_ref: OpaqueId | None = None
+    parent_email: (
+        Annotated[str, Field(min_length=3, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")]
+        | None
+    ) = None
+
+    @model_validator(mode="after")
+    def exactly_one_parent(self) -> InviteParentToGroupRequestV1:
+        if (self.parent_principal_ref is None) == (self.parent_email is None):
+            raise ValueError("exactly one of parent_principal_ref or parent_email is required")
+        return self
 
 
 class ModerateLessonRequestV1(StrictLessonModel):
@@ -136,6 +162,24 @@ class LessonVersionV1(StrictLessonModel):
     content: LessonContentInputV1 | None = None
 
 
+class LessonVersionSummaryV1(StrictLessonModel):
+    contract: Literal["LessonVersionSummaryV1"] = "LessonVersionSummaryV1"
+    version_id: OpaqueId
+    version_no: int = Field(ge=1)
+    review_state: Literal["DRAFT", "PENDING_REVIEW", "CHANGES_REQUESTED", "APPROVED"]
+    structured_content_hash: Sha256Hex
+    source_document_revision_id: OpaqueId | None = None
+    authored_principal_ref: OpaqueId
+    created_at: AwareDatetime
+
+
+class LessonVersionPageV1(StrictLessonModel):
+    contract: Literal["LessonVersionPageV1"] = "LessonVersionPageV1"
+    lesson_id: OpaqueId
+    items: list[LessonVersionSummaryV1]
+    next_cursor: str | None
+
+
 class LessonDetailV1(StrictLessonModel):
     contract: Literal["LessonDetailV1"] = "LessonDetailV1"
     lesson_id: OpaqueId
@@ -151,11 +195,19 @@ class LessonDetailV1(StrictLessonModel):
     updated_at: AwareDatetime
 
 
+class RemixLessonResponseV1(StrictLessonModel):
+    contract: Literal["RemixLessonResponseV1"] = "RemixLessonResponseV1"
+    lesson: LessonDetailV1
+    source: LessonVersionRefV1
+
+
 class LessonSummaryV1(StrictLessonModel):
     contract: Literal["LessonSummaryV1"] = "LessonSummaryV1"
     lesson_id: OpaqueId
     title: str
     topic: str
+    target_age_band_ref: str | None = None
+    target_age_band_version: int | None = None
     current_version_no: int = Field(ge=1)
     review_state: str
     visibility: str
@@ -173,7 +225,9 @@ class LessonAccessGrantV1(StrictLessonModel):
     contract: Literal["LessonAccessGrantV1"] = "LessonAccessGrantV1"
     access_grant_id: OpaqueId
     lesson_id: OpaqueId
+    lesson_title: str | None = None
     version_id: OpaqueId
+    version_no: int | None = Field(default=None, ge=1)
     audience_kind: str
     audience_ref: OpaqueId | None = None
     capability: str
@@ -200,6 +254,7 @@ class UploadSessionV1(StrictLessonModel):
     expected_parts: int = Field(ge=1)
     accepted_part_numbers: list[int]
     expires_at: AwareDatetime
+    revision: int = Field(ge=1)
 
 
 class UploadPartReceiptV1(StrictLessonModel):
@@ -249,6 +304,8 @@ class ParentGroupV1(StrictLessonModel):
     display_name: str
     state: Literal["ACTIVE", "ARCHIVED"]
     created_at: AwareDatetime
+    # Accepted memberships only; filled by the group list, absent on other responses.
+    member_count: int | None = Field(default=None, ge=0)
 
 
 class ParentGroupPageV1(StrictLessonModel):
@@ -261,17 +318,56 @@ class ParentGroupMembershipV1(StrictLessonModel):
     contract: Literal["ParentGroupMembershipV1"] = "ParentGroupMembershipV1"
     membership_id: OpaqueId
     parent_group_id: OpaqueId
-    state: Literal["INVITED", "ACTIVE", "REVOKED", "EXPIRED"]
+    organization_id: str
+    state: Literal["INVITED", "ACTIVE", "REVOKED", "EXPIRED", "DECLINED"]
     invited_at: AwareDatetime
     expires_at: AwareDatetime | None = None
     accepted_at: AwareDatetime | None = None
     revision: int = Field(ge=1)
     revision_source: Literal["recorded", "reconstructed_from_current_row"] | None = None
+    # FEAT-115: what the Parent needs to recognise the group. Optional, so older clients and older
+    # responses (accept, decline) stay valid. Counts only; no other Parent is ever named.
+    group_display_name: str | None = None
+    organization_display_name: str | None = None
+    member_count: int | None = Field(default=None, ge=0)
+    shared_lesson_count: int | None = Field(default=None, ge=0)
 
 
 class ParentGroupInvitationPageV1(StrictLessonModel):
     contract: Literal["ParentGroupInvitationPageV1"] = "ParentGroupInvitationPageV1"
     items: list[ParentGroupMembershipV1]
+    next_cursor: str | None
+
+
+class ParentGroupMembershipPageV1(StrictLessonModel):
+    contract: Literal["ParentGroupMembershipPageV1"] = "ParentGroupMembershipPageV1"
+    items: list[ParentGroupMembershipV1]
+    next_cursor: str | None
+
+
+class ParentGroupMemberCountsV1(StrictLessonModel):
+    invited: int = Field(ge=0)
+    accepted: int = Field(ge=0)
+    declined: int = Field(ge=0)
+    revoked: int = Field(ge=0)
+    expired: int = Field(ge=0)
+    total: int = Field(ge=0)
+
+
+class ParentGroupMemberSummaryV1(StrictLessonModel):
+    membership_id: OpaqueId
+    parent_group_id: OpaqueId
+    state: Literal["INVITED", "ACCEPTED", "DECLINED", "REVOKED", "EXPIRED"]
+    invited_at: AwareDatetime
+    expires_at: AwareDatetime | None = None
+    accepted_at: AwareDatetime | None = None
+    revision: int = Field(ge=1)
+
+
+class ParentGroupMemberPageV1(StrictLessonModel):
+    contract: Literal["ParentGroupMemberPageV1"] = "ParentGroupMemberPageV1"
+    items: list[ParentGroupMemberSummaryV1]
+    counts: ParentGroupMemberCountsV1
     next_cursor: str | None
 
 
@@ -300,6 +396,25 @@ class ParentLessonSummaryV1(StrictLessonModel):
 class ParentLessonPageV1(StrictLessonModel):
     contract: Literal["ParentLessonPageV1"] = "ParentLessonPageV1"
     items: list[ParentLessonSummaryV1]
+    next_cursor: str | None
+
+
+class PublicLessonSummaryV1(StrictLessonModel):
+    contract: Literal["PublicLessonSummaryV1"] = "PublicLessonSummaryV1"
+    lesson_id: OpaqueId
+    version_id: OpaqueId
+    structured_content_hash: Sha256Hex
+    title: str
+    topic: str
+    target_age_band_ref: OpaqueId
+    target_age_band_version: int = Field(ge=1)
+    activity_count: int = Field(ge=1)
+    updated_at: AwareDatetime
+
+
+class PublicLessonPageV1(StrictLessonModel):
+    contract: Literal["PublicLessonPageV1"] = "PublicLessonPageV1"
+    items: list[PublicLessonSummaryV1]
     next_cursor: str | None
 
 

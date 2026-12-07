@@ -15,6 +15,8 @@ from sqlalchemy import Engine, Table, insert, select, text, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
+from sketch2life.domain.ai_jobs.completion import canonical_json
+
 from sketch2life.application.ports.story_run_lite import (
     AdmittedAssetPair,
     AssetBinding,
@@ -24,6 +26,7 @@ from sketch2life.application.ports.story_run_lite import (
     StoryRevisionReservation,
     UploadReservation,
 )
+from sketch2life.domain.learning_script import without_source_pair
 from sketch2life.domain.story_run_lite import (
     MAX_PART_BYTES,
     MAX_PARTS,
@@ -34,6 +37,7 @@ from sketch2life.domain.story_run_lite import (
     StoryRunLiteError,
     UploadState,
 )
+from sketch2life.infrastructure.ai.modal_function_client import STORY_MODEL_ID, STORY_MODEL_REVISION
 from sketch2life.infrastructure.persistence.core_models import CoreAssetMetadataModel
 from sketch2life.infrastructure.story_run_lite import tables
 from sketch2life.infrastructure.story_run_lite.quarantine import QuarantineError, QuarantineStore
@@ -41,6 +45,63 @@ from sketch2life.infrastructure.story_run_lite.quarantine import QuarantineError
 _asset_metadata = cast(Table, CoreAssetMetadataModel.__table__)
 _TECHNICAL_ORGANIZATION = "storyrun-lite-photo-bridge-v1"
 _logger = logging.getLogger(__name__)
+
+
+def build_story_run_lite_worker_input(
+    *,
+    topic: str,
+    confirmed_subject: str,
+    understanding_revision: int,
+    drawing_sha256: str,
+    visible_features: list[Any],
+    child_age_months: int,
+    adult_confirmed_idea: str,
+    rewrite_instruction: str | None,
+    primary_activity: dict[str, str],
+) -> dict[str, Any]:
+    """Build the current Parent story-worker input for the demo with an explicit activity."""
+
+    activity_fields = {
+        "title",
+        "objective",
+        "materials_text",
+        "preparation_text",
+        "instructions_text",
+        "observation_notes",
+        "safety_notes",
+        "activity_kind",
+    }
+    if (
+        not isinstance(topic, str)
+        or len(topic) > 120
+        or not isinstance(primary_activity, dict)
+        or set(primary_activity) != activity_fields
+        or any(not isinstance(value, str) for value in primary_activity.values())
+    ):
+        raise ValueError("StoryRun-lite needs a bounded topic and selected activity")
+
+    return {
+        "schema_version": "sketch2life.story-generation-input.v3",
+        "role": "PARENT",
+        "language": "vi",
+        "topic": topic,
+        "confirmed_subject": confirmed_subject,
+        "understanding_revision": understanding_revision,
+        "drawing_sha256": drawing_sha256,
+        "visible_features": [
+            str(value)[:160] for value in visible_features[:4] if str(value).strip()
+        ],
+        "child_age_months": child_age_months,
+        "context_revision": 1,
+        "adult_confirmed_idea": adult_confirmed_idea,
+        "rewrite_instruction": rewrite_instruction,
+        "lesson_subject_learning_notes": None,
+        "lesson_direction": None,
+        "primary_activity": primary_activity,
+        "primary_activity_sha256": hashlib.sha256(
+            canonical_json(primary_activity).encode("utf-8")
+        ).hexdigest(),
+    }
 
 
 class SqlStoryRunLiteRepository:
@@ -2034,12 +2095,67 @@ class SqlStoryRunLiteRepository:
                 raise StoryRunLiteError(
                     409, "SUBJECT_NOT_CONFIRMED", "Confirm the drawing subject first."
                 )
+            model_id, model_revision = STORY_MODEL_ID, STORY_MODEL_REVISION
             revision_no = len(revisions) + 1
+            # FEAT-092: the Modal story client and worker validate input v3 (topic, lesson notes and
+            # the adult's main activity); this path built v1, so first stories failed validation.
+            from sketch2life.infrastructure.persistence.parent_story_repository import (
+                _story_primary_activity,
+            )
+
+            selection_row = (
+                connection.execute(
+                    select(tables.activity_selections)
+                    .where(
+                        tables.activity_selections.c.run_id == run_id,
+                        tables.activity_selections.c.target_understanding_revision
+                        == expected_understanding_revision,
+                    )
+                    .order_by(tables.activity_selections.c.selection_no.desc())
+                    .limit(1)
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if selection_row is None:
+                raise StoryRunLiteError(
+                    409,
+                    "PARENT_ACTIVITY_SELECTION_REQUIRED",
+                    "Choose the main activity before generating a story.",
+                )
+            primary_activity = _story_primary_activity(selection_row["activity_snapshot"])
+            primary_activity_sha256 = hashlib.sha256(
+                json.dumps(
+                    primary_activity, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")
+            ).hexdigest()
+            context_snapshot = input_row["context_snapshot"]
+            topic = context_snapshot.get("topic", "") if isinstance(context_snapshot, dict) else ""
+            if not isinstance(topic, str) or len(topic) > 120:
+                raise StoryRunLiteError(
+                    409, "PARENT_CONTEXT_INVALID", "The confirmed topic is not valid."
+                )
+            lesson_pin = input_row["lesson_pin_snapshot"]
+            lesson_notes: str | None = None
+            lesson_direction: str | None = None
+            if isinstance(lesson_pin, dict):
+                notes = lesson_pin.get("subject_learning_notes")
+                direction = lesson_pin.get("script_direction")
+                if isinstance(notes, str) and 1 <= len(notes) <= 5000:
+                    lesson_notes = notes
+                    if (
+                        lesson_pin.get("script_following_allowed") is True
+                        and isinstance(direction, str)
+                        and direction.strip()
+                        and len(direction) <= 2000
+                    ):
+                        lesson_direction = direction
             context = {
                 "worker_input": {
-                    "schema_version": "sketch2life.story-generation-input.v1",
+                    "schema_version": "sketch2life.story-generation-input.v3",
                     "role": "PARENT",
                     "language": "vi",
+                    "topic": topic,
                     "confirmed_subject": confirmed_subject,
                     "understanding_revision": expected_understanding_revision,
                     "drawing_sha256": str(input_row["original_sha256"]),
@@ -2050,12 +2166,15 @@ class SqlStoryRunLiteRepository:
                     "context_revision": 1,
                     "adult_confirmed_idea": adult_confirmed_idea,
                     "rewrite_instruction": rewrite_instruction,
-                    "lesson_direction": None,
+                    "lesson_subject_learning_notes": lesson_notes,
+                    "lesson_direction": lesson_direction,
+                    "primary_activity": primary_activity,
+                    "primary_activity_sha256": primary_activity_sha256,
                 },
                 "confirmed_subject": confirmed_subject,
-                "model_id": "Qwen/Qwen3.5-9B",
-                "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-                "prompt_version": "parent-story-v2.2026-11-04",
+                "model_id": STORY_MODEL_ID,
+                "model_revision": STORY_MODEL_REVISION,
+                "prompt_version": "parent-story-v4.2026-11-23",
             }
             request_bytes = json.dumps(
                 context["worker_input"], ensure_ascii=False, sort_keys=True, separators=(",", ":")
@@ -3154,7 +3273,7 @@ def _story_revision_body(connection: Connection, story_revision_id: str) -> dict
                 "language": str(revision["language"]),
                 "title": str(revision["title"]),
                 "duration_ms": int(revision["duration_ms"]),
-                "story": revision["story_content"],
+                "story": without_source_pair(revision["story_content"]),
                 "scenes": [
                     {
                         "scene_index": int(scene["scene_index"]),

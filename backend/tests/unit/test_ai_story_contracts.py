@@ -5,7 +5,6 @@ from pydantic import ValidationError
 from sketch2life.contracts.schemas.ai_story import (
     ParentStoryGenerationRequest,
     StoryRevisionDraftV1,
-    validate_butterfly_lifecycle_v1,
 )
 from sketch2life.contracts.schemas.story_run_lite import CreateRunRequest
 
@@ -75,70 +74,50 @@ def test_story_revision_requires_ordered_scenes_and_total_duration_between_30_an
         StoryRevisionDraftV1.model_validate(invalid)
 
 
-def test_story_contract_accepts_schema_valid_text_without_terminal_punctuation() -> None:
+def test_public_story_contract_keeps_prose_as_strings_not_worker_sentence_objects() -> None:
     payload = _story()
-    payload["story"] = {key: value.rstrip(".") for key, value in payload["story"].items()}
-    for scene in payload["scenes"]:
-        for field in ("action", "visual_prompt", "narration"):
-            scene[field] = scene[field].rstrip(".")
+    validated = StoryRevisionDraftV1.model_validate(payload)
+    assert isinstance(validated.story["opening"], str)
+    assert isinstance(validated.scenes[0].action, str)
+    assert isinstance(validated.scenes[0].narration, str)
+
+    internal_worker_shape = _story()
+    internal_worker_shape["story"]["opening"] = {
+        "body": "Trên chiếc lá có một chấm trứng nhỏ",
+        "terminator": ".",
+    }
+    with pytest.raises(ValidationError):
+        StoryRevisionDraftV1.model_validate(internal_worker_shape)
+
+
+def test_story_contract_rejects_unfinished_paragraph_and_mixed_script() -> None:
+    payload = _story()
+    payload["story"]["middle"] = payload["story"]["middle"].rstrip(".")
+
+    with pytest.raises(ValidationError, match="STORY_TEXT_INCOMPLETE"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+    payload = _story()
+    payload["story"]["opening"] = "Bé quan sát con rùa 完."
+    with pytest.raises(ValidationError, match="STORY_TEXT_NON_LATIN_SCRIPT"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+
+def test_story_contract_rejects_dangling_sentence_even_with_punctuation() -> None:
+    payload = _story()
+    payload["story"]["middle"] = "Bé đặt thẻ xuống đất để không bị."
+
+    with pytest.raises(ValidationError, match="STORY_TEXT_INCOMPLETE"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+
+def test_story_contract_allows_unpunctuated_english_visual_prompt() -> None:
+    payload = _story()
+    payload["scenes"][0]["visual_prompt"] = "A turtle card beside a child's drawing"
 
     parsed = StoryRevisionDraftV1.model_validate(payload)
 
-    assert not parsed.story["opening"].endswith(".")
-    assert not parsed.scenes[0].visual_prompt.endswith(".")
-
-
-def test_butterfly_fact_guard_accepts_lifecycle_and_rejects_prior_errors() -> None:
-    valid = StoryRevisionDraftV1.model_validate(_story())
-    validate_butterfly_lifecycle_v1(valid, confirmed_subject="bướm")
-
-    invalid = StoryRevisionDraftV1.model_validate(_story(incorrect_lifecycle=True))
-    with pytest.raises(ValueError, match="EDUCATIONAL_FACT_FORBIDDEN_CLAIM"):
-        validate_butterfly_lifecycle_v1(invalid, confirmed_subject="butterfly")
-
-
-def test_butterfly_fact_guard_reports_missing_stage() -> None:
-    payload = _story()
-    payload["story"]["middle"] = "Một con vật quan sát chiếc lá xanh."
-    draft = StoryRevisionDraftV1.model_validate(payload)
-
-    with pytest.raises(ValueError, match="EDUCATIONAL_FACT_STAGE_MISSING"):
-        validate_butterfly_lifecycle_v1(draft, confirmed_subject="bướm")
-
-
-def test_butterfly_fact_guard_reports_stage_order_failure() -> None:
-    payload = _story()
-    payload["story"]["middle"] = "Nhộng nằm yên, rồi sâu bướm bò ra."
-    draft = StoryRevisionDraftV1.model_validate(payload)
-
-    with pytest.raises(ValueError, match="EDUCATIONAL_FACT_ORDER_INVALID"):
-        validate_butterfly_lifecycle_v1(draft, confirmed_subject="bướm")
-
-
-def test_butterfly_fact_guard_uses_story_section_order_not_mapping_key_order() -> None:
-    payload = _story()
-    payload["story"] = {
-        "ending": payload["story"]["ending"],
-        "middle": payload["story"]["middle"],
-        "opening": payload["story"]["opening"],
-    }
-    draft = StoryRevisionDraftV1.model_validate(payload)
-
-    validate_butterfly_lifecycle_v1(draft, confirmed_subject="butterfly")
-
-
-@pytest.mark.parametrize(
-    "incorrect_claim",
-    ["Trứng nở thành bướm trưởng thành.", "Bướm trưởng thành đi tìm tổ."],
-)
-def test_butterfly_fact_guard_rejects_wrong_claim_even_when_all_phases_are_present(
-    incorrect_claim: str,
-) -> None:
-    payload = _story()
-    payload["story"]["ending"] += " " + incorrect_claim
-    draft = StoryRevisionDraftV1.model_validate(payload)
-    with pytest.raises(ValueError, match="EDUCATIONAL_FACT_FORBIDDEN_CLAIM"):
-        validate_butterfly_lifecycle_v1(draft, confirmed_subject="bướm")
+    assert parsed.scenes[0].visual_prompt == payload["scenes"][0]["visual_prompt"]
 
 
 def test_story_scene_count_is_bounded_to_srs_range() -> None:
@@ -146,3 +125,61 @@ def test_story_scene_count_is_bounded_to_srs_range() -> None:
     invalid["scenes"] = invalid["scenes"][:4]
     with pytest.raises(ValidationError):
         StoryRevisionDraftV1.model_validate(invalid)
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Chú rùa ngước nhìn chiếc lá ở phía trên.",
+        "Rùa chậm rãi bò lên trên.",
+        "Chiếc lá rơi xuống dưới.",
+        "Rùa rụt đầu vào bên trong.",
+        "Rùa kiên nhẫn leo qua được.",
+    ],
+)
+def test_story_contract_accepts_complete_directional_endings(sentence: str) -> None:
+    payload = _story()
+    payload["story"]["middle"] = sentence
+
+    assert StoryRevisionDraftV1.model_validate(payload).story["middle"] == sentence
+
+
+@pytest.mark.parametrize("sentence", ["Rùa bò chậm trên.", "Viên sỏi đã được."])
+def test_story_contract_still_rejects_bare_dangling_endings(sentence: str) -> None:
+    payload = _story()
+    payload["story"]["middle"] = sentence
+
+    with pytest.raises(ValidationError, match="STORY_TEXT_INCOMPLETE"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+
+@pytest.mark.parametrize("action", ["Rùa bò chậm và", "Rùa bò chậm và."])
+def test_story_contract_rejects_dangling_action_with_or_without_punctuation(action: str) -> None:
+    payload = _story()
+    payload["scenes"][0]["action"] = action
+
+    with pytest.raises(ValidationError, match="STORY_TEXT_INCOMPLETE"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+
+@pytest.mark.parametrize("field", ["opening", "middle", "ending", "narration"])
+def test_story_contract_requires_terminal_punctuation_for_prose(field: str) -> None:
+    payload = _story()
+    if field == "narration":
+        payload["scenes"][0][field] = "Rùa bò chậm"
+    else:
+        payload["story"][field] = "Rùa bò chậm"
+
+    with pytest.raises(ValidationError, match="STORY_TEXT_INCOMPLETE"):
+        StoryRevisionDraftV1.model_validate(payload)
+
+
+def test_story_contract_accepts_bare_action_and_decimal() -> None:
+    payload = _story()
+    payload["scenes"][0]["action"] = "Rùa bò chậm"
+    payload["story"]["middle"] = "Kết quả đo được là 2.5."
+
+    validated = StoryRevisionDraftV1.model_validate(payload)
+
+    assert validated.scenes[0].action == payload["scenes"][0]["action"]
+    assert validated.story["middle"] == payload["story"]["middle"]

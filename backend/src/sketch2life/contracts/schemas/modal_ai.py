@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH = 480
 
 
 class ParentSketchGuideRequestV1(StrictRequest):
@@ -48,7 +51,7 @@ class ParentActivitySuggestionResponseV1(StrictRequest):
     request_id: UUID
     story_run_id: UUID
     understanding_revision: int = Field(ge=1)
-    source: Literal["PINNED_LESSON", "QWEN3_5_MODAL"]
+    source: Literal["PINNED_LESSON", "QWEN3_8_MODAL"]
     source_lesson_version_id: str | None
     review_required: Literal[True]
     activities: list[ParentActivitySuggestionItemV1] = Field(min_length=1, max_length=24)
@@ -81,13 +84,13 @@ class ParentActivityCandidateSelectionV2(StrictRequest):
 
 
 class ParentActivityFallbackDraftV1(StrictRequest):
-    title: str = Field(min_length=1, max_length=60)
-    objective: str = Field(min_length=1, max_length=80)
-    materials_text: str = Field(max_length=60)
-    preparation_text: str = Field(min_length=1, max_length=85)
-    instructions_text: str = Field(min_length=1, max_length=150)
-    observation_notes: str = Field(max_length=70)
-    safety_notes: str = Field(min_length=1, max_length=80)
+    title: str = Field(min_length=4, max_length=80)
+    objective: str = Field(min_length=1, max_length=240)
+    materials_text: str = Field(max_length=300)
+    preparation_text: str = Field(min_length=1, max_length=PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH)
+    instructions_text: str = Field(min_length=1, max_length=1400)
+    observation_notes: str = Field(max_length=PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH)
+    safety_notes: str = Field(min_length=1, max_length=PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH)
     activity_kind: Literal["outdoor", "indoor", "mixed"]
 
 
@@ -97,7 +100,8 @@ class ParentActivitySuggestionWorkerResponseV2(StrictRequest):
     selected_candidates: list[ParentActivityCandidateSelectionV2] = Field(max_length=5)
     no_match_reason: str = Field(max_length=120)
     age_band_months: Literal["36-71", "72-107", "108-120"]
-    fallback_activities: list[ParentActivityFallbackDraftV1] = Field(max_length=3)
+    # The worker forwards every draft that passed its text checks; the backend picks three.
+    fallback_activities: list[ParentActivityFallbackDraftV1] = Field(max_length=5)
 
     @model_validator(mode="after")
     def decision_shape(self) -> ParentActivitySuggestionWorkerResponseV2:
@@ -106,11 +110,11 @@ class ParentActivitySuggestionWorkerResponseV2(StrictRequest):
                 raise ValueError("catalog match requires selections and no fallback drafts")
         elif (
             self.selected_candidates
-            or len(self.fallback_activities) != 3
+            or not 1 <= len(self.fallback_activities) <= 5
             or not self.no_match_reason
         ):
             raise ValueError(
-                "no match requires a reason and exactly three fallback drafts"
+                "no match requires a reason and one to five fallback drafts"
             )
         if len({item.candidate_ref for item in self.selected_candidates}) != len(
             self.selected_candidates
@@ -152,10 +156,14 @@ class ParentActivitySuggestionResponseV2(StrictRequest):
         return self
 
 
+TeacherObjectiveTextV1 = Annotated[str, Field(min_length=1, max_length=200)]
+TeacherKnowledgeNoteV1 = Annotated[str, Field(min_length=1, max_length=240)]
+
+
 class TeacherLessonSuggestionRequestV1(StrictRequest):
     topic: str = Field(min_length=1, max_length=120)
     target_age_months: int = Field(ge=36, le=120)
-    objectives: list[str] = Field(min_length=1, max_length=4)
+    objectives: list[TeacherObjectiveTextV1] = Field(min_length=1, max_length=4)
     drawing_subject: str = Field(min_length=1, max_length=160)
     activity_count: int = Field(ge=1, le=6)
     activity_kind: Literal["outdoor", "indoor", "mixed"]
@@ -183,10 +191,24 @@ class TeacherReviewedPlanRequestV1(StrictRequest):
     plan_revision_ref: str = Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")
     topic: str = Field(min_length=1, max_length=120)
     target_age_months: int = Field(ge=36, le=120)
-    objectives: list[str] = Field(min_length=1, max_length=4)
-    drawing_steps: list[TeacherDrawingStepV1] = Field(min_length=3, max_length=5)
-    subject_knowledge: list[str] = Field(min_length=1, max_length=8)
-    activities: list[TeacherActivityV1] = Field(min_length=1, max_length=6)
+    objectives: list[TeacherObjectiveTextV1] = Field(min_length=1, max_length=4)
+    drawing_steps: list[TeacherDrawingStepV1] = Field(min_length=4, max_length=8)
+    subject_knowledge: list[TeacherKnowledgeNoteV1] = Field(min_length=1, max_length=8)
+    activities: list[TeacherActivityV1] = Field(
+        min_length=1,
+        max_length=6,
+        description="Each activity_ref must be unique.",
+    )
+
+    @field_validator("activities")
+    @classmethod
+    def _require_unique_activity_refs(
+        cls, activities: list[TeacherActivityV1]
+    ) -> list[TeacherActivityV1]:
+        activity_refs = [activity.activity_ref for activity in activities]
+        if len(activity_refs) != len(set(activity_refs)):
+            raise ValueError("activity_ref values must be unique")
+        return activities
 
 
 __all__ = [
@@ -203,5 +225,7 @@ __all__ = [
     "ParentSketchGuideRequestV1",
     "ParentStoryRequestV1",
     "TeacherLessonSuggestionRequestV1",
+    "TeacherKnowledgeNoteV1",
+    "TeacherObjectiveTextV1",
     "TeacherReviewedPlanRequestV1",
 ]

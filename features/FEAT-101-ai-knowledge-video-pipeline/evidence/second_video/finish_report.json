@@ -1,0 +1,22 @@
+{
+ "seconds_here": 19.8,
+ "video_seconds": 48.79,
+ "technical_ok": true,
+ "findings": [
+  "VIDEO_VISION_CHECKS_PENDING"
+ ],
+ "backgrounds": {
+  "1": "AI",
+  "2": "AI",
+  "3": "AI",
+  "4": "AI",
+  "5": "SET"
+ },
+ "pictures_used": [
+  "background_1070721774.png",
+  "background_1072808758.png",
+  "background_635527743.png",
+  "background_866052540.png",
+  "prop_572111785.png"
+ ]
+}

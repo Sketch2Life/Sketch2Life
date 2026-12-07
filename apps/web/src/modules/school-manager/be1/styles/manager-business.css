@@ -1,0 +1,232 @@
+:is(html[data-portal="school-be1"]) .manager-business-confirm-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(19 29 42 / 56%);
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-confirm-dialog {
+  width: min(100%, 540px);
+  box-shadow: 0 20px 60px rgb(12 24 39 / 24%);
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-confirm-dialog h2 {
+  margin: 0 0 10px;
+  color: var(--manager-ink);
+  font-size: 19px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-confirm-dialog p {
+  color: var(--manager-muted);
+  line-height: 1.55;
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 20px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-button.is-danger {
+  border-color: var(--manager-danger);
+  background: var(--manager-danger);
+  color: var(--s2l-ui-paper);
+}
+
+html[data-portal="school-be1"] .manager-data-requests { container: data-requests / inline-size; }
+
+html[data-portal="school-be1"] :is(.manager-data-requests-layout, .manager-data-requests-side) {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+@container data-requests (min-width: 46rem) {
+  html[data-portal="school-be1"] .manager-data-requests-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-data-form {
+  display: grid;
+  gap: 14px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-business-data-form > button { justify-self: end; }
+
+:is(html[data-portal="school-be1"]) .manager-data-request-types {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-types legend,
+:is(html[data-portal="school-be1"]) .manager-data-request-target,
+:is(html[data-portal="school-be1"]) .manager-data-request-lookup label {
+  margin-bottom: 7px;
+  color: var(--manager-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-types label {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 1px solid var(--s2l-ui-rule);
+  border-radius: var(--s2l-radius-md);
+  background: var(--s2l-ui-paper);
+  color: var(--s2l-ui-ink);
+  cursor: pointer;
+}
+
+html[data-portal="school-be1"] .manager-data-request-types label:has(:checked) {
+  border-color: var(--s2l-ui-primary);
+  background: var(--s2l-ui-primary-soft);
+}
+
+html[data-portal="school-be1"] .manager-data-request-types input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: var(--s2l-ui-primary);
+}
+
+html[data-portal="school-be1"] .manager-data-request-choice-copy {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  font-size: var(--s2l-text-sm);
+}
+
+html[data-portal="school-be1"] .manager-data-request-choice-copy small {
+  color: var(--s2l-ui-ink-soft);
+  font-size: var(--s2l-text-xs);
+  line-height: 1.5;
+}
+
+html[data-portal="school-be1"] .manager-data-request-types .manager-data-request-choice-danger {
+  border-color: var(--s2l-ui-coral-200);
+  color: var(--s2l-ui-danger-ink);
+}
+
+html[data-portal="school-be1"] .manager-data-request-types .manager-data-request-choice-danger:has(:checked) {
+  border-color: var(--s2l-ui-danger-ink);
+  background: var(--s2l-ui-danger-soft);
+}
+
+html[data-portal="school-be1"] .manager-data-request-choice-danger :is(input, small) {
+  color: inherit;
+  accent-color: var(--s2l-ui-danger-ink);
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-target {
+  display: grid;
+  gap: 7px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-target input,
+:is(html[data-portal="school-be1"]) .manager-data-request-lookup input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--manager-rule-strong);
+  border-radius: 11px;
+  background: var(--s2l-ui-paper);
+  color: var(--manager-ink);
+  font: inherit;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-target input:focus-visible,
+:is(html[data-portal="school-be1"]) .manager-data-request-lookup input:focus-visible {
+  outline: 3px solid var(--manager-focus);
+  outline-offset: 2px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-help { margin: -8px 0 0; }
+
+:is(html[data-portal="school-be1"]) .manager-data-request-lookup { display: grid; gap: 7px; }
+
+:is(html[data-portal="school-be1"]) .manager-data-request-lookup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+html[data-portal="school-be1"] .manager-data-request-lookup-row input { flex: 1 1 12rem; width: auto; }
+html[data-portal="school-be1"] :is(.manager-data-request-lookup-row, .manager-data-request-id-list li) > button { margin-inline-start: auto; }
+
+:is(html[data-portal="school-be1"]) .manager-data-request-result {
+  overflow-wrap: anywhere;
+  padding: 14px;
+  border: 1px solid var(--manager-rule);
+  border-radius: 12px;
+  background: var(--s2l-ui-paper);
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-result h3 {
+  margin: 7px 0 12px;
+  color: var(--manager-ink);
+  font-size: 16px;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-result p { margin: 6px 0; color: var(--manager-muted); }
+
+:is(html[data-portal="school-be1"]) .manager-data-request-id-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-id-list li {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--manager-rule);
+  border-radius: 11px;
+  overflow-wrap: anywhere;
+}
+
+:is(html[data-portal="school-be1"]) .manager-data-request-id-list code {
+  min-width: 0;
+  flex: 1 1 12rem;
+  color: var(--manager-muted);
+  font-family: var(--font-code, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+html[data-portal="school-be1"] .manager-data-request-card > .manager-business-subtle { margin: 0; }
+
+html[data-portal="school-be1"] .manager-data-request-empty {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--s2l-radius-md);
+  background: var(--s2l-ui-paper-muted);
+  color: var(--s2l-ui-ink-soft);
+  font-size: var(--s2l-text-sm);
+}

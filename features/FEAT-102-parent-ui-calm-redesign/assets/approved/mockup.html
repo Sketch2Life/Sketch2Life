@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>FEAT-102 mockup: app phụ huynh, ít chữ hơn</title>
+<style>
+  :root {
+    --ink: #281451; --violet: #7435D5; --violet-deep: #54239A; --lavender: #F1E7FF;
+    --paper: #FFFAF6; --white: #FFFFFF; --muted: #70667C; --line: #EDE4F5;
+    --sun: #FFC84D; --coral: #C9402C; --coral-soft: #FFE9E4;
+    --r-s: 12px; --r-m: 20px; --r-full: 999px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Roboto, "Segoe UI", sans-serif; color: var(--ink); background: #D9D3E2; padding: 24px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; }
+  .col { width: 360px; }
+  .name { font-size: 15px; font-weight: 700; margin: 0 0 10px 4px; color: #2b2238; }
+  .phone { width: 360px; height: 780px; background: var(--paper); border-radius: 34px; overflow: hidden;
+    display: flex; flex-direction: column; position: relative; }
+  .screen { flex: 1; padding: 22px 20px 16px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+  .top h1 { font-size: 24px; line-height: 30px; font-weight: 800; flex: 1; }
+  .logo { width: 118px; height: 40px; object-fit: contain; object-position: left center; }
+  .round { width: 44px; height: 44px; border-radius: var(--r-full); background: var(--white); display: grid;
+    place-items: center; color: var(--ink); }
+  .back { margin-right: 12px; background: var(--lavender); color: var(--violet); }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round;
+    stroke-linejoin: round; }
+  .child { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 40px;
+    padding: 0 14px 0 6px; border-radius: var(--r-full); background: var(--lavender); font-size: 15px;
+    font-weight: 700; }
+  .avatar { width: 30px; height: 30px; border-radius: var(--r-full); background: var(--violet); color: #fff;
+    display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .child svg { width: 16px; height: 16px; color: var(--violet); }
+  .hero { border-radius: var(--r-m); overflow: hidden; height: 270px; }
+  .hero img { width: 100%; height: 100%; object-fit: cover; object-position: center 35%; display: block; }
+  .actions { display: flex; gap: 10px; }
+  .btn { height: 54px; border-radius: var(--r-full); display: flex; align-items: center; justify-content: center;
+    gap: 10px; font-size: 16px; font-weight: 800; }
+  .primary { background: var(--violet); color: #fff; flex: 1; }
+  .soft { background: var(--lavender); color: var(--violet-deep); flex: 1; }
+  .square { width: 54px; flex: none; background: var(--lavender); color: var(--violet); }
+  .off { background: #E9E3EF; color: #6A6175; }
+  .text-btn { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+    font-weight: 700; color: var(--violet); }
+  .now { display: flex; gap: 12px; align-items: center; background: var(--white); border-radius: var(--r-m);
+    padding: 12px; box-shadow: 0 6px 18px rgba(73, 36, 116, .08); }
+  .now img { width: 68px; height: 68px; border-radius: var(--r-s); object-fit: cover; }
+  .now .copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .now b { font-size: 15px; line-height: 19px; }
+  .learn { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border-radius: var(--r-s);
+    background: var(--lavender); font-size: 15px; font-weight: 700; flex: none; }
+  .learn svg { color: var(--violet); width: 18px; height: 18px; }
+  .learn b { color: var(--violet); }
+  .learn svg:last-child { margin-left: auto; }
+  .kid small { font-size: 13px; color: var(--muted); font-weight: 400; margin-top: -4px; }
+  .play { width: 44px; height: 44px; border-radius: var(--r-full); background: var(--violet); color: #fff;
+    display: grid; place-items: center; }
+  .play svg { fill: currentColor; stroke: none; width: 18px; height: 18px; }
+  /* the one signature element: a crayon line through the four real steps */
+  .path { width: 100%; height: 22px; display: block; }
+  .path-labels { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+  .path-labels .on { color: var(--violet); font-weight: 800; }
+  .tiles { display: flex; gap: 12px; }
+  .tile { flex: 1; height: 72px; border-radius: var(--r-m); background: var(--lavender); display: flex;
+    align-items: center; justify-content: center; gap: 10px; font-size: 15px; font-weight: 800; }
+  .tile svg { color: var(--violet); width: 26px; height: 26px; }
+  .bar { height: 78px; background: var(--white); display: flex; align-items: flex-start; padding: 8px 8px 0;
+    border-top: 1px solid var(--line); }
+  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px;
+    font-weight: 700; color: var(--muted); height: 50px; justify-content: center; border-radius: var(--r-s); }
+  .tab.on { color: var(--violet); background: var(--lavender); }
+  .shoot { flex: 1; display: grid; place-items: center; }
+  .shoot span { width: 56px; height: 56px; margin-top: -4px; border-radius: var(--r-full); background: var(--violet);
+    color: #fff; display: grid; place-items: center; }
+  .shoot svg { width: 26px; height: 26px; }
+  .frame { border-radius: var(--r-m); background: var(--lavender); height: 380px; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: var(--violet);
+    font-size: 16px; font-weight: 700; }
+  .frame .paper { width: 190px; height: 200px; background: #fff; border-radius: var(--r-s); position: relative;
+    transform: rotate(-4deg); }
+  .frame .paper svg { width: 100%; height: 100%; stroke: none; }
+  .grow { flex: 1; }
+  .note { font-size: 13px; color: var(--muted); text-align: center; }
+  .scenes { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .scene { background: var(--white); border-radius: var(--r-m); overflow: hidden; }
+  .scene img { width: 100%; height: 112px; object-fit: cover; display: block; }
+  .scene p { font-size: 15px; line-height: 22px; padding: 10px 14px 12px; display: flex; gap: 10px; }
+  .scene i { font-style: normal; color: var(--violet); font-weight: 800; }
+  h2 { font-size: 18px; line-height: 24px; font-weight: 800; }
+  .ai { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .ai svg { width: 16px; height: 16px; }
+  .kids { display: flex; gap: 16px; }
+  .kid { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; }
+  .kid .big { width: 72px; height: 72px; border-radius: var(--r-full); display: grid; place-items: center;
+    font-size: 28px; font-weight: 800; background: var(--violet); color: #fff; }
+  .kid .add { background: var(--lavender); color: var(--violet); }
+  .kid span { color: var(--ink); }
+  .list { background: var(--white); border-radius: var(--r-m); padding: 4px 14px; }
+  .item { height: 54px; display: flex; align-items: center; gap: 14px; font-size: 15px; font-weight: 700; }
+  .item + .item { border-top: 1px solid var(--line); }
+  .item > svg:first-child { color: var(--violet); }
+  .item > svg:last-child { margin-left: auto; color: var(--muted); width: 18px; height: 18px; }
+  .item.dim { color: #8A8195; }
+  .alert { display: flex; align-items: center; gap: 10px; background: var(--coral-soft); color: #7A2416;
+    border-radius: var(--r-s); padding: 8px 8px 8px 14px; font-size: 14px; font-weight: 700; }
+  .alert button { margin-left: auto; border: 0; background: #fff; color: var(--violet); height: 36px;
+    padding: 0 14px; border-radius: var(--r-full); font: inherit; }
+  .door { display: flex; align-items: center; gap: 16px; background: var(--white); border-radius: var(--r-m);
+    height: 96px; padding: 0 16px; font-size: 17px; font-weight: 800; }
+  .door .ic { width: 60px; height: 60px; border-radius: var(--r-s); background: var(--lavender); color: var(--violet);
+    display: grid; place-items: center; }
+  .door .ic svg { width: 30px; height: 30px; }
+  .door > svg { margin-left: auto; color: var(--muted); width: 18px; height: 18px; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 5 2 6 2 7H4c0-1 2-2 2-7M10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></symbol>
+  <symbol id="compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1zM12 6v14"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19zM14 6l4 4"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 4 8 8 9 4-1 8-4 8-9V6zm-3 9 2 2 4-4"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8 11 8-5M8 13l8 5"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 6a3.5 3.5 0 0 1 0 7m2 2c2 1 3 3 3 5"/></symbol>
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M12 3c1 5 3 7 8 9-5 2-7 4-8 9-1-5-3-7-8-9 5-2 7-4 8-9z"/></symbol>
+</svg>
+
+<div class="row">
+
+  <div class="col" data-screen="home">
+    <div class="name">Trang chủ</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="top">
+          <img class="logo" src="../../../../apps/ui-mobile/assets/splash/logo.png" alt="Sketch2Life">
+          <div class="round"><svg><use href="#bell"/></svg></div>
+        </div>
+        <div class="child"><div class="avatar">D</div>Demo<svg><use href="#down"/></svg></div>
+        <div class="hero"><img src="../../../../apps/ui-mobile/assets/home/home-story-hero.png" alt=""></div>
+        <div class="actions">
+          <div class="btn primary"><svg><use href="#camera"/></svg>Chụp tranh</div>
+          <div class="btn square"><svg><use href="#image"/></svg></div>
+        </div>
+        <div class="now">
+          <img src="../../../../apps/ui-mobile/assets/home/home-story-hero.png" alt="">
+          <div class="copy">
+            <b>Hươu Nâu và Cánh Đồng</b>
+            <svg class="path" viewBox="0 0 170 22" style="stroke:none">
+              <path d="M6 12c18-7 33 6 52 0s34-6 53 0 35 5 53-1" fill="none" stroke="#FFC84D" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="6" cy="12" r="5" fill="#7435D5"/><circle cx="58" cy="12" r="5" fill="#7435D5"/>
+              <circle cx="111" cy="12" r="5" fill="#7435D5"/><circle cx="164" cy="11" r="5" fill="#7435D5"/>
+            </svg>
+            <div class="path-labels"><span class="on">Video đã sẵn sàng</span></div>
+          </div>
+          <div class="play"><svg><use href="#play"/></svg></div>
+        </div>
+        <div class="tiles">
+          <div class="tile"><svg><use href="#book"/></svg>Bài học</div>
+          <div class="tile"><svg><use href="#pencil"/></svg>Tập vẽ</div>
+        </div>
+      </div>
+      <div class="bar">
+        <div class="tab on"><svg><use href="#home"/></svg>Trang chủ</div>
+        <div class="tab"><svg><use href="#compass"/></svg>Khám phá</div>
+        <div class="shoot"><span><svg><use href="#camera"/></svg></span></div>
+        <div class="tab"><svg><use href="#book"/></svg>Truyện</div>
+        <div class="tab"><svg><use href="#user"/></svg>Gia đình</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col" data-screen="capture">
+    <div class="name">Chụp tranh</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="top"><div class="round back"><svg><use href="#back"/></svg></div><h1>Chụp tranh</h1></div>
+        <div>
+          <svg class="path" viewBox="0 0 320 22" style="stroke:none">
+            <path d="M8 12c34-8 66 7 101 0s66-7 101 0 68 6 102-1" fill="none" stroke="#E9E1F3" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="8" cy="12" r="7" fill="#7435D5"/><circle cx="109" cy="12" r="5" fill="#CDBBEA"/>
+            <circle cx="211" cy="12" r="5" fill="#CDBBEA"/><circle cx="312" cy="11" r="5" fill="#CDBBEA"/>
+          </svg>
+          <div class="path-labels"><span class="on">Tranh</span><span>Nhân vật</span><span>Truyện</span><span>Video</span></div>
+        </div>
+        <div class="frame">
+          <div class="paper">
+            <svg viewBox="0 0 190 200">
+              <circle cx="140" cy="45" r="19" fill="#FFC84D"/>
+              <path d="M18 165c30-38 55-45 90-16 22-22 45-22 66 0" fill="none" stroke="#6BBF9F" stroke-width="9" stroke-linecap="round"/>
+              <path d="M72 150V95m0 24c-19-8-27-21-23-36 17 3 28 14 23 36zm2-16c19-9 24-23 18-36-15 6-23 19-18 36z" fill="#CDEBDD" stroke="#4FA98B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          Chạm để chụp
+        </div>
+        <div class="actions">
+          <div class="btn soft"><svg><use href="#image"/></svg>Chọn từ thư viện</div>
+        </div>
+        <div class="grow"></div>
+        <div class="note">Ảnh chỉ gửi đi khi bạn bấm Nhận diện.</div>
+        <div class="btn off" style="flex:none">Nhận diện tranh</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col" data-screen="story">
+    <div class="name">Duyệt truyện</div>
+    <div class="phone">
+      <div class="screen" style="gap:12px">
+        <div class="top"><div class="round back"><svg><use href="#back"/></svg></div><h1>Truyện của bé</h1></div>
+        <div>
+          <svg class="path" viewBox="0 0 320 22" style="stroke:none">
+            <path d="M8 12c34-8 66 7 101 0s66-7 101 0 68 6 102-1" fill="none" stroke="#E9E1F3" stroke-width="5" stroke-linecap="round"/>
+            <path d="M8 12c34-8 66 7 101 0s66-7 101 0" fill="none" stroke="#FFC84D" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="8" cy="12" r="5" fill="#7435D5"/><circle cx="109" cy="12" r="5" fill="#7435D5"/>
+            <circle cx="211" cy="12" r="7" fill="#7435D5"/><circle cx="312" cy="11" r="5" fill="#CDBBEA"/>
+          </svg>
+          <div class="path-labels"><span>Tranh</span><span>Nhân vật</span><span class="on">Truyện</span><span>Video</span></div>
+        </div>
+        <h2>Chú ong đi tìm hoa</h2>
+        <div class="scenes grow">
+          <div class="scene"><img src="../../../../apps/ui-mobile/assets/topics/topic-nature-landscape.png" alt=""><p><i>1</i>Đây là con ong. Con ong thức dậy trong khu vườn.</p></div>
+          <div class="scene"><img src="../../../../apps/ui-mobile/assets/topics/topic-animals-landscape.png" alt=""><p><i>2</i>Con ong có đôi cánh. Nó bay qua hàng rào gỗ.</p></div>
+        </div>
+        <div class="learn"><svg><use href="#spark"/></svg>Con sẽ học được<b>3</b><svg><use href="#down"/></svg></div>
+        <div class="ai">Truyện do AI viết, hãy đọc trước khi xác nhận.</div>
+        <div class="actions">
+          <div class="btn primary">Xác nhận truyện</div>
+          <div class="btn square"><svg><use href="#pencil"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col" data-screen="library">
+    <div class="name">Khám phá</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="top"><h1>Khám phá</h1></div>
+        <div class="alert">Không kết nối được<button>Thử lại</button></div>
+        <div class="door"><div class="ic"><svg><use href="#book"/></svg></div>Bài học<svg><use href="#next"/></svg></div>
+        <div class="door"><div class="ic"><svg><use href="#mail"/></svg></div>Lời mời bài học<svg><use href="#next"/></svg></div>
+        <div class="door"><div class="ic"><svg><use href="#group"/></svg></div>Nhóm phụ huynh<svg><use href="#next"/></svg></div>
+      </div>
+      <div class="bar">
+        <div class="tab"><svg><use href="#home"/></svg>Trang chủ</div>
+        <div class="tab on"><svg><use href="#compass"/></svg>Khám phá</div>
+        <div class="shoot"><span><svg><use href="#camera"/></svg></span></div>
+        <div class="tab"><svg><use href="#book"/></svg>Truyện</div>
+        <div class="tab"><svg><use href="#user"/></svg>Gia đình</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col" data-screen="profile">
+    <div class="name">Gia đình</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="top"><h1>Gia đình</h1></div>
+        <div class="kids">
+          <div class="kid"><div class="big">D</div><span>Demo</span><small>4 tuổi</small></div>
+          <div class="kid"><div class="big add"><svg><use href="#plus"/></svg></div><span>Thêm bé</span></div>
+        </div>
+        <div class="list">
+          <div class="item"><svg><use href="#video"/></svg>Lượt tạo video<svg><use href="#next"/></svg></div>
+          <div class="item"><svg><use href="#clock"/></svg>Hoạt động<svg><use href="#next"/></svg></div>
+          <div class="item dim"><svg><use href="#book"/></svg>Bài giáo viên dạy<svg><use href="#next"/></svg></div>
+          <div class="item dim"><svg><use href="#share"/></svg>Chia sẻ với giáo viên<svg><use href="#next"/></svg></div>
+        </div>
+        <div class="list">
+          <div class="item"><svg><use href="#shield"/></svg>Tài khoản<svg><use href="#next"/></svg></div>
+          <div class="item"><svg><use href="#bell"/></svg>Thông báo<svg><use href="#next"/></svg></div>
+          <div class="item"><svg><use href="#gear"/></svg>Cài đặt<svg><use href="#next"/></svg></div>
+        </div>
+        <div class="text-btn">Đăng xuất</div>
+      </div>
+      <div class="bar">
+        <div class="tab"><svg><use href="#home"/></svg>Trang chủ</div>
+        <div class="tab"><svg><use href="#compass"/></svg>Khám phá</div>
+        <div class="shoot"><span><svg><use href="#camera"/></svg></span></div>
+        <div class="tab"><svg><use href="#book"/></svg>Truyện</div>
+        <div class="tab on"><svg><use href="#user"/></svg>Gia đình</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

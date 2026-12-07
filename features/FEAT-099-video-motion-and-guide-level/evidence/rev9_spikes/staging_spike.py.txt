@@ -1,0 +1,117 @@
+"""Throwaway spike: the bee story staged scene by scene from the same drafts (CPU, no model).
+
+Each scene gets its own place, camera distance, light and goal; the child's drawing is only placed and scaled.
+The hive and its branch are crude stand-ins drawn by code: the real ones would be painted and reviewed.
+"""
+
+import io
+import math
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+
+sys.path.insert(0, "<repo>/backend/src")
+
+from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
+
+FEATURE = Path("<repo>/features/FEAT-099-video-motion-and-guide-level")
+SETS = FEATURE / "assets" / "generated" / "backgrounds"
+SIZE = (1280, 720)
+FONT = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 34)
+
+with Image.open(FEATURE / "evidence/parts_bench/painted/bee.png") as opened:
+    drawing = opened.convert("RGB")
+bee = cut_subject(drawing, paper_mask(drawing)).image
+
+
+def place(name, *, zoom=1.0, at=(0.5, 0.5), blur=0.0):
+    """A part of a painted picture: the camera nearer or further, the far world soft when near."""
+
+    with Image.open(SETS / f"{name}.png") as opened:
+        whole = opened.convert("RGB")
+    whole = whole.crop((24, 14, whole.width - 24, whole.height - 14))  # leave the paper edge out
+    width, height = whole.width / zoom, whole.height / zoom
+    left = min(max(at[0] * whole.width - width / 2, 0), whole.width - width)
+    top = min(max(at[1] * whole.height - height / 2, 0), whole.height - height)
+    view = whole.resize(SIZE, Image.Resampling.LANCZOS, box=(left, top, left + width, top + height))
+    return view.filter(ImageFilter.GaussianBlur(blur)) if blur else view
+
+
+def light(picture, colour, strength, dim=1.0):
+    return ImageEnhance.Brightness(Image.blend(picture, Image.new("RGB", SIZE, colour), strength)).enhance(dim)
+
+
+def put(picture, centre, wide, *, tilt=0.0, ghost=1.0, tint=None):
+    layer = bee.resize((wide, round(bee.height * wide / bee.width)), Image.Resampling.LANCZOS)
+    layer = layer.rotate(tilt, resample=Image.Resampling.BICUBIC, expand=True)
+    alpha = layer.getchannel("A").point(lambda v: round(v * ghost))
+    colour = layer.convert("RGB")
+    if tint:
+        colour = Image.blend(colour, Image.new("RGB", colour.size, tint[0]), tint[1])
+    picture.paste(colour, (round(centre[0] * SIZE[0] - layer.width / 2), round(centre[1] * SIZE[1] - layer.height / 2)), alpha)
+
+
+def trail(picture, points):
+    draw = ImageDraw.Draw(picture)
+    for index in range(len(points) - 1):
+        (ax, ay), (bx, by) = points[index], points[index + 1]
+        for step in range(0, 10, 2):
+            t, u = step / 10, (step + 1) / 10
+            draw.line(((ax + (bx - ax) * t) * 1280, (ay + (by - ay) * t) * 720,
+                       (ax + (bx - ax) * u) * 1280, (ay + (by - ay) * u) * 720), fill=(255, 255, 255), width=5)
+
+
+def hive(picture):
+    draw = ImageDraw.Draw(picture)
+    draw.polygon([(1280, 60), (860, 120), (870, 150), (1280, 130)], fill=(128, 90, 58), outline=(70, 48, 30))
+    for index, (dx, dy) in enumerate(((950, 190), (1010, 150), (1080, 195), (900, 120), (1150, 90))):
+        draw.ellipse((dx - 70, dy - 45, dx + 70, dy + 45), fill=(86, 138, 70) if index % 2 else (104, 152, 78))
+    for index, half in enumerate((48, 72, 82, 70, 46)):
+        top = 150 + index * 34
+        draw.rounded_rectangle((940 - half, top, 940 + half, top + 40), radius=20, fill=(222, 164, 62),
+                               outline=(120, 80, 28), width=4)
+    draw.ellipse((918, 238, 962, 282), fill=(66, 40, 18))
+
+
+def caption(picture, text):
+    draw = ImageDraw.Draw(picture)
+    box = draw.textbbox((0, 0), text, font=FONT)
+    x = (1280 - box[2]) // 2
+    draw.rounded_rectangle((x - 18, 640, x + box[2] + 18, 700), radius=14, fill=(0, 0, 0))
+    draw.text((x, 650), text, font=FONT, fill="white")
+    return picture
+
+
+scenes = []
+a = place("meadow-1", zoom=1.0)
+trail(a, [(0.06, 0.34), (0.18, 0.42), (0.28, 0.5)])
+put(a, (0.38, 0.52), 330, tilt=-8)
+scenes.append(caption(a, "1  Toàn cảnh: ong bay vào từ xa"))
+b = place("garden-2", zoom=2.1, at=(0.5, 0.45), blur=4)
+put(b, (0.5, 0.5), 760)
+scenes.append(caption(b, "2  Cận cảnh đôi cánh, nền mờ"))
+c = place("garden-1", zoom=1.7, at=(0.35, 0.7))
+put(c, (0.55, 0.43), 560, tilt=4)
+scenes.append(caption(c, "3  Đậu trên hoa: đếm chân"))
+d = place("meadow-2", zoom=1.25, at=(0.7, 0.55))
+trail(d, [(0.12, 0.62), (0.3, 0.4), (0.46, 0.56), (0.62, 0.38)])
+put(d, (0.72, 0.4), 300, tilt=-6)
+scenes.append(caption(d, "4  Đi tìm mật: cảnh lia ngang"))
+e = place("garden-2", zoom=1.35, at=(0.6, 0.6))
+put(e, (0.3, 0.48), 420, tilt=6)
+put(e, (0.72, 0.36), 190, tilt=-10, ghost=0.9)
+scenes.append(caption(e, "5  Giúp hoa: ong gần, bạn ong xa"))
+f = light(place("meadow-1", zoom=1.15, at=(0.5, 0.45)), (255, 128, 60), 0.3, 0.9)
+hive(f)
+trail(f, [(0.16, 0.74), (0.34, 0.6), (0.52, 0.52), (0.64, 0.42)])
+put(f, (0.24, 0.66), 380, tilt=14, tint=((255, 128, 60), 0.18))
+put(f, (0.47, 0.52), 220, tilt=12, ghost=0.55, tint=((255, 128, 60), 0.18))
+put(f, (0.665, 0.40), 110, tilt=10, ghost=0.35, tint=((255, 128, 60), 0.18))
+scenes.append(caption(f, "6  Chiều xuống: bay xa dần về tổ"))
+
+page = Image.new("RGB", (1280 * 2 + 20, 720 * 3 + 40), (255, 255, 255))
+for number, scene in enumerate(scenes):
+    page.paste(scene, ((number % 2) * 1300, (number // 2) * 740))
+page.resize((page.width // 2, page.height // 2), Image.Resampling.LANCZOS).save(sys.argv[1])
+print(sys.argv[1])

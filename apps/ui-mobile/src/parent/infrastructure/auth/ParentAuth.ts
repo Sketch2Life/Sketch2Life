@@ -30,9 +30,17 @@ const authMessages: Record<string, string> = {
   WEAK_PASSWORD: 'Mật khẩu cần có ít nhất 6 ký tự.',
   TOO_MANY_ATTEMPTS_TRY_LATER: 'Thử lại sau ít phút.',
   ACCOUNT_ROLE_MISMATCH: 'Tài khoản này không có quyền Phụ huynh.',
+  ACCOUNT_SETUP_UNAVAILABLE: 'Chưa thể đồng bộ tài khoản với máy chủ. Hãy kiểm tra kết nối rồi thử lại.',
+  DATABASE_UNAVAILABLE: 'Máy chủ dữ liệu đang khởi động. Tài khoản chưa được tạo; hãy thử lại sau.',
+  IDENTITY_PROVIDER_UNAVAILABLE: 'Firebase Auth đang tạm thời không phản hồi. Hãy thử lại sau.',
+  FIREBASE_API_KEY_MISSING: 'Ứng dụng chưa nhận cấu hình Firebase. Hãy khởi động lại app sau khi cấu hình .env gốc.',
+  MOBILE_API_URL_MISSING: 'Ứng dụng chưa nhận địa chỉ backend. Hãy khởi động lại app sau khi cấu hình .env gốc.',
+  REGISTRATION_CREATED_SIGNIN_FAILED: 'Tài khoản đã được tạo nhưng chưa đăng nhập được. Hãy chọn Đăng nhập để tiếp tục; đừng tạo tài khoản mới.',
 };
 
 export class ParentAuthError extends ParentApplicationError {
+  diagnosticStage?: string;
+
   constructor(code: string, message: string) {
     super(code, message);
     this.name = 'ParentAuthError';
@@ -48,15 +56,28 @@ export class ParentAuth implements ParentIdentityPort {
   }
 
   async signIn(email: string, password: string): Promise<ParentUser> {
-    const payload = await this.postFirebase(
-      `${IDENTITY_TOOLKIT}/accounts:signInWithPassword?key=${encodeURIComponent(this.apiKey())}`,
-      { email: email.trim(), password, returnSecureToken: true },
-    );
+    if (__DEV__) console.info('parent_auth_stage_started', { stage: 'firebase_password_sign_in' });
+    let payload: FirebasePayload;
+    try {
+      payload = await this.postFirebase(
+        `${IDENTITY_TOOLKIT}/accounts:signInWithPassword?key=${encodeURIComponent(this.apiKey())}`,
+        { email: email.trim(), password, returnSecureToken: true },
+      );
+      if (__DEV__) console.info('parent_auth_stage_succeeded', { stage: 'firebase_password_sign_in' });
+    } catch (error: unknown) {
+      this.logAuthFailure('firebase_password_sign_in', error);
+      if (error instanceof ParentAuthError && !error.diagnosticStage) error.diagnosticStage = 'firebase_password_sign_in';
+      throw error;
+    }
     this.session = this.toSession(payload);
     try {
-      await this.requireParentRole();
+      if (__DEV__) console.info('parent_auth_stage_started', { stage: 'backend_parent_scope' });
+      await this.ensureParentScope();
+      if (__DEV__) console.info('parent_auth_stage_succeeded', { stage: 'backend_parent_scope' });
       return this.session.user;
     } catch (error) {
+      this.logAuthFailure('backend_parent_scope', error);
+      if (error instanceof ParentAuthError && !error.diagnosticStage) error.diagnosticStage = 'backend_parent_scope';
       await this.signOut();
       throw error;
     }
@@ -65,21 +86,25 @@ export class ParentAuth implements ParentIdentityPort {
   async signUp(email: string, password: string): Promise<ParentUser> {
     const apiBaseUrl = this.apiUrl();
     const registrationUrl = `${apiBaseUrl}/api/auth/v1/registrations`;
-    const response = await fetch(registrationUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password }),
-    }).catch((error: unknown) => {
+    let response: Response;
+    try {
+      response = await fetch(registrationUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+    } catch (error: unknown) {
       if (__DEV__) {
         console.info('parent_registration_network_failed', {
           origin: new URL(registrationUrl).origin,
           path: '/api/auth/v1/registrations',
           errorName: error instanceof Error ? error.name : 'UnknownError',
-          errorMessage: error instanceof Error ? error.message : String(error),
         });
       }
+      const recovered = await this.tryRecoverParentSession(email, password);
+      if (recovered) return recovered;
       throw new ParentAuthError('REGISTRATION_NETWORK_ERROR', 'Không kết nối được máy chủ đăng ký.');
-    });
+    }
     if (__DEV__) {
       console.info('parent_registration_response_received', {
         origin: new URL(registrationUrl).origin,
@@ -95,9 +120,20 @@ export class ParentAuth implements ParentIdentityPort {
     };
     if (!response.ok || result.status !== 'IDENTITY_CREATED' || result.role !== 'parent') {
       const code = result.code ?? result.detail?.code ?? `REGISTRATION_HTTP_${response.status}`;
+      if ([409, 503].includes(response.status)) {
+        const recovered = await this.tryRecoverParentSession(email, password);
+        if (recovered) return recovered;
+      }
       throw new ParentAuthError(code, authMessages[code] ?? 'Không thể tạo tài khoản lúc này.');
     }
-    return this.signIn(email, password);
+    try {
+      return await this.signIn(email, password);
+    } catch (error) {
+      if (error instanceof ParentAuthError && error.code !== 'ACCOUNT_ROLE_MISMATCH') {
+        throw new ParentAuthError('REGISTRATION_CREATED_SIGNIN_FAILED', authMessages.REGISTRATION_CREATED_SIGNIN_FAILED);
+      }
+      throw error;
+    }
   }
 
   async signInWithGoogle(googleIdToken: string): Promise<ParentUser> {
@@ -115,7 +151,7 @@ export class ParentAuth implements ParentIdentityPort {
     );
     this.session = this.toSession(body);
     try {
-      await this.requireParentRole();
+      await this.ensureParentScope();
       return this.session.user;
     } catch (error) {
       await this.signOut();
@@ -152,7 +188,7 @@ export class ParentAuth implements ParentIdentityPort {
 
   async getIdToken(): Promise<string> {
     const active = this.session;
-    if (!active) throw new Error('Đăng nhập để tiếp tục.');
+    if (!active) throw new ParentAuthError('AUTH_REQUIRED', 'Đăng nhập để tiếp tục.');
     if (active.expiresAt > Date.now() + 60_000) return active.idToken;
     if (!this.refreshInFlight) this.refreshInFlight = this.refresh(active);
     try {
@@ -168,9 +204,20 @@ export class ParentAuth implements ParentIdentityPort {
   }
 
   private async requireParentRole(): Promise<void> {
-    const response = await fetch(`${this.apiUrl()}/api/auth/v1/me`, {
+    const url = `${this.apiUrl()}/api/auth/v1/me`;
+    if (__DEV__) {
+      console.info('parent_auth_backend_request_started', {
+        origin: new URL(url).origin,
+        path: '/api/auth/v1/me',
+      });
+    }
+    const response = await fetch(url, {
       headers: { Authorization: `Bearer ${await this.getIdToken()}`, Accept: 'application/json' },
-    }).catch(() => { throw new ParentAuthError('AUTH_API_UNAVAILABLE', 'Không kiểm tra được quyền tài khoản.'); });
+    }).catch(() => {
+      const error = new ParentAuthError('AUTH_API_UNAVAILABLE', 'Không kiểm tra được quyền tài khoản.');
+      error.diagnosticStage = `backend_me_network@${new URL(url).origin}`;
+      throw error;
+    });
     const body = await response.json().catch(() => ({})) as {
       code?: string;
       role?: string;
@@ -187,7 +234,9 @@ export class ParentAuth implements ParentIdentityPort {
         });
       }
       if (response.status === 401) {
-        throw new ParentAuthError(code, 'Phiên đăng nhập không hợp lệ. Đăng nhập lại để tiếp tục.');
+        const error = new ParentAuthError(code, 'Phiên đăng nhập không hợp lệ. Đăng nhập lại để tiếp tục.');
+        error.diagnosticStage = `backend_me_401@${new URL(url).origin}`;
+        throw error;
       }
       if (response.status === 403) {
         throw new ParentAuthError(
@@ -202,11 +251,66 @@ export class ParentAuth implements ParentIdentityPort {
     }
   }
 
+  private async ensureParentScope(): Promise<void> {
+    try {
+      await this.requireParentRole();
+    } catch (error) {
+      if (!(error instanceof ParentAuthError) || error.code !== 'ACCOUNT_SETUP_UNAVAILABLE') {
+        throw error;
+      }
+      await this.completeParentRegistration();
+      await this.requireParentRole();
+    }
+  }
+
+  private async completeParentRegistration(): Promise<void> {
+    const url = `${this.apiUrl()}/api/auth/v1/registrations/complete`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${await this.getIdToken()}`,
+        Accept: 'application/json',
+      },
+    }).catch(() => {
+      const error = new ParentAuthError('AUTH_API_UNAVAILABLE', 'Không kết nối được máy chủ tài khoản.');
+      error.diagnosticStage = `backend_registration_complete_network@${new URL(url).origin}`;
+      throw error;
+    });
+    const body = await response.json().catch(() => ({})) as {
+      role?: string;
+      state?: string;
+      code?: string;
+      detail?: { code?: string };
+    };
+    if (!response.ok) {
+      const code = body.code ?? body.detail?.code ?? `AUTH_API_HTTP_${response.status}`;
+      const error = new ParentAuthError(code, authMessages[code] ?? 'Chưa thể đồng bộ tài khoản với máy chủ.');
+      error.diagnosticStage = `backend_registration_complete_${response.status}@${new URL(url).origin}`;
+      throw error;
+    }
+    if (body.role !== 'parent' || body.state !== 'active') {
+      throw new ParentAuthError('ACCOUNT_SETUP_UNAVAILABLE', authMessages.ACCOUNT_SETUP_UNAVAILABLE);
+    }
+  }
+
+  private async tryRecoverParentSession(email: string, password: string): Promise<ParentUser | null> {
+    try {
+      return await this.signIn(email, password);
+    } catch {
+      // Keep the original registration response. The login attempt only recovers a
+      // Firebase identity whose backend commit succeeded or can now be completed.
+      return null;
+    }
+  }
+
   private async refresh(active: Session): Promise<string> {
     const response = await fetch(`${SECURE_TOKEN}?key=${encodeURIComponent(this.apiKey())}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(active.refreshToken)}`,
+    }).catch(() => {
+      // A transient network failure is not a lost session: the same session can refresh later.
+      throw new ParentAuthError('AUTH_NETWORK_ERROR', 'Không kết nối được Firebase Auth.');
     });
     const payload = await this.readFirebase(response);
     this.session = this.toSession(payload, active.user);
@@ -214,12 +318,16 @@ export class ParentAuth implements ParentIdentityPort {
   }
 
   private apiKey(): string {
-    if (!parentConfig.firebaseApiKey) throw new Error('Thiếu Firebase API key trong .env gốc.');
+    if (!parentConfig.firebaseApiKey) {
+      throw new ParentAuthError('FIREBASE_API_KEY_MISSING', authMessages.FIREBASE_API_KEY_MISSING);
+    }
     return parentConfig.firebaseApiKey;
   }
 
   private apiUrl(): string {
-    if (!parentConfig.apiBaseUrl) throw new Error('Thiếu API URL trong .env gốc.');
+    if (!parentConfig.apiBaseUrl) {
+      throw new ParentAuthError('MOBILE_API_URL_MISSING', authMessages.MOBILE_API_URL_MISSING);
+    }
     return parentConfig.apiBaseUrl;
   }
 
@@ -240,7 +348,17 @@ export class ParentAuth implements ParentIdentityPort {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-    }).catch(() => { throw new ParentAuthError('AUTH_NETWORK_ERROR', 'Không kết nối được Firebase Auth.'); });
+    }).catch((error: unknown) => {
+      if (__DEV__) {
+        const requestUrl = new URL(url);
+        console.info('parent_firebase_auth_network_failed', {
+          host: requestUrl.host,
+          path: requestUrl.pathname,
+          errorName: error instanceof Error ? error.name : 'UnknownError',
+        });
+      }
+      throw new ParentAuthError('AUTH_NETWORK_ERROR', 'Không kết nối được Firebase Auth.');
+    });
     return this.readFirebase(response);
   }
 
@@ -251,5 +369,14 @@ export class ParentAuth implements ParentIdentityPort {
       throw new ParentAuthError(code, authMessages[code] ?? 'Không thể xác thực lúc này.');
     }
     return body;
+  }
+
+  private logAuthFailure(stage: string, error: unknown): void {
+    if (!__DEV__) return;
+    console.warn('parent_auth_stage_failed', {
+      stage,
+      code: error instanceof ParentApplicationError ? error.code : 'UNEXPECTED_AUTH_ERROR',
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    });
   }
 }

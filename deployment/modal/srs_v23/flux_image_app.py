@@ -8,10 +8,12 @@ import json
 import os
 import re
 import sys
+from functools import wraps
 from pathlib import Path
 from typing import Any
 
 import modal
+from modal.exception import InputCancellation
 
 _MODULE_DIR = Path(__file__).resolve().parent
 if str(_MODULE_DIR) not in sys.path:
@@ -48,6 +50,10 @@ MODEL_ROOT = f"{MODEL_MOUNT}/flux_3_image_klein/{MODEL_REVISION}"
 MODEL_DIR = f"{MODEL_ROOT}/image"
 PUP_DIR = f"{MODEL_ROOT}/prompt_upsampler"
 MODEL_MARKER = f"{MODEL_ROOT}/sketch2life-model-manifest.json"
+# FEAT-101: SAM 3 cuts the painted props here; the pinned files `part_segment_app` downloaded.
+SAM3_REVISION = "3c879f39826c281e95690f02c7821c4de09afae7"
+SAM3_DIR = f"{MODEL_MOUNT}/sam3/{SAM3_REVISION}"
+SAM3_MARKER = f"{SAM3_DIR}/sketch2life-model-manifest.json"
 INPUT_SCHEMA = "sketch2life.modal.ai-request.v1"
 MAX_MANIFEST_BYTES = 64 * 1024
 MAX_OUTPUT_BYTES = 16 * 1024 * 1024
@@ -105,6 +111,18 @@ scratch_volume = modal.Volume.from_name(
     version=2,
 )
 
+def _approved_catalogue_file(module_dir: Path) -> Path:
+    """The catalogue in the repository; in the container, where /root has no repository above
+    it, the copy mounted next to this module."""
+
+    parents = module_dir.parents
+    if len(parents) > 2:
+        found = parents[2] / "backend/src/sketch2life/domain/story_video/approved_catalogue.py"
+        if found.is_file():
+            return found
+    return module_dir / "approved_catalogue.py"
+
+
 _contracts_file = _MODULE_DIR / "contracts.py"
 _observability_file = _MODULE_DIR / "worker_observability.py"
 _download_image = (
@@ -135,6 +153,52 @@ _inference_image = (
         }
     )
 )
+
+
+_benchmark_image = _inference_image.add_local_file(
+    str(_MODULE_DIR / "part_benchmark_prompts.py"), "/root/part_benchmark_prompts.py"
+)
+_video_picture_image = (  # FEAT-101: painting, and SAM 3 for the painted props
+    _inference_image.uv_pip_install("numpy==2.4.6")
+    .add_local_file(str(_MODULE_DIR / "video_pictures.py"), "/root/video_pictures.py")
+    .add_local_file(str(_approved_catalogue_file(_MODULE_DIR)), "/root/approved_catalogue.py")
+    .add_local_file(str(_MODULE_DIR / "sam3_things.py"), "/root/sam3_things.py")
+    .add_local_file(str(_MODULE_DIR / "sam3_parts.py"), "/root/sam3_parts.py")
+    .add_local_file(str(_MODULE_DIR / "part_request.py"), "/root/part_request.py")
+)
+# Imported during container startup, before a cancellable input is accepted.
+with _video_picture_image.imports():
+    import torch
+    import video_pictures
+    from diffusers import ModularPipeline
+    from sam3_parts import Sam3Concepts
+    from transformers import Sam3Model, Sam3Processor
+
+
+def _stop_painter() -> None:
+    try:
+        import modal.experimental
+
+        modal.experimental.stop_fetching_inputs()
+    except Exception:  # Preserve the original failure or cutter fallback.
+        print(json.dumps({"event": "painter_retirement_failed"}), flush=True)
+
+
+def _retire_painter_on_failure(function: Any) -> Any:
+    @wraps(function)
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return function(*args, **kwargs)
+        except (InputCancellation, RuntimeError):
+            _stop_painter()
+            raise
+
+    return wrapped
+
+
+_video_pipeline: Any = None  # the image model, loaded once per painting container
+_video_cutter: Any = None  # SAM 3 beside it
+_video_cutter_failed = False  # not tried again in this container
 
 
 @app.function(
@@ -393,6 +457,221 @@ def generate_approved_lesson_visual_candidate(
     }
 
 
+@app.function(
+    name="paint-part-benchmark-drawings",
+    image=_benchmark_image,
+    gpu="L40S",
+    cpu=4.0,
+    memory=40_960,
+    volumes={MODEL_MOUNT: model_volume.with_mount_options(read_only=True)},
+    min_containers=0,
+    max_containers=1,
+    scaledown_window=30,
+    timeout=900,
+    retries=0,
+)
+@observed_worker(
+    workload="video.parts.paint-benchmark",
+    model_id=MODEL_ID,
+    model_revision=MODEL_REVISION,
+    gpu_class="L40S",
+)
+def paint_part_benchmark_drawings() -> dict[str, Any]:
+    """FEAT-099 P1: the twelve fixed "child's crayon drawing" pictures, one model load for all."""
+
+    import part_benchmark_prompts
+
+    jobs = [
+        (subject, prompt, 20261128 + number)
+        for number, (subject, prompt) in enumerate(part_benchmark_prompts.PROMPTS)
+    ]
+    drawings, model = _paint_fixed(jobs, width=1024, height=768)
+    return {
+        "drawings": [{"subject": name, "png": png} for name, _prompt, _seed, png in drawings],
+        "model": model,
+    }
+
+
+@app.function(
+    name="paint-video-pictures",
+    image=_video_picture_image,
+    gpu="L40S",
+    cpu=4.0,
+    memory=40_960,
+    volumes={
+        MODEL_MOUNT: model_volume.with_mount_options(read_only=True),
+        SCRATCH_MOUNT: scratch_volume,
+    },
+    min_containers=0,
+    max_containers=1,  # a second request waits and finds what the first one painted
+    scaledown_window=300,
+    timeout=900,
+    retries=0,
+)
+@observed_worker(
+    workload="video.pictures.paint",
+    model_id=MODEL_ID,
+    model_revision=MODEL_REVISION,
+    gpu_class="L40S",
+)
+@_retire_painter_on_failure
+def paint_video_pictures(payload: dict[str, Any]) -> dict[str, Any]:
+    """FEAT-101: the backgrounds and props of a video's scenes, from checked words only.
+
+    The props also come back cut: ``cuts`` has one entry per picture (``video_pictures.cut``).
+    ``measured`` says what the request took of time and card memory.
+    """
+
+    import time
+
+    import torch
+    import video_pictures
+
+    if payload == {"warmup": True}:
+        _loaded_image_pipeline()
+        _loaded_cutter()
+        return {"warmed": True}
+    try:
+        pictures = video_pictures.check_input(payload)
+    except ValueError as error:
+        raise WorkerContractError(str(error)) from None
+    refresh_worker_volume(scratch_volume)
+    kept_here = Path(SCRATCH_MOUNT) / "picture-cache"
+    began = time.perf_counter()
+    painted, counts = video_pictures.painted(
+        pictures,
+        revision=MODEL_REVISION,
+        root=kept_here,
+        paint=video_pictures.with_room(_paint_batch, _release_cutter),
+        now=time.time(),
+    )
+    painted_at = time.perf_counter()
+    cuts = video_pictures.cut(
+        pictures, painted, revision=SAM3_REVISION, root=kept_here, load=_loaded_cutter
+    )
+    measured = video_pictures.measured(
+        cuts, times=(began, painted_at, time.perf_counter()), cuda=torch.cuda
+    )
+    try:
+        scratch_volume.commit()
+    except Exception:  # noqa: BLE001 - only the kept pictures are lost
+        print(json.dumps({"event": "picture_cache_commit_failed"}), flush=True)
+    ready = {"event": "video_pictures_ready", **counts, **measured}
+    print(json.dumps(ready, sort_keys=True), flush=True)
+    return {
+        "pictures": painted,
+        "cuts": cuts,
+        "measured": measured,
+        "kept": counts["kept"],
+        "model": _model_provenance()["image_generator"],
+    }
+
+
+def _loaded_image_pipeline() -> Any:
+    """The image model, loaded once; the words are used as written (no upsampler)."""
+
+    global _video_pipeline
+    if _video_pipeline is not None:
+        return _video_pipeline
+    import torch
+    from diffusers import ModularPipeline
+
+    _require_flux3_enabled()
+    if not torch.cuda.is_available():
+        raise RuntimeError("MODAL_GPU_UNAVAILABLE")
+    _verify_marker()
+    with worker_phase("flux_model_load"):
+        blocks = ModularPipeline.from_pretrained(MODEL_DIR, local_files_only=True).blocks
+        # The words are used as written: an upsampler would make the pictures less childlike.
+        blocks.sub_blocks.pop("prompt_upsampler", None)
+        pipeline = blocks.init_pipeline(MODEL_DIR)
+        pipeline.load_components(
+            dtype={"vae": torch.float32, "default": torch.bfloat16}, local_files_only=True
+        )
+        pipeline.to("cuda")
+    _video_pipeline = pipeline
+    return pipeline
+
+
+def _loaded_cutter() -> Any:
+    """SAM 3 by name, loaded once; ``None`` where it cannot be used, and pictures go on alone."""
+
+    global _video_cutter, _video_cutter_failed
+    if _video_cutter is not None:
+        return _video_cutter.named
+    if _video_cutter_failed:
+        return None
+    try:
+        import torch
+        from sam3_parts import Sam3Concepts
+        from transformers import Sam3Model, Sam3Processor
+
+        if not Path(SAM3_MARKER).is_file():
+            raise RuntimeError("SAM3_CHECKPOINT_MISSING")
+        with worker_phase("sam3_model_load"):
+            model = Sam3Model.from_pretrained(SAM3_DIR, local_files_only=True).to("cuda").eval()
+            _video_cutter = Sam3Concepts(
+                model,
+                Sam3Processor.from_pretrained(SAM3_DIR, local_files_only=True),
+                torch.inference_mode,
+            )
+    except Exception as failed:  # noqa: BLE001 - only the kind of error is printed
+        if isinstance(failed, RuntimeError):
+            _stop_painter()
+        _video_cutter_failed = True
+        print(
+            json.dumps({"event": "picture_cutter_unavailable", "type": type(failed).__name__}),
+            flush=True,
+        )
+        return None
+    return _video_cutter.named
+
+
+def _release_cutter() -> bool:
+    """Give SAM 3's memory back to the painting, for the rest of this container."""
+
+    global _video_cutter, _video_cutter_failed
+    if _video_cutter is None:
+        return False
+    import torch
+
+    _video_cutter, _video_cutter_failed = None, True
+    gc.collect()
+    torch.cuda.empty_cache()
+    print(json.dumps({"event": "picture_cutter_released"}), flush=True)
+    return True
+
+
+def _paint_batch(jobs: list[tuple[str, int, int, int]]) -> list[bytes]:
+    """Paint ``(prompt, seed, width, height)`` jobs one after another on the loaded model."""
+
+    import torch
+
+    pipeline = _loaded_image_pipeline()
+    painted = []
+    for prompt, seed, width, height in jobs:
+        with worker_phase("flux_image_inference"), torch.inference_mode():
+            image = pipeline(
+                prompt=prompt,
+                height=height,
+                width=width,
+                generator=torch.Generator(device="cuda").manual_seed(seed),
+                output="images",
+            )[0]
+        painted.append(_encode_png(image))
+    return painted
+
+
+def _paint_fixed(
+    jobs: list[tuple[str, str, int]], *, width: int, height: int
+) -> tuple[list[tuple[str, str, int, bytes]], dict[str, str]]:
+    """Paint fixed words one after another with one load of the image model."""
+
+    painted = _paint_batch([(prompt, seed, width, height) for _name, prompt, seed in jobs])
+    named = [(name, prompt, seed, png) for (name, prompt, seed), png in zip(jobs, painted, strict=True)]
+    return named, _model_provenance()["image_generator"]
+
+
 def _require_flux3_enabled() -> None:
     if not FLUX3_ENABLED:
         raise RuntimeError("MODAL_FLUX3_IMPLEMENTATION_NOT_READY")
@@ -430,7 +709,8 @@ def _validate_lesson_visual_input(data: dict[str, Any]) -> None:
         or not isinstance(data.get("topic"), str)
         or not _TOPIC.fullmatch(data["topic"].strip())
         or not isinstance(data.get("steps"), list)
-        or not 3 <= len(data["steps"]) <= 5
+        # SRS 31.21 (Rev75): a Teacher request carries 4-8 steps; the worker also accepts 3.
+        or not 3 <= len(data["steps"]) <= 8
     ):
         raise WorkerContractError("MODAL_INPUT_NOT_ALLOWED")
     for index, step in enumerate(data["steps"], start=1):
@@ -442,7 +722,7 @@ def _validate_lesson_visual_input(data: dict[str, Any]) -> None:
             or any(
                 not isinstance(step.get(key), str)
                 or not step[key].strip()
-                or len(step[key]) > 200
+                or len(step[key]) > 240  # backend TeacherDrawingStepV1 limit
                 for key in ("instruction", "placement")
             )
         ):

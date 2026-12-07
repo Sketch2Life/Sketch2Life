@@ -53,8 +53,11 @@ features/FEAT-003-multimodal-understanding/evidence/notes/*
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Explicit pytest basetemp directories are disposable local model fixtures.
+.pytest-temp*/
 # Explicit pytest --basetemp outputs are disposable local fixtures, not publishable source.
 /backend/.pytest-tmp-*/
+deployment/features/FEAT-082-qwen38-story-quality/evidence/ANDROID_UI_RUN_20261122/pytest-*/
 .mypy_cache/
 .ruff_cache/
 .venv/
@@ -132,6 +135,26 @@ features/FEAT-029-master-srs/evidence/notes/SOURCES.md
 /features/FEAT-058-review2-document-package/artifacts/submission_r2_rev11/SWP490_FA26SE225_R2_Registration.docx
 /features/FEAT-058-review2-document-package/artifacts/submission_r2_rev12/SWP490_FA26SE225_R2_Registration.docx
 
+# FEAT-091 branch recovery: operator-local copies, patch rejects and bulky scratch
+/Claude outputs/
+/Screenshot_1795450064.png
+*.rej
+/features/FEAT-026-current-system-srs/artifacts/Sketch2Life_SRS_Form_English.pdf
+/features/FEAT-063-system-architecture-rearchitecture/assets/generated.rar
+/features/FEAT-063-system-architecture-rearchitecture/assets/generated/generated.rar
+/features/FEAT-063-system-architecture-rearchitecture/evidence/.pytest-basetemp-rev37-run2/
+/features/FEAT-063-system-architecture-rearchitecture/evidence/rev33-pytest-tmp/
+/features/FEAT-063-system-architecture-rearchitecture/evidence/rev34-be1-final-tmp/
+/features/FEAT-063-system-architecture-rearchitecture/evidence/rev34-be1-pytest-tmp/
+/features/FEAT-063-system-architecture-rearchitecture/evidence/drawio_package/rendered/recheck-all-pages.pdf
+/features/FEAT-063-system-architecture-rearchitecture/evidence/**/*.log
+/features/FEAT-066-srs-word-generation/evidence/raw/
+/features/FEAT-066-srs-word-generation/evidence/screenshots/
+/features/FEAT-066-srs-word-generation/artifacts/~$*
+/features/FEAT-084-parent-mobile-ui-polish/evidence/**/*.log
+/features/FEAT-085-parent-e2e-runtime-repair/evidence/**/*.log
+/features/FEAT-085-parent-e2e-runtime-repair/evidence/ANDROID_PARENT_E2E_20261123/.pytest-modal-tmp/
+
 # FEAT-060 raw local command logs may contain workstation paths; reviewed summaries are versioned.
 /features/FEAT-060-classroom-integration-and-review-remediation/evidence/raw/active-ui-full-check.log
 /features/FEAT-060-classroom-integration-and-review-remediation/evidence/raw/admin-ui-integration-check.log
@@ -201,3 +224,14 @@ apps/ui-mobile/android/.gradle-alt*/
 /features/FEAT-055-be2-child-response/evidence/local/
 /features/FEAT-056-be2-knowledge-script/evidence/local/
 /features/FEAT-057-be2-01-14-offline-integration/evidence/local/
+
+# Firebase Authentication emulator local state and debug logs.
+deployment/firebase-auth/.firebase/
+firebase-debug.log
+ui-debug.log
+firestore-debug.log
+# local seed account helper (credentials-bearing, never published)
+scripts/dev-seed-parent-account.ps1
+
+# Chromium/Electron GPU log dropped in the cwd by browser runs
+/debug.log

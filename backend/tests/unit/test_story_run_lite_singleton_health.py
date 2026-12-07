@@ -138,7 +138,11 @@ def test_shutdown_closes_physical_session_without_waiting_for_unlock_query(tmp_p
     "method, path, body",
     [
         ("GET", "/v1/story-runs/synthetic", None),
-        ("POST", "/v1/story-runs", {"profile_ref": "synthetic-parent-demo"}),
+        (
+            "POST",
+            "/v1/story-runs",
+            {"profile_ref": "synthetic-parent-demo", "child_age_months": 60},
+        ),
         ("POST", "/v1/story-runs/synthetic/cancel", {"expected_revision": 1}),
     ],
 )

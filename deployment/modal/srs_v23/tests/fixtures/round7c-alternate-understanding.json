@@ -1,0 +1,58 @@
+{
+  "decision": "REVIEW_REQUIRED",
+  "confidence": 1.0,
+  "main_subject": {
+    "box": [
+      3,
+      5,
+      19,
+      17
+    ],
+    "label": "chó",
+    "facing": "left",
+    "entity_id": "main",
+    "visible_features": [
+      "tai to",
+      "mũi hồng",
+      "đuôi ngắn"
+    ]
+  },
+  "visible_features": [
+    "tai to",
+    "mũi hồng",
+    "đuôi ngắn"
+  ],
+  "candidate_subject": "chó",
+  "secondary_subjects": [
+    {
+      "box": [
+        14,
+        1,
+        19,
+        7
+      ],
+      "label": "mặt trời",
+      "entity_id": "sec-1",
+      "visible_features": [
+        "màu vàng",
+        "có các tia sáng"
+      ]
+    },
+    {
+      "box": [
+        1,
+        16,
+        19,
+        18
+      ],
+      "label": "cỏ",
+      "entity_id": "sec-2",
+      "visible_features": [
+        "màu xanh lá",
+        "nằm ở phía dưới"
+      ]
+    }
+  ],
+  "understanding_schema": "sketch2life.drawing-understanding.v2",
+  "adult_confirmation_required": true
+}

@@ -1,253 +1,262 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from deployment.modal.srs_v23 import language_audio_app as worker_app  # noqa: E402
+from deployment.modal.srs_v23 import language_audio_app as worker  # noqa: E402
 
-_parent_activity_suggestion_json_schema = worker_app._parent_activity_suggestion_json_schema
-_parent_activity_suggestion_prompt = worker_app._parent_activity_suggestion_prompt
-_parse_parent_activity_suggestions = worker_app._parse_parent_activity_suggestions
-_validate_parent_activity_suggestion_input = worker_app._validate_parent_activity_suggestion_input
-WorkerContractError = worker_app.WorkerContractError
+from sketch2life.contracts.schemas.modal_ai import (  # noqa: E402
+    PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH,
+    ParentActivityFallbackDraftV1,
+    ParentActivitySuggestionWorkerResponseV2,
+)
+from sketch2life.infrastructure.persistence.parent_story_repository import (  # noqa: E402
+    _story_primary_activity,
+)
 
 
-def _activity(title: str) -> dict[str, str]:
+def _sentence(body: str) -> dict[str, str]:
+    return {"body": body, "terminator": "."}
+
+
+def _activity(index: int, preparation: str) -> dict[str, object]:
+    titles = ("Quan sát mai rùa", "So sánh màu sắc", "Bước chân rùa con")
+    focuses = ("NOTICE_AND_RECORD", "COMPARE_AND_CLASSIFY", "MOVEMENT_GAME")
+    materials = ("Tranh rùa, giấy và bút màu", "Thẻ màu, giấy và bút sáp", "Sân trống và vạch giấy")
     return {
-        "title": title,
-        "objective": "Quan sát bướm ngoài trời.",
-        "materials_text": "Giấy.",
-        "preparation_text": "Người lớn chọn khu vườn an toàn.",
-        "instructions_text": "Trẻ tự chọn nơi để quan sát; người lớn đi cùng và hỗ trợ.",
-        "observation_notes": "Ghi nhận màu sắc.",
-        "safety_notes": "Không chạm côn trùng.",
+        "title": titles[index],
+        "activity_focus": focuses[index],
+        "objective": _sentence("Trẻ tìm một đặc điểm của rùa và kể điều mình nhận ra"),
+        "materials_text": materials[index],
+        "preparation_text": _sentence(preparation),
+        "steps": [
+            _sentence("Trẻ chọn một chi tiết của rùa trên tranh để quan sát"),
+            _sentence("Trẻ dùng bút khoanh màu của chi tiết mình đã chọn"),
+            _sentence("Trẻ kể phát hiện của mình cho người lớn nghe"),
+        ],
+        "observation_notes": _sentence("Người lớn ghi nhận chi tiết trẻ tự chọn và cách trẻ kể"),
+        "safety_notes": _sentence("Người lớn ở cạnh trẻ và giữ hoạt động trong sân nhà an toàn"),
         "activity_kind": "outdoor",
     }
 
 
-def _input() -> dict[str, object]:
+def _fallback_result(preparation: str) -> dict[str, object]:
     return {
-        "schema_version": "sketch2life.parent-activity-suggest-input.v3",
-        "age_band_months": "72-107",
-        "age_band_ref": "age-72-107-months-v1",
-        "topic": "Bướm",
-        "adult_confirmed_idea": "Con muốn quan sát bướm có màu tím.",
-        "confirmed_subject": "Bướm",
-        "visible_features": ["cánh"],
-        "profile_interest_tags": ["insects"],
-        "narration_interest_tags": ["colors"],
-        "candidate_activities": [
-            {
-                "candidate_ref": "C001",
-                "lesson_topic": "Bướm trong vườn",
-                "drawing_subject": "Bướm",
-                "age_band_months": "72-107",
-                "activity": _activity("Quan sát bướm"),
-            }
+        "decision": "NO_MATCH",
+        "selected_candidates": [],
+        "no_match_reason": worker._PARENT_ACTIVITY_NO_MATCH_REASON_MARKER,
+        "age_band_months": "36-71",
+        "fallback_activities": [
+            _activity(0, preparation),
+            _activity(1, "Người lớn đặt thẻ màu và giấy trên bàn ngoài hiên."),
+            _activity(2, "Người lớn chọn khoảng sân bằng phẳng, không có vật cản."),
         ],
     }
 
 
-def test_worker_input_contract_accepts_bounded_versioned_candidates():
-    _validate_parent_activity_suggestion_input(_input())
-    schema = _parent_activity_suggestion_json_schema()
-    assert schema["properties"]["fallback_activities"]["maxItems"] == 3
-    assert schema["properties"]["selected_candidates"]["maxItems"] == 5
-    fallback_schema = _parent_activity_suggestion_json_schema(has_candidates=False)
-    assert fallback_schema["properties"]["decision"]["enum"] == ["NO_MATCH"]
-    assert fallback_schema["properties"]["selected_candidates"]["maxItems"] == 0
-    assert fallback_schema["properties"]["fallback_activities"]["minItems"] == 3
-    assert fallback_schema["properties"]["fallback_activities"]["maxItems"] == 3
-    activity_schema = fallback_schema["properties"]["fallback_activities"]["items"]["properties"]
-    assert activity_schema["title"]["maxLength"] == 60
-    assert activity_schema["objective"]["pattern"] == "^.{0,79}[.!?]$"
-    assert "maxLength" not in activity_schema["objective"]
-    assert activity_schema["materials_text"] == {"type": "string", "maxLength": 60}
-    assert activity_schema["preparation_text"]["pattern"] == "^.{0,84}[.!?]$"
-    assert "maxLength" not in activity_schema["instructions_text"]
-    assert "minLength" not in activity_schema["instructions_text"]
-    assert activity_schema["instructions_text"]["pattern"] == "^.{0,149}[.!?]$"
-    assert activity_schema["observation_notes"] == {"type": "string", "maxLength": 70}
-    assert activity_schema["safety_notes"]["pattern"] == "^.{0,79}[.!?]$"
-    assert all(
-        not ({"minLength", "maxLength"} & set(properties))
-        for properties in activity_schema.values()
-        if "pattern" in properties
+def _render_fallback(preparation: str):
+    result = _fallback_result(preparation)
+    parsed = worker._parse_parent_activity_suggestions(
+        json.dumps(result, ensure_ascii=False), expected_age_band="36-71"
     )
-    assert fallback_schema["properties"]["no_match_reason"]["maxLength"] == 120
-
-
-def test_fallback_prompt_keeps_core_sentences_concise_and_allows_list_fragments():
-    prompt = _parent_activity_suggestion_prompt(_input())
-
-    assert "ngoài trời" in prompt
-    assert "khu vườn" in prompt
-    assert "câu trọn vẹn" in prompt
-    assert "cụm từ/danh sách ngắn" in prompt
-    assert "hai bước ngắn" in prompt
-    assert "trẻ tự chọn" in prompt
-    assert "chữ Hán" in prompt
-    assert "Không dùng kéo" in prompt
-    assert "vận động mô phỏng" in prompt
-
-
-def test_worker_rejects_direct_identity_or_artwork_fields():
-    data = _input()
-    data["image_base64"] = "not-allowed"
-    with pytest.raises(WorkerContractError, match="MODAL_INPUT_NOT_ALLOWED"):
-        _validate_parent_activity_suggestion_input(data)
-
-    data = _input()
-    data["adult_confirmed_idea"] = "x" * 301
-    with pytest.raises(WorkerContractError, match="MODAL_INPUT_NOT_ALLOWED"):
-        _validate_parent_activity_suggestion_input(data)
-
-    data = _input()
-    data["adult_confirmed_idea"] = "Liên hệ parent@example.test"
-    with pytest.raises(WorkerContractError, match="MODAL_INPUT_NOT_ALLOWED"):
-        _validate_parent_activity_suggestion_input(data)
-
-    data = _input()
-    data["profile_interest_tags"] = ["unexpected-identity-tag"]
-    with pytest.raises(WorkerContractError, match="MODAL_INPUT_NOT_ALLOWED"):
-        _validate_parent_activity_suggestion_input(data)
-
-
-def test_worker_parser_accepts_catalog_selection_and_no_mix():
-    parsed = _parse_parent_activity_suggestions(
-        '{"decision":"CATALOG_MATCH","selected_candidates":[{"candidate_ref":"C001",'
-        '"match_reason":"Khớp chủ đề bướm."}],"no_match_reason":"",'
-        '"age_band_months":"72-107","fallback_activities":[]}',
-        expected_age_band="72-107",
+    return ParentActivitySuggestionWorkerResponseV2.model_validate(
+        {"schema_version": "sketch2life.parent-activity-suggestions.v2", **parsed}
     )
+
+
+def test_worker_contract_and_prompt_keep_three_realistic_bounded_drafts():
+    schema = worker._parent_activity_suggestion_json_schema(has_candidates=False)
+    activity_schema = schema["properties"]["fallback_activities"]["items"]["properties"]
+    # FEAT-092/093: the worker drafts five so drafts failing a quality gate can be dropped; at
+    # most three reach the backend contract.
+    assert schema["properties"]["fallback_activities"]["minItems"] == 5
+    assert schema["properties"]["fallback_activities"]["maxItems"] == 5
+    for field in ("preparation_text", "observation_notes", "safety_notes"):
+        assert (
+            activity_schema[field]["properties"]["body"]["maxLength"]
+            == PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH - 1
+        )
+
+    prompt = worker._parent_activity_suggestion_prompt(
+        {
+            "age_band_ref": "age-36-71-months-v1",
+            "topic": "động vật",
+            "adult_confirmed_idea": "",
+            "confirmed_subject": "rùa",
+            "visible_features": ["mai xanh"],
+            "age_band_months": "36-71",
+            "profile_interest_tags": [],
+            "narration_interest_tags": [],
+            "candidate_activities": [],
+        }
+    )
+    assert activity_schema["steps"]["minItems"] == activity_schema["steps"]["maxItems"] == 3
+    assert "specific everyday location" in " ".join(prompt.split())
+    assert "three actions children can do independently" in prompt
+    assert "150 each for preparation_text, observation_notes and safety_notes" in prompt
+    assert "Avoid roads, bodies of water, climbing" in prompt
+
+
+def test_worker_parser_and_backend_contract_accept_complete_detail_over_300_chars():
+    preparation = (
+        "Người lớn chuẩn bị giấy và bút màu ở hiên nhà để trẻ so sánh màu mai rùa "
+        "rồi kể điều vừa phát hiện; "
+    ) * 4
+    preparation = preparation.rstrip(" ;")
+    assert 300 < len(preparation) < PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH
+
+    response = _render_fallback(preparation)
+
+    assert len(response.fallback_activities) == 3
+    assert response.fallback_activities[0].preparation_text == f"{preparation}."
+
+
+def test_backend_worker_contract_rejects_detail_over_shared_ceiling():
+    preparation = (
+        "Người lớn chuẩn bị giấy và bút màu ở hiên nhà để trẻ so sánh màu mai rùa "
+        "rồi kể điều vừa phát hiện; "
+    ) * 8
+    preparation = preparation.rstrip(" ;") + "."
+    assert len(preparation) > PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH
+
+    with pytest.raises(ValidationError):
+        ParentActivityFallbackDraftV1(
+            title="Quan sát mai rùa",
+            objective="Trẻ tìm một đặc điểm của rùa.",
+            materials_text="Tranh rùa và giấy màu",
+            preparation_text=preparation,
+            instructions_text="1. Trẻ chọn chi tiết.\n2. Trẻ quan sát.\n3. Trẻ kể lại.",
+            observation_notes="Người lớn ghi nhận điều trẻ tự chọn.",
+            safety_notes="Người lớn ở cạnh trẻ trong sân nhà an toàn.",
+            activity_kind="outdoor",
+        )
+
+
+def test_worker_parser_still_rejects_dangling_tail():
+    dangling = "Người lớn chuẩn bị giấy và bút màu cho trẻ quan sát và"
+    result = _fallback_result(dangling)
+    for draft in result["fallback_activities"]:
+        draft["preparation_text"] = _sentence(dangling)
+    with pytest.raises(RuntimeError, match="MODAL_MODEL_OUTPUT_INCOMPLETE_TEXT"):
+        worker._parse_parent_activity_suggestions(
+            json.dumps(result, ensure_ascii=False), expected_age_band="36-71"
+        )
+
+
+def test_measurement_unit_after_a_number_is_a_complete_ending():
+    tail = worker._parent_activity_incomplete_vietnamese_sentence_tail_reason
+    assert tail("Bé đo cánh bướm dài khoảng 5 cm") is None
+    assert tail("Bé đo cánh bướm dài khoảng năm cm") == "clipped_syllable"
+
+
+def test_worker_parser_selects_only_candidate_refs_for_catalog_match():
+    result = {
+        "decision": "CATALOG_MATCH",
+        "selected_candidates": [
+            {
+                "candidate_ref": "C001",
+                "match_reason": worker._PARENT_ACTIVITY_MATCH_REASON_MARKER,
+            }
+        ],
+        "no_match_reason": "",
+        "age_band_months": "36-71",
+        "fallback_activities": [],
+    }
+
+    parsed = worker._parse_parent_activity_suggestions(
+        json.dumps(result, ensure_ascii=False), expected_age_band="36-71"
+    )
+
     assert parsed["decision"] == "CATALOG_MATCH"
-    assert parsed["selected_candidates"][0]["candidate_ref"] == "C001"
+    assert parsed["selected_candidates"] == [
+        {
+            "candidate_ref": "C001",
+            "match_reason": "Phù hợp với chủ đề, độ tuổi và nội dung tranh đã xác nhận.",
+        }
+    ]
     assert parsed["fallback_activities"] == []
 
 
-def test_worker_parser_requires_exactly_three_fallback_drafts():
-    import json
-
-    result = {
-        "decision": "NO_MATCH",
-        "selected_candidates": [],
-        "no_match_reason": "Không có lựa chọn phù hợp.",
-        "age_band_months": "72-107",
-        "fallback_activities": [
-            _activity("Hoạt động một"),
-            _activity("Hoạt động hai"),
-            _activity("Hoạt động ba"),
-        ],
+def test_worker_rejects_identity_and_artwork_fields_in_activity_request():
+    data = {
+        "schema_version": "sketch2life.parent-activity-suggest-input.v3",
+        "age_band_months": "36-71",
+        "age_band_ref": "age-36-71-months-v1",
+        "topic": "động vật",
+        "adult_confirmed_idea": "",
+        "confirmed_subject": "rùa",
+        "visible_features": ["mai xanh"],
+        "profile_interest_tags": [],
+        "narration_interest_tags": [],
+        "candidate_activities": [],
     }
-    parsed = _parse_parent_activity_suggestions(
-        json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
-    )
-    assert len(parsed["fallback_activities"]) == 3
+    worker._validate_parent_activity_suggestion_input(data)
+    data["image_base64"] = "not-allowed"
 
-    result["fallback_activities"].pop()
-    with pytest.raises(RuntimeError, match="MODAL_MODEL_OUTPUT_INVALID"):
-        _parse_parent_activity_suggestions(
-            json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
-        )
+    with pytest.raises(worker.WorkerContractError, match="MODAL_INPUT_NOT_ALLOWED"):
+        worker._validate_parent_activity_suggestion_input(data)
 
 
-def test_worker_parser_accepts_unpunctuated_materials_and_observation_fragments():
-    import json
-
-    result = {
-        "decision": "NO_MATCH",
-        "selected_candidates": [],
-        "no_match_reason": "Không có lựa chọn phù hợp.",
-        "age_band_months": "72-107",
-        "fallback_activities": [
-            _activity("Hoạt động một"),
-            _activity("Hoạt động hai"),
-            _activity("Hoạt động ba"),
-        ],
+def test_selected_activity_snapshot_preserves_detail_over_old_limit():
+    preparation = "Người lớn chuẩn bị giấy và bút màu cho trẻ quan sát rùa. " * 7
+    preparation = preparation.strip()
+    assert 300 < len(preparation) <= PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH
+    activity = {
+        "title": "Quan sát mai rùa",
+        "objective": "Trẻ tìm một đặc điểm của rùa.",
+        "materials_text": "Tranh rùa, giấy và bút màu",
+        "preparation_text": preparation,
+        "instructions_text": "1. Trẻ chọn chi tiết.\n2. Trẻ quan sát.\n3. Trẻ kể lại.",
+        "observation_notes": "Người lớn ghi nhận điều trẻ tự chọn.",
+        "safety_notes": "Người lớn ở cạnh trẻ trong sân nhà an toàn.",
+        "activity_kind": "outdoor",
     }
-    result["fallback_activities"][0]["materials_text"] = "Giấy, bút sáp"
-    result["fallback_activities"][0]["observation_notes"] = "Màu sắc, lựa chọn của trẻ"
 
-    parsed = _parse_parent_activity_suggestions(
-        json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
-    )
+    stored = _story_primary_activity(activity)
 
-    assert parsed["fallback_activities"][0]["materials_text"] == "Giấy, bút sáp"
-    assert parsed["fallback_activities"][0]["observation_notes"] == "Màu sắc, lựa chọn của trẻ"
+    assert stored["preparation_text"] == preparation
 
 
-@pytest.mark.parametrize("field", ["instructions_text", "safety_notes"])
-def test_worker_parser_still_rejects_incomplete_core_sentences(field):
-    import json
+def test_worker_parser_forwards_every_passing_draft_so_the_backend_can_choose():
+    result = _fallback_result("Người lớn đặt giấy và bút màu ở hiên nhà.")
+    first = result["fallback_activities"][0]
+    result["fallback_activities"] += [
+        {**first, "title": "Tìm vân trên mai rùa"},
+        {**first, "title": "Kể chuyện rùa con"},
+    ]
 
-    result = {
-        "decision": "NO_MATCH",
-        "selected_candidates": [],
-        "no_match_reason": "Không có lựa chọn phù hợp.",
-        "age_band_months": "72-107",
-        "fallback_activities": [
-            _activity("Hoạt động một"),
-            _activity("Hoạt động hai"),
-            _activity("Hoạt động ba"),
-        ],
-    }
-    result["fallback_activities"][0][field] = result["fallback_activities"][0][field].rstrip(
-        ".!?… "
+    parsed = worker._parse_parent_activity_suggestions(
+        json.dumps(result, ensure_ascii=False), expected_age_band="36-71"
     )
 
-    with pytest.raises(RuntimeError, match="MODAL_MODEL_OUTPUT_INCOMPLETE_TEXT"):
-        _parse_parent_activity_suggestions(
-            json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
-        )
-
-
-def test_worker_parser_rejects_non_latin_script():
-    import json
-
-    result = {
-        "decision": "NO_MATCH",
-        "selected_candidates": [],
-        "no_match_reason": "Không có lựa chọn phù hợp.",
-        "age_band_months": "72-107",
-        "fallback_activities": [
-            _activity("Hoạt động một"),
-            _activity("Hoạt động hai"),
-            _activity("Hoạt động ba"),
-        ],
-    }
-    result["fallback_activities"][0]["objective"] += " 見"
-
-    with pytest.raises(RuntimeError, match="MODAL_MODEL_OUTPUT_INVALID_NON_LATIN_SCRIPT"):
-        _parse_parent_activity_suggestions(
-            json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
-        )
-
-
-def test_worker_parser_rejects_text_cut_off_mid_sentence():
-    import json
-
-    result = {
-        "decision": "NO_MATCH",
-        "selected_candidates": [],
-        "no_match_reason": "Không có lựa chọn phù hợp.",
-        "age_band_months": "72-107",
-        "fallback_activities": [
-            _activity("Hoạt động một"),
-            _activity("Hoạt động hai"),
-            _activity("Hoạt động ba"),
-        ],
-    }
-    result["fallback_activities"][1]["preparation_text"] = (
-        "Người lớn chuẩn bị thẻ ngoài trời"
+    assert len(parsed["fallback_activities"]) == 5
+    ParentActivitySuggestionWorkerResponseV2.model_validate(
+        {"schema_version": "sketch2life.parent-activity-suggestions.v2", **parsed}
     )
 
-    with pytest.raises(RuntimeError, match="MODAL_MODEL_OUTPUT_INCOMPLETE_TEXT"):
-        _parse_parent_activity_suggestions(
-            json.dumps(result, ensure_ascii=False), expected_age_band="72-107"
+
+def test_backend_contract_accepts_one_to_five_fallback_drafts_and_rejects_six_or_none():
+    base = _render_fallback(
+        "Ng?????i l???n chu???n b??? gi???y v?? b??t m??u ??? hi??n nh?? "
+        "????? tr??? so s??nh m??u mai r??a."
+    )
+    payload = base.model_dump(mode="json")
+    drafts = payload["fallback_activities"]
+
+    for count in (1, 2, 3, 4, 5):
+        ParentActivitySuggestionWorkerResponseV2.model_validate(
+            {**payload, "fallback_activities": (drafts * 6)[:count]}
         )
+    for bad in ([], (drafts * 6)[:6]):
+        with pytest.raises(ValidationError):
+            ParentActivitySuggestionWorkerResponseV2.model_validate(
+                {**payload, "fallback_activities": bad}
+            )

@@ -1,6 +1,6 @@
 # Project context ledger
 
-> **Current product SRS:** use [`features/FEAT-063-system-architecture-rearchitecture/artifacts/SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md`](../../features/FEAT-063-system-architecture-rearchitecture/artifacts/SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md), v2.7-draft, as the single canonical working baseline. It remains unsigned; §§1–31 define target requirements and §32 separates environment-specific runtime/source observations. Older feature contexts/SRS documents are historical or feature-local. See [`SRS_AUTHORITY.md`](SRS_AUTHORITY.md).
+> **Current product SRS:** use only [`features/FEAT-063-system-architecture-rearchitecture/artifacts/SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md`](../../features/FEAT-063-system-architecture-rearchitecture/artifacts/SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md), v2.7-draft on the Rev57 baseline with amendments through Rev67. It is the canonical working baseline and remains unsigned pending formal owner sign-off. §§1–31 define target requirements; §32 records environment-specific source/runtime evidence. Later revisions mentioned in feature-local records are historical or feature-local and do not supersede this SRS. See [`SRS_AUTHORITY.md`](SRS_AUTHORITY.md).
 
 ## FEAT-063 Rev61–Rev65 — Firebase roles, Parent/Teacher Modal flows, Teacher presentation — 2026-11-10
 
@@ -920,3 +920,27 @@ Owner-pasted Claude rereview of FEAT-044 scope Rev3 returned CHANGES_REQUIRED. D
 ## FEAT-057 UoW rereview 2 and D2 — 2026-10-21
 
 Claude rereview 2 returned CHANGES_REQUIRED. Owner D2 settled the stale VideoRun terminal representation and retry attempt_id timing. Successor FEAT-044 scope Rev5 and FEAT-057 plan Rev6 are pending independent rereview, not implementation approvals. X01 PARTIAL; X05d BLOCKED; X05c/CR09-02 OPEN; X09-08 NOT_IMPLEMENTED. No tests or runtime were run.
+## FEAT-063 M2 S2 specification approval — 2026-11-14
+
+Draft 18 is approved as the bounded S2 specification under D-205 and remains NOT LAUNCHED. Rev67 is the unsigned canonical working SRS under D-203. The image-first, main-activity selection, context/lesson-pin, post-playback, /v1/jobs, and purge/provider/job-cancellation differences remain recorded deviations under D-196/D-198/D-199. D-204 fixes the route-specific HTTP 202 cancel body only. The implementation allowlist is still under independent review; no implementation launch is authorized here. OWNER_MODAL_CALL_APPROVED=NO.
+
+Pins: Draft 18 101153 bytes / 5CA09CC6F9D936C1BA74772251F4D3A9C0480F3E6F82818FE11114205FD3E331; cold review 5169 bytes / 4CE583BA092D140C62E7F1600E4B58778569885D7F7E3B62FB812839DD09835B; adopted Rev67 634291 bytes / B704163C9AAF7BB198D8578699F75DB8766C2226A52CD48B0ED1314AF5E21996.
+
+## FEAT-063 M2 S2 bounded implementation — 2026-11-14
+
+D-207's owner launch signal was supplied for the pinned allowlist. The bounded code, route-contract, repository and compatibility-test edits are present in the M2 S2 worktree; S2 remains NOT COMPLETE pending test/typecheck/lint evidence. The exact allowlist remains the boundary. No database, migration, provider, Modal, mobile, staging, commit or push work was performed. The targeted pytest selection could not start because pytest is unavailable in the current Python environment; mypy and Ruff are likewise unavailable. Harness, architecture and repository-security validators passed once; the final whitespace check remains pending. OWNER_MODAL_CALL_APPROVED=NO.
+## FEAT-063 M2 S2 implementation allowlist review — 2026-11-14
+
+The independent cold review of Implementation Allowlist Draft 1 returned READY WITH NOTES (0 P1, 0 P2, 1 P3). D-206 specifies the cancel-only HTTP 409 STALE_REVISION field current_version; the HTTP 202 success body remains as recorded by D-204. The P3 follow-up is to review stale-revision version details on other routes against Rev67 §21.4 in a separate task; it is outside the current allowlist and does not expand S2. The S2 implementation remains NOT LAUNCHED and requires the separate pinned owner launch prompt. OWNER_MODAL_CALL_APPROVED=NO.
+
+## FEAT-063 FR-C-08 Parent StoryRun lifecycle accepted — 2026-11-19
+
+The Parent-only first slice of FR-C-08 (cancel, the new DELETE, the lifecycle projection on GET and replays,
+the BE1 lifecycle purge consumer and reconciliation, the Core reference-closure port, one migration) was
+accepted by the owner with recorded debt and committed on local branch `feature/feat063-frc08-lifecycle`
+(not pushed). Evidence: `features/FEAT-063-system-architecture-rearchitecture/evidence/FR_C08_IMPLEMENTATION_REPORT_20261119.md` (55,655 bytes, `715EFEFA3659B90A…`); acceptance record in that feature's
+`approvals/TASK_APPROVAL.md`. Authority: D-214 to D-218.
+
+## FEAT-063 FR-C-08 SRS wording edit applied (D-219) — 2026-11-19
+
+The canonical working SRS `features/FEAT-063-system-architecture-rearchitecture/artifacts/SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md` now holds 701,810 bytes / SHA-256 `443A3CA37272D2FE96127564BAF400461F394E098724A6BD999D723A4E504021` (before: 701,157 bytes / `B9B1F42D…`, the copy adopted by D-209). The documentation-only FR-C-08 wording edit (program task B4, `features/FEAT-063-system-architecture-rearchitecture/plan/FR_C08_SRS_WORDING_EDIT_DRAFT3_20261119.md`) changed 13 lines with 14 edits: user delete is for runs in COMPLETED, FAILED or ABANDONED; FAILED and ABANDONED are never purged automatically; the retention sites name FAILED; and line 394 records SCRIPT_GENERATING and SCRIPT_GENERATION_UNKNOWN as noted extension values. The header and lines 1-39 were not changed and no line moved, so SRS line citations stay valid. Records pinned to `B9B1F42D…` stay as historical records of the earlier bytes. Contract alignment: `features/FEAT-063-system-architecture-rearchitecture/plan/FR_C08_PARENT_TEACHER_LIFECYCLE_CONTRACT_DRAFT12_20261119.md`. Authority: FEAT-063 D-219. Local commit on its own branch; not pushed or merged.

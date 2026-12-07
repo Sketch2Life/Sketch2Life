@@ -1,0 +1,169 @@
+/*
+ * School Manager rules that used to live in the shared theme files (cozy-shell.css, cozy-v9.css).
+ * Moved here in phase 1 (same selectors; values now read tokens) so the shared files hold only shared patterns.
+ * Rebuilt with the School Manager screens in phase 4. Imported first so later Manager files keep
+ * the cascade order they had.
+ */
+html[data-cozy="1"][data-portal="school-be1"] .manager-business-limitation { background: var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="school-be1"] .manager-business-limitation .manager-business-chip.is-pending { border-color: var(--s2l-ui-butter-300); background: var(--s2l-ui-warn-soft); color: var(--s2l-ui-warn-ink); }
+
+/* Create, reply, assignment and review forms. */
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-card.cozy-form-card { width: 100%; max-width: 40rem; background: var(--s2l-ui-paper-muted); }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-card.cozy-form-card.cozy-form-card--wide { max-width: none; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-create-class { row-gap: var(--s2l-form-field-gap); max-width: 40rem; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-create-class.cozy-form-card--wide { max-width: none; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-create-class form { grid-template-columns: minmax(0, 1fr); gap: var(--s2l-form-field-gap); align-items: stretch; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-create-form { row-gap: var(--s2l-form-field-gap); margin-top: 0; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+@media (min-width: 960px) {
+  html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-split { grid-template-columns: minmax(320px, 1fr) minmax(0, 1.25fr); }
+}
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-card-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-card-head-row > h2 { margin: 0; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-filter-inline { min-width: min(100%, 220px); margin: 0; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-lifecycle > .cozy-form-section,
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-business-lifecycle > .cozy-form-stack { display: grid; width: 100%; margin-top: 12px; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-feedback-threads { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-feedback-list { margin: 0; padding-left: 1.35rem; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-feedback-form textarea { min-height: 96px; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-review-detail { display: grid; align-content: start; max-width: none; gap: var(--s2l-form-field-gap); padding: var(--s2l-form-card-padding); }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-review-decision { display: grid; max-width: none; gap: var(--s2l-form-section-gap); padding: var(--s2l-form-section-padding); border: 1px solid var(--s2l-ui-rule); border-radius: var(--s2l-radius-md); background: var(--s2l-ui-paper-muted); }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-review-decision textarea { min-height: 76px; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-feedback-list li { padding: 12px; border: 1px solid var(--s2l-ui-rule); border-radius: var(--s2l-radius-md); background: var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-decision-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s2l-form-control-gap); margin-top: 4px; }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-counter-boundary { margin: 0; font-size: var(--s2l-form-helper-size); }
+@media (min-width: 800px) {
+  html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .cozy-form-grid > .manager-business-assignment-list.cozy-span-4 { grid-column: span 4; margin-top: 0; }
+}
+
+/* The overview uses its own selectors to stay clear of the shared manager card cascade. */
+.school-manager-overview {
+  container: school-manager-overview / inline-size;
+  max-width: 74rem;
+  margin-inline: auto;
+}
+
+.school-manager-overview-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--s2l-ui-rule);
+  border-radius: var(--s2l-radius-lg);
+  background: var(--s2l-ui-primary-soft);
+}
+
+.school-manager-overview-identity-main,
+.school-manager-overview-card-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.school-manager-overview-identity-main {
+  flex: 1 1 13rem;
+}
+
+.school-manager-overview-identity-main > div { min-width: 0; }
+
+.school-manager-overview-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: var(--s2l-radius-md);
+  background: var(--s2l-ui-primary-soft);
+  color: var(--s2l-ui-primary-hover);
+}
+
+.school-manager-overview-identity .school-manager-overview-icon {
+  background: var(--s2l-ui-paper);
+}
+
+:is(.school-manager-overview-identity, .school-manager-overview-card) :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(.school-manager-overview-identity, .school-manager-overview-card) h2 {
+  color: var(--s2l-ui-ink);
+  font-family: var(--s2l-font-display);
+  font-size: var(--s2l-text-lg);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+:is(.school-manager-overview-identity, .school-manager-overview-card) p {
+  color: var(--s2l-ui-ink-soft);
+  font-size: var(--s2l-text-sm);
+  line-height: var(--s2l-leading-body);
+}
+
+.school-manager-overview-identity .school-manager-overview-identity-label {
+  font-size: var(--s2l-text-xs);
+  font-weight: 700;
+}
+
+.school-manager-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@container school-manager-overview (min-width: 34rem) {
+  .school-manager-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container school-manager-overview (min-width: 52rem) {
+  .school-manager-overview-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.school-manager-overview-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--s2l-ui-rule);
+  border-radius: var(--s2l-radius-lg);
+  background: var(--s2l-ui-paper);
+  color: var(--s2l-ui-ink);
+  text-decoration: none;
+}
+
+.school-manager-overview-card:is(:hover, :focus-visible) {
+  border-color: var(--s2l-ui-input-focus);
+  box-shadow: var(--s2l-ui-shadow-hover);
+}
+
+.school-manager-overview-card:focus-visible {
+  outline: 2px solid var(--s2l-ui-focus);
+  outline-offset: 2px;
+}
+
+.school-manager-overview-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--s2l-ui-rule);
+  color: var(--s2l-ui-link);
+  font-size: var(--s2l-text-sm);
+  font-weight: 800;
+}
+
+.school-manager-overview-card:is(:hover, :focus-visible) .school-manager-overview-action {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

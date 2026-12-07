@@ -1,0 +1,782 @@
+[
+ {
+  "id": "SCRIPT-EVAL-01",
+  "subject": "chó",
+  "idea_kind": "catalogue_goal",
+  "idea": "Chú chó tên là Na đi tìm một bông hoa.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "tai cụp",
+   "mắt tròn",
+   "đuôi cong lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-02",
+  "subject": "chó",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Chó muốn tìm chiếc kính thiên văn.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tai cụp",
+   "mắt tròn",
+   "đuôi cong lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-03",
+  "subject": "chó",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "tai cụp",
+   "mắt tròn",
+   "đuôi cong lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-04",
+  "subject": "mèo",
+  "idea_kind": "catalogue_goal",
+  "idea": "Mèo đi tìm quả bóng.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tai nhọn",
+   "ria dài",
+   "đuôi dài",
+   "lông màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-05",
+  "subject": "mèo",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Mèo tên là Bông Bông đi tìm cuộn len.",
+  "name": "Bông Bông",
+  "age_months": 48,
+  "visible_features": [
+   "tai nhọn",
+   "ria dài",
+   "đuôi dài",
+   "lông màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-06",
+  "subject": "mèo",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tai nhọn",
+   "ria dài",
+   "đuôi dài",
+   "lông màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-07",
+  "subject": "thỏ",
+  "idea_kind": "catalogue_goal",
+  "idea": "Thỏ tên là Mây muốn ngắm cầu vồng.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "tai dài",
+   "đuôi tròn nhỏ",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-08",
+  "subject": "thỏ",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Thỏ đi tìm củ cà rốt.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tai dài",
+   "đuôi tròn nhỏ",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-09",
+  "subject": "thỏ",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "tai dài",
+   "đuôi tròn nhỏ",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-10",
+  "subject": "bé gái",
+  "idea_kind": "catalogue_goal",
+  "idea": "Bé gái đi ngắm hoa trong vườn.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tóc dài buộc hai bên",
+   "váy màu hồng",
+   "tay giơ lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-11",
+  "subject": "bé gái",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Bé gái tên là Na đi học ở trường.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "tóc dài buộc hai bên",
+   "váy màu hồng",
+   "tay giơ lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-12",
+  "subject": "bé gái",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tóc dài buộc hai bên",
+   "váy màu hồng",
+   "tay giơ lên"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-13",
+  "subject": "bé trai",
+  "idea_kind": "catalogue_goal",
+  "idea": "Bé trai tên là Bin đi tìm quả bóng.",
+  "name": "Bin",
+  "age_months": 48,
+  "visible_features": [
+   "tóc ngắn",
+   "áo màu xanh",
+   "miệng cười"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-14",
+  "subject": "bé trai",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Bé trai muốn lái tàu vũ trụ.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tóc ngắn",
+   "áo màu xanh",
+   "miệng cười"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-15",
+  "subject": "bé trai",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "tóc ngắn",
+   "áo màu xanh",
+   "miệng cười"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-16",
+  "subject": "chim",
+  "idea_kind": "catalogue_goal",
+  "idea": "Chim bay đi tìm cành cây để đậu.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh xòe rộng",
+   "mỏ nhọn màu vàng",
+   "đuôi ngắn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-17",
+  "subject": "chim",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Chim tên là Mây đi tìm tổ.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "cánh xòe rộng",
+   "mỏ nhọn màu vàng",
+   "đuôi ngắn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-18",
+  "subject": "chim",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh xòe rộng",
+   "mỏ nhọn màu vàng",
+   "đuôi ngắn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-19",
+  "subject": "vịt",
+  "idea_kind": "catalogue_goal",
+  "idea": "Vịt tên là Na ra vũng nước chơi.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "mỏ dẹt màu cam",
+   "cánh nhỏ",
+   "chân màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-20",
+  "subject": "vịt",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Vịt đi tìm mẹ.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "mỏ dẹt màu cam",
+   "cánh nhỏ",
+   "chân màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-21",
+  "subject": "vịt",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "mỏ dẹt màu cam",
+   "cánh nhỏ",
+   "chân màu cam"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-22",
+  "subject": "con ong",
+  "idea_kind": "catalogue_goal",
+  "idea": "Con ong đi tìm khóm hoa.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh mỏng",
+   "thân sọc vàng đen",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-23",
+  "subject": "con ong",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Con ong tên là Bông Bông đi tìm mật ong.",
+  "name": "Bông Bông",
+  "age_months": 48,
+  "visible_features": [
+   "cánh mỏng",
+   "thân sọc vàng đen",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-24",
+  "subject": "con ong",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh mỏng",
+   "thân sọc vàng đen",
+   "mắt to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-25",
+  "subject": "con bướm",
+  "idea_kind": "catalogue_goal",
+  "idea": "Con bướm tên là Mây bay tới cầu vồng.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "cánh màu tím có chấm",
+   "râu cong",
+   "thân nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-26",
+  "subject": "con bướm",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Con bướm đi tìm bạn.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh màu tím có chấm",
+   "râu cong",
+   "thân nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-27",
+  "subject": "con bướm",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "cánh màu tím có chấm",
+   "râu cong",
+   "thân nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-28",
+  "subject": "cá",
+  "idea_kind": "catalogue_goal",
+  "idea": "Cá bơi qua đám rong.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "vây màu cam",
+   "đuôi xòe",
+   "mắt tròn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-29",
+  "subject": "cá",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Cá tên là Na đi tìm kho báu.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "vây màu cam",
+   "đuôi xòe",
+   "mắt tròn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-30",
+  "subject": "cá",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "vây màu cam",
+   "đuôi xòe",
+   "mắt tròn"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-31",
+  "subject": "ô tô",
+  "idea_kind": "catalogue_goal",
+  "idea": "Ô tô tên là Bin đi ra chợ.",
+  "name": "Bin",
+  "age_months": 48,
+  "visible_features": [
+   "bánh xe tròn màu đen",
+   "thân xe màu đỏ",
+   "cửa sổ vuông"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-32",
+  "subject": "ô tô",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Ô tô chở kem đến bãi biển.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "bánh xe tròn màu đen",
+   "thân xe màu đỏ",
+   "cửa sổ vuông"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-33",
+  "subject": "ô tô",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "bánh xe tròn màu đen",
+   "thân xe màu đỏ",
+   "cửa sổ vuông"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-34",
+  "subject": "xe buýt",
+  "idea_kind": "catalogue_goal",
+  "idea": "Xe buýt chạy dưới cầu vồng.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "thân xe màu vàng",
+   "nhiều cửa sổ",
+   "bánh xe to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-35",
+  "subject": "xe buýt",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Xe buýt tên là Mây đưa các bạn đến trường.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "thân xe màu vàng",
+   "nhiều cửa sổ",
+   "bánh xe to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-36",
+  "subject": "xe buýt",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "thân xe màu vàng",
+   "nhiều cửa sổ",
+   "bánh xe to"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-37",
+  "subject": "máy bay",
+  "idea_kind": "catalogue_goal",
+  "idea": "Máy bay tên là Na bay qua đám mây.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "cánh dài",
+   "thân màu trắng",
+   "đuôi màu xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-38",
+  "subject": "máy bay",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Máy bay bay lên mặt trăng.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh dài",
+   "thân màu trắng",
+   "đuôi màu xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-39",
+  "subject": "máy bay",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "cánh dài",
+   "thân màu trắng",
+   "đuôi màu xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-40",
+  "subject": "tàu hỏa",
+  "idea_kind": "catalogue_goal",
+  "idea": "Tàu hỏa đi qua cơn mưa.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "ống khói",
+   "nhiều toa",
+   "bánh xe nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-41",
+  "subject": "tàu hỏa",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Tàu hỏa tên là Bông Bông chui qua đường hầm.",
+  "name": "Bông Bông",
+  "age_months": 48,
+  "visible_features": [
+   "ống khói",
+   "nhiều toa",
+   "bánh xe nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-42",
+  "subject": "tàu hỏa",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "ống khói",
+   "nhiều toa",
+   "bánh xe nhỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-43",
+  "subject": "thuyền",
+  "idea_kind": "catalogue_goal",
+  "idea": "Thuyền tên là Mây đi xem cầu vồng.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "cánh buồm trắng",
+   "thân thuyền màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-44",
+  "subject": "thuyền",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Thuyền đi tìm hòn đảo.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh buồm trắng",
+   "thân thuyền màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-45",
+  "subject": "thuyền",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "cánh buồm trắng",
+   "thân thuyền màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-46",
+  "subject": "bông hoa",
+  "idea_kind": "catalogue_goal",
+  "idea": "Bông hoa đón những hạt mưa.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh hoa màu hồng",
+   "nhụy vàng",
+   "lá xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-47",
+  "subject": "bông hoa",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Bông hoa tên là Na chờ chú ong.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "cánh hoa màu hồng",
+   "nhụy vàng",
+   "lá xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-48",
+  "subject": "bông hoa",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "cánh hoa màu hồng",
+   "nhụy vàng",
+   "lá xanh"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-49",
+  "subject": "cây",
+  "idea_kind": "catalogue_goal",
+  "idea": "Cây tên là Bông Bông ngắm đám mây.",
+  "name": "Bông Bông",
+  "age_months": 48,
+  "visible_features": [
+   "tán lá xanh",
+   "thân màu nâu",
+   "quả đỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-50",
+  "subject": "cây",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Cây muốn có một cái tổ chim.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "tán lá xanh",
+   "thân màu nâu",
+   "quả đỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-51",
+  "subject": "cây",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "tán lá xanh",
+   "thân màu nâu",
+   "quả đỏ"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-52",
+  "subject": "ngôi nhà",
+  "idea_kind": "catalogue_goal",
+  "idea": "Ngôi nhà đón cầu vồng sau mưa.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "mái màu đỏ",
+   "cửa sổ vuông",
+   "cửa màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-53",
+  "subject": "ngôi nhà",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Ngôi nhà tên là Mây chờ ông già Noel.",
+  "name": "Mây",
+  "age_months": 48,
+  "visible_features": [
+   "mái màu đỏ",
+   "cửa sổ vuông",
+   "cửa màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-54",
+  "subject": "ngôi nhà",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "mái màu đỏ",
+   "cửa sổ vuông",
+   "cửa màu nâu"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-55",
+  "subject": "con kiến",
+  "idea_kind": "catalogue_goal",
+  "idea": "Con kiến tên là Na đi qua đám lá rụng.",
+  "name": "Na",
+  "age_months": 48,
+  "visible_features": [
+   "sáu chân nhỏ",
+   "râu ngắn",
+   "thân màu đen"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-56",
+  "subject": "con kiến",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Con kiến tha hạt gạo về tổ.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "sáu chân nhỏ",
+   "râu ngắn",
+   "thân màu đen"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-57",
+  "subject": "con kiến",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 48,
+  "visible_features": [
+   "sáu chân nhỏ",
+   "râu ngắn",
+   "thân màu đen"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-58",
+  "subject": "robot",
+  "idea_kind": "catalogue_goal",
+  "idea": "Robot đi tìm quả bóng.",
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "đầu vuông",
+   "mắt tròn màu xanh",
+   "hai tay dài"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-59",
+  "subject": "robot",
+  "idea_kind": "outside_catalogue_goal",
+  "idea": "Robot tên là Bông Bông muốn bay vào vũ trụ.",
+  "name": "Bông Bông",
+  "age_months": 48,
+  "visible_features": [
+   "đầu vuông",
+   "mắt tròn màu xanh",
+   "hai tay dài"
+  ]
+ },
+ {
+  "id": "SCRIPT-EVAL-60",
+  "subject": "robot",
+  "idea_kind": "no_idea",
+  "idea": null,
+  "name": null,
+  "age_months": 66,
+  "visible_features": [
+   "đầu vuông",
+   "mắt tròn màu xanh",
+   "hai tay dài"
+  ]
+ }
+]

@@ -1,0 +1,9 @@
+.s2l-theme-toggle { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--s2l-ui-rule, #e3dcef); border-radius: 12px; background: var(--s2l-ui-paper, #fff); }
+.s2l-theme-option { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; min-width: 32px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--s2l-ui-ink-soft, #5d5470); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.s2l-theme-option:hover { background: var(--s2l-ui-cream, #fbf6ff); }
+.s2l-theme-option[aria-pressed="true"] { background: var(--s2l-ui-primary-soft, #efe7fb); color: var(--s2l-ui-primary-ink, #4c2491); }
+.s2l-theme-option:focus-visible { outline: 2px solid var(--s2l-ui-primary, #6d34d6); outline-offset: 1px; }
+.s2l-theme-toggle.is-compact .s2l-theme-option { padding: 0 8px; }
+.s2l-account-theme { display: grid; gap: 6px; padding: 8px 12px; }
+.s2l-account-theme > span { color: var(--s2l-ui-ink-soft, #5d5470); font-size: 12px; font-weight: 700; }
+.s2l-login-theme { position: absolute; top: 16px; right: 16px; z-index: 5; }

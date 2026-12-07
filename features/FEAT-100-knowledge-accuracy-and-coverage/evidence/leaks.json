@@ -1,0 +1,8 @@
+{
+ "worker_returned_the_script": true,
+ "backend_accepted_it": true,
+ "claim_check_runs": 2,
+ "claim_check_said_unlisted_claims_each_time": true,
+ "false_claim_in_script": true,
+ "denied_fact_in_script": true
+}

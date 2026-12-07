@@ -1,0 +1,33 @@
+.manager-feedback-page { max-width: 1280px; margin-inline: auto; }
+html[data-cozy="1"] .manager-feedback-page .manager-feedback-panel,
+html[data-cozy="1"] .manager-feedback-page .manager-feedback-detail {
+  background: #f6f0ff; border: 1px solid #e4d6f4; border-radius: 24px;
+  padding: 28px; box-shadow: 0 6px 22px rgb(75 39 114 / 4%);
+}
+.manager-feedback-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 22px; border-bottom: 1px solid #e4d6f4; }
+.manager-feedback-panel-heading h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1.1rem; }
+.manager-feedback-panel-heading h2 svg { color: #7c3bc5; }
+.manager-feedback-count { color: #705b87; font-size: .85rem; white-space: nowrap; }
+.manager-feedback-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 54px 20px 48px; }
+.manager-feedback-empty-icon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px; color: #7838c1; background: #eaddfb; margin-bottom: 20px; }
+.manager-feedback-empty h3 { margin: 0; font-size: 1.1rem; line-height: 1.5; }
+.manager-feedback-empty p { max-width: 390px; margin: 10px 0 0; color: #756187; font-size: .9rem; line-height: 1.7; }
+.manager-feedback-page .manager-feedback-threads { display: grid; gap: 10px; padding: 0; margin: 22px 0 0; list-style: none; }
+.manager-feedback-thread { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 18px 20px; text-align: left; color: #2e1848; background: #fff; border: 1px solid #e4d6f4; border-radius: 14px; cursor: pointer; font: inherit; }
+.manager-feedback-thread strong { display: block; font-size: .95rem; line-height: 1.6; }
+.manager-feedback-thread-meta { display: block; margin-top: 5px; font-size: .8rem; color: #756187; }
+.manager-feedback-thread svg { flex-shrink: 0; color: #864dbb; }
+.manager-feedback-thread:hover, .manager-feedback-thread[aria-pressed="true"] { background: #eee3fc; border-color: #ba94e1; }
+.manager-feedback-thread:focus-visible { outline: 3px solid #b58add; outline-offset: 3px; }
+.manager-feedback-detail .manager-feedback-list { padding: 0; list-style: none; display: grid; gap: 12px; }
+.manager-feedback-detail .manager-feedback-list li { background: #fff; border: 1px solid #e4d6f4; border-radius: 14px; padding: 18px 20px; }
+.manager-feedback-detail .manager-feedback-list p { margin: 8px 0 0; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.manager-feedback-detail .manager-feedback-form { padding-top: 24px; border-top: 1px solid #e4d6f4; }
+@media (max-width: 600px) {
+  html[data-cozy="1"] .manager-feedback-page .manager-feedback-panel,
+  html[data-cozy="1"] .manager-feedback-page .manager-feedback-detail { padding: 20px; border-radius: 20px; }
+  .manager-feedback-panel-heading { gap: 10px; }
+  .manager-feedback-panel-heading h2 { font-size: 1rem; }
+  .manager-feedback-empty { padding: 40px 0; }
+  .manager-feedback-thread { padding: 16px; }
+}

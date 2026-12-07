@@ -1,0 +1,14 @@
+// Keep NDK/Ninja paths short and ASCII without moving the user's checkout.
+gradle.settingsEvaluated { settings ->
+    def source = System.getenv('S2L_ANDROID_SOURCE_ROOT')
+    def target = System.getenv('S2L_ANDROID_WORKSPACE')
+    def remap
+    remap = { descriptor ->
+        def current = descriptor.projectDir.absolutePath
+        if (source && target && (current == source || current.startsWith(source + File.separator))) {
+            descriptor.projectDir = new File(target + current.substring(source.length()))
+        }
+        descriptor.children.each { remap(it) }
+    }
+    remap(settings.rootProject)
+}

@@ -1,0 +1,255 @@
+{
+ "schema_version": "sketch2life.story-revision.v1",
+ "language": "vi",
+ "title": "Chuyến phiêu lưu của con ong",
+ "story": {
+  "opening": "Đây là con ong. Con ong thức dậy trong tranh. Nó nhìn ra ngoài cửa sổ. Nó chuẩn bị bay đi chơi.",
+  "middle": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mềm. Nó bay qua hàng rào gỗ. Đôi cánh giúp nó đi xa. Tranh của con có sọc vàng. Con ong dừng lại trên hoa. Sọc vàng của nó rất đẹp. Nó thu hút sự chú ý. Con ong đang ở trong bức tranh. Con ong bay vào khung cảnh xanh. Nó đậu nhẹ trên cánh hoa.",
+  "ending": "Con ong ngủ ngon trong tranh. Nó mơ về chuyến bay. Đôi cánh khép lại nhẹ nhàng. Sọc vàng vẫn sáng."
+ },
+ "duration_ms": 50000,
+ "scenes": [
+  {
+   "scene_index": 1,
+   "title": "Chào buổi sáng",
+   "action": "Đây là con ong. Con ong thức dậy trong tranh. Nó nhìn ra ngoài cửa sổ. Nó chuẩn bị bay đi chơi.",
+   "visual_prompt": "The drawn subject moves gently: stay.",
+   "narration": "Đây là con ong. Con ong thức dậy trong tranh. Nó nhìn ra ngoài cửa sổ. Nó chuẩn bị bay đi chơi.",
+   "start_ms": 0,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "đôi cánh",
+    "sọc vàng"
+   ]
+  },
+  {
+   "scene_index": 2,
+   "title": "Đôi cánh nhỏ",
+   "action": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mềm. Nó bay qua hàng rào gỗ. Đôi cánh giúp nó đi xa.",
+   "visual_prompt": "The drawn subject moves gently: cross.",
+   "narration": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mềm. Nó bay qua hàng rào gỗ. Đôi cánh giúp nó đi xa.",
+   "start_ms": 10000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "đôi cánh",
+    "sọc vàng"
+   ]
+  },
+  {
+   "scene_index": 3,
+   "title": "Sọc vàng rực",
+   "action": "Tranh của con có sọc vàng. Con ong dừng lại trên hoa. Sọc vàng của nó rất đẹp. Nó thu hút sự chú ý.",
+   "visual_prompt": "The drawn subject moves gently: go to.",
+   "narration": "Tranh của con có sọc vàng. Con ong dừng lại trên hoa. Sọc vàng của nó rất đẹp. Nó thu hút sự chú ý.",
+   "start_ms": 20000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "đôi cánh",
+    "sọc vàng"
+   ]
+  },
+  {
+   "scene_index": 4,
+   "title": "Ong trong tranh",
+   "action": "Con ong đang ở trong bức tranh. Con ong bay vào khung cảnh xanh. Nó đậu nhẹ trên cánh hoa.",
+   "visual_prompt": "The drawn subject moves gently: enter.",
+   "narration": "Con ong đang ở trong bức tranh. Con ong bay vào khung cảnh xanh. Nó đậu nhẹ trên cánh hoa.",
+   "start_ms": 30000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "đôi cánh",
+    "sọc vàng"
+   ]
+  },
+  {
+   "scene_index": 5,
+   "title": "Nghỉ ngơi",
+   "action": "Con ong ngủ ngon trong tranh. Nó mơ về chuyến bay. Đôi cánh khép lại nhẹ nhàng. Sọc vàng vẫn sáng.",
+   "visual_prompt": "The drawn subject moves gently: stay.",
+   "narration": "Con ong ngủ ngon trong tranh. Nó mơ về chuyến bay. Đôi cánh khép lại nhẹ nhàng. Sọc vàng vẫn sáng.",
+   "start_ms": 40000,
+   "duration_ms": 10000,
+   "character_anchors": [
+    "đôi cánh",
+    "sọc vàng"
+   ]
+  }
+ ],
+ "_learning": {
+  "fact_source": "OBSERVATION",
+  "facts": [
+   {
+    "id": "f1",
+    "key_terms": [
+     "ong"
+    ],
+    "kind": "WHAT_IT_IS",
+    "part": null,
+    "text": "Đây là con ong."
+   },
+   {
+    "id": "f2",
+    "key_terms": [
+     "đôi cánh"
+    ],
+    "kind": "PART",
+    "part": "đôi cánh",
+    "text": "Tranh của con có đôi cánh."
+   },
+   {
+    "id": "f3",
+    "key_terms": [
+     "sọc vàng"
+    ],
+    "kind": "PART",
+    "part": "sọc vàng",
+    "text": "Tranh của con có sọc vàng."
+   },
+   {
+    "id": "f4",
+    "key_terms": [
+     "ong"
+    ],
+    "kind": "USE",
+    "part": null,
+    "text": "Con ong đang ở trong bức tranh."
+   }
+  ],
+  "scenes": [
+   {
+    "scene_index": 1,
+    "fact_id": "f1",
+    "key_term": "con ong",
+    "part": null,
+    "action_en": "The drawn subject moves gently: stay.",
+    "setting_en": "A bright window sill with a small potted plant and morning light.",
+    "stage": {
+     "place": "room",
+     "light": "day",
+     "view": "wide",
+     "move": "stay",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A bright window sill with a small potted plant and morning light.",
+     "props": [
+      {
+       "name_en": "potted plant",
+       "side": "left",
+       "size": "small"
+      }
+     ]
+    }
+   },
+   {
+    "scene_index": 2,
+    "fact_id": "f2",
+    "key_term": "đôi cánh",
+    "part": "đôi cánh",
+    "action_en": "The drawn subject moves gently: cross.",
+    "setting_en": "A wooden fence with green bushes and a clear blue sky.",
+    "stage": {
+     "place": "garden",
+     "light": "day",
+     "view": "wide",
+     "move": "cross",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A wooden fence with green bushes and a clear blue sky.",
+     "props": [
+      {
+       "name_en": "wooden fence",
+       "side": "right",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "scene_index": 3,
+    "fact_id": "f3",
+    "key_term": "sọc vàng",
+    "part": "sọc vàng",
+    "action_en": "The drawn subject moves gently: go to.",
+    "setting_en": "A field of yellow flowers with a dirt path and distant trees.",
+    "stage": {
+     "place": "garden",
+     "light": "day",
+     "view": "wide",
+     "move": "go_to",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A field of yellow flowers with a dirt path and distant trees.",
+     "props": [
+      {
+       "name_en": "flower",
+       "side": "left",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "scene_index": 4,
+    "fact_id": "f4",
+    "key_term": "bay",
+    "part": null,
+    "action_en": "The drawn subject moves gently: enter.",
+    "setting_en": "A sunny flower garden with a wooden fence and soft green hills.",
+    "stage": {
+     "place": "garden",
+     "light": "day",
+     "view": "wide",
+     "move": "enter",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A sunny flower garden with a wooden fence and soft green hills.",
+     "props": [
+      {
+       "name_en": "flower",
+       "side": "right",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "scene_index": 5,
+    "fact_id": null,
+    "key_term": "con ong",
+    "part": null,
+    "action_en": "The drawn subject moves gently: stay.",
+    "setting_en": "A quiet room with a closed window and soft shadows.",
+    "stage": {
+     "place": "room",
+     "light": "night",
+     "view": "wide",
+     "move": "stay",
+     "things": [
+      "flower"
+     ]
+    },
+    "direction": {
+     "background_en": "A quiet room with a closed window and soft shadows.",
+     "props": []
+    }
+   }
+  ],
+  "review": {
+   "scenes": []
+  }
+ },
+ "_staging": null,
+ "_staging_issue": "STAGING_NOT_USED"
+}

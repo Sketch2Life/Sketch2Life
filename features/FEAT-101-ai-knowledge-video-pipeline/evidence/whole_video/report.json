@@ -1,0 +1,193 @@
+{
+ "offline": false,
+ "used_minutes_before": 3.5,
+ "calls": [
+  {
+   "step": "paint",
+   "pictures": 2,
+   "seconds": 135.7
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A field of yellow flowers with a dirt path and distant trees.",
+   "problems": [],
+   "seconds": 87.5
+  },
+  {
+   "step": "paint",
+   "pictures": 2,
+   "seconds": 142.8
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A wooden fence with green bushes and a clear blue sky.",
+   "problems": [],
+   "seconds": 83.7
+  },
+  {
+   "step": "paint",
+   "pictures": 2,
+   "seconds": 150.3
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A bright window sill with a small potted plant and morning light.",
+   "problems": [],
+   "seconds": 81.6
+  },
+  {
+   "step": "paint",
+   "pictures": 1,
+   "seconds": 152.9
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A sunny flower garden with a wooden fence and soft green hills.",
+   "problems": [],
+   "seconds": 83.1
+  },
+  {
+   "step": "check",
+   "kind": "prop",
+   "asked": "flower",
+   "problems": [],
+   "seconds": 14.4
+  },
+  {
+   "step": "check",
+   "kind": "prop",
+   "asked": "wooden fence",
+   "problems": [],
+   "seconds": 14.6
+  },
+  {
+   "step": "check",
+   "kind": "prop",
+   "asked": "potted plant",
+   "problems": [],
+   "seconds": 15.4
+  },
+  {
+   "step": "cut",
+   "asked": [
+    "flower"
+   ],
+   "error": "VIDEO_TRIAL_LIMIT",
+   "seconds": 90.3
+  },
+  {
+   "step": "cut",
+   "asked": [
+    "wooden fence"
+   ],
+   "error": "VIDEO_TRIAL_LIMIT",
+   "seconds": 87.8
+  },
+  {
+   "step": "cut",
+   "asked": [
+    "potted plant"
+   ],
+   "error": "VIDEO_TRIAL_LIMIT",
+   "seconds": 81.5
+  }
+ ],
+ "writer_warm_up": true,
+ "script_seconds": 0.0,
+ "story": {
+  "title": "Chuyến phiêu lưu của con ong",
+  "scenes": [
+   {
+    "narration": "Đây là con ong. Con ong thức dậy trong tranh. Nó nhìn ra ngoài cửa sổ. Nó chuẩn bị bay đi chơi.",
+    "direction": {
+     "background_en": "A bright window sill with a small potted plant and morning light.",
+     "props": [
+      {
+       "name_en": "potted plant",
+       "side": "left",
+       "size": "small"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mềm. Nó bay qua hàng rào gỗ. Đôi cánh giúp nó đi xa.",
+    "direction": {
+     "background_en": "A wooden fence with green bushes and a clear blue sky.",
+     "props": [
+      {
+       "name_en": "wooden fence",
+       "side": "right",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Tranh của con có sọc vàng. Con ong dừng lại trên hoa. Sọc vàng của nó rất đẹp. Nó thu hút sự chú ý.",
+    "direction": {
+     "background_en": "A field of yellow flowers with a dirt path and distant trees.",
+     "props": [
+      {
+       "name_en": "flower",
+       "side": "left",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Con ong đang ở trong bức tranh. Con ong bay vào khung cảnh xanh. Nó đậu nhẹ trên cánh hoa.",
+    "direction": {
+     "background_en": "A sunny flower garden with a wooden fence and soft green hills.",
+     "props": [
+      {
+       "name_en": "flower",
+       "side": "right",
+       "size": "medium"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Con ong ngủ ngon trong tranh. Nó mơ về chuyến bay. Đôi cánh khép lại nhẹ nhàng. Sọc vàng vẫn sáng.",
+    "direction": {
+     "background_en": "A quiet room with a closed window and soft shadows.",
+     "props": []
+    }
+   }
+  ],
+  "review": {
+   "scenes": []
+  }
+ },
+ "prepare_seconds": 332.0,
+ "scenes_painted": [
+  "AI",
+  "AI",
+  "AI",
+  "AI",
+  "SET"
+ ],
+ "voice_seconds": 90.6,
+ "gpu_minutes_by_clock": 13.0,
+ "limit_reached": true,
+ "render_seconds": 11.6,
+ "whole_seconds": 402.5,
+ "video_seconds": 55.0,
+ "technical_ok": true,
+ "findings": [
+  "VIDEO_VISION_CHECKS_PENDING"
+ ],
+ "backgrounds": {
+  "1": "AI",
+  "2": "AI",
+  "3": "AI",
+  "4": "AI",
+  "5": "SET"
+ }
+}

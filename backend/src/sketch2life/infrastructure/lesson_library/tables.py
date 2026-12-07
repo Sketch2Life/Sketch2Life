@@ -5,7 +5,10 @@ from __future__ import annotations
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
-from sketch2life.infrastructure.persistence.core_models import CorePersistenceBase
+from sketch2life.infrastructure.persistence.core_models import (
+    OWNER_SCOPE_CHECK,
+    CorePersistenceBase,
+)
 
 CORE_METADATA = CorePersistenceBase.metadata
 LESSON_METADATA = sa.MetaData(schema="lesson")
@@ -24,7 +27,9 @@ PARENT_GROUPS = sa.Table(
     sa.Column("display_name", sa.String(120), nullable=False),
     sa.Column("state", sa.String(24), nullable=False, server_default="active"),
     sa.Column("created_by", sa.String(256), nullable=False),
-    sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+    sa.Column(
+        "created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False
+    ),
     sa.UniqueConstraint("organization_id", "display_name", name="uq_be1_parent_group_name"),
     sa.CheckConstraint("state IN ('active', 'archived')", name="ck_be1_parent_group_state"),
 )
@@ -48,18 +53,41 @@ PARENT_GROUP_MEMBERS = sa.Table(
     sa.Column("revision", sa.Integer(), nullable=False, server_default="1"),
     sa.UniqueConstraint("parent_group_id", "parent_principal_ref", name="uq_be1_parent_group_member"),
     sa.CheckConstraint(
-        "state IN ('invited', 'active', 'revoked', 'expired')",
+        "state IN ('invited', 'active', 'revoked', 'expired', 'declined')",
         name="ck_be1_parent_group_member_state",
     ),
     sa.CheckConstraint("revision > 0", name="ck_be1_parent_group_member_revision"),
     sa.Index("ix_be1_parent_member_invitations", "parent_principal_ref", "state", "invited_at"),
 )
 
+sa.Index(
+    "ix_be1_parent_member_owner_page",
+    PARENT_GROUP_MEMBERS.c.parent_principal_ref,
+    PARENT_GROUP_MEMBERS.c.state,
+    PARENT_GROUP_MEMBERS.c.invited_at.desc(),
+    PARENT_GROUP_MEMBERS.c.membership_id.desc(),
+)
+sa.Index(
+    "ix_be1_parent_member_group_page",
+    PARENT_GROUP_MEMBERS.c.parent_group_id,
+    PARENT_GROUP_MEMBERS.c.state,
+    PARENT_GROUP_MEMBERS.c.invited_at.desc(),
+    PARENT_GROUP_MEMBERS.c.membership_id.desc(),
+)
+
 UPLOAD_SESSIONS = sa.Table(
     "core_upload_sessions",
     CORE_METADATA,
     sa.Column("upload_session_id", sa.String(36), primary_key=True),
-    sa.Column("organization_id", sa.String(128), nullable=False),
+    # DDL-F (20261119_uf_0001): nullable for a Parent-scoped session; typed owner scope below.
+    sa.Column("organization_id", sa.String(128), nullable=True),
+    sa.Column(
+        "owner_scope_kind",
+        sa.String(32),
+        nullable=False,
+        server_default=sa.text("'ORGANIZATION'"),
+    ),
+    sa.Column("owner_scope_ref", sa.String(128), nullable=True),
     sa.Column("owner_principal_ref", sa.String(256), nullable=False),
     sa.Column("purpose", sa.String(32), nullable=False),
     sa.Column("target_ref", sa.String(256), nullable=False),
@@ -75,10 +103,17 @@ UPLOAD_SESSIONS = sa.Table(
     sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.Column("completed_at", sa.DateTime(timezone=True)),
     sa.Column("aborted_at", sa.DateTime(timezone=True)),
+    sa.Column("error_code", sa.String(64)),
+    sa.Column("scan_verdict", sa.String(16)),
+    sa.Column("scanner_name", sa.String(64)),
+    sa.Column("scanner_version", sa.String(64)),
+    sa.Column("validated_at", sa.DateTime(timezone=True)),
     sa.CheckConstraint(
-        "purpose IN ('PROFILE_IMAGE', 'RUN_ARTWORK', 'RUN_AUDIO', 'LESSON_SOURCE')",
+        "purpose IN ('PROFILE_IMAGE', 'RUN_ARTWORK', 'RUN_AUDIO', 'LESSON_SOURCE', "
+        "'OCCURRENCE_DOCUMENT', 'PRESENTATION_IMAGE')",
         name="ck_core_upload_purpose",
     ),
+    sa.CheckConstraint(OWNER_SCOPE_CHECK, name="ck_core_upload_owner_scope"),
     sa.CheckConstraint("expected_size_bytes BETWEEN 1 AND 25000000", name="ck_core_upload_size"),
     sa.CheckConstraint("chunk_size_bytes = 4194304", name="ck_core_upload_chunk_size"),
     sa.CheckConstraint("expected_parts BETWEEN 1 AND 7", name="ck_core_upload_parts_count"),
@@ -88,6 +123,10 @@ UPLOAD_SESSIONS = sa.Table(
     ),
     sa.CheckConstraint("length(expected_sha256) = 64", name="ck_core_upload_hash"),
     sa.Index("ix_core_upload_owner_state", "owner_principal_ref", "state", "expires_at"),
+    sa.Index(
+        "ix_core_upload_scope_state", "owner_scope_kind", "owner_scope_ref", "state", "expires_at"
+    ),
+    sa.Index("ix_core_upload_target_state", "target_ref", "state"),
 )
 
 UPLOAD_PARTS = sa.Table(
@@ -113,7 +152,7 @@ LIBRARY_ITEMS = sa.Table(
     "library_items",
     LESSON_METADATA,
     sa.Column("lesson_id", sa.String(36), primary_key=True),
-    sa.Column("organization_id", sa.String(128), nullable=False),
+    sa.Column("organization_id", sa.String(128), nullable=True),
     sa.Column("owner_kind", sa.String(24), nullable=False, server_default="ORGANIZATION"),
     sa.Column("created_by", sa.String(256), nullable=False),
     sa.Column("state", sa.String(24), nullable=False, server_default="ACTIVE"),
@@ -128,7 +167,10 @@ LIBRARY_ITEMS = sa.Table(
     sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
     sa.Column("archived_at", sa.DateTime(timezone=True)),
-    sa.CheckConstraint("owner_kind = 'ORGANIZATION'", name="ck_lesson_owner_kind"),
+    sa.CheckConstraint("owner_kind IN ('ORGANIZATION', 'PLATFORM')", name="ck_lesson_owner_kind"),
+    sa.CheckConstraint("(owner_kind = 'PLATFORM' AND organization_id IS NULL) OR "
+                       "(owner_kind = 'ORGANIZATION' AND organization_id IS NOT NULL)",
+                       name="ck_lesson_owner_scope"),
     sa.CheckConstraint("state IN ('ACTIVE', 'ARCHIVED')", name="ck_lesson_item_state"),
     sa.CheckConstraint(
         "visibility IN ('PRIVATE', 'SCHOOL', 'SELECTED_AUDIENCE', 'PUBLIC')",
@@ -165,6 +207,36 @@ LIBRARY_VERSIONS = sa.Table(
         name="ck_lesson_version_review_state",
     ),
     sa.Index("ix_lesson_versions_item", "lesson_id", "version_no"),
+)
+
+LIBRARY_VERSION_LINEAGE = sa.Table(
+    "library_version_lineage",
+    LESSON_METADATA,
+    sa.Column("derived_version_id", sa.String(36), nullable=False),
+    sa.Column("source_version_id", sa.String(36), nullable=False),
+    sa.Column("source_content_hash", sa.String(64), nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+    sa.PrimaryKeyConstraint("derived_version_id", name="pk_lesson_version_lineage"),
+    sa.ForeignKeyConstraint(
+        ["derived_version_id"],
+        ["lesson.library_versions.version_id"],
+        name="fk_lesson_lineage_derived_version",
+        ondelete="RESTRICT",
+    ),
+    sa.ForeignKeyConstraint(
+        ["source_version_id"],
+        ["lesson.library_versions.version_id"],
+        name="fk_lesson_lineage_source_version",
+        ondelete="RESTRICT",
+    ),
+    sa.CheckConstraint(
+        "derived_version_id <> source_version_id", name="ck_lesson_lineage_not_self"
+    ),
+    sa.CheckConstraint(
+        "source_content_hash ~ '^[0-9a-f]{64}$'",
+        name="ck_lesson_lineage_source_content_hash",
+    ),
+    sa.Index("ix_lesson_lineage_source_version", "source_version_id"),
 )
 
 VERSION_ACTIVITIES = sa.Table(

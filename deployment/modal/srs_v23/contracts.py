@@ -21,17 +21,25 @@ L4_WORKLOADS = frozenset(
         "drawing.analyze",
         "story.generate",
         "storyboard.generate",
-        "parent.sketch-guide.generate",
+        "parent.topic-subjects.validate",
+        "parent.subject.resolve",
+        "parent.knowledge.build",
+        "parent.activity.suggest",
         "teacher.sketch-deck.generate",
-        "lesson.plan.suggest",
+        "presentation.svg-draft.generate",
         "lesson.visual.generate",
+        "lesson.plan.suggest",
         "drawing.segment",
         "video.scene.validate",
+        "video.parts.read",
+        "video.picture.check",
+        "video.script.review",
         "tts.narration.generate",
         "video.final-safety.validate",
+        "video.timeline.generate",
     }
 )
-L40S_WORKLOADS = frozenset({"video.scene.generate"})
+L40S_WORKLOADS = frozenset({"video.scene.prepare", "video.scene.generate", "video.story.generate"})
 _OPAQUE_ID = re.compile(r"\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\Z")
 _SHA256 = re.compile(r"\A[0-9a-f]{64}\Z")
 

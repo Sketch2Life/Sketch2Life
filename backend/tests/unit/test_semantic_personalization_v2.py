@@ -42,6 +42,8 @@ from sketch2life.interfaces.cli.workflow_demo import (
     build_real_workflow_dependencies,
 )
 
+ROOT = Path(__file__).resolve().parents[3]
+
 
 def _scene(*labels: str, transcript: str = ""):
     candidates = tuple(
@@ -66,21 +68,21 @@ def _scene(*labels: str, transcript: str = ""):
 
 
 def test_v2_catalog_preserves_100_unique_curated_activity_profiles() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd())
+    catalog = load_activity_semantic_catalog_v2(ROOT)
     assert len(catalog.profiles) == 100
     assert len({profile.activity_id for profile in catalog.profiles}) == 100
     assert all(profile.production_eligible is False for profile in catalog.profiles)
 
 
 def test_catalog_uses_canonical_template_activity_version() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd())
+    catalog = load_activity_semantic_catalog_v2(ROOT)
 
     assert catalog.profile_for("ACT-0023").activity_version == 2
     assert catalog.profile_for("ACT-0091").activity_version == 2
 
 
 def test_activity_coverage_report_exposes_catalog_gaps_without_creating_records() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd())
+    catalog = load_activity_semantic_catalog_v2(ROOT)
 
     report = build_activity_coverage_report(catalog, minimum_candidates_per_concept_age=3)
 
@@ -114,7 +116,7 @@ def test_asr_child_interest_beats_visual_route_order() -> None:
 
 
 def test_concept_matching_restores_nature_and_sun_routes() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd())
+    catalog = load_activity_semantic_catalog_v2(ROOT)
     butterfly_flower = _scene("con bướm", "bông hoa", transcript="Con bướm bay tới bông hoa")
     sun = _scene("mặt trời", transcript="Đây là mặt trời")
     flower_match = catalog.match_scene(butterfly_flower, catalog.profile_for("ACT-0055"))
@@ -128,7 +130,7 @@ def test_concept_matching_restores_nature_and_sun_routes() -> None:
 
 
 def test_variant_objective_identity_is_carried_into_semantic_match() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd(), include_expansion=True)
+    catalog = load_activity_semantic_catalog_v2(ROOT, include_expansion=True)
     profile = catalog.profile_for("ACT-0123")
     match = catalog.match_scene(
         _scene("bông hoa", transcript="Con đang quan sát bông hoa"),
@@ -147,7 +149,7 @@ def test_variant_objective_identity_is_carried_into_semantic_match() -> None:
 
 
 def test_butterfly_variants_encode_age_objective_and_continuity_policy() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd(), include_expansion=True)
+    catalog = load_activity_semantic_catalog_v2(ROOT, include_expansion=True)
     scene = _scene("con bướm", transcript="Con bướm đang bay")
 
     infant = catalog.profile_for("ACT-0113")
@@ -169,7 +171,7 @@ def test_butterfly_variants_encode_age_objective_and_continuity_policy() -> None
 
 
 def test_unrelated_activity_uses_explicit_age_baseline_fallback() -> None:
-    catalog = load_activity_semantic_catalog_v2(Path.cwd())
+    catalog = load_activity_semantic_catalog_v2(ROOT)
     scene = _scene("con bướm", transcript="Con bướm đang bay")
     match = catalog.match_scene(scene, catalog.profile_for("ACT-0058"))
     assert match is None
@@ -181,7 +183,7 @@ def test_unrelated_activity_uses_explicit_age_baseline_fallback() -> None:
 
 def test_v2_result_bridge_keeps_failed_age_bands_explicit() -> None:
     legacy = _error_manifest(
-        Path.cwd(),
+        ROOT,
         "missing-image.png",
         "missing-audio.wav",
         ("0-3", "3-6", "6-9", "9-12"),
@@ -199,7 +201,7 @@ def test_v2_result_bridge_keeps_failed_age_bands_explicit() -> None:
     assert result.scene_understanding.adult_confirmation_actor is None
     assert result.manifest_sha256
 def test_run_v2_shares_scene_and_reports_personalized_or_fallback_modes() -> None:
-    root = Path(__file__).resolve().parents[3]
+    root = ROOT
     image = root / "features/FEAT-020-backend-ai-workflow-demo/test-assets/input-image.png"
     audio = root / "features/FEAT-020-backend-ai-workflow-demo/test-assets/narration.wav"
     now = datetime(2026, 9, 13, 12, tzinfo=UTC)

@@ -1,0 +1,41 @@
+html[data-cozy="1"] .s2l-app-shell .manager-business-page .video-quota-sources,
+html[data-cozy="1"] .s2l-app-shell .manager-business-page .video-quota-allocation { padding: 28px; border-radius: 22px; background: #fff; border-color: #d4bee9; box-shadow: 0 8px 24px rgb(65 30 100 / 9%), 0 2px 5px rgb(65 30 100 / 5%); }
+html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-quota-page .manager-quota-stats article { border-color: #d4bee9; box-shadow: 0 5px 16px rgb(65 30 100 / 8%); }
+html[data-portal="school-be1"] .manager-quota-page .manager-quota-stats article :is(span, small),
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article > div > small,
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics small,
+html[data-portal="school-be1"] .video-quota-no-teachers p,
+html[data-portal="school-be1"] .video-quota-allocation .manager-quota-policy { color: #5f496f; font-weight: 500; }
+.video-quota-sources .manager-business-card-heading h2,
+.video-quota-allocation .manager-business-card-heading h2 { display: flex; align-items: center; gap: 10px; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list { gap: 0; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article { padding: 22px 20px; border: 0; border-bottom: 1px solid #e9def3; border-radius: 0; background: #f6f0ff; gap: 24px; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article:first-child { border-radius: 14px 14px 0 0; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article:last-child { border-bottom: 0; border-radius: 0 0 14px 14px; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article:only-child { border-radius: 14px; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics { display: grid; grid-template-columns: repeat(3, minmax(70px, 1fr)); gap: 28px; align-items: center; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics > * { display: flex; flex-direction: column; gap: 7px; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #6e5b7f; text-align: right; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics small { font-size: .75rem; font-weight: 500; color: #5f496f; }
+html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics strong { color: #7138a9; }
+.video-quota-no-teachers { display: flex; align-items: center; gap: 18px; padding: 30px 24px; background: #f6f0ff; border: 1px solid #d7c3eb; border-radius: 16px; }
+.video-quota-empty-icon { display: grid; place-items: center; flex: 0 0 56px; width: 56px; height: 56px; background: #eaddf9; color: #7840b3; border-radius: 16px; }
+.video-quota-no-teachers h3 { margin: 0; color: #2c1847; font-size: 1rem; font-weight: 650; }
+.video-quota-no-teachers p { margin: 8px 0 0; color: #74617f; font-size: .85rem; line-height: 1.5; }
+.video-quota-no-teachers a { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; font-size: .85rem; font-weight: 600; color: #7138a9; }
+html[data-portal="school-be1"] .video-quota-allocation .manager-quota-policy { border: 0; padding: 0; margin-top: 20px; background: none; color: #74617f; line-height: 1.6; }
+@media (max-width: 650px) {
+  html[data-cozy="1"] .s2l-app-shell .manager-business-page .video-quota-sources,
+  html[data-cozy="1"] .s2l-app-shell .manager-business-page .video-quota-allocation { padding: 20px; }
+  html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-list article { align-items: stretch; flex-direction: column; gap: 20px; }
+  html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  html[data-portal="school-be1"] .video-quota-sources .manager-quota-grant-metrics > * { text-align: left; }
+  .video-quota-no-teachers { align-items: flex-start; flex-wrap: wrap; padding: 24px 20px; }
+  .video-quota-no-teachers > div { flex: 1; min-width: 160px; }
+  .video-quota-no-teachers a { margin-left: 74px; white-space: normal; }
+}
+
+/* Quota page: rows, the allocation form and the table sit directly in their section card, not in a second box. */
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-grant-list article { background: transparent; border-radius: 0; padding-inline: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-grant-list article:first-child { border-top: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-allocation-form { padding: 0; border: 0; background: transparent; border-radius: 0; }
+html[data-portal="school-be1"] .manager-quota-section .manager-quota-table-wrap { border: 0; border-radius: 0; }

@@ -1,0 +1,171 @@
+{
+ "machine_logical_cpus": 32,
+ "video_seconds": 42.17,
+ "pipeline_seconds_without_models": 69.5,
+ "first_preparation_seconds_with_saved_part_lookup": 22.18,
+ "scenes": [
+  {
+   "frames": 163,
+   "draw_seconds": 5.77,
+   "encode_seconds": 0.47
+  },
+  {
+   "frames": 181,
+   "draw_seconds": 5.72,
+   "encode_seconds": 0.57
+  },
+  {
+   "frames": 162,
+   "draw_seconds": 7.93,
+   "encode_seconds": 0.82
+  },
+  {
+   "frames": 166,
+   "draw_seconds": 10.24,
+   "encode_seconds": 0.8
+  },
+  {
+   "frames": 167,
+   "draw_seconds": 1.63,
+   "encode_seconds": 0.51
+  },
+  {
+   "frames": 173,
+   "draw_seconds": 6.75,
+   "encode_seconds": 0.91
+  }
+ ],
+ "assembly": [
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.46
+  },
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.59
+  },
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.73
+  },
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.69
+  },
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.48
+  },
+  {
+   "step": "encode_scene_again",
+   "seconds": 0.87
+  },
+  {
+   "step": "concat",
+   "seconds": 0.2
+  },
+  {
+   "step": "mux",
+   "seconds": 0.93
+  }
+ ],
+ "scenes_in_warm_processes": [
+  {
+   "processes": 1,
+   "render_wall_seconds": 39.1,
+   "slowest_scene_seconds": 10.5
+  },
+  {
+   "processes": 3,
+   "render_wall_seconds": 17.6,
+   "slowest_scene_seconds": 11.2
+  },
+  {
+   "processes": 6,
+   "render_wall_seconds": 12.4,
+   "slowest_scene_seconds": 12.4
+  }
+ ],
+ "slowest_scene_hot_spots": [
+  {
+   "function": "~:<method 'resize' of 'ImagingCore' objects>",
+   "calls": 416,
+   "own_seconds": 2.48,
+   "share": 0.15
+  },
+  {
+   "function": "Image.py:__transformer",
+   "calls": 1418553,
+   "own_seconds": 2.26,
+   "share": 0.14
+  },
+  {
+   "function": "~:<method 'transform' of 'ImagingCore' objects>",
+   "calls": 1418553,
+   "own_seconds": 1.57,
+   "share": 0.09
+  },
+  {
+   "function": "bend.py:source",
+   "calls": 1472586,
+   "own_seconds": 1.47,
+   "share": 0.09
+  },
+  {
+   "function": "bend.py:_warp",
+   "calls": 498,
+   "own_seconds": 1.34,
+   "share": 0.08
+  },
+  {
+   "function": "Image.py:load",
+   "calls": 2846596,
+   "own_seconds": 1.2,
+   "share": 0.07
+  },
+  {
+   "function": "Image.py:im",
+   "calls": 5693189,
+   "own_seconds": 0.92,
+   "share": 0.06
+  },
+  {
+   "function": "~:<method 'paste' of 'ImagingCore' objects>",
+   "calls": 1425,
+   "own_seconds": 0.64,
+   "share": 0.04
+  }
+ ],
+ "encoders_on_first_scene": [
+  {
+   "encoder": "medium_crf18_today",
+   "seconds": 0.47,
+   "kilobytes": 1096,
+   "ssim": 0.995429
+  },
+  {
+   "encoder": "faster_crf19",
+   "seconds": 0.36,
+   "kilobytes": 943,
+   "ssim": 0.989965
+  },
+  {
+   "encoder": "veryfast_crf19",
+   "seconds": 0.28,
+   "kilobytes": 839,
+   "ssim": 0.984029
+  },
+  {
+   "encoder": "veryfast_crf21_animation",
+   "seconds": 0.28,
+   "kilobytes": 765,
+   "ssim": 0.978627
+  },
+  {
+   "encoder": "ultrafast_crf21",
+   "seconds": 0.25,
+   "kilobytes": 2399,
+   "ssim": 0.994951
+  }
+ ]
+}

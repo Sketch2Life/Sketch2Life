@@ -1,0 +1,34 @@
+"""Throwaway: walking frames with the leg checks loosened, to see what the checks were protecting against."""
+
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).parent))
+import snap
+from sketch2life.domain.layer_rig import plan_walk
+from sketch2life.infrastructure.story_video.layers import bend
+
+out, route, reach, give = sys.argv[1], sys.argv[2], int(sys.argv[3]), float(sys.argv[4])
+bend._GIVE = give
+rows = []
+for subject in ("dog", "cat", "horse"):
+    case = snap.painted_case(subject, "legs", (snap.bench / "painted" / f"{subject}.png").read_bytes())
+    rig, reason, art = snap.run(case, "legs", route, reach)
+    print(subject, reason, flush=True)
+    if rig is None:
+        continue
+    walk = plan_walk(distance=140, duration=3.0, legs=rig.leg_count, leg_length=rig.leg_length)
+    frames = [rig.walking(None, 0.0)] + [rig.walking(walk, t) for t in (0.2, 0.45, 0.7, 0.95)]
+    rows.append((f"{subject} give={give}", frames))
+width, height = 420, 340
+page = Image.new("RGB", (width * 5, (height + 20) * max(len(rows), 1)), (255, 255, 255))
+for number, (name, frames) in enumerate(rows):
+    for column, frame in enumerate(frames):
+        shown = Image.new("RGB", frame.size, (214, 232, 200))
+        shown.paste(frame, (0, 0), frame)
+        shown.thumbnail((width - 6, height))
+        page.paste(shown, (column * width + 3, number * (height + 20) + 20))
+    ImageDraw.Draw(page).text((6, number * (height + 20) + 4), name + "   (first frame: standing)", fill="black")
+page.save(out)

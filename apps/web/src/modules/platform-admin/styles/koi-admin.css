@@ -1,0 +1,173 @@
+/* Dashboard metrics and account filters form the dark Koi bands. */
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metrics { gap: 0; padding: 24px 14px; border-radius: 28px; background: var(--s2l-ui-hero-wash); box-shadow: var(--s2l-ui-shadow); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { min-height: 90px; padding: 4px 20px; border: 0 !important; border-right: 1px solid var(--s2l-ui-sidebar-edge) !important; border-radius: 0; background: transparent; color: var(--s2l-ui-ink); box-shadow: none; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric:last-child { border-right: 0 !important; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric :is(span, strong, svg) { color: var(--s2l-ui-ink); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric:is(.is-gold, .is-coral) strong { color: var(--s2l-ui-primary-hover); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric .pa-metric-icon { display: none; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist { justify-content: flex-start; padding: 0; border: 0; border-bottom: 1px solid #ded7eb; border-radius: 0; background: transparent; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist [role="tab"] { flex: 0 0 auto; padding: 10px 18px; color: #4a4160; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-tablist [role="tab"][aria-selected="true"] { border-bottom: 3px solid #6a2bd9; border-radius: 0; background: transparent; color: #22105a; box-shadow: none; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-status .pa-columns-summary strong { font-size: 44px; line-height: 1; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack { display: flex; gap: 2px; height: 14px; overflow: hidden; border-radius: 4px; background: var(--s2l-ui-rule); }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack span { min-width: 0; border-radius: 4px; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack .is-active { background: #4b9b70; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack .is-paused { background: #c38a2a; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack .is-disabled { background: var(--s2l-ui-danger-base); }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack .is-other { background: #a9a39d; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack + .pa-columns-legend li { min-height: 42px; align-items: center; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack + .pa-columns-legend li > span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 3px; background: #4b9b70; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack + .pa-columns-legend li:nth-child(2) > span::before { background: #c38a2a; }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack + .pa-columns-legend li:nth-child(3) > span::before { background: var(--s2l-ui-danger-base); }
+html[data-portal="platform"] .pa-dashboard-v3 .pa-school-stack + .pa-columns-legend li:nth-child(4) > span::before { background: #a9a39d; }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band { padding: 22px 28px; border-radius: 28px; background: var(--s2l-ui-hero-wash); color: var(--s2l-ui-ink); }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-list-heading { padding: 0; border: 0; background: transparent; }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-list-heading h2 { color: var(--s2l-ui-ink); }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-directory-icon { display: none; }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters { padding: 0; border: 0; background: transparent; box-shadow: none; }
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters > button { background: var(--s2l-ui-primary); border-color: var(--s2l-ui-primary); color: var(--s2l-ui-on-primary); }
+
+/* Accounts toolbar: keep the title, count and controls on clear alignment lines. */
+html[data-portal="platform"] .platform-accounts .koi-accounts-band {
+  display: grid;
+  gap: 16px;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-list-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-directory-title,
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions {
+  min-width: 0;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-directory-title h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-result-pill {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--s2l-ui-primary) 12%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--s2l-ui-primary-soft) 78%, white);
+  color: var(--s2l-ui-primary-hover);
+  white-space: nowrap;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions .accounts-button {
+  min-height: 40px;
+  white-space: nowrap;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.55fr) minmax(180px, .72fr) minmax(180px, .72fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-search-slot,
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-select-field,
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters > .accounts-button {
+  min-width: 0;
+  width: 100%;
+}
+html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters > .accounts-button {
+  padding-inline: 18px;
+}
+@media (max-width: 1120px) and (min-width: 901px) {
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, .72fr);
+  }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-search-slot { grid-column: 1 / -1; }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters > .accounts-button { grid-column: 2; }
+}
+@media (max-width: 900px) {
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-list-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-search-slot,
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-filters > .accounts-button { grid-column: 1; }
+}
+@media (max-width: 480px) {
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band { padding: 18px; border-radius: 22px; }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions { align-items: stretch; flex-direction: column; }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-result-pill,
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band .accounts-row-actions .accounts-button { width: 100%; justify-content: center; }
+}
+html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-list-panel { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-table thead th { background: transparent; color: #4a4160; }
+html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-table .accounts-button-danger { border: 1px solid var(--s2l-ui-danger-base); background: transparent; color: var(--s2l-ui-danger-base); box-shadow: none; }
+html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-table .accounts-button-danger:hover:not(:disabled) { background: var(--pa-danger-soft); color: var(--s2l-ui-danger-base); }
+@media (min-width: 901px) {
+  html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-table tbody td { padding: 5px 12px; }
+  html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-table tbody tr { height: 48px; }
+  html[data-portal="platform"] .s2l-app-shell .platform-accounts .accounts-person-copy > span { margin-top: 0; }
+}
+@media (max-width: 820px) {
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { border: 0 !important; padding: 12px; }
+  html[data-portal="platform"] .platform-accounts .koi-accounts-band { padding: 20px; }
+}
+/* Account actions: labels never break; stack the buttons on narrower screens. */
+html[data-cozy="1"] .accounts-table .accounts-row-actions.accounts-row-actions > button { white-space: nowrap; }
+@media (max-width: 1280px) {
+  html[data-cozy="1"] .accounts-table .accounts-row-actions.accounts-row-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+  html[data-cozy="1"] .accounts-table .accounts-row-actions.accounts-row-actions > button { padding-inline: 10px; }
+}
+html[data-cozy="1"] .accounts-table .accounts-row-actions.accounts-row-actions > button { width: auto; min-width: max-content; height: auto; }
+html[data-cozy="1"] .accounts-table td[data-label="Thao tác"] { min-width: 170px; }
+@media (min-width: 861px) and (max-width: 1280px) {
+  html[data-cozy="1"] .platform-accounts .accounts-table-wrap .accounts-table.accounts-table { table-layout: auto; width: 100%; min-width: 0; }
+  html[data-cozy="1"] .platform-accounts .accounts-table-wrap .accounts-table.accounts-table :is(th, td) { width: auto; padding-inline: 8px; }
+  html[data-cozy="1"] .platform-accounts .accounts-table-wrap .accounts-table.accounts-table .accounts-role-editor { min-width: 0; max-width: 160px; }
+}
+
+/* Overview metrics: each card is a raised paper tile on a quiet tray, so the layers read apart in both themes. */
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metrics { gap: 14px; padding: 14px; border: 1px solid var(--s2l-ui-rule); border-radius: 26px; background: color-mix(in srgb, var(--s2l-ui-primary-soft) 70%, var(--s2l-ui-paper-muted)); background-image: none; box-shadow: inset 0 1px 2px color-mix(in srgb, var(--s2l-ui-shadow-tint) 10%, transparent); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { min-height: 104px; padding: 16px 18px; border: 1px solid var(--s2l-ui-rule) !important; border-radius: 18px; background: var(--s2l-ui-paper); box-shadow: 0 1px 2px color-mix(in srgb, var(--s2l-ui-shadow-tint) 14%, transparent), 0 8px 22px color-mix(in srgb, var(--s2l-ui-shadow-tint) 14%, transparent); transition: transform .15s ease, box-shadow .15s ease; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric:hover { transform: translateY(-2px); box-shadow: 0 2px 4px color-mix(in srgb, var(--s2l-ui-shadow-tint) 16%, transparent), 0 14px 30px color-mix(in srgb, var(--s2l-ui-shadow-tint) 20%, transparent); }
+html[data-portal="platform"][data-theme="dark"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 24px rgb(0 0 0 / 32%); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric:last-child { border-right: 1px solid var(--s2l-ui-rule) !important; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric .pa-metric-icon { display: grid; width: 34px; height: 34px; border-radius: 11px; background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-ink); }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric .pa-metric-icon svg { color: inherit; }
+html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric > span:not(.pa-metric-icon) { color: var(--s2l-ui-ink-soft); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric { transition: none; }
+  html[data-portal="platform"] .s2l-app-shell .pa-dashboard-v3.pa-dashboard-v3 .pa-dashboard-metric.pa-dashboard-metric:hover { transform: none; }
+}
+
+/* Platform Admin section tabs: related pages share one compact secondary navigation, as in the manager portal. */
+html[data-portal="platform"] .s2l-admin-section-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 24px; padding: 6px; width: fit-content; max-width: 100%; border: 1px solid var(--s2l-ui-rule); border-radius: 16px; background: var(--s2l-ui-paper-muted); }
+html[data-portal="platform"] .s2l-admin-section-tabs a { padding: 10px 16px; border-radius: 11px; color: var(--s2l-ui-ink-soft); text-decoration: none; font-size: 14px; font-weight: 650; }
+html[data-portal="platform"] .s2l-admin-section-tabs a:hover { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); }
+html[data-portal="platform"] .s2l-admin-section-tabs a[aria-current="page"] { color: var(--s2l-ui-primary-ink); background: var(--s2l-ui-paper); box-shadow: 0 3px 9px color-mix(in srgb, var(--s2l-ui-shadow-tint) 16%, transparent); }
+html[data-portal="platform"] .s2l-admin-section-tabs a:focus-visible { outline: 3px solid var(--s2l-ui-primary); outline-offset: 2px; }
+
+/* Permission dialog: a disabled action must look unavailable. */
+html[data-portal="platform"] .accounts-permission-dialog .pa-permission-editor button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+html[data-portal="platform"] .accounts-permission-dialog .pa-permission-hint {
+  margin: 0;
+  font-size: .8125rem;
+}

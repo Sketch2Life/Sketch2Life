@@ -1,0 +1,38 @@
+[
+ {
+  "animal": "dog",
+  "legs_found": 4,
+  "legs_move": true,
+  "rig": "ok",
+  "motion": "travel",
+  "walked_px": 149,
+  "outside_frame": 0
+ },
+ {
+  "animal": "horse",
+  "legs_found": 4,
+  "legs_move": true,
+  "rig": "ok",
+  "motion": "travel",
+  "walked_px": 168,
+  "outside_frame": 0
+ },
+ {
+  "animal": "rabbit",
+  "legs_found": 3,
+  "legs_move": false,
+  "rig": "LEG_COUNT",
+  "motion": "hop",
+  "walked_px": 0,
+  "outside_frame": 0
+ },
+ {
+  "animal": "cat",
+  "legs_found": 4,
+  "legs_move": false,
+  "rig": "PART_BREAKS",
+  "motion": "travel",
+  "walked_px": 0,
+  "outside_frame": 0
+ }
+]

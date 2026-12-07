@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
@@ -28,7 +28,13 @@ from sketch2life.domain.eligibility import (
     SyntheticEligibilityProof,
     evaluate_eligibility,
 )
+from sketch2life.domain.platform_admin import AdminError
+from sketch2life.infrastructure.be1.capacity_adapter import Be1CapacityAdapter
 from sketch2life.infrastructure.config.settings import Settings
+from sketch2life.infrastructure.lesson_occurrences.class_transfer_guard import (
+    class_transfer_is_pending,
+    with_class_transfer_state,
+)
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     ClassroomModel,
@@ -54,15 +60,26 @@ BE1_ERROR_RESPONSES = {
     410: {"model": Be1Error, "description": "The requested artifact is no longer available"},
     413: {"model": Be1Error, "description": "The request exceeds a supported size limit"},
     415: {"model": Be1Error, "description": "The request media type is not supported"},
-    422: {"model": Be1Error, "description": "The request does not match the API contract"},
+    400: {"model": Be1Error, "description": "The request does not match the API contract"},
+    422: {"model": Be1Error, "description": "The request does not meet a business rule"},
     429: {"model": Be1Error, "description": "The request is temporarily rate limited"},
     503: {"model": Be1Error, "description": "A required backend dependency is unavailable"},
     500: {"model": Be1Error, "description": "An unexpected server error occurred"},
 }
 
 
-def failure(status_code: int, code: str, message: str) -> HTTPException:
-    return HTTPException(status_code=status_code, detail={"code": code, "message": message})
+def failure(
+    status_code: int,
+    code: str,
+    message: str,
+    *,
+    headers: dict[str, str] | None = None,
+) -> HTTPException:
+    return HTTPException(
+        status_code=status_code,
+        detail={"code": code, "message": message},
+        headers=headers,
+    )
 
 
 def commit(db: Session) -> None:
@@ -78,6 +95,10 @@ def commit(db: Session) -> None:
         raise failure(
             409, "STALE_AGGREGATE", "Concurrent change detected; reload before retrying"
         ) from None
+
+
+def _out_of_scope() -> HTTPException:
+    return failure(404, "RESOURCE_NOT_FOUND", "The requested resource was not found")
 
 
 def require_assignment(
@@ -105,13 +126,19 @@ def require_assignment(
             )
             or (account_role == "teacher" and row.role in {"teacher", "guide", "observer"})
         )
+    # CONV-1 (D-066-68 C-D4, D-066-71 CV-5): every out-of-scope case is the uniform 404;
+    # only a role refusal inside an assigned organization and class is 403.
     if (
         identity is None
         or identity.state != "active"
         or account_role not in {"school_manager", "teacher"}
         or not rows
+        or not any(
+            class_id is None or row.class_id is None or row.class_id == class_id
+            for row in rows
+        )
     ):
-        raise failure(403, "ACCOUNT_SCOPE_UNAVAILABLE", "The account is not assigned here")
+        raise _out_of_scope()
     assignments = tuple(
         AdultAssignment(
             organization_id=row.organization_id,
@@ -134,22 +161,116 @@ def require_assignment(
             class_id=class_id,
         )
     except Be1PolicyError as exc:
-        raise failure(403, exc.code, str(exc)) from None
+        # Coverage of the organization and class was checked above, so SCOPE_DENIED here can
+        # only be a role refusal. Identity failures stay indistinguishable from "not found".
+        if exc.code == "SCOPE_DENIED":
+            raise failure(
+                403, "ACTION_NOT_ALLOWED", "The action is not allowed for this role"
+            ) from None
+        raise _out_of_scope() from None
     allowed_ids = {row.assignment_id for row in allowed}
     return tuple(row for row in rows if row.assignment_id in allowed_ids)
 
 
-def get_class(db: Session, organization_id: str, class_id: str) -> ClassroomModel:
-    row = db.scalar(
-        select(ClassroomModel).where(
-            ClassroomModel.organization_id == organization_id,
-            ClassroomModel.class_id == class_id,
-            ClassroomModel.state == "active",
-        )
+def is_class_teacher_row(
+    assignments: tuple[OrganizationAssignmentModel, ...], class_id: str
+) -> bool:
+    """True when one of the rows is an active `teacher` row of exactly this class.
+
+    Org-wide rows (`class_id` NULL), `guide`, `observer` and `school_admin` rows never count.
+    """
+    return any(row.role == "teacher" and row.class_id == class_id for row in assignments)
+
+
+def require_class_teacher_row(
+    assignments: tuple[OrganizationAssignmentModel, ...], class_id: str
+) -> None:
+    """The assigned-Teacher rule for child-profile reads (T-7a2-DEC-1; SRS l.541, l.2586, l.2602).
+
+    `assignments` MUST be the rows `require_assignment` returned for this principal,
+    organization and class: they are active, filtered by the account role and already cover the
+    class, so a caller with no covering row has already got the uniform 404 (SRS l.864-865,
+    AC-27). A caller who is in scope but holds no active `teacher` row of this class (an org-wide
+    `teacher` row, a guide, an observer, a School Manager) is refused with 403.
+    """
+    if not is_class_teacher_row(assignments, class_id):
+        raise failure(403, "ACTION_NOT_ALLOWED", "The action is not allowed for this role")
+
+
+def get_class(
+    db: Session, organization_id: str, class_id: str, *, write: bool = True
+) -> ClassroomModel:
+    """The class row in any state; a missing class is 404 (T-7b-DEC-5).
+
+    ``write=True`` (the default, so a new caller fails closed) refuses a class that is not
+    ``active`` with 409 ``INVALID_STATE_TRANSITION``: a suspended or archived class is read-only
+    (SRS l.593, l.1425, l.1461). A read passes ``write=False`` and sees every state.
+    """
+    statement = select(ClassroomModel).where(
+        ClassroomModel.organization_id == organization_id,
+        ClassroomModel.class_id == class_id,
     )
+    if isinstance(db, Session):
+        if db.scalar(
+            select(ClassroomModel.class_id).where(
+                ClassroomModel.organization_id == organization_id,
+                ClassroomModel.class_id == class_id,
+            )
+        ) is None:
+            raise failure(404, "CLASS_NOT_FOUND", "Class was not found")
+        settle_due_class_suspensions(db, organization_id)
+    if write:
+        # A write holds the class row FOR SHARE until it commits: a suspension (FOR UPDATE) that
+        # races it waits, so no write lands after the suspension (T-7b review F-02).
+        statement = (
+            with_class_transfer_state(statement)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+    row = db.scalar(statement)
     if row is None:
         raise failure(404, "CLASS_NOT_FOUND", "Class was not found")
+    if write and row.state != "active":
+        raise failure(
+            409, "INVALID_STATE_TRANSITION", "The class is read-only in its current state"
+        )
+    if write:
+        require_no_pending_class_transfer(
+            db, organization_id=organization_id, class_id=class_id, classroom=row
+        )
     return row
+
+
+def require_no_pending_class_transfer(
+    db: Session,
+    *,
+    organization_id: str,
+    class_id: str,
+    classroom: ClassroomModel | None = None,
+) -> None:
+    pending = (
+        class_transfer_is_pending(
+            db, organization_id=organization_id, class_id=class_id, lock_class=False
+        )
+        if classroom is None
+        else bool(getattr(classroom, "transfer_pending", False))
+    )
+    if pending:
+        raise failure(
+            409, "RESOURCE_CONFLICT", "The class is read-only while a Teacher transfer is pending"
+        )
+
+
+def hide_archived_from_teacher(
+    classroom: ClassroomModel, assignments: tuple[OrganizationAssignmentModel, ...]
+) -> None:
+    """An archived class is visible to a School Manager only; anyone else gets the uniform 404.
+
+    Archived is read-only for the Manager and gone for a Teacher (T-7b-DEC-6, an inference: the
+    SRS names only the suspended class as read-only, l.1425, l.1461).
+    """
+    if classroom.state == "archived" and not any(row.role == "school_admin" for row in assignments):
+        raise failure(404, "CLASS_NOT_FOUND", "Class was not found")
 
 
 def get_session(db: Session, organization_id: str, session_id: str) -> ClassroomSessionModel:
@@ -241,6 +362,83 @@ def session_event(
         payload=payload,
         revision=session.revision,
     )
+
+
+def project_due_capacity_suspensions(
+    db: Session,
+    *,
+    organization_id: str,
+    actor: str | None,
+    class_refs: set[str],
+) -> int:
+    """Apply a due Billing downgrade in the caller's transaction, with one BE1 projection."""
+    if not class_refs:
+        return 0
+    classes = db.scalars(
+        select(ClassroomModel)
+        .where(
+            ClassroomModel.organization_id == organization_id,
+            ClassroomModel.class_id.in_(class_refs),
+            ClassroomModel.state == "active",
+        )
+        .order_by(ClassroomModel.class_id)
+        .with_for_update()
+    ).all()
+    for classroom in classes:
+        from_state = classroom.state
+        classroom.state = "suspended"
+        classroom.revision += 1
+        audit(
+            db,
+            organization_id=organization_id,
+            actor=actor,
+            action="class.suspend.capacity_downgrade",
+            resource_type="class",
+            resource_id=classroom.class_id,
+        )
+        event(
+            db,
+            organization_id=organization_id,
+            aggregate_id=classroom.class_id,
+            event_type="be1.class.suspended.v1",
+            payload={
+                "class_id": classroom.class_id,
+                "from_state": from_state,
+                "to_state": "suspended",
+            },
+            revision=classroom.revision,
+        )
+    return len(classes)
+
+
+def settle_due_class_suspensions(
+    db: Session,
+    organization_id: str,
+    *,
+    actor: str | None = None,
+) -> None:
+    """Idempotently persist due class suspensions before any class/session read or write check."""
+    if not isinstance(db, Session):
+        # Offline handler tests drive these handlers with stub sessions that hold no Billing rows.
+        return
+    try:
+        adapter = Be1CapacityAdapter(db, actor or "", settings=None)
+        _row, view = adapter.view_for_organization(organization_id, lock=False)
+        due_refs = {str(class_ref) for class_ref in view.get("suspended_class_refs", [])}
+        if project_due_capacity_suspensions(
+            db,
+            organization_id=organization_id,
+            actor=actor,
+            class_refs=due_refs,
+        ):
+            db.commit()
+    except (AdminError, SQLAlchemyError):
+        db.rollback()
+        raise failure(
+            503,
+            "DEPENDENCY_UNAVAILABLE",
+            "Billing capacity is temporarily unavailable",
+        ) from None
 
 
 def consent_is_effective(
@@ -464,7 +662,10 @@ __all__ = [
     "failure",
     "get_class",
     "get_session",
+    "hide_archived_from_teacher",
+    "is_class_teacher_row",
     "require_assignment",
+    "require_class_teacher_row",
     "session_event",
     "session_response",
 ]

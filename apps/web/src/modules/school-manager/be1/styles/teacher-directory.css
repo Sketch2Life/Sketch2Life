@@ -1,0 +1,9 @@
+.manager-teacher-directory .cozy-form-actions { flex-wrap: wrap; gap: 16px; align-items: center; }
+.manager-teacher-directory .cozy-form-actions h2 { margin: 0; margin-right: auto; }
+.manager-teacher-directory__scroll { overflow-x: auto; }
+.manager-teacher-directory table { width: 100%; border-collapse: collapse; text-align: left; }
+.manager-teacher-directory th { background: #f7f3ff; color: #66577c; font-size: .875rem; }
+.manager-teacher-directory th, .manager-teacher-directory td { padding: 16px 20px; border-bottom: 1px solid #e8dff3; vertical-align: middle; }
+.manager-teacher-directory td:first-child { font-weight: 600; }
+.manager-teacher-directory td:last-child { white-space: nowrap; }
+.manager-teacher-directory tbody tr:last-child td { border-bottom: 0; }

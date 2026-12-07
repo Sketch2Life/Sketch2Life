@@ -1,0 +1,152 @@
+﻿# Disposable local demo only. All credentials here are throwaway local defaults.
+services:
+  postgres:
+    environment:
+      POSTGRES_DB: sketch2life
+      POSTGRES_USER: sketch2life
+      POSTGRES_PASSWORD: local-demo-postgres
+    ports: !override
+      - "127.0.0.1:55433:5432"
+  minio:
+    environment:
+      MINIO_ROOT_USER: local-demo-minio
+      MINIO_ROOT_PASSWORD: local-demo-minio-secret
+  minio-init:
+    environment:
+      MINIO_ROOT_USER: local-demo-minio
+      MINIO_ROOT_PASSWORD: local-demo-minio-secret
+      SKETCH2LIFE_S3_BUCKET: sketch2life-private
+  firebase-auth:
+    environment:
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_FIREBASE_PROJECT_ID: sketch2life-local
+    ports: !override
+      - "127.0.0.1:9099:9099"
+  bootstrap:
+    profiles: ["unused-bootstrap"]
+    env_file: !reset []
+  seed:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "tools.seed.run_all"]
+    environment:
+      S2L_LOCAL_DEMO: "1"
+      S2L_DEMO_PASSWORD: ${S2L_DEMO_PASSWORD:?Set S2L_DEMO_PASSWORD to a local demo password of at least six characters}
+      S2L_SEED_DATABASE_URL: postgresql+psycopg://sketch2life:local-demo-postgres@postgres:5432/sketch2life
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_AUTH_PROVIDER: development
+      SKETCH2LIFE_AI_PROVIDER: disabled
+      SKETCH2LIFE_S3_ENDPOINT: http://minio:9000
+      SKETCH2LIFE_S3_BUCKET: sketch2life-private
+      SKETCH2LIFE_S3_ACCESS_KEY: local-demo-minio
+      SKETCH2LIFE_S3_SECRET_KEY: local-demo-minio-secret
+      PYTHONPATH: /app/backend/src:/app/backend
+    volumes:
+      - ./backend/tools/seed:/app/backend/tools/seed:ro
+      - demo-seed-state:/demo-state
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      firebase-auth:
+        condition: service_healthy
+    restart: "no"
+  # The Auth emulator keeps accounts in memory and a Docker restart does not run the seed again,
+  # so this puts the seeded demo logins back whenever one of them is missing.
+  demo-logins:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command:
+      - python
+      - -c
+      - |
+        import os, time
+        from tools.seed import data
+        from tools.seed.run_all import PROJECT, emulator_call, ensure_logins
+        lookup = f"projects/{PROJECT}/accounts:lookup"
+        while True:
+            try:
+                if any(not emulator_call(lookup, {"localId": [uid]}).get("users")
+                       for uid in data.DEMO_ACCOUNT_PROFILES):
+                    ensure_logins(os.environ["S2L_DEMO_PASSWORD"])
+                    print("demo logins restored", flush=True)
+            except Exception as exc:
+                print("demo logins not ready:", type(exc).__name__, flush=True)
+            time.sleep(15)
+    environment:
+      S2L_LOCAL_DEMO: "1"
+      S2L_DEMO_PASSWORD: ${S2L_DEMO_PASSWORD:?Set S2L_DEMO_PASSWORD to a local demo password of at least six characters}
+      SKETCH2LIFE_ENV: local
+      PYTHONPATH: /app/backend/src:/app/backend
+    volumes:
+      - ./backend/tools/seed:/app/backend/tools/seed:ro
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    restart: unless-stopped
+  api:
+    env_file: !reset []
+    environment:
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://sketch2life:local-demo-postgres@postgres:5432/sketch2life
+      SKETCH2LIFE_S3_ENDPOINT: http://minio:9000
+      SKETCH2LIFE_S3_BUCKET: sketch2life-private
+      SKETCH2LIFE_S3_ACCESS_KEY: local-demo-minio
+      SKETCH2LIFE_S3_SECRET_KEY: local-demo-minio-secret
+      SKETCH2LIFE_SCANNER_ADAPTER: clamav
+      SKETCH2LIFE_SYNTHETIC_PILOT_ENABLED: "true"
+      SKETCH2LIFE_BILLING_SANDBOX_ENABLED: "true"
+      SKETCH2LIFE_BILLING_REAL_PAYMENTS_ENABLED: "false"
+      SKETCH2LIFE_AI_PROVIDER: disabled
+      SKETCH2LIFE_AUTH_PROVIDER: firebase
+      SKETCH2LIFE_FIREBASE_PROJECT_ID: sketch2life-local
+      SKETCH2LIFE_FIREBASE_ADMIN_JSON_BASE64: ""
+      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+    ports: !override
+      - "127.0.0.1:8080:8000"
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+  # Real mail needs your own SMTP file (--env-file); without it the worker only retries.
+  email-worker:
+    working_dir: /app/backend
+    volumes: !reset []
+    environment:
+      PYTHONPATH: /app/backend/src
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://sketch2life:local-demo-postgres@postgres:5432/sketch2life
+      SKETCH2LIFE_AUTH_PROVIDER: firebase
+      SKETCH2LIFE_FIREBASE_PROJECT_ID: sketch2life-local
+      SKETCH2LIFE_FIREBASE_ADMIN_JSON_BASE64: ""
+      FIREBASE_AUTH_EMULATOR_HOST: firebase-auth:9099
+      SKETCH2LIFE_SMTP_HOST: ${SKETCH2LIFE_SMTP_HOST:-}
+      SKETCH2LIFE_SMTP_PORT: ${SKETCH2LIFE_SMTP_PORT:-587}
+      SKETCH2LIFE_SMTP_FROM: ${SKETCH2LIFE_SMTP_FROM:-}
+      SKETCH2LIFE_SMTP_STARTTLS: ${SKETCH2LIFE_SMTP_STARTTLS:-true}
+      SKETCH2LIFE_SMTP_USERNAME: ${SKETCH2LIFE_SMTP_USERNAME:-}
+      SKETCH2LIFE_SMTP_PASSWORD: ${SKETCH2LIFE_SMTP_PASSWORD:-}
+  video-worker:
+    environment:
+      SKETCH2LIFE_SCANNER_ADAPTER: clamav
+      SKETCH2LIFE_CLAMAV_HOST: clamav
+      SKETCH2LIFE_CLAMAV_PORT: "3310"
+  # Drawing and story tasks run inside the API process; the sweep releases runs whose task was lost.
+  story-sweeper:
+    profiles: !reset []
+    environment:
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://sketch2life:local-demo-postgres@postgres:5432/sketch2life
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+volumes:
+  demo-seed-state:

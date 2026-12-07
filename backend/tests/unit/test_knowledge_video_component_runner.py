@@ -101,7 +101,11 @@ def test_source_closure_includes_synthetic_rights_shared_classifier_and_approved
         "features/FEAT-050-be2-knowledge-video/approvals/TASK_APPROVAL.md",
     ):
         assert len(hashes[name]) == 64
-    assert len(runner.owned_sources()) == 19
+    assert len(runner.owned_sources()) == 20
+    assert (
+        "backend/src/sketch2life/infrastructure/knowledge_video/foundation_lifecycle.py"
+        in runner.owned_sources()
+    )
     assert not any("evidence/" in name for name in hashes)
 
 

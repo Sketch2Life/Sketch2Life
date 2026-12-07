@@ -1,0 +1,369 @@
+{
+ "subject": "bee",
+ "route": "chain",
+ "threshold": 0.3,
+ "pictures": "drafts",
+ "age_months": 84,
+ "place": "garden",
+ "parts_cut": [
+  "antenna",
+  "antenna",
+  "body",
+  "leg",
+  "leg",
+  "leg",
+  "leg",
+  "wing",
+  "wing"
+ ],
+ "seconds_total": 104.6,
+ "video_seconds": 41.54,
+ "technical_ok": true,
+ "findings": [
+  "VIDEO_VISION_CHECKS_PENDING"
+ ],
+ "scenes": [
+  {
+   "scene": 1,
+   "seconds_to_render": 9.6,
+   "frames": 163,
+   "beats": [
+    [
+     null,
+     null,
+     400,
+     2287
+    ],
+    [
+     "WHAT_IT_IS",
+     null,
+     3407,
+     4930
+    ]
+   ],
+   "report": {
+    "frames": 163,
+    "outside_frame": 0,
+    "labels": 81,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 48,
+    "numbers_shown": [],
+    "number_places": {},
+    "number_points": {},
+    "number_radius": 0.0,
+    "numbers_over_subject": 0,
+    "zoom": 1.0,
+    "cut_by_camera": 0,
+    "texts": [
+     "con ong"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  },
+  {
+   "scene": 2,
+   "seconds_to_render": 8.7,
+   "frames": 181,
+   "beats": [
+    [
+     null,
+     null,
+     400,
+     1008
+    ],
+    [
+     "PART",
+     "cánh",
+     1640,
+     2701
+    ],
+    [
+     null,
+     null,
+     3869,
+     5515
+    ]
+   ],
+   "report": {
+    "frames": 181,
+    "outside_frame": 0,
+    "labels": 130,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 0,
+    "numbers_shown": [
+     1,
+     2
+    ],
+    "number_places": {
+     "1": [
+      552.4279161015476,
+      118.816
+     ],
+     "2": [
+      792.0798455051295,
+      118.816
+     ]
+    },
+    "number_points": {
+     "1": [
+      552.4279161015476,
+      164.48841502683362
+     ],
+     "2": [
+      792.0798455051295,
+      160.0
+     ]
+    },
+    "number_radius": 31.68,
+    "numbers_over_subject": 0,
+    "zoom": 1.0,
+    "cut_by_camera": 0,
+    "texts": [
+     "cánh"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  },
+  {
+   "scene": 3,
+   "seconds_to_render": 7.5,
+   "frames": 158,
+   "beats": [
+    [
+     "PART",
+     "râu",
+     400,
+     1614
+    ],
+    [
+     null,
+     null,
+     2534,
+     4715
+    ]
+   ],
+   "report": {
+    "frames": 158,
+    "outside_frame": 0,
+    "labels": 134,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 0,
+    "numbers_shown": [
+     1,
+     2
+    ],
+    "number_places": {
+     "1": [
+      293.816,
+      288.33007513416817
+     ],
+     "2": [
+      293.816,
+      361.1940751341682
+     ]
+    },
+    "number_points": {
+     "1": [
+      422.9490740740741,
+      312.1574074074074
+     ],
+     "2": [
+      401.66203703703707,
+      348.56944444444446
+     ]
+    },
+    "number_radius": 31.68,
+    "numbers_over_subject": 0,
+    "zoom": 1.0,
+    "cut_by_camera": 0,
+    "texts": [
+     "râu"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  },
+  {
+   "scene": 4,
+   "seconds_to_render": 7.0,
+   "frames": 153,
+   "beats": [
+    [
+     "PART",
+     "chân",
+     400,
+     1915
+    ],
+    [
+     null,
+     null,
+     2907,
+     4423
+    ]
+   ],
+   "report": {
+    "frames": 153,
+    "outside_frame": 0,
+    "labels": 122,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 0,
+    "numbers_shown": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "number_places": {
+     "1": [
+      522.2044879151451,
+      550.184
+     ],
+     "2": [
+      608.7729347070074,
+      550.184
+     ],
+     "3": [
+      702.2668572422187,
+      550.184
+     ],
+     "4": [
+      789.2200526864892,
+      550.184
+     ]
+    },
+    "number_points": {
+     "1": [
+      522.2044879151451,
+      396.0114776386404
+     ],
+     "2": [
+      608.7729347070074,
+      478.4018604651162
+     ],
+     "3": [
+      702.2668572422187,
+      480.7118711985689
+     ],
+     "4": [
+      789.2200526864892,
+      438.36167441860465
+     ]
+    },
+    "number_radius": 31.68,
+    "numbers_over_subject": 0,
+    "zoom": 1.0,
+    "cut_by_camera": 0,
+    "texts": [
+     "chân"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  },
+  {
+   "scene": 5,
+   "seconds_to_render": 12.8,
+   "frames": 169,
+   "beats": [
+    [
+     null,
+     null,
+     400,
+     2750
+    ],
+    [
+     "USE",
+     null,
+     4240,
+     5391
+    ]
+   ],
+   "report": {
+    "frames": 169,
+    "outside_frame": 0,
+    "labels": 67,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 0,
+    "numbers_shown": [],
+    "number_places": {},
+    "number_points": {},
+    "number_radius": 0.0,
+    "numbers_over_subject": 0,
+    "zoom": 1.0,
+    "cut_by_camera": 0,
+    "texts": [
+     "con ong"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  },
+  {
+   "scene": 6,
+   "seconds_to_render": 11.1,
+   "frames": 173,
+   "beats": [
+    [
+     null,
+     null,
+     400,
+     1855
+    ],
+    [
+     null,
+     null,
+     2907,
+     3353
+    ],
+    [
+     null,
+     null,
+     4147,
+     5288
+    ]
+   ],
+   "report": {
+    "frames": 173,
+    "outside_frame": 0,
+    "labels": 81,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "taught_under_captions": 0,
+    "rings": 81,
+    "numbers_shown": [],
+    "number_places": {},
+    "number_points": {},
+    "number_radius": 0.0,
+    "numbers_over_subject": 0,
+    "zoom": 1.2824817520666278,
+    "cut_by_camera": 0,
+    "texts": [
+     "chân",
+     "cánh",
+     "râu",
+     "thân"
+    ],
+    "motion_scale": 1.0,
+    "rig": "ok",
+    "walked_px": 0.0
+   }
+  }
+ ]
+}

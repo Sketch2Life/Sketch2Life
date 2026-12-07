@@ -1,6 +1,21 @@
 name: sketch2life
 
 services:
+  email-worker:
+    image: sketch2life-api:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    working_dir: /workspace/backend
+    command: ["python", "-m", "sketch2life.infrastructure.platform_admin.email_worker", "--loop"]
+    environment:
+      PYTHONPATH: /workspace/backend/src
+    volumes:
+      - .:/workspace:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
   postgres:
     image: postgres:17-alpine
     environment:
@@ -8,7 +23,9 @@ services:
       POSTGRES_USER: ${SKETCH2LIFE_POSTGRES_USER:-sketch2life}
       POSTGRES_PASSWORD: ${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}
     ports:
-      - "5432:5432"
+      # Port 5432 is commonly occupied by a host PostgreSQL installation.
+      # Containers still reach Postgres through postgres:5432 internally.
+      - "127.0.0.1:${SKETCH2LIFE_POSTGRES_PORT:-5433}:5432"
     volumes:
       - sketch2life-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -31,29 +48,32 @@ services:
       retries: 10
 
   minio:
-    image: quay.io/minio/minio:RELEASE.2025-10-15T17-29-55Z
-    command: server /data --console-address ":9001"
+    # The old Quay tag is no longer pullable. This arm64-compatible legacy
+    # image is available for local development on Apple Silicon.
+    image: bitnamilegacy/minio:latest
     environment:
       MINIO_ROOT_USER: ${SKETCH2LIFE_S3_ACCESS_KEY:-local-minio-user}
       MINIO_ROOT_PASSWORD: ${SKETCH2LIFE_S3_SECRET_KEY:-change-this-local-minio-secret}
+      MINIO_BROWSER: "on"
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - sketch2life-minio:/data
+      - sketch2life-minio:/bitnami/minio/data
 
   minio-init:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    command: ["python", "-m", "sketch2life.infrastructure.storage.ensure_local_bucket"]
+    image: bitnamilegacy/minio-client:latest
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        until mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}" >/dev/null 2>&1; do
+          sleep 2;
+        done;
+        mc mb --ignore-existing "local/$${SKETCH2LIFE_S3_BUCKET}"
     environment:
-      SKETCH2LIFE_ENV: local
-      SKETCH2LIFE_S3_ENDPOINT: http://minio:9000
-      SKETCH2LIFE_S3_REGION: ${SKETCH2LIFE_S3_REGION:-us-east-1}
+      MINIO_ROOT_USER: ${SKETCH2LIFE_S3_ACCESS_KEY:-local-minio-user}
+      MINIO_ROOT_PASSWORD: ${SKETCH2LIFE_S3_SECRET_KEY:-change-this-local-minio-secret}
       SKETCH2LIFE_S3_BUCKET: ${SKETCH2LIFE_S3_BUCKET:-sketch2life-private}
-      SKETCH2LIFE_S3_ACCESS_KEY: ${SKETCH2LIFE_S3_ACCESS_KEY:-local-minio-user}
-      SKETCH2LIFE_S3_SECRET_KEY: ${SKETCH2LIFE_S3_SECRET_KEY:-change-this-local-minio-secret}
     depends_on:
       minio:
         condition: service_started
@@ -61,6 +81,9 @@ services:
 
   clamav:
     image: clamav/clamav:1.5.4
+    # ClamAV does not publish an arm64 image yet; Docker Desktop emulates
+    # this service on Apple Silicon while the rest of the stack stays native.
+    platform: linux/amd64
     ports:
       - "127.0.0.1:3310:3310"
     volumes:
@@ -69,15 +92,83 @@ services:
     # ClamAV's official image needs several GiB of memory for signature databases.
     mem_limit: 4g
 
+  firebase-auth:
+    profiles: ["firebase-emulator"]
+    build:
+      context: deployment/firebase-auth
+      dockerfile: Dockerfile
+    environment:
+      SKETCH2LIFE_ENV: ${SKETCH2LIFE_ENV:-local}
+      SKETCH2LIFE_FIREBASE_PROJECT_ID: ${SKETCH2LIFE_FIREBASE_PROJECT_ID:-${VITE_FIREBASE_PROJECT_ID:-sketch2life-local}}
+    ports:
+      - "127.0.0.1:${SKETCH2LIFE_FIREBASE_AUTH_PORT:-9099}:9099"
+    volumes:
+      - sketch2life-firebase-auth:/data
+      - sketch2life-firebase-cache:/root/.cache/firebase/emulators
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9099/').then(()=>process.exit(0)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  # One-shot local bootstrap: migrates a fresh database (live Parent line only) and seeds the demo
+  # Parent identity from .env. `docker compose up -d` runs it before the api starts.
+  bootstrap:
+    # Every variable in the repo-root .env reaches the container. Entries under `environment:` win
+    # over .env, so container-internal values (database host, port, ...) are never overridden.
+    env_file:
+      - path: .env
+        required: false
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "sketch2life.infrastructure.local_bootstrap"]
+    environment:
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
+      SKETCH2LIFE_LOCAL_SEED_PARENT_EMAIL: ${SKETCH2LIFE_LOCAL_SEED_PARENT_EMAIL:-}
+      SKETCH2LIFE_LOCAL_SEED_PARENT_PASSWORD: ${SKETCH2LIFE_LOCAL_SEED_PARENT_PASSWORD:-}
+      SKETCH2LIFE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+      SKETCH2LIFE_FIREBASE_PROJECT_ID: ${SKETCH2LIFE_FIREBASE_PROJECT_ID:-${VITE_FIREBASE_PROJECT_ID:-}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   api:
+    # Every variable in the repo-root .env reaches the container. Entries under `environment:` win
+    # over .env, so container-internal values (database host, port, ...) are never overridden.
+    env_file:
+      - path: .env
+        required: false
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
       SKETCH2LIFE_ENV: local
       SKETCH2LIFE_API_HOST: 0.0.0.0
+      SKETCH2LIFE_BILLING_SANDBOX_ENABLED: ${SKETCH2LIFE_BILLING_SANDBOX_ENABLED:-false}
+      SKETCH2LIFE_BILLING_REAL_PAYMENTS_ENABLED: ${SKETCH2LIFE_BILLING_REAL_PAYMENTS_ENABLED:-false}
+      SKETCH2LIFE_VNPAY_TMN_CODE: ${SKETCH2LIFE_VNPAY_TMN_CODE:-}
+      SKETCH2LIFE_VNPAY_HASH_SECRET: ${SKETCH2LIFE_VNPAY_HASH_SECRET:-}
+      SKETCH2LIFE_VNPAY_PAYMENT_URL: ${SKETCH2LIFE_VNPAY_PAYMENT_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      SKETCH2LIFE_VNPAY_QUERY_URL: ${SKETCH2LIFE_VNPAY_QUERY_URL:-https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+      SKETCH2LIFE_VNPAY_SERVER_IP: ${SKETCH2LIFE_VNPAY_SERVER_IP:-}
+      SKETCH2LIFE_VNPAY_RETURN_URL: ${SKETCH2LIFE_VNPAY_RETURN_URL:-}
+      SKETCH2LIFE_VNPAY_IPN_URL: ${SKETCH2LIFE_VNPAY_IPN_URL:-}
+      SKETCH2LIFE_BILLING_PROVIDER_TIMEOUT_SECONDS: ${SKETCH2LIFE_BILLING_PROVIDER_TIMEOUT_SECONDS:-35}
+      SKETCH2LIFE_SMTP_HOST: ${SKETCH2LIFE_SMTP_HOST:-}
+      SKETCH2LIFE_SMTP_PORT: ${SKETCH2LIFE_SMTP_PORT:-587}
+      SKETCH2LIFE_SMTP_FROM: ${SKETCH2LIFE_SMTP_FROM:-}
+      SKETCH2LIFE_SMTP_STARTTLS: ${SKETCH2LIFE_SMTP_STARTTLS:-true}
+      SKETCH2LIFE_SMTP_USERNAME: ${SKETCH2LIFE_SMTP_USERNAME:-}
+      SKETCH2LIFE_SMTP_PASSWORD: ${SKETCH2LIFE_SMTP_PASSWORD:-}
       SKETCH2LIFE_API_PORT: 8000
+      SKETCH2LIFE_CORS_ALLOWED_ORIGINS: ${SKETCH2LIFE_CORS_ALLOWED_ORIGINS:-}
       SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
+      SKETCH2LIFE_REDIS_URL: redis://redis:6379/0
       SKETCH2LIFE_S3_ENDPOINT: ${SKETCH2LIFE_S3_ENDPOINT-http://minio:9000}
       SKETCH2LIFE_S3_REGION: ${SKETCH2LIFE_S3_REGION:-us-east-1}
       SKETCH2LIFE_S3_BUCKET: ${SKETCH2LIFE_S3_BUCKET:-sketch2life-private}
@@ -89,16 +180,44 @@ services:
       SKETCH2LIFE_CLAMAV_PORT: 3310
       SKETCH2LIFE_PLATFORM_ADMIN_BOOTSTRAP_EMAIL: ${SKETCH2LIFE_PLATFORM_ADMIN_BOOTSTRAP_EMAIL:-}
       SKETCH2LIFE_AUTH_PROVIDER: ${SKETCH2LIFE_AUTH_PROVIDER:-development}
+      FIREBASE_AUTH_EMULATOR_HOST: ${SKETCH2LIFE_FIREBASE_EMULATOR_HOST:-}
+      SKETCH2LIFE_SYNTHETIC_PILOT_ENABLED: ${SKETCH2LIFE_SYNTHETIC_PILOT_ENABLED:-false}
       SKETCH2LIFE_FIREBASE_PROJECT_ID: ${SKETCH2LIFE_FIREBASE_PROJECT_ID:-}
       SKETCH2LIFE_FIREBASE_ADMIN_JSON_BASE64: ${SKETCH2LIFE_FIREBASE_ADMIN_JSON_BASE64:-}
       SKETCH2LIFE_FIREBASE_CHECK_REVOKED_TOKENS: ${SKETCH2LIFE_FIREBASE_CHECK_REVOKED_TOKENS:-true}
+      SKETCH2LIFE_PARENT_SELF_REGISTRATION_ENABLED: ${SKETCH2LIFE_PARENT_SELF_REGISTRATION_ENABLED:-false}
+      SKETCH2LIFE_PARENT_TOPIC_SUBJECT_AI_ENABLED: ${SKETCH2LIFE_PARENT_TOPIC_SUBJECT_AI_ENABLED:-false}
       SKETCH2LIFE_AI_PROVIDER: ${SKETCH2LIFE_AI_PROVIDER:-disabled}
+      SKETCH2LIFE_TEACHER_AI_ENGINE: ${SKETCH2LIFE_TEACHER_AI_ENGINE:-vllm}
+      SKETCH2LIFE_STORY_GENERATION_PROFILE: ${SKETCH2LIFE_STORY_GENERATION_PROFILE:-v4_qwen38}
+      SKETCH2LIFE_MODAL_QWEN_PROFILE: ${SKETCH2LIFE_MODAL_QWEN_PROFILE:-qwen38}
+      SKETCH2LIFE_QWEN38_ALLOW_UNPINNED_DEV: ${SKETCH2LIFE_QWEN38_ALLOW_UNPINNED_DEV:-false}
+      SKETCH2LIFE_STORY_VIDEO_ADAPTERS: ${SKETCH2LIFE_STORY_VIDEO_ADAPTERS:-unconfigured}
+      # FEAT-104: free videos per parent account and month when the adapters are ``billing``.
+      SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT: ${SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT:-2}
+      # FEAT-094 S6: start the video GPU while the adult reviews the story.
+      SKETCH2LIFE_STORY_VIDEO_WARM_UP: ${SKETCH2LIFE_STORY_VIDEO_WARM_UP:-true}
+      # FEAT-098: prepare the scene pictures and load the renderer while the adult reads the script.
+      SKETCH2LIFE_STORY_VIDEO_PREPARE_AHEAD: ${SKETCH2LIFE_STORY_VIDEO_PREPARE_AHEAD:-true}
+      # FEAT-099: with ``layers`` the API draws a picture of each scene while the adult reads.
+      SKETCH2LIFE_STORY_VIDEO_ENGINE: ${SKETCH2LIFE_STORY_VIDEO_ENGINE:-layers}
+      # FEAT-094 phase 4: the Parent story is a learning script that the video speaks as written.
+      SKETCH2LIFE_STORY_LEARNING: ${SKETCH2LIFE_STORY_LEARNING:-true}
+      # FEAT-101: facts, director, AI review and painted pictures; off until the workers are deployed.
+      SKETCH2LIFE_STORY_PIPELINE: ${SKETCH2LIFE_STORY_PIPELINE:-false}
+      # A contact address Wikimedia can reach; empty means nothing is looked up.
+      SKETCH2LIFE_KNOWLEDGE_CONTACT: ${SKETCH2LIFE_KNOWLEDGE_CONTACT:-}
+      SKETCH2LIFE_OPS_PROBE_TOKEN: ${SKETCH2LIFE_OPS_PROBE_TOKEN:-}
       MODAL_TOKEN_ID: ${MODAL_TOKEN_ID:-}
       MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
     ports:
       - "127.0.0.1:${SKETCH2LIFE_API_PORT:-8000}:8000"
     depends_on:
       postgres:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+      redis:
         condition: service_healthy
       minio-init:
         condition: service_completed_successfully
@@ -113,8 +232,90 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+  # The periodic story sweep (FEAT-066 T-1d1-fix): lost-task reaper, admission reconciler and the
+  # adult-wait closeout. Off by default: start it with `docker compose --profile sweeper up`.
+  story-sweeper:
+    profiles: ["sweeper"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command:
+      [
+        "python",
+        "-m",
+        "sketch2life.infrastructure.story_video.sweep_worker",
+        "--heartbeat-file",
+        "/tmp/story-sweep-heartbeat",
+      ]
+    environment:
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
+      SKETCH2LIFE_STORY_VIDEO_ADAPTERS: ${SKETCH2LIFE_STORY_VIDEO_ADAPTERS:-unconfigured}
+      # FEAT-104: free videos per parent account and month when the adapters are ``billing``.
+      SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT: ${SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT:-2}
+      SKETCH2LIFE_STORY_SWEEP_ENABLED: ${SKETCH2LIFE_STORY_SWEEP_ENABLED:-true}
+      SKETCH2LIFE_STORY_SWEEP_INTERVAL_SECONDS: ${SKETCH2LIFE_STORY_SWEEP_INTERVAL_SECONDS:-300}
+      SKETCH2LIFE_STORY_SWEEP_BATCH_SIZE: ${SKETCH2LIFE_STORY_SWEEP_BATCH_SIZE:-50}
+      SKETCH2LIFE_STORY_SWEEP_TASK_LEASE_SECONDS: ${SKETCH2LIFE_STORY_SWEEP_TASK_LEASE_SECONDS:-21600}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Alive means a pass with no failing step (or one that found the lock busy) finished within
+      # three intervals plus two minutes; the limit follows the configured interval (up to 3600 s).
+      test:
+        ["CMD", "python", "-c", "import os, sys, time; limit = 3 * float(os.environ.get('SKETCH2LIFE_STORY_SWEEP_INTERVAL_SECONDS', '300')) + 120; sys.exit(0 if time.time() - os.path.getmtime('/tmp/story-sweep-heartbeat') < limit else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+
+  # FEAT-093: the Parent video worker. Off by default: `docker compose --profile video up video-worker`.
+  # It is the only service that holds Modal credentials for video (C1 renders scenes, C2 prepares and narrates).
+  video-worker:
+    profiles: ["video"]
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "sketch2life.infrastructure.story_video.video_worker"]
+    environment:
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
+      SKETCH2LIFE_STORY_VIDEO_RENDERER: ${SKETCH2LIFE_STORY_VIDEO_RENDERER:-modal_dev}
+      SKETCH2LIFE_STORY_VIDEO_SCENE_CHECK: ${SKETCH2LIFE_STORY_VIDEO_SCENE_CHECK:-report}
+      # FEAT-099: the video engine and, for ``layers``, how moving parts are cut.
+      SKETCH2LIFE_STORY_VIDEO_ENGINE: ${SKETCH2LIFE_STORY_VIDEO_ENGINE:-layers}
+      # Safety filter: checker versions whose safety receipts block publication.
+      SKETCH2LIFE_STORY_VIDEO_REVOKED_CHECKERS: ${SKETCH2LIFE_STORY_VIDEO_REVOKED_CHECKERS:-}
+      # Safety filter O3: refuse a video whose drawn text differs from the checked text.
+      SKETCH2LIFE_STORY_VIDEO_DRAWN_TEXT_CHECK: ${SKETCH2LIFE_STORY_VIDEO_DRAWN_TEXT_CHECK:-true}
+      SKETCH2LIFE_STORY_VIDEO_PART_ROUTE: ${SKETCH2LIFE_STORY_VIDEO_PART_ROUTE:-off}
+      SKETCH2LIFE_STORY_VIDEO_PART_THRESHOLD: ${SKETCH2LIFE_STORY_VIDEO_PART_THRESHOLD:-0.3}
+      # FEAT-101: scenes drawn at the same time (0: from the processors).
+      SKETCH2LIFE_STORY_VIDEO_RENDER_PROCESSES: ${SKETCH2LIFE_STORY_VIDEO_RENDER_PROCESSES:-0}
+      # FEAT-101: paint each scene's background and props (layers engine).
+      SKETCH2LIFE_STORY_PIPELINE: ${SKETCH2LIFE_STORY_PIPELINE:-false}
+      SKETCH2LIFE_STORY_VIDEO_ADAPTERS: ${SKETCH2LIFE_STORY_VIDEO_ADAPTERS:-local_test}
+      SKETCH2LIFE_TEACHER_AI_ENGINE: ${SKETCH2LIFE_TEACHER_AI_ENGINE:-vllm}
+      SKETCH2LIFE_S3_ENDPOINT: ${SKETCH2LIFE_S3_ENDPOINT-http://minio:9000}
+      SKETCH2LIFE_S3_REGION: ${SKETCH2LIFE_S3_REGION:-us-east-1}
+      SKETCH2LIFE_S3_BUCKET: ${SKETCH2LIFE_S3_BUCKET:-sketch2life-private}
+      SKETCH2LIFE_S3_ACCESS_KEY: ${SKETCH2LIFE_S3_ACCESS_KEY:-local-minio-user}
+      SKETCH2LIFE_S3_SECRET_KEY: ${SKETCH2LIFE_S3_SECRET_KEY:-change-this-local-minio-secret}
+      MODAL_TOKEN_ID: ${MODAL_TOKEN_ID:-}
+      MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   sketch2life-postgres:
   sketch2life-redis:
   sketch2life-minio:
   sketch2life-clamav-database:
+  sketch2life-firebase-auth:
+  sketch2life-firebase-cache:

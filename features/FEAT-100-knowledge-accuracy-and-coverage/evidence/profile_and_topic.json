@@ -1,0 +1,87 @@
+{
+ "profiles": [
+  {
+   "age_months": 48,
+   "scenes": 5,
+   "words_per_scene": 25,
+   "facts_asked": 5,
+   "fact_source": "AI_DRAFT",
+   "interest_tags": [
+    "water",
+    "vehicles"
+   ],
+   "tags_in_fact_prompt": false,
+   "tags_in_script_prompt": true,
+   "chosen_topic_in_fact_prompt": true,
+   "name_sent": false,
+   "note_text_sent": false,
+   "age_rule": "[tuổi 3-5] Mỗi câu một ý, từ quen thuộc; mỗi cảnh nhiều nhất một từ mới và nhắc lại từ đó; chỉ so sánh to với nhỏ, nhiều với ít. Khi đếm, không nói số lớn hơn 5."
+  },
+  {
+   "age_months": 84,
+   "scenes": 6,
+   "words_per_scene": 32,
+   "facts_asked": 6,
+   "fact_source": "AI_DRAFT",
+   "interest_tags": [
+    "water",
+    "vehicles"
+   ],
+   "tags_in_fact_prompt": false,
+   "tags_in_script_prompt": true,
+   "chosen_topic_in_fact_prompt": true,
+   "name_sent": false,
+   "note_text_sent": false,
+   "age_rule": "[tuổi 6-8] Từ mới đi kèm nghĩa ngắn gọn; so sánh với vật quen thuộc để trẻ hình dung. Khi đếm, không nói số lớn hơn 20."
+  },
+  {
+   "age_months": 114,
+   "scenes": 7,
+   "words_per_scene": 32,
+   "facts_asked": 7,
+   "fact_source": "AI_DRAFT",
+   "interest_tags": [
+    "water",
+    "vehicles"
+   ],
+   "tags_in_fact_prompt": false,
+   "tags_in_script_prompt": true,
+   "chosen_topic_in_fact_prompt": true,
+   "name_sent": false,
+   "note_text_sent": false,
+   "age_rule": "[tuổi 9-10] Dùng đúng tên gọi rồi giải thích vì sao; một câu được nối nguyên nhân với kết quả; không nêu số đo ngoài facts."
+  }
+ ],
+ "typed_subjects": [
+  {
+   "topic": "animals",
+   "typed": "con mèo",
+   "decision": "ON_TOPIC"
+  },
+  {
+   "topic": "animals",
+   "typed": "ô tô",
+   "decision": "OUT_OF_TOPIC"
+  },
+  {
+   "topic": "animals",
+   "typed": "con tê giác",
+   "decision": "NEEDS_CLARIFICATION"
+  },
+  {
+   "topic": "ocean",
+   "typed": "con cá heo",
+   "decision": "ON_TOPIC"
+  },
+  {
+   "topic": "food",
+   "typed": "quả cà tím",
+   "decision": "OUT_OF_TOPIC"
+  },
+  {
+   "topic": "home",
+   "typed": "cái ca uống nước",
+   "decision": "OUT_OF_TOPIC"
+  }
+ ]
+}

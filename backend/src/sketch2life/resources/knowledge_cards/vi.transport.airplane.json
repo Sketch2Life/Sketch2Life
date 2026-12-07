@@ -1,0 +1,100 @@
+{
+  "card_id": "vi.transport.airplane",
+  "version": 1,
+  "status": "DRAFT",
+  "subject_labels": [
+    "chiếc máy bay",
+    "máy bay"
+  ],
+  "topic_ids": [
+    "transport"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "part": null,
+      "min_age_months": 36,
+      "text": "Máy bay là phương tiện bay trên bầu trời.",
+      "key_terms": [
+        "máy bay",
+        "bầu trời"
+      ]
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "part": "cánh",
+      "min_age_months": 36,
+      "text": "Đôi cánh giúp nâng máy bay trên không.",
+      "key_terms": [
+        "cánh",
+        "nâng"
+      ]
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "part": "động cơ",
+      "min_age_months": 36,
+      "text": "Động cơ đẩy máy bay lao về phía trước.",
+      "key_terms": [
+        "động cơ",
+        "đẩy"
+      ]
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "part": "đuôi",
+      "min_age_months": 36,
+      "text": "Đuôi máy bay giúp máy bay bay ổn định.",
+      "key_terms": [
+        "đuôi",
+        "ổn định"
+      ]
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "part": "bánh xe",
+      "min_age_months": 36,
+      "text": "Bánh xe giúp máy bay lăn khi cất cánh, hạ cánh.",
+      "key_terms": [
+        "bánh xe",
+        "cất cánh"
+      ]
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "part": null,
+      "min_age_months": 36,
+      "text": "Máy bay đưa người và hàng đi xa thật nhanh.",
+      "key_terms": [
+        "máy bay",
+        "đi xa"
+      ]
+    }
+  ],
+  "motion_hints": [
+    "máy bay lượn",
+    "mây trôi"
+  ],
+  "setting": "bầu trời có mây",
+  "sources": [
+    {
+      "title": "Máy bay",
+      "url": "https://vi.wikipedia.org/wiki/M%C3%A1y_bay",
+      "checked_on": "2026-11-27"
+    },
+    {
+      "title": "Airplane",
+      "url": "https://en.wikipedia.org/wiki/Airplane",
+      "checked_on": "2026-11-27"
+    }
+  ],
+  "reviewed_by": null,
+  "reviewed_on": null,
+  "approved_sha256": null
+}

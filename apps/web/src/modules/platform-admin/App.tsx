@@ -1,10 +1,8 @@
-import "./styles/tokens.css";
-import "./styles/mg-manage.css";
-import "./styles/admin-rebuild.css";
+import "./styles/admin.css";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { WebAppShell, PLATFORM_ADMIN_NAVIGATION } from "../../shared/WebAppShell";
-import { usePortalSession } from "../../shared/PortalSessionContext";
-import { RoleMismatchPage } from "../../shared/RoleMismatchPage";
+import { WebAppShell, PLATFORM_ADMIN_NAVIGATION } from "../../shared/navigation/WebAppShell";
+import { usePortalSession } from "../../shared/auth/PortalSessionContext";
+import { RoleMismatchPage } from "../../shared/auth/RoleMismatchPage";
 import { A01ContentModerationPage, A02PlatformOperationsPage } from "./pages/AdminScreens";
 import { UsersPage } from "./pages/UsersPage";
 
@@ -13,7 +11,7 @@ export function PlatformAdminApp() {
   const navigate = useNavigate();
   const { currentRole, isAuthenticated, toast, logout } = usePortalSession();
   if (isAuthenticated && currentRole !== "ADMIN") return <RoleMismatchPage roleLabel="Quản trị nền tảng" onLogout={logout} />;
-  if (!isAuthenticated) return <Navigate to="/login?role=admin" replace />;
+  if (!isAuthenticated) return <Navigate to="/login?role=admin" replace state={{ from: location }} />;
   if (location.pathname === "/platform" || location.pathname === "/platform/") return <Navigate to="/platform/a02-platform-operations" replace />;
   const page = location.pathname === "/platform/accounts"
     ? <UsersPage />
@@ -25,7 +23,8 @@ export function PlatformAdminApp() {
 
   return (
     <WebAppShell
-      roleLabel="Platform Admin"
+      portal="platform"
+      roleLabel="Quản trị nền tảng"
       roleSubtitle="Vận hành nền tảng · nội dung theo quyền"
       navigation={PLATFORM_ADMIN_NAVIGATION}
       loginHref="/login?role=admin"

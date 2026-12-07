@@ -21,8 +21,9 @@
 
 These are for host-run development. Do not run a host Uvicorn process on port 8000 while the
 Compose `api` service is running. To switch to host-run mode, stop the container with
-`docker compose stop api`; use `http://localhost:9000` for `SKETCH2LIFE_S3_ENDPOINT` in
-`backend/.env`, and enable the local example flag only when you want to exercise its routes.
+`docker compose stop api`; use `http://localhost:9000` for `SKETCH2LIFE_S3_ENDPOINT` in the
+repository-root `.env` (the only env file the backend reads), and enable the local example flag
+only when you want to exercise its routes.
 
 ```powershell
 py -3.12 -m venv backend/.venv

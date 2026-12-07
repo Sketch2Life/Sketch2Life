@@ -3,6 +3,9 @@
   "compilerOptions": {
     "strict": true,
     "module": "ESNext",
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    "paths": {
+      "react-native": ["./node_modules/react-native"]
+    }
   }
 }

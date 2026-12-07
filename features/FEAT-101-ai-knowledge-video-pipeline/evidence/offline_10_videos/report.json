@@ -1,0 +1,171 @@
+{
+ "videos": 10,
+ "passed": 10,
+ "cases": [
+  {
+   "drawing": "bee",
+   "age": 60,
+   "goes_wrong": "nothing",
+   "scenes": 5,
+   "video_seconds": 42.25,
+   "run_seconds": 12.2,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [
+    "grey rock",
+    "red flower"
+   ],
+   "failure_used": null,
+   "problems": []
+  },
+  {
+   "drawing": "bicycle",
+   "age": 42,
+   "goes_wrong": "painter down",
+   "scenes": 5,
+   "video_seconds": 41.42,
+   "run_seconds": 14.4,
+   "technical_ok": true,
+   "backgrounds": [
+    "SET"
+   ],
+   "props_cut": [],
+   "failure_used": 5,
+   "problems": []
+  },
+  {
+   "drawing": "bus",
+   "age": 72,
+   "goes_wrong": "picture check down",
+   "scenes": 6,
+   "video_seconds": 44.88,
+   "run_seconds": 13.6,
+   "technical_ok": true,
+   "backgrounds": [
+    "SET"
+   ],
+   "props_cut": [],
+   "failure_used": 8,
+   "problems": []
+  },
+  {
+   "drawing": "butterfly",
+   "age": 50,
+   "goes_wrong": "every picture refused",
+   "scenes": 5,
+   "video_seconds": 43.12,
+   "run_seconds": 11.7,
+   "technical_ok": true,
+   "backgrounds": [
+    "SET"
+   ],
+   "props_cut": [],
+   "failure_used": 21,
+   "problems": []
+  },
+  {
+   "drawing": "car",
+   "age": 96,
+   "goes_wrong": "cutter down",
+   "scenes": 6,
+   "video_seconds": 44.38,
+   "run_seconds": 13.0,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [
+    "grey rock",
+    "red flower"
+   ],
+   "failure_used": 1,
+   "problems": []
+  },
+  {
+   "drawing": "cat",
+   "age": 84,
+   "goes_wrong": "grey paper, cut by name",
+   "scenes": 6,
+   "video_seconds": 44.88,
+   "run_seconds": 12.6,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [
+    "grey rock",
+    "red flower"
+   ],
+   "failure_used": 1,
+   "problems": []
+  },
+  {
+   "drawing": "dog",
+   "age": 108,
+   "goes_wrong": "grey paper, nothing found",
+   "scenes": 7,
+   "video_seconds": 52.12,
+   "run_seconds": 13.2,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [],
+   "failure_used": 3,
+   "problems": []
+  },
+  {
+   "drawing": "dolphin",
+   "age": 66,
+   "goes_wrong": "voice set down",
+   "scenes": 5,
+   "video_seconds": 41.42,
+   "run_seconds": 10.3,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [
+    "grey rock",
+    "red flower"
+   ],
+   "failure_used": 1,
+   "problems": []
+  },
+  {
+   "drawing": "dragonfly",
+   "age": 54,
+   "goes_wrong": "no picture words from the writer",
+   "scenes": 5,
+   "video_seconds": 45.83,
+   "run_seconds": 9.8,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [],
+   "failure_used": 3,
+   "problems": []
+  },
+  {
+   "drawing": "fish",
+   "age": 120,
+   "goes_wrong": "render processes die",
+   "scenes": 7,
+   "video_seconds": 51.75,
+   "run_seconds": 17.7,
+   "technical_ok": true,
+   "backgrounds": [
+    "AI"
+   ],
+   "props_cut": [
+    "grey rock",
+    "red flower"
+   ],
+   "failure_used": 1,
+   "problems": []
+  }
+ ]
+}

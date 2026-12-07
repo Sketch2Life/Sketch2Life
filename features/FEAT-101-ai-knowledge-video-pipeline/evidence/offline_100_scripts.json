@@ -1,0 +1,25 @@
+{
+ "scripts": 100,
+ "outcomes": {
+  "STORY": 90,
+  "LEARNING_UNSAFE": 7,
+  "LEARNING_SCRIPT_INVALID": 3
+ },
+ "faults_planted": {
+  "unfinished": 32,
+  "animal": 29,
+  "unsafe": 28,
+  "question": 27,
+  "vietnamese": 23,
+  "person": 22,
+  "child": 22,
+  "no_background": 20,
+  "banned": 18,
+  "empty": 17,
+  "bad_prop": 16,
+  "long": 15,
+  "claim": 10
+ },
+ "broken_promises": 0,
+ "examples": []
+}

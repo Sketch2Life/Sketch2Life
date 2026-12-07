@@ -5,10 +5,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import logging
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from uuid import uuid4
 
 from fastapi import Depends, Header, HTTPException, Request
@@ -30,7 +32,12 @@ from sketch2life.domain.core_foundation import (
 from sketch2life.domain.core_foundation import (
     VerifiedPrincipal as CoreVerifiedPrincipal,
 )
-from sketch2life.infrastructure.config.settings import Settings, get_core_database_settings
+from sketch2life.infrastructure.config.settings import (
+    MIN_PROFILE_RECEIPT_KEY_BYTES,
+    Settings,
+    get_core_database_settings,
+)
+from sketch2life.infrastructure.identity import web_session_registry
 from sketch2life.infrastructure.identity.firebase_token_verifier import (
     FirebaseTokenVerifier,
     IdentityVerificationUnavailable,
@@ -52,6 +59,7 @@ from sketch2life.infrastructure.persistence.database import (
     create_core_session_factory,
 )
 from sketch2life.infrastructure.storage.persistent_local_artifacts import LocalArtifactStore
+from sketch2life.interfaces.http.rate_limit import SlidingWindowLimiter
 from sketch2life.interfaces.http.routers.be1_common import consent_is_effective, eligibility_ready
 
 
@@ -65,6 +73,8 @@ class Be1Runtime:
     artifact_store: LocalArtifactStore
     pilot_vision: object | None = None
     pilot_job_repository: AiJobRepository | None = None
+    # T-7c-fix (O-2): per-account and per-IP limits of the real-data profile gate (NFR-12).
+    profile_gate_limiter: SlidingWindowLimiter = field(default_factory=SlidingWindowLimiter)
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +101,7 @@ class VerifiedDeviceStatusContext:
 
 
 PilotVisionFactory = Callable[[Settings, Engine], object]
+_LOGGER = logging.getLogger(__name__)
 
 
 def build_be1_runtime(
@@ -98,6 +109,7 @@ def build_be1_runtime(
     *,
     pilot_vision_factory: PilotVisionFactory | None = None,
 ) -> Be1Runtime:
+    _require_receipt_key_for_real_data(settings)
     configured = get_core_database_settings().database_url
     database_url = configured.get_secret_value() if configured else None
     engine: Engine | None = None
@@ -111,10 +123,15 @@ def build_be1_runtime(
     pilot_vision = None
     if (
         engine is not None
-        and pilot_vision_factory is not None
         and settings.env in {"local", "test"}
         and settings.synthetic_pilot_enabled is True
     ):
+        if pilot_vision_factory is None:
+            from sketch2life.infrastructure.vision_analysis.pilot_composition import (
+                build_default_pilot_vision,
+            )
+
+            pilot_vision_factory = build_default_pilot_vision
         pilot_vision = pilot_vision_factory(settings, engine)
     pilot_job_repository = _pilot_job_repository(pilot_vision)
     return Be1Runtime(
@@ -126,7 +143,27 @@ def build_be1_runtime(
         artifact_store=LocalArtifactStore(settings.be1_artifact_root),
         pilot_vision=pilot_vision,
         pilot_job_repository=pilot_job_repository,
+        profile_gate_limiter=SlidingWindowLimiter(
+            account_limit=settings.profile_gate_account_limit,
+            ip_limit=settings.profile_gate_ip_limit,
+            window_seconds=settings.profile_gate_window_seconds,
+        ),
     )
+
+
+def _require_receipt_key_for_real_data(settings: Settings) -> None:
+    """T-7c-fix (O-1): real-data profiles never run in staging/production without the key.
+
+    `Settings` refuses the same case at load; this repeats it for a hand-built or mutated object.
+    The message never contains the key.
+    """
+    if settings.env not in {"staging", "production"} or not settings.real_profile_data_enabled:
+        return
+    key = settings.profile_receipt_hmac_key
+    if key is None or len(key.get_secret_value().encode("utf-8")) < MIN_PROFILE_RECEIPT_KEY_BYTES:
+        raise RuntimeError(
+            "real profile data in staging/production requires the profile receipt key"
+        )
 
 
 def _pilot_job_repository(pilot_vision: object | None) -> AiJobRepository | None:
@@ -156,8 +193,20 @@ def get_db(runtime: Be1Runtime = Depends(get_runtime)) -> Iterator[Session]:
         # Probe at request start so unavailable PostgreSQL fails closed before any route work.
         session.execute(text("SELECT 1"))
         yield session
-    except SQLAlchemyError:
-        session.rollback()
+    except SQLAlchemyError as exc:
+        try:
+            session.rollback()
+        except SQLAlchemyError as rollback_error:
+            _LOGGER.error(
+                "code=%s error_type=%s",
+                "DATABASE_ROLLBACK_FAILED",
+                type(rollback_error).__name__,
+            )
+        _LOGGER.error(
+            "code=%s error_type=%s",
+            "DATABASE_UNAVAILABLE",
+            type(exc).__name__,
+        )
         raise HTTPException(status_code=503, detail={"code": "DATABASE_UNAVAILABLE"}) from None
     finally:
         session.close()
@@ -169,17 +218,38 @@ _bearer = HTTPBearer(auto_error=False)
 async def get_verified_adult(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     runtime: Be1Runtime = Depends(get_runtime),
+    web_session_id: str | None = Header(default=None, alias="X-Web-Session-Id"),
 ) -> VerifiedPrincipal:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail={"code": "AUTHENTICATION_REQUIRED"})
     try:
-        return await runtime.identity_verifier.verify(credentials.credentials)
+        principal = await runtime.identity_verifier.verify(credentials.credentials)
     except IdentityVerificationUnavailable as exc:
         if "not configured" in str(exc) or "SDK is required" in str(exc):
             raise HTTPException(
                 status_code=503, detail={"code": "IDENTITY_PROVIDER_UNAVAILABLE"}
             ) from None
         raise HTTPException(status_code=401, detail={"code": "INVALID_IDENTITY_TOKEN"}) from None
+    if runtime.settings.web_single_session_enabled and web_session_registry.valid_session_id(
+        web_session_id
+    ):
+        assert web_session_id is not None
+        claimed_at = await asyncio.to_thread(
+            web_session_registry.check,
+            runtime.settings.redis_url,
+            principal.subject,
+            web_session_id,
+        )
+        if claimed_at is not None:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "code": "SESSION_SUPERSEDED",
+                    "message": "Session superseded",
+                    "claimed_at": claimed_at,
+                },
+            )
+    return principal
 
 
 def get_verified_device(

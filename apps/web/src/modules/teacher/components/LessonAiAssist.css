@@ -1,0 +1,11 @@
+.lesson-ai-assist { padding: 16px; border: 1px solid var(--s2l-ui-sidebar-edge); border-radius: 14px; background: var(--s2l-ui-paper-muted); }
+.lesson-ai-assist-head h3 { margin: 0; }
+.lesson-ai-assist-head p { margin: 4px 0 0; color: var(--s2l-ui-ink-soft); }
+/* Columns follow the panel width: the form column is narrow even on a wide screen. */
+.lesson-ai-assist-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); align-items: start; gap: var(--s2l-form-field-gap, 16px); min-width: 0; margin: 0; padding: 0; border: 0; }
+.lesson-ai-assist-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.lesson-ai-lock { min-width: 0; margin: 0; padding: 0; border: 0; }
+@media (max-width: 600px) {
+  .lesson-ai-assist { padding: 12px; }
+  .lesson-ai-assist-actions > button { width: 100%; }
+}

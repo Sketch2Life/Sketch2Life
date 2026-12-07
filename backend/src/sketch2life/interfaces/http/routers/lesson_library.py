@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
@@ -13,7 +14,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sketch2life.application.ports.identity import VerifiedPrincipal
+from sketch2life.application.ports.identity import (
+    IdentityAccountProvisioningUnavailable,
+    VerifiedPrincipal,
+)
 from sketch2life.contracts.schemas.lesson_library import (
     CreateLessonAccessGrantRequestV1,
     CreateLessonRequestV1,
@@ -33,24 +37,43 @@ from sketch2life.contracts.schemas.lesson_library import (
     LessonPageV1,
     LessonSourceDocumentStatusV1,
     LessonVersionV1,
+    LessonVersionPageV1,
     ModerateLessonRequestV1,
     ParentGroupInvitationPageV1,
     ParentGroupInvitationV1,
+    ParentGroupMemberPageV1,
     ParentGroupMembershipV1,
+    ParentGroupMembershipPageV1,
     ParentGroupPageV1,
     ParentGroupV1,
     ParentLessonDetailV1,
     ParentLessonPageV1,
+    PublicLessonPageV1,
+    RemixLessonRequestV1,
+    RemixLessonResponseV1,
     UpdateLessonRequestV1,
     UploadPartReceiptV1,
     UploadSessionV1,
 )
+from sketch2life.contracts.schemas.teacher_workspace import TeacherActivityPageV1
 from sketch2life.infrastructure.persistence.be1_models import AdultIdentityModel
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.be1_common import require_assignment
-from sketch2life.infrastructure.lesson_library.service import LessonLibraryError, LessonLibraryService
+from sketch2life.infrastructure.lesson_library.service import (
+    LessonLibraryError,
+    LessonLibraryService,
+    LessonLibraryStaleRevision,
+)
+from sketch2life.interfaces.http.api_conventions import (
+    parse_idempotency_key,
+    raise_stale_revision,
+)
 
 router = APIRouter(prefix="/api/lesson-library/v1", tags=["Lesson Library v1"])
+# FEAT-066 C4: the required Idempotency-Key header of the keyed commands (SRS §21.4).
+IdempotencyKeyHeader = Annotated[
+    str, Header(alias="Idempotency-Key", min_length=1, max_length=128)
+]
 _ETAG = re.compile(r'^"([1-9][0-9]*)"$')
 _CONTENT_RANGE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
 
@@ -70,29 +93,68 @@ def get_lesson_library_service(
     return LessonLibraryService(db, storage=storage, parser=parser, scanner=scanner)
 
 
-def _call(function):
+def _call[T](function: Callable[[], T]) -> T:
     try:
         return function()
+    except LessonLibraryStaleRevision as exc:
+        # C-D7 (FEAT-066 C4): stale 409 carries the current version and strong ETag.
+        raise_stale_revision(
+            current_version=exc.current_revision, etag=str(exc.current_revision)
+        )
     except LessonLibraryError as exc:
+        detail: dict[str, object] = {"code": exc.code, "message": exc.message}
+        if exc.field_errors:
+            detail["field_errors"] = exc.field_errors
         raise HTTPException(
             status_code=exc.status_code,
-            detail={"code": exc.code, "message": exc.message},
+            detail=detail,
         ) from None
+
+
+def _parent_ref_by_email(request: Request, service: LessonLibraryService, email: str) -> str:
+    """Resolve a Manager-supplied e-mail to an existing Parent; the address is not stored."""
+
+    try:
+        found = request.app.state.identity_account_provisioner.find_account_by_email(
+            email.strip().lower()
+        )
+    except IdentityAccountProvisioningUnavailable:
+        raise HTTPException(
+            status_code=503, detail={"code": "IDENTITY_PROVIDER_UNAVAILABLE"}
+        ) from None
+    return _call(lambda: service.parent_ref_for_identity(
+        subject=found.subject if found else "", issuer=found.issuer if found else ""
+    ))
 
 
 def _strong_revision(if_match: str | None) -> int:
     if if_match is None:
         raise HTTPException(
-            status_code=428,
-            detail={"code": "PRECONDITION_REQUIRED", "message": "If-Match is required"},
+            status_code=400,
+            detail={
+                "code": "INVALID_REQUEST",
+                "field_errors": [{"field": "If-Match", "code": "REQUIRED"}],
+            },
         )
     match = _ETAG.fullmatch(if_match.strip())
     if match is None:
         raise HTTPException(
-            status_code=422,
-            detail={"code": "INVALID_REQUEST", "message": "If-Match must contain a strong numeric ETag"},
+            status_code=400,
+            detail={
+                "code": "INVALID_REQUEST",
+                "field_errors": [{"field": "If-Match", "code": "INVALID_FORMAT"}],
+            },
         )
     return int(match.group(1))
+
+
+def _required_strong_revision(if_match: str | None) -> int:
+    if if_match is None:
+        raise HTTPException(
+            status_code=428,
+            detail={"code": "PRECONDITION_REQUIRED", "message": "If-Match is required"},
+        )
+    return _strong_revision(if_match)
 
 
 def _etag(response: Response, revision: int) -> None:
@@ -110,6 +172,20 @@ def _staff(
 
 def _manager(db: Session, principal: VerifiedPrincipal, organization_id: str) -> None:
     require_assignment(db, principal, organization_id, roles={"school_admin"})
+
+
+def _manager_group_read(
+    db: Session, principal: VerifiedPrincipal, organization_id: str,
+) -> None:
+    try:
+        _manager(db, principal, organization_id)
+    except HTTPException as exc:
+        if exc.status_code not in {403, 404}:
+            raise
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "RESOURCE_NOT_FOUND", "message": "Parent group was not found"},
+        ) from None
 
 
 def _teacher(db: Session, principal: VerifiedPrincipal, organization_id: str) -> None:
@@ -131,6 +207,12 @@ def _parent_actor(db: Session, principal: VerifiedPrincipal) -> None:
 
 
 def _platform_admin(db: Session, principal: VerifiedPrincipal) -> None:
+    from sketch2life.infrastructure.platform_admin.service import PlatformAdminService
+    from sketch2life.domain.platform_admin import AdminError
+    try:
+        PlatformAdminService(db, principal).identity(content=True)
+    except AdminError as exc:
+        raise HTTPException(exc.status, detail={"code": exc.code}) from None
     identity = db.get(AdultIdentityModel, principal.subject)
     if (
         identity is None
@@ -184,7 +266,7 @@ def list_lessons(
     organization_id: str,
     state: Literal["ACTIVE", "ARCHIVED"] | None = None,
     visibility: Literal["PRIVATE", "SCHOOL", "PUBLIC"] | None = None,
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
     cursor: str | None = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -196,6 +278,35 @@ def list_lessons(
         organization_id=organization_id, actor=principal.subject,
         manager=manager, state=state, visibility=visibility, limit=limit, cursor=cursor,
     ))
+
+
+@router.get(
+    "/organizations/{organization_id}/activities",
+    response_model=TeacherActivityPageV1,
+    tags=["Teacher — Lesson Authoring"],
+)
+def list_teacher_activities(
+    organization_id: str,
+    response: Response,
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = None,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    manager = _staff(db, principal, organization_id)
+    limit, cursor = _limit_cursor(limit, cursor)
+    response.headers["Cache-Control"] = "private, no-cache"
+    response.headers["Vary"] = "Authorization"
+    return _call(
+        lambda: service.list_teacher_activities(
+            organization_id=organization_id,
+            actor=principal.subject,
+            manager=manager,
+            limit=limit,
+            cursor=cursor,
+        )
+    )
 
 
 @router.get("/organizations/{organization_id}/lessons/{lesson_id}", response_model=LessonDetailV1)
@@ -222,15 +333,18 @@ def update_lesson(
     lesson_id: str,
     payload: UpdateLessonRequestV1,
     response: Response,
+    idempotency_key: IdempotencyKeyHeader,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
     _teacher(db, principal, organization_id)
+    expected_revision = _strong_revision(if_match)
     result = _call(lambda: service.update_lesson(
         organization_id=organization_id, lesson_id=lesson_id, actor=principal.subject,
-        expected_revision=_strong_revision(if_match), content=payload.content,
+        expected_revision=expected_revision, content=payload.content,
+        idempotency_key=idempotency_key,
     ))
     _etag(response, result["revision"])
     return result
@@ -241,15 +355,18 @@ def archive_lesson(
     organization_id: str,
     lesson_id: str,
     response: Response,
+    idempotency_key: IdempotencyKeyHeader,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
     manager = _staff(db, principal, organization_id)
+    expected_revision = _strong_revision(if_match)
     result = _call(lambda: service.archive_lesson(
         organization_id=organization_id, lesson_id=lesson_id, actor=principal.subject,
-        manager=manager, expected_revision=_strong_revision(if_match),
+        manager=manager, expected_revision=expected_revision,
+        idempotency_key=idempotency_key,
     ))
     _etag(response, result["revision"])
     return result
@@ -264,40 +381,57 @@ def create_upload_session(
     organization_id: str,
     lesson_id: str,
     payload: CreateLessonUploadSessionRequestV1,
+    response: Response,
+    idempotency_key: IdempotencyKeyHeader,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
-    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)] = ...,
 ) -> dict[str, object]:
     _teacher(db, principal, organization_id)
-    return _call(lambda: service.create_upload_session(
+    result = _call(lambda: service.create_upload_session(
         organization_id=organization_id, lesson_id=lesson_id, actor=principal.subject,
         file_name=payload.file_name, media_type=payload.media_type,
         byte_length=payload.byte_length, sha256=payload.sha256,
         idempotency_key=idempotency_key,
     ))
+    _etag(response, result["revision"])
+    return result
 
 
 @router.get("/upload-sessions/{upload_session_id}", response_model=UploadSessionV1)
 def get_upload_session(
     upload_session_id: str,
+    response: Response,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
-    return _call(lambda: service.get_upload_session_status(
+    result = _call(lambda: service.get_upload_session_status(
         upload_session_id=upload_session_id, actor=principal.subject
     ))
+    _etag(response, result["revision"])
+    return result
 
 
-@router.delete("/upload-sessions/{upload_session_id}", response_model=UploadSessionV1)
+@router.delete(
+    "/upload-sessions/{upload_session_id}",
+    response_model=UploadSessionV1,
+    status_code=status.HTTP_202_ACCEPTED,
+)
 def abort_upload_session(
     upload_session_id: str,
+    response: Response,
+    idempotency_key: IdempotencyKeyHeader,
+    if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
-    return _call(lambda: service.abort_upload_session(
-        upload_session_id=upload_session_id, actor=principal.subject
+    expected_revision = _strong_revision(if_match)
+    result = _call(lambda: service.abort_upload_session(
+        upload_session_id=upload_session_id, actor=principal.subject,
+        expected_revision=expected_revision, idempotency_key=idempotency_key,
     ))
+    _etag(response, result["revision"])
+    return result
 
 
 @router.put("/upload-sessions/{upload_session_id}/parts/{part_number}", response_model=UploadPartReceiptV1)
@@ -329,6 +463,7 @@ async def upload_part(
 @router.post(
     "/upload-sessions/{upload_session_id}/complete",
     response_model=LessonSourceDocumentStatusV1,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 def complete_upload(
     upload_session_id: str,
@@ -393,6 +528,7 @@ def create_lesson_version(
     lesson_id: str,
     payload: CreateLessonVersionRequestV1,
     response: Response,
+    idempotency_key: IdempotencyKeyHeader,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -405,8 +541,150 @@ def create_lesson_version(
         expected_revision=current_revision,
         source_revision_id=payload.source_document_revision_id,
         content=payload.content,
+        idempotency_key=idempotency_key,
     ))
     _etag(response, current_revision + 1)
+    return result
+
+
+@router.get(
+    "/organizations/{organization_id}/lessons/{lesson_id}/versions",
+    response_model=LessonVersionPageV1,
+)
+def list_lesson_versions(
+    organization_id: str,
+    lesson_id: str,
+    response: Response,
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=1024),
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _teacher(db, principal, organization_id)
+    limit, cursor = _limit_cursor(limit, cursor)
+    result = _call(lambda: service.list_lesson_versions(
+        organization_id=organization_id,
+        lesson_id=lesson_id,
+        actor=principal.subject,
+        limit=limit,
+        cursor=cursor,
+    ))
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
+@router.get(
+    "/organizations/{organization_id}/lessons/{lesson_id}/versions/{version_id}",
+    response_model=LessonVersionV1,
+)
+def get_lesson_version(
+    organization_id: str,
+    lesson_id: str,
+    version_id: str,
+    response: Response,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _teacher(db, principal, organization_id)
+    result = _call(lambda: service.get_lesson_version(
+        organization_id=organization_id,
+        lesson_id=lesson_id,
+        version_id=version_id,
+        actor=principal.subject,
+    ))
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
+@router.post(
+    "/organizations/{organization_id}/lessons/{lesson_id}/remixes",
+    response_model=RemixLessonResponseV1,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        201: {
+            "headers": {
+                "ETag": {
+                    "description": "Strong ETag for the new lesson version.",
+                    "schema": {"type": "string", "example": '"1"'},
+                },
+                "Cache-Control": {
+                    "description": "The remix response is private and not cacheable.",
+                    "schema": {"type": "string", "example": "private, no-store"},
+                },
+            }
+        }
+    },
+)
+def remix_public_lesson(
+    organization_id: str,
+    lesson_id: str,
+    payload: RemixLessonRequestV1,
+    response: Response,
+    request: Request,
+    idempotency_key: IdempotencyKeyHeader,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _teacher(db, principal, organization_id)
+    idempotency_key = parse_idempotency_key(request)
+    result = _call(lambda: service.remix_public_lesson(
+        organization_id=organization_id,
+        lesson_id=lesson_id,
+        actor=principal.subject,
+        actor_issuer=principal.issuer,
+        source_version_id=payload.source_version_id,
+        source_content_sha256=payload.source_content_sha256,
+        idempotency_key=idempotency_key,
+    ))
+    _etag(response, 1)
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
+
+
+@router.get(
+    "/organizations/{organization_id}/public-lessons",
+    response_model=PublicLessonPageV1,
+)
+def search_public_lessons(
+    organization_id: str,
+    response: Response,
+    q: str | None = Query(
+        default=None,
+        description=(
+            "Trimmed literal case-insensitive match "
+            "in lesson title or topic (up to 100 code points)."
+        ),
+    ),
+    topic: str | None = Query(
+        default=None,
+        description="Trimmed exact case-insensitive topic filter (up to 120 code points).",
+    ),
+    target_age_band_ref: str | None = Query(
+        default=None, min_length=1, max_length=256, pattern=r"^[A-Za-z0-9._:-]+$"
+    ),
+    target_age_band_version: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=1024),
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _teacher(db, principal, organization_id)
+    limit, cursor = _limit_cursor(limit, cursor)
+    result = _call(lambda: service.search_public_lessons(
+        organization_id=organization_id,
+        actor=principal.subject,
+        q=q,
+        topic=topic,
+        target_age_band_ref=target_age_band_ref,
+        target_age_band_version=target_age_band_version,
+        limit=limit,
+        cursor=cursor,
+    ))
+    response.headers["Cache-Control"] = "private, no-store"
     return result
 
 
@@ -439,7 +717,7 @@ def list_access_grants(
     audience_kind: str | None = None,
     state: str | None = None,
     lesson_id: str | None = None,
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
     cursor: str | None = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -488,16 +766,19 @@ def revoke_access_grant(
     lesson_id: str,
     access_grant_id: str,
     response: Response,
+    idempotency_key: IdempotencyKeyHeader,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
     manager = _staff(db, principal, organization_id)
+    expected_revision = _strong_revision(if_match)
     result = _call(lambda: service.revoke_access_grant(
         organization_id=organization_id, lesson_id=lesson_id,
         grant_id=access_grant_id, actor=principal.subject,
-        manager=manager, expected_revision=_strong_revision(if_match),
+        manager=manager, expected_revision=expected_revision,
+        idempotency_key=idempotency_key,
     ))
     _etag(response, result["revision"])
     return result
@@ -526,13 +807,14 @@ def create_parent_group(
 @router.get("/organizations/{organization_id}/parent-groups", response_model=ParentGroupPageV1)
 def list_parent_groups(
     organization_id: str,
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
     cursor: str | None = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
-    _manager(db, principal, organization_id)
+    # A teacher picks the audience group when sharing a lesson; names and counts only.
+    _staff(db, principal, organization_id)
     limit, cursor = _limit_cursor(limit, cursor)
     return _call(lambda: service.list_parent_groups(
         organization_id=organization_id, limit=limit, cursor=cursor
@@ -548,22 +830,30 @@ def invite_parent_to_group(
     organization_id: str,
     parent_group_id: str,
     payload: InviteParentToGroupRequestV1,
+    request: Request,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)] = ...,
 ) -> dict[str, object]:
     _manager(db, principal, organization_id)
+    parent_ref = payload.parent_principal_ref
+    if parent_ref is None:
+        # The group is checked first so a bad group never triggers an e-mail lookup.
+        _call(lambda: service.require_active_parent_group(
+            organization_id=organization_id, group_id=parent_group_id
+        ))
+        parent_ref = _parent_ref_by_email(request, service, str(payload.parent_email))
     return _call(lambda: service.invite_parent_to_group(
         organization_id=organization_id, group_id=parent_group_id,
-        actor=principal.subject, parent_principal_ref=payload.parent_principal_ref,
+        actor=principal.subject, parent_principal_ref=parent_ref,
         idempotency_key=idempotency_key,
     ))
 
 
 @router.get("/me/parent-group-invitations", response_model=ParentGroupInvitationPageV1)
 def list_parent_group_invitations(
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
     cursor: str | None = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -594,6 +884,101 @@ def accept_parent_group_invitation(
     ))
 
 
+@router.post(
+    "/me/parent-group-invitations/{membership_id}/decline",
+    response_model=ParentGroupMembershipV1,
+)
+def decline_parent_group_invitation(
+    membership_id: str,
+    request: Request,
+    response: Response,
+    idempotency_key_header: IdempotencyKeyHeader,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _parent_actor(db, principal)
+    # The shared parser enforces visible ASCII and the flat CONV-1 error envelope.
+    _ = idempotency_key_header
+    idempotency_key = parse_idempotency_key(request)
+    result = _call(lambda: service.decline_parent_group_invitation(
+        membership_id=membership_id,
+        actor=principal.subject,
+        actor_issuer=principal.issuer,
+        idempotency_key=idempotency_key,
+    ))
+    _etag(response, int(result["revision"]))
+    return result
+
+
+@router.get(
+    "/me/parent-group-memberships",
+    response_model=ParentGroupMembershipPageV1,
+)
+def list_parent_group_memberships(
+    response: Response,
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: Annotated[str | None, Query(max_length=1024)] = None,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _parent_actor(db, principal)
+    response.headers["Cache-Control"] = "private, no-store"
+    limit, cursor = _limit_cursor(limit, cursor)
+    return _call(lambda: service.list_parent_group_memberships(
+        parent_principal_ref=principal.subject,
+        limit=limit,
+        cursor=cursor,
+    ))
+
+
+@router.get("/me/parent-groups/{parent_group_id}/lessons", response_model=ParentLessonPageV1)
+def list_parent_group_lessons(
+    parent_group_id: str,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=100),
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    """FEAT-115: lessons shared with a group the Parent has joined."""
+
+    _parent_actor(db, principal)
+    response.headers["Cache-Control"] = "private, no-store"
+    return _call(lambda: service.list_parent_group_lessons(
+        parent_principal_ref=principal.subject, parent_group_id=parent_group_id, limit=limit,
+    ))
+
+
+@router.get(
+    "/organizations/{organization_id}/parent-groups/{parent_group_id}/members",
+    response_model=ParentGroupMemberPageV1,
+)
+def list_parent_group_members(
+    organization_id: str,
+    parent_group_id: str,
+    response: Response,
+    state: Literal["INVITED", "ACCEPTED", "DECLINED", "REVOKED", "EXPIRED"] | None = None,
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: Annotated[str | None, Query(max_length=1024)] = None,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    _manager_group_read(db, principal, organization_id)
+    response.headers["Cache-Control"] = "private, no-store"
+    limit, cursor = _limit_cursor(limit, cursor)
+    return _call(lambda: service.list_parent_group_members(
+        organization_id=organization_id,
+        group_id=parent_group_id,
+        manager_principal_ref=principal.subject,
+        state=state,
+        limit=limit,
+        cursor=cursor,
+    ))
+
+
 @router.delete(
     "/organizations/{organization_id}/parent-groups/{parent_group_id}/members/{membership_id}",
     response_model=ParentGroupMembershipV1,
@@ -602,7 +987,9 @@ def revoke_parent_group_membership(
     organization_id: str,
     parent_group_id: str,
     membership_id: str,
+    request: Request,
     response: Response,
+    idempotency_key_header: IdempotencyKeyHeader,
     if_match: Annotated[str | None, Header(alias="If-Match")] = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -613,12 +1000,21 @@ def revoke_parent_group_membership(
         _manager(db, principal, organization_id)
         manager = True
     except HTTPException as exc:
-        if exc.status_code != 403:
+        # CONV-1: a caller who is not this organization's manager falls through to the Parent
+        # self-revoke path; after CONV-1 that caller gets 404 (out of scope) or 403 (role).
+        if exc.status_code not in {403, 404}:
             raise
+    # Preconditions are parsed after assignment checks and before resource lookup. This reports
+    # only a missing or malformed header; service authorization still precedes receipt replay.
+    expected_revision = _required_strong_revision(if_match)
+    # The shared parser also checks visible ASCII and duplicate header values.
+    _ = idempotency_key_header
+    idempotency_key = parse_idempotency_key(request)
     result = _call(lambda: service.revoke_parent_group_membership(
         organization_id=organization_id, group_id=parent_group_id,
-        membership_id=membership_id, actor=principal.subject, manager=manager,
-        expected_revision=_strong_revision(if_match),
+        membership_id=membership_id, actor=principal.subject, actor_issuer=principal.issuer,
+        manager=manager, expected_revision=expected_revision,
+        idempotency_key=idempotency_key,
     ))
     _etag(response, result["revision"])
     return result
@@ -626,7 +1022,7 @@ def revoke_parent_group_membership(
 
 @router.get("/me/lesson-invitations", response_model=LessonInvitationPageV1)
 def list_lesson_invitations(
-    limit: int = Query(default=50, ge=1, le=100),
+    limit: int = Query(default=25, ge=1, le=100),
     cursor: str | None = None,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
@@ -677,19 +1073,39 @@ def decline_lesson_invitation(
 
 @router.get("/me/lessons", response_model=ParentLessonPageV1)
 def list_parent_lessons(
+    response: Response,
     source: Literal["ALL", "PUBLIC", "SHARED"] = "ALL",
-    limit: int = Query(default=50, ge=1, le=100),
-    cursor: str | None = None,
+    q: str | None = Query(
+        default=None,
+        description=(
+            "Trimmed literal case-insensitive match "
+            "in lesson title or topic (up to 100 code points)."
+        ),
+    ),
+    topic: str | None = Query(
+        default=None,
+        description="Trimmed exact case-insensitive topic filter (up to 120 code points).",
+    ),
+    target_age_band_ref: str | None = Query(
+        default=None, min_length=1, max_length=256, pattern=r"^[A-Za-z0-9._:-]+$"
+    ),
+    target_age_band_version: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=25, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=1024),
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
     service: LessonLibraryService = Depends(get_lesson_library_service),
 ) -> dict[str, object]:
     _parent_actor(db, principal)
     limit, cursor = _limit_cursor(limit, cursor)
-    return _call(lambda: service.list_parent_lessons(
+    result = _call(lambda: service.list_parent_lessons(
         parent_principal_ref=principal.subject, source=source,
-        limit=limit, cursor=cursor,
+        limit=limit, cursor=cursor, q=q, topic=topic,
+        target_age_band_ref=target_age_band_ref,
+        target_age_band_version=target_age_band_version,
     ))
+    response.headers["Cache-Control"] = "private, no-store"
+    return result
 
 
 @router.get("/me/lessons/{lesson_id}", response_model=ParentLessonDetailV1)

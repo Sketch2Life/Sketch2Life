@@ -1,0 +1,8 @@
+@@ replace_fields
+Replace only the fields listed in fixes. Preserve the other sentences and the existing meaning. Write the replacements in Vietnamese.
+
+@@ weave_part_into_action
+Weave the visible part into the action and preserve the assigned Vietnamese key terms.
+@@ quality_repair
+Use both the suggestions and the five-scene story. Rewrite only the indicated scenes. Use at most three Vietnamese sentences per scene. Preserve names and fact meanings, weave visible parts into the action, and use the existing setting, props and motion; add no prop or place outside the approved lists. {age_rules}
+

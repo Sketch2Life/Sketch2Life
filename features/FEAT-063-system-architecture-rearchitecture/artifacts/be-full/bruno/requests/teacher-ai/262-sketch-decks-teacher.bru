@@ -1,0 +1,61 @@
+meta {
+  name: 262 [LOCAL / TEST ONLY] Teacher sketch-deck route control
+  type: http
+  seq: 262
+}
+
+post {
+  url: {{baseUrl}}/api/teacher/v1/organizations/{{organization_id}}/ai/sketch-decks
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+headers {
+  Accept: application/json
+  X-Request-ID: {{request_id}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "review_confirmed": true,
+    "plan_revision_ref": "phase-b-plan-1",
+    "topic": "Butterflies",
+    "target_age_months": 60,
+    "objectives": ["Notice butterfly wings"],
+    "drawing_steps": [
+      {"action": "Draw a small circle", "placement": "Near the center"},
+      {"action": "Add two upper wings", "placement": "On each side"},
+      {"action": "Add two lower wings", "placement": "Below the upper wings"},
+      {"action": "Draw a small body", "placement": "Between the wings"}
+    ],
+    "subject_knowledge": ["Butterflies have two pairs of wings"],
+    "activities": [{
+      "activity_ref": "butterfly-observe",
+      "title": "Observe a butterfly",
+      "goal": "Notice wing patterns",
+      "materials": "Paper and crayons",
+      "preparation": "Place paper on the table",
+      "instructions": "Look at a butterfly picture and draw its wing patterns",
+      "safety_notes": "Use crayons with adult supervision"
+    }]
+  }
+}
+
+tests {
+  test("assert response contract", function () {
+    expect([200, 503]).to.include(res.getStatus());
+    expect(res.getHeader("X-Request-ID")).to.equal(bru.getVar("request_id"));
+    if (res.getStatus() === 503) expect(res.getBody().code).to.equal("MODAL_AI_NOT_ENABLED");
+    if (res.getStatus() === 200) expect(res.getBody().status).to.equal("DRAFT");
+  });
+}
+
+
+docs {
+  Request verified against TeacherReviewedPlanRequestV1: drawing_steps contains 4 items (allowed range 4-8).
+}

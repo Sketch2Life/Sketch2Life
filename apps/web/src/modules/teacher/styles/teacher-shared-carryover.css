@@ -1,0 +1,66 @@
+/*
+ * Teacher-only rules that used to live in the shared theme files (cozy-shell.css, cozy-v9.css).
+ * Moved here in phase 1 (same selectors; values now read tokens) so the shared files hold only shared patterns.
+ * Rebuilt with the Teacher screens in phases 2 and 3. Imported first so later Teacher files keep
+ * the cascade order they had.
+ */
+
+/* Lesson authoring, import, roster, session and AI editor cards. */
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); align-items: start; gap: 18px; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-file-field { display: grid; min-width: 0; gap: var(--s2l-form-helper-gap); margin-top: 0; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-file-help { margin: var(--s2l-form-helper-gap) 0 0; font-size: var(--s2l-form-helper-size); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-activities { display: grid; gap: var(--s2l-form-section-gap); padding: 0; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-activities > .tw-row:first-child { column-gap: var(--s2l-form-control-gap); margin-bottom: 0; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .s2l-data-card.teacher-roster-create { display: grid; align-content: start; gap: var(--s2l-form-field-gap); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-roster-create > h2 { margin: 0; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-occurrence-page :is(.teacher-occurrence-create, .teacher-occurrence-plan-form) { gap: var(--s2l-form-field-gap); padding: var(--s2l-form-card-padding); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-occurrence-page :is(.teacher-occurrence-create, .teacher-occurrence-plan-form) > h2 { margin: 0; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-occurrence-upload { gap: var(--s2l-form-control-gap); padding: var(--s2l-form-section-padding); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-occurrence-upload [role="status"] { font-size: var(--s2l-form-helper-size); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-ai-workflow > section.cozy-form-card > :is(h2, h3):first-child { margin: 0; }
+@media (max-width: 900px) {
+  html[data-cozy="1"][data-portal="teacher"] .s2l-app-shell .teacher-lesson-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Overview hero. */
+:root[data-cozy="1"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 {
+  .s2l-hero {
+    position: relative;
+    display: grid;
+    min-height: 296px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+    align-items: center;
+    margin: 0 0 var(--s2l-space-5);
+    padding: 30px 34px;
+    overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--s2l-ui-paper) 70%, transparent);
+    border-radius: var(--s2l-radius-xl);
+    background:
+      radial-gradient(46% 70% at 76% 56%, color-mix(in srgb, var(--s2l-ui-paper) 58%, transparent), transparent 72%),
+      var(--s2l-ui-hero-wash);
+    box-shadow: var(--s2l-ui-shadow);
+  }
+  .s2l-hero + .s2l-dashboard-grid { margin-top: 0; }
+  .s2l-hero-copy { position: relative; z-index: 2; display: grid; min-width: 0; justify-items: start; gap: 0; }
+  .s2l-hero-eyebrow { margin: 0 0 10px; color: var(--s2l-ui-primary-hover); font-size: var(--s2l-text-xs); font-weight: 800; letter-spacing: .16em; line-height: 1.2; text-transform: uppercase; }
+  .s2l-hero h2 {
+    margin: 0;
+    color: var(--s2l-ui-primary-hover);
+    font-family: var(--s2l-font-display);
+    font-size: clamp(32px, 3.5vw, 48px);
+    font-weight: 900;
+    letter-spacing: -.035em;
+    line-height: 1.06;
+    text-wrap: balance;
+  }
+  .s2l-hero-copy > p:not(.s2l-hero-eyebrow) { max-width: 44ch; margin: 12px 0 0; color: var(--s2l-ui-neutral-700); font-size: 15px; line-height: 1.5; }
+  .s2l-hero-action { min-height: 48px; margin-top: 22px; padding-inline: 20px; border-radius: var(--s2l-radius-md); font-size: var(--s2l-text-md); font-weight: 800; text-decoration: none; box-shadow: var(--s2l-ui-shadow-hover); }
+  .s2l-hero-stage { position: absolute; z-index: 1; inset: 6px 8px 6px 54%; pointer-events: none; }
+}
+@media (max-width: 760px) {
+  :root[data-cozy="1"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 {
+    .s2l-hero { min-height: 0; grid-template-columns: minmax(0, 1fr); padding: 22px 20px 0; border-radius: var(--s2l-radius-lg); }
+    .s2l-hero h2 { font-size: clamp(28px, 8vw, 36px); }
+    .s2l-hero-stage { position: relative; inset: auto; height: 190px; margin-top: 6px; }
+  }
+}

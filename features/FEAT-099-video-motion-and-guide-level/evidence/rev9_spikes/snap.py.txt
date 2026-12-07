@@ -1,0 +1,102 @@
+"""Throwaway: give every outline stroke to the nearest part (grown along the ink), then ask the engine again."""
+
+import base64
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+sys.path.insert(0, "<repo>/backend/src")
+
+from sketch2life.benchmark.part_masks.report import box_answer, painted_case, route_found, scoring_cases
+from sketch2life.benchmark.part_masks.scoring_set import PAINTED_PROMPTS
+from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.bend import build_bending_rig
+from sketch2life.infrastructure.story_video.layers.cutout import ink_of
+from sketch2life.infrastructure.story_video.layers.parts import PartMask, binary, cropped
+
+bench = Path("<repo>/features/FEAT-099-video-motion-and-guide-level/evidence/parts_bench")
+answers = json.loads((bench / "answers.json").read_text(encoding="utf-8"))["answers"]
+for answer in answers:
+    for part in answer["parts"]:
+        part["png"] = base64.b64decode(part["png"])
+readings = json.loads((bench / "readings.json").read_text(encoding="utf-8"))
+
+
+def dedup(case, route, threshold):
+    answer = next(a for a in answers if a["id"] == case.name and a["route"] == route)
+    ranked = sorted((p for p in answer["parts"] if p["score"] >= threshold), key=lambda p: -p["score"])
+    masks = route_found(case, [{**answer, "parts": ranked}], route, threshold)
+    kept = []
+    for mask in masks:
+        one = binary(mask.mask)
+        area = one.histogram()[255]
+        if any(o.concept == mask.concept and ImageChops.darker(one, s).histogram()[255] >= 0.8 * min(area, a)
+               for o, s, a in kept):
+            continue
+        kept.append((mask, one, area))
+    return [m for m, _s, _a in kept]
+
+
+def snapped(art, found, reach):
+    ink = ink_of(art.image, art.paper)
+    masks = [binary(p.mask) for p in found]
+    claimed = Image.new("L", art.image.size, 0)
+    for mask in masks:
+        claimed = ImageChops.lighter(claimed, mask)
+    free = ImageChops.subtract(ink, claimed)
+    order = sorted(range(len(found)), key=lambda i: found[i].concept == "body")  # parts first, body last
+    for _step in range(reach):
+        for index in order:
+            box = masks[index].getbbox()
+            if box is None:
+                continue
+            window = (max(0, box[0] - 2), max(0, box[1] - 2),
+                      min(art.image.width, box[2] + 2), min(art.image.height, box[3] + 2))
+            more = ImageChops.darker(masks[index].crop(window).filter(ImageFilter.MaxFilter(3)), free.crop(window))
+            if more.getbbox() is None:
+                continue
+            whole = Image.new("L", art.image.size, 0)
+            whole.paste(more, window[:2])
+            masks[index] = ImageChops.lighter(masks[index], whole)
+            free = ImageChops.subtract(free, whole)
+    return [PartMask(p.concept, m) for p, m in zip(found, masks, strict=True)]
+
+
+def run(case, family, route, reach):
+    ink_all = paper_mask(case.drawing.image)
+    art = cut_subject(case.drawing.image, ink_all)
+    if route == "sam3_text":
+        raw = dedup(case, route, 0.2)
+    elif route == "vlm_box":
+        boxed = box_answer(case, [(c, tuple(b)) for c, b in readings[case.name]["parts"]])
+        raw = route_found(case, [boxed], route, 0.0)
+    else:
+        raw = route_found(case, answers, route, 0.0)
+    found = cropped(raw, ink_all.getbbox())
+    found = [PartMask(p.concept, p.mask.resize(art.image.size)) for p in found]
+    if reach:
+        found = snapped(art, found, reach)
+    rig, reason = build_bending_rig(art.image, family, found, art.paper)
+    return rig, reason, art
+
+
+if __name__ == "__main__":
+    routes = sys.argv[1].split(",")
+    reaches = [int(v) for v in sys.argv[2].split(",")]
+    cases = [(painted_case(s, f, (bench / "painted" / f"{s}.png").read_bytes()), f) for s, f, _ in PAINTED_PROMPTS]
+    total = {(r, n): 0 for r in routes for n in reaches}
+    either = {n: set() for n in reaches}
+    for case, family in cases:
+        line = [case.name]
+        for route in routes:
+            for reach in reaches:
+                _rig, reason, _art = run(case, family, route, reach)
+                total[route, reach] += reason == "ok"
+                if reason == "ok":
+                    either[reach].add(case.name)
+                line.append(f"{route}@{reach}={reason}")
+        print(" ".join(line), flush=True)
+    print({f"{r}@{n}": v for (r, n), v in total.items()})
+    print("any route:", {n: len(v) for n, v in either.items()})

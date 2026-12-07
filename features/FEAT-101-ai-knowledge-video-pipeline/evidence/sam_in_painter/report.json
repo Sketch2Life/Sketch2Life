@@ -1,0 +1,120 @@
+{
+ "offline": false,
+ "warm_up_seconds": 62.2,
+ "first": {
+  "pictures": 11,
+  "seconds_asked_to_answered": 63.3,
+  "kept": 0,
+  "measured": {
+   "paint_seconds": 47.36,
+   "cut_seconds": 1.82,
+   "props_looked_at": 6,
+   "masks": 6,
+   "peak_gb": 25.64,
+   "reserved_gb": 29.06,
+   "free_gb": 14.86,
+   "card_gb": 44.44
+  },
+  "props": 6,
+  "masks_used": 6,
+  "asked_of_separate_cutter": []
+ },
+ "again": {
+  "pictures": 11,
+  "seconds_asked_to_answered": 9.7,
+  "kept": 11,
+  "measured": {
+   "paint_seconds": 1.33,
+   "cut_seconds": 0.01,
+   "props_looked_at": 6,
+   "masks": 6,
+   "peak_gb": 25.64,
+   "reserved_gb": 29.06,
+   "free_gb": 14.86,
+   "card_gb": 44.44
+  },
+  "props": 6,
+  "masks_used": 6,
+  "asked_of_separate_cutter": []
+ },
+ "second": {
+  "pictures": 9,
+  "seconds_asked_to_answered": 50.3,
+  "kept": 0,
+  "measured": {
+   "paint_seconds": 35.44,
+   "cut_seconds": 1.67,
+   "props_looked_at": 6,
+   "masks": 6,
+   "peak_gb": 25.75,
+   "reserved_gb": 29.06,
+   "free_gb": 14.86,
+   "card_gb": 44.44
+  },
+  "props": 6,
+  "masks_used": 6,
+  "asked_of_separate_cutter": []
+ },
+ "painter_calls_cancelled": 0,
+ "painter_containers_stopped": 1,
+ "painter_minutes_by_clock": 3.1,
+ "painter_limit_reached": false,
+ "cancel": {
+  "a_seconds": 92.2,
+  "a_load_seconds": 5.0,
+  "a_cut_seconds": 6.38,
+  "a_peak_gb": 3.75,
+  "same_mask_as_painter": {
+   "red flower": 1.0,
+   "wooden fence": 1.0,
+   "honey jar": 1.0,
+   "yellow watering can": 1.0,
+   "green leaf": 1.0,
+   "bee hive": 1.0
+  },
+  "b_after_cancel": "answered",
+  "stopped_after_a": 1,
+  "containers_before_c": 0,
+  "containers_seen_after_c": [
+   [
+    0,
+    0
+   ],
+   [
+    17,
+    0
+   ],
+   [
+    34,
+    0
+   ],
+   [
+    51,
+    0
+   ],
+   [
+    68,
+    0
+   ],
+   [
+    84,
+    0
+   ],
+   [
+    103,
+    0
+   ],
+   [
+    120,
+    0
+   ],
+   [
+    137,
+    0
+   ]
+  ],
+  "c_after_cancel": "still waiting",
+  "stopped_at_end": 0,
+  "l4_wall_seconds": 295.7
+ }
+}

@@ -24,17 +24,25 @@ assert MODULE_SPEC is not None and MODULE_SPEC.loader is not None
 story_worker = importlib.util.module_from_spec(MODULE_SPEC)
 MODULE_SPEC.loader.exec_module(story_worker)
 
-from sketch2life.contracts.schemas.ai_story import StoryRevisionDraftV1  # noqa: E402
+from sketch2life.contracts.schemas import ai_story
+from sketch2life.contracts.schemas.ai_story import StoryRevisionDraftV1
 
 
 def _valid_story() -> dict[str, Any]:
+    scene_actions = [
+        "Một chấm trứng nằm trên gân chiếc lá.",
+        "Sâu bướm gặm một mép lá xanh.",
+        "Sâu bướm hóa thành nhộng dưới cành.",
+        "Nhộng rung nhẹ khi lớp vỏ dần nứt.",
+        "Bướm xòe cánh rồi bay tới bông hoa.",
+    ]
     return {
         "schema_version": "sketch2life.story-revision.v1",
         "language": "vi",
         "title": "Hành trình của bướm",
         "story": {
             "opening": "Trên chiếc lá có một chấm trứng nhỏ.",
-            "middle": "Trứng nở thành sâu bướm. Sâu bướm ăn lá, lớn lên rồi hóa nhộng.",
+            "middle": "Sâu bướm ăn lá rồi hóa nhộng.",
             "ending": "Bướm trưởng thành chui ra khỏi nhộng và bay đến bông hoa.",
         },
         "duration_ms": 30_000,
@@ -42,9 +50,7 @@ def _valid_story() -> dict[str, Any]:
             {
                 "scene_index": index,
                 "title": f"Cảnh {index}",
-                "action": "Một chấm trứng nằm trên chiếc lá."
-                if index == 1
-                else "Sâu bướm quan sát chiếc lá.",
+                "action": scene_actions[index - 1],
                 "visual_prompt": "Giữ nét cánh bướm đơn giản, nhất quán với tranh.",
                 "narration": "Cùng quan sát chiếc lá.",
                 "start_ms": (index - 1) * 6_000,
@@ -65,22 +71,41 @@ def _parse(payload: dict[str, Any] | str) -> dict[str, Any]:
 
 def _valid_content() -> dict[str, Any]:
     story = _valid_story()
+
+    def sentence(value: str) -> dict[str, str]:
+        normalized = value.strip()
+        if normalized and normalized[-1] in ".?!":
+            return {"body": normalized[:-1], "terminator": normalized[-1]}
+        return {"body": normalized, "terminator": "."}
+
     return {
         "title": story["title"],
-        "story": story["story"],
+        "story": {
+            key: sentence(value) for key, value in story["story"].items()
+        },
         "scenes": [
             {
-                key: scene[key]
-                for key in (
-                    "title",
-                    "action",
-                    "visual_prompt",
-                    "narration",
-                    "character_anchors",
-                )
+                "title": scene["title"],
+                "action": sentence(scene["action"]),
+                "visual_prompt": scene["visual_prompt"],
+                "narration": sentence(scene["narration"]),
+                "character_anchors": scene["character_anchors"],
             }
             for scene in story["scenes"]
         ],
+    }
+
+
+def _valid_activity() -> dict[str, str]:
+    return {
+        "title": "Quan sát lá",
+        "objective": "Nhận biết hình dạng và gân lá.",
+        "materials_text": "Một chiếc lá rụng.",
+        "preparation_text": "Chọn chiếc lá sạch, không sắc cạnh.",
+        "instructions_text": "Cùng quan sát hình dạng và đường gân trên lá.",
+        "observation_notes": "Để trẻ tự mô tả điều nhìn thấy.",
+        "safety_notes": "Người lớn chọn lá an toàn.",
+        "activity_kind": "outdoor",
     }
 
 
@@ -138,21 +163,89 @@ def test_story_fact_validation_uses_canonical_order_after_json_key_reordering() 
     assert list(parsed["story"]) == ["opening", "middle", "ending"]
 
 
-def test_story_parser_accepts_nonempty_text_without_terminal_punctuation() -> None:
+def test_story_parser_rejects_story_prose_without_terminal_punctuation() -> None:
     content = _valid_content()
-    for key in tuple(content["story"]):
-        content["story"][key] = content["story"][key].rstrip(".")
-    for scene in content["scenes"]:
-        for field in ("action", "visual_prompt", "narration"):
-            scene[field] = scene[field].rstrip(".")
+    content["story"]["middle"]["terminator"] = ""
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_SENTENCE_FIELDS_INVALID"
+    assert error.value.field_path == "story.middle"
+
+
+def test_story_parser_rejects_dangling_vietnamese_clause_even_with_period() -> None:
+    content = _valid_content()
+    content["story"]["middle"] = {
+        "body": "Bé đặt thẻ xuống đất để không bị",
+        "terminator": ".",
+    }
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_TEXT_INCOMPLETE"
+    assert error.value.field_path == "story.middle"
+
+
+@pytest.mark.parametrize("terminator", ["?", "!"])
+def test_story_parser_preserves_each_allowed_sentence_terminator(terminator: str) -> None:
+    content = _valid_content()
+    content["story"]["opening"] = {
+        "body": "Bé nhìn thấy điều gì trên chiếc lá",
+        "terminator": terminator,
+    }
 
     parsed = _parse_content(content)
 
-    assert all(value.strip() for value in parsed["story"].values())
-    assert all(scene["visual_prompt"] for scene in parsed["scenes"])
+    assert parsed["story"]["opening"].endswith(terminator)
 
 
-def test_story_failure_diagnostics_identify_incomplete_field_without_text() -> None:
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    [
+        ({"body": "Bé nhìn chiếc lá", "terminator": "…"}, "STORY_SENTENCE_FIELDS_INVALID"),
+        ({"body": "Bé nhìn chiếc lá", "terminator": ".", "extra": "x"}, "STORY_SENTENCE_SCHEMA_INVALID"),
+        ({"body": "x" * 181, "terminator": "."}, "STORY_SENTENCE_FIELDS_INVALID"),
+    ],
+)
+def test_story_parser_rejects_invalid_sentence_object(
+    value: dict[str, str], reason: str
+) -> None:
+    content = _valid_content()
+    content["story"]["opening"] = value
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == reason
+    assert error.value.field_path == "story.opening"
+
+
+def test_story_parser_rejects_mixed_script_in_child_facing_prose() -> None:
+    content = _valid_content()
+    content["story"]["opening"] = {
+        "body": "Bé quan sát con rùa 完",
+        "terminator": ".",
+    }
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_TEXT_NON_LATIN_SCRIPT"
+    assert error.value.field_path == "story.opening"
+
+
+def test_story_parser_allows_unpunctuated_english_visual_prompt() -> None:
+    content = _valid_content()
+    content["scenes"][0]["visual_prompt"] = "A turtle card beside a child's drawing"
+
+    parsed = _parse_content(content)
+
+    assert parsed["scenes"][0]["visual_prompt"] == content["scenes"][0]["visual_prompt"]
+
+
+def test_story_failure_diagnostics_do_not_require_visual_prompt_punctuation() -> None:
     content = _valid_content()
     content["scenes"][1]["visual_prompt"] = "A child studies a butterfly"
 
@@ -161,9 +254,7 @@ def test_story_failure_diagnostics_identify_incomplete_field_without_text() -> N
     )
 
     assert diagnostics["story_field_diagnostics_available"] is True
-    assert diagnostics["story_incomplete_sentence_fields"] == [
-        "scenes[2].visual_prompt"
-    ]
+    assert diagnostics["story_incomplete_sentence_fields"] == []
     visual_metric = next(
         metric
         for metric in diagnostics["story_text_field_metrics"]
@@ -172,41 +263,172 @@ def test_story_failure_diagnostics_identify_incomplete_field_without_text() -> N
     assert visual_metric == {
         "field": "scenes[2].visual_prompt",
         "character_count": 27,
-        "max_length": 240,
-        "sentence_complete": False,
+        "max_length": 320,
     }
     assert "A child studies a butterfly" not in json.dumps(diagnostics)
 
 
-def test_story_parser_preserves_schema_valid_trailing_fragments() -> None:
+def test_story_failure_diagnostics_mark_dangling_body_without_echoing_text() -> None:
     content = _valid_content()
-    original_opening = content["story"]["opening"]
-    original_action = content["scenes"][0]["action"]
+    content["story"]["opening"] = {"body": "Bé nhìn chiếc lá để", "terminator": "."}
+
+    diagnostics = story_worker._story_output_field_diagnostics(
+        json.dumps(content, ensure_ascii=False)
+    )
+
+    assert diagnostics["story_incomplete_sentence_fields"] == ["story.opening"]
+    assert "Bé nhìn chiếc lá" not in json.dumps(diagnostics, ensure_ascii=False)
+
+
+def test_story_parser_rejects_unfinished_trailing_fragment_without_rewriting() -> None:
+    content = _valid_content()
+    original_opening = content["story"]["opening"]["body"]
+    original_action = content["scenes"][0]["action"]["body"]
     original_visual_prompt = content["scenes"][0]["visual_prompt"]
-    original_narration = content["scenes"][0]["narration"]
-    content["story"]["opening"] += " Then the sentence continues without punctuation"
-    content["scenes"][0]["action"] += " The child continues to observe"
+    original_narration = content["scenes"][0]["narration"]["body"]
+    content["story"]["opening"]["body"] += ". Then the sentence continues"
+    content["scenes"][0]["action"]["body"] += ". The child continues"
     content["scenes"][0]["visual_prompt"] += " with a green leaf in the foreground"
-    content["scenes"][0]["narration"] += " and the butterfly rests nearby"
+    content["scenes"][0]["narration"]["body"] += ". The butterfly rests nearby"
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_SENTENCE_BODY_CONTAINS_TERMINATOR"
+    assert error.value.field_path == "story.opening"
+    assert original_opening in content["story"]["opening"]["body"]
+    assert original_action in content["scenes"][0]["action"]["body"]
+    assert original_visual_prompt in content["scenes"][0]["visual_prompt"]
+    assert original_narration in content["scenes"][0]["narration"]["body"]
+
+
+@pytest.mark.parametrize(
+    ("field_path", "leaked_text"),
+    [
+        (("story", "opening", "body"), "Trên lá có trứng nhỏ (149 ký tự)"),
+        (("story", "middle", "body"), "Sâu bướm ăn lá rồi hóa nhộng. 68"),
+        (("scenes", 0, "action", "body"), "Gió nhẹ lay chiếc lá 68 ký tự"),
+        (("scenes", 1, "narration", "body"), "Cùng quan sát nhé\n69"),
+    ],
+)
+def test_story_parser_rejects_character_count_leak_without_rewriting(
+    field_path: tuple[str | int, ...], leaked_text: str
+) -> None:
+    content = _valid_content()
+    target: Any = content
+    for key in field_path[:-1]:
+        target = target[key]
+    target[field_path[-1]] = leaked_text
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_COUNT_METADATA_LEAKED"
+    assert str(error.value) == "MODAL_MODEL_OUTPUT_INVALID"
+
+
+def test_story_parser_keeps_meaningful_numbers_inside_prose() -> None:
+    content = _valid_content()
+    content["story"]["opening"] = {"body": "Có 3 chiếc lá xanh quanh con bướm", "terminator": "."}
 
     parsed = _parse_content(content)
 
-    assert (
-        parsed["story"]["opening"]
-        == original_opening + " Then the sentence continues without punctuation"
+    assert parsed["story"]["opening"] == "Có 3 chiếc lá xanh quanh con bướm."
+
+
+def test_parent_story_prompt_marks_length_targets_as_internal_metadata() -> None:
+    prompt = story_worker._parent_story_prompt(
+        {
+            "topic": "Động vật",
+            "confirmed_subject": "Con bướm",
+            "lesson_subject_learning_notes": "Bướm phát triển qua các giai đoạn trứng, sâu, nhộng và trưởng thành.",
+            "visible_features": ["hai cặp cánh"],
+            "child_age_months": 60,
+            "primary_activity": _valid_activity(),
+            "adult_confirmed_idea": "",
+            "rewrite_instruction": None,
+        }
     )
+
+    assert "These are technical limits; do not include character counts, word counts or length labels" in prompt
+    assert "Give the action an object, direction or result where applicable" in prompt
+    assert "Do not repeat the same action across scenes" in prompt
+    assert '"topic":"Động vật"' in prompt
+    assert '"lesson_subject_learning_notes":"Bướm phát triển' in prompt
+
+
+def _apply_sentence_fixture(content: dict[str, Any], case: dict[str, Any]) -> None:
+    value = case.get("text")
+    if value is None:
+        value = case.get("repeat_char", "") * case.get("repeat_count", 0)
+        value += case.get("suffix", "")
+    field = case["field"]
+    if field.startswith("story."):
+        content["story"][field.removeprefix("story.")] = value
+        return
+    if field.startswith("scenes["):
+        index = int(field.split("[", 1)[1].split("]", 1)[0]) - 1
+        name = field.rsplit(".", 1)[1]
+        content["scenes"][index][name] = value
+        return
+    if field == "title":
+        content["title"] = value
+
+
+def test_story_q38_versioned_validator_matches_sentence_fixtures() -> None:
+    fixture_path = MODAL_DIR / "tests" / "fixtures" / "story_sentence_completeness_v1.json"
+    fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+    sentence_cases = [case for case in fixtures["cases"] if case["validation"] == "sentence"]
+    false_positives = 0
+
+    for case in sentence_cases:
+        if case["field"].endswith(".action") and case["valid"]:
+            content = _parse_content(_valid_content())
+            _apply_sentence_fixture(content, case)
+            assert story_worker._story_sentence_completeness_issue_v1(content) is None
+            continue
+        text = (
+            case.get("text")
+            or case.get("repeat_char", "") * case.get("repeat_count", 0)
+            + case.get("suffix", "")
+        )
+        actual = story_worker._story_sentence_completeness_reason_v1(text)
+        assert actual == ai_story._story_sentence_completeness_reason_v1(text), case["name"]
+        if case["valid"]:
+            false_positives += actual is not None
+            assert actual is None, case["name"]
+        else:
+            assert actual == case["reason"], case["name"]
+
+    false_positive_rate = false_positives / sum(case["valid"] for case in sentence_cases)
     assert (
-        parsed["scenes"][0]["action"]
-        == original_action + " The child continues to observe"
+        false_positive_rate
+        <= story_worker.STORY_SENTENCE_COMPLETENESS_FALSE_POSITIVE_THRESHOLD_V1
     )
-    assert (
-        parsed["scenes"][0]["visual_prompt"]
-        == original_visual_prompt + " with a green leaf in the foreground"
-    )
-    assert (
-        parsed["scenes"][0]["narration"]
-        == original_narration + " and the butterfly rests nearby"
-    )
+
+
+def test_story_q38_sentence_validator_rejects_incomplete_fixture_fields_only() -> None:
+    fixture_path = MODAL_DIR / "tests" / "fixtures" / "story_sentence_completeness_v1.json"
+    fixtures = json.loads(fixture_path.read_text(encoding="utf-8"))
+    for case in fixtures["cases"]:
+        if case["valid"] or case["validation"] != "sentence":
+            continue
+        content = _parse_content(_valid_content())
+        _apply_sentence_fixture(content, case)
+        issue = story_worker._story_sentence_completeness_issue_v1(content)
+        assert issue == (case["field"], case["reason"]), case["name"]
+
+    excluded = _parse_content(_valid_content())
+    excluded["title"] = "A title without punctuation"
+    excluded["scenes"][0]["visual_prompt"] = "a visual phrase without punctuation"
+    assert story_worker._story_sentence_completeness_issue_v1(excluded) is None
+
+
+def test_story_q38_sentence_validator_ignores_bare_action_stage_directions() -> None:
+    content = _parse_content(_valid_content())
+    content["scenes"][0]["action"] = "Bạn nhỏ bước tới cánh cửa"
+
+    assert story_worker._story_sentence_completeness_issue_v1(content) is None
 
 
 def test_parent_story_generation_schema_uses_compact_fields_with_srs_scene_count() -> (
@@ -217,13 +439,53 @@ def test_parent_story_generation_schema_uses_compact_fields_with_srs_scene_count
     scene_fields = scene_schema["items"]["properties"]
 
     assert scene_schema["minItems"] == scene_schema["maxItems"] == 5
-    assert scene_fields["visual_prompt"]["maxLength"] == 240
-    assert scene_fields["action"]["maxLength"] == 180
-    assert scene_fields["narration"]["maxLength"] == 180
-    assert schema["properties"]["story"]["properties"]["opening"]["maxLength"] == 300
+    assert scene_fields["visual_prompt"]["maxLength"] == 320
+    assert scene_fields["action"]["properties"]["body"]["maxLength"] == 140
+    assert scene_fields["narration"]["properties"]["body"]["maxLength"] == 120
+    opening_schema = schema["properties"]["story"]["properties"]["opening"]
+    assert opening_schema["properties"]["body"]["maxLength"] == 180
+    assert opening_schema["properties"]["terminator"]["enum"] == [".", "?", "!"]
+    assert scene_fields["action"]["properties"]["body"]["maxLength"] == 140
+    prompt = story_worker._parent_story_prompt(
+        {
+            "topic": "Động vật",
+            "confirmed_subject": "Con bướm",
+            "lesson_subject_learning_notes": "Bướm có các giai đoạn phát triển riêng biệt.",
+            "visible_features": ["hai cặp cánh"],
+            "child_age_months": 60,
+            "primary_activity": _valid_activity(),
+            "adult_confirmed_idea": "",
+            "rewrite_instruction": None,
+        }
+    )
+    assert "Give the action an object, direction or result where applicable" in prompt
+    assert "Each narration adds a useful detail and must not copy the action" in prompt
+    assert "Do not repeat the same action across scenes" in prompt
+    assert "one or two short complete sentences" in prompt
+    assert "up to 320 characters" in prompt
+    assert "900" not in prompt
     assert "pattern" not in scene_fields["narration"]
-    assert scene_fields["character_anchors"]["maxItems"] == 2
+    assert scene_fields["character_anchors"]["maxItems"] == 3
     assert story_worker.STORY_GENERATION_BUDGET == 4_096
+
+
+def test_visual_prompt_accepts_structured_motion_detail_within_new_bound() -> None:
+    content = _valid_content()
+    content["scenes"][0]["visual_prompt"] = "A" * 320
+
+    parsed = _parse_content(content)
+
+    assert len(parsed["scenes"][0]["visual_prompt"]) == 320
+
+
+def test_visual_prompt_rejects_content_over_new_bound() -> None:
+    content = _valid_content()
+    content["scenes"][0]["visual_prompt"] = "A" * 321
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "CONTENT_SCENE_TEXT_INVALID"
 
 
 def test_generation_diagnostics_report_json_shape_without_generated_text() -> None:
@@ -253,7 +515,8 @@ def test_generation_pad_uses_model_eos_token_not_tokenizer_alias() -> None:
 
 
 def test_lmfe_token_data_excludes_model_eos_from_regular_tokens() -> None:
-    from lmformatenforcer.tokenenforcer import TokenEnforcerTokenizerData
+    lmfe_tokenenforcer = pytest.importorskip("lmformatenforcer.tokenenforcer")
+    TokenEnforcerTokenizerData = lmfe_tokenenforcer.TokenEnforcerTokenizerData
 
     class FakeTokenizer:
         eos_token_id = 7
@@ -286,7 +549,8 @@ def test_lmfe_token_data_excludes_model_eos_from_regular_tokens() -> None:
 def test_vietnamese_characters_keep_json_parser_inside_bounded_string(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from lmformatenforcer import JsonSchemaParser
+    lmformatenforcer = pytest.importorskip("lmformatenforcer")
+    JsonSchemaParser = lmformatenforcer.JsonSchemaParser
 
     monkeypatch.setenv(
         "LMFE_DEFAULT_ALPHABET", story_worker.LMFE_VIETNAMESE_JSON_ALPHABET
@@ -324,8 +588,10 @@ def test_vietnamese_characters_keep_json_parser_inside_bounded_string(
             "CONTENT_SCENE_SCHEMA_INVALID",
         ),
         (
-            lambda value: value["scenes"][0].update(action="a" * 501),
-            "CONTENT_SCENE_TEXT_INVALID",
+            lambda value: value["scenes"][0].update(
+                action={"body": "a" * 141, "terminator": "."}
+            ),
+            "STORY_SENTENCE_FIELDS_INVALID",
         ),
         (
             lambda value: value["scenes"][0].update(character_anchors=[]),
@@ -453,22 +719,15 @@ def test_parser_rejects_contract_violations(mutate: Any, reason: str) -> None:
     _assert_rejected(payload, reason)
 
 
-def test_parser_rejects_butterfly_fact_failure_separately() -> None:
+@pytest.mark.parametrize(
+    "middle",
+    ["Một con vật quan sát chiếc lá xanh.", "Nhộng nằm yên, rồi sâu bướm bò ra."],
+)
+def test_parser_has_no_subject_specific_story_rule(middle: str) -> None:
     payload = _valid_story()
-    payload["story"]["ending"] = "Trứng nở thành bướm. Bướm đi tìm tổ."
-    _assert_rejected(payload, "EDUCATIONAL_FACT_FORBIDDEN_CLAIM")
+    payload["story"]["middle"] = middle
 
-
-def test_parser_reports_missing_butterfly_stage_without_echoing_story_text() -> None:
-    payload = _valid_story()
-    payload["story"]["middle"] = "Một con vật quan sát chiếc lá xanh."
-    _assert_rejected(payload, "EDUCATIONAL_FACT_STAGE_MISSING")
-
-
-def test_parser_reports_butterfly_stages_in_wrong_order() -> None:
-    payload = _valid_story()
-    payload["story"]["middle"] = "Nhộng nằm yên, rồi sâu bướm bò ra."
-    _assert_rejected(payload, "EDUCATIONAL_FACT_ORDER_INVALID")
+    assert _parse(payload)["story"]["middle"] == middle
 
 
 def test_fact_validation_uses_canonical_story_section_order() -> None:
@@ -548,7 +807,7 @@ def test_constrained_decoder_receives_worker_story_schema(
         schema["properties"]["scenes"]["items"]["properties"]["visual_prompt"][
             "maxLength"
         ]
-        == 240
+        == 320
     )
     assert "scene_index" not in schema["properties"]["scenes"]["items"]["properties"]
     assert "start_ms" not in schema["properties"]["scenes"]["items"]["properties"]
@@ -640,30 +899,231 @@ def test_transformers5_compatible_prefix_adapter_enforces_json_tokens(
     assert tokenizer.ids["t"] not in terminal_allowed
 
 
-def test_parent_story_prompt_spells_out_timeline_and_butterfly_order() -> None:
+def test_parent_story_prompt_spells_out_timeline_without_subject_specific_rules() -> None:
+    activity = {
+        "title": "Quan sát lá",
+        "objective": "Nhận biết hình dạng và gân lá.",
+        "materials_text": "Một chiếc lá rụng.",
+        "preparation_text": "Chọn chiếc lá sạch, không sắc cạnh.",
+        "instructions_text": "Cùng quan sát hình dạng và đường gân trên lá.",
+        "observation_notes": "Để trẻ tự mô tả điều nhìn thấy.",
+        "safety_notes": "Người lớn chọn lá an toàn.",
+        "activity_kind": "outdoor",
+    }
     prompt = story_worker._parent_story_prompt(
         {
+            "topic": "Thiên nhiên",
             "confirmed_subject": "bướm",
+            "lesson_subject_learning_notes": "Bướm có các giai đoạn phát triển riêng biệt.",
             "visible_features": ["cánh tròn"],
             "child_age_months": 60,
             "adult_confirmed_idea": "",
             "rewrite_instruction": None,
+            "primary_activity": activity,
         }
     )
-    assert "đúng 5 cảnh" in prompt
-    assert "hệ thống sẽ tự thêm số thứ tự và thời gian" in prompt
+    assert "exactly five connected scenes" in prompt
+    assert "Give each action field one main action" in prompt
+    assert "Give each action field one main action" in prompt
+    assert "Do not truncate sentences to meet limits" in prompt
+    assert "Do not add schema version, duration, timings, sequence numbers or other keys; the system fills these in" in prompt
     assert "start_ms lần lượt" not in prompt
-    assert "opening phải nói về trứng" in prompt
-    assert "middle phải kể sâu bướm ăn lá rồi hóa nhộng" in prompt
-    assert "ending phải kể bướm trưởng thành chui ra khỏi nhộng" in prompt
+    assert "Kiến thức đã xác minh" not in prompt
+    assert "nhộng" not in prompt
+    assert "Use only supplied facts" in prompt
+    assert "Do not say the child has already done it" in prompt
+    assert "The main character is the adult-confirmed subject in the drawing" in prompt
+    assert "avoid Chinese, Japanese or Korean script" in prompt
+    assert '"title":"Quan sát lá"' in prompt
 
     generic_prompt = story_worker._parent_story_prompt(
         {
+            "topic": "Thiên nhiên",
             "confirmed_subject": "chiếc lá",
+            "lesson_subject_learning_notes": "Lá có phiến lá và gân lá.",
             "visible_features": ["gân lá"],
             "child_age_months": 60,
             "adult_confirmed_idea": "",
             "rewrite_instruction": None,
+            "primary_activity": activity,
         }
     )
-    assert "trứng”" not in generic_prompt
+    assert "Kiến thức đã xác minh" not in generic_prompt
+
+
+_SECONDARY = [{"entity_id": "sec-1", "label": "chiếc lá", "visible_features": ["màu xanh"]}]
+
+
+def _prompt_request(**extra: Any) -> dict[str, Any]:
+    return {
+        "topic": "Động vật",
+        "confirmed_subject": "con rùa",
+        "lesson_subject_learning_notes": None,
+        "visible_features": ["mai tròn"],
+        "child_age_months": 60,
+        "primary_activity": _valid_activity(),
+        "adult_confirmed_idea": "",
+        "rewrite_instruction": None,
+        **extra,
+    }
+
+
+def test_story_prompt_names_approved_secondary_objects_and_forbids_others() -> None:
+    prompt = story_worker._parent_story_prompt(_prompt_request(secondary_subjects=_SECONDARY))
+    assert '"secondary_subjects":[{"entity_id":"sec-1","label":"chiếc lá"' in prompt
+    assert "only mention adult-approved secondary_subjects alongside the main character" in prompt
+
+
+def test_story_prompt_without_secondary_objects_is_unchanged() -> None:
+    prompt = story_worker._parent_story_prompt(_prompt_request())
+    assert "secondary_subjects" not in prompt
+
+
+@pytest.mark.parametrize(
+    "value, ok",
+    [
+        (_SECONDARY, True),
+        ([], False),
+        ("chiếc lá", False),
+        ([{"entity_id": "main", "label": "x", "visible_features": []}], False),
+        ([{**_SECONDARY[0], "box": [1, 2, 3, 4]}], False),
+        ([{**_SECONDARY[0], "label": " "}], False),
+    ],
+)
+def test_worker_checks_secondary_subjects_shape(value: Any, ok: bool) -> None:
+    assert story_worker._secondary_subjects_valid(value) is ok
+
+
+def test_staging_envelope_for_a_good_pass_carries_staging_and_no_issue() -> None:
+    import json as _json
+
+    scenes = [
+        {
+            "main_end": {"position": "center-middle", "facing": "right", "scale": "same"},
+            "secondary_end": [{"entity_id": "sec-1", "state": "unchanged"}],
+        }
+        for _ in range(5)
+    ]
+    envelope = story_worker._staging_envelope(_json.dumps({"scenes": scenes}), _prompt_request(secondary_subjects=_SECONDARY))
+    assert envelope["staging_issue"] is None
+    assert envelope["staging"]["scenes"][4]["scene_index"] == 5
+
+
+def test_staging_envelope_for_garbage_keeps_the_story_and_gives_a_reason() -> None:
+    assert story_worker._staging_envelope("???", _prompt_request()) == {
+        "staging": None,
+        "staging_issue": "STAGING_SHAPE_INVALID",
+    }
+    assert story_worker._staging_envelope(None, _prompt_request()) == {
+        "staging": None,
+        "staging_issue": "STAGING_ABSENT",
+    }
+
+
+def _story_for_staging() -> dict[str, Any]:
+    return {
+        "scenes": [{"title": f"c{i}", "action": f"hành động {i}"} for i in range(1, 6)]
+    }
+
+
+def test_staging_for_story_passes_prompt_schema_and_budget_to_the_generator() -> None:
+    import json as _json
+
+    seen: dict[str, Any] = {}
+
+    def generate(prompt: str, schema: dict[str, Any], max_new_tokens: int) -> str:
+        seen.update(prompt=prompt, schema=schema, budget=max_new_tokens)
+        scenes = [
+            {
+                "main_end": {"position": "left-middle", "facing": "left", "scale": "same"},
+                "secondary_end": [{"entity_id": "sec-1", "state": "unchanged"}],
+            }
+            for _ in range(5)
+        ]
+        return _json.dumps({"scenes": scenes})
+
+    envelope = story_worker._staging_for_story(
+        _story_for_staging(), _prompt_request(secondary_subjects=_SECONDARY), generate
+    )
+    assert envelope["staging_issue"] is None and envelope["staging"] is not None
+    assert "hành động 3" in seen["prompt"] and "con rùa" in seen["prompt"]
+    assert seen["schema"]["properties"]["scenes"]["minItems"] == 5
+    assert seen["budget"] == story_worker.STORY_STAGING_BUDGET
+
+
+def test_staging_for_story_never_raises_when_the_generator_fails() -> None:
+    def boom(prompt: str, schema: dict[str, Any], max_new_tokens: int) -> str:
+        raise RuntimeError("cuda out of memory")
+
+    envelope = story_worker._staging_for_story(_story_for_staging(), _prompt_request(), boom)
+    assert envelope == {"staging": None, "staging_issue": "STAGING_PASS_FAILED"}
+
+
+_COMPLETE_DIRECTIONAL_ENDINGS = [
+    "Chú rùa ngước nhìn chiếc lá ở phía trên",
+    "Rùa chậm rãi bò lên trên",
+    "Chiếc lá rơi xuống dưới",
+    "Rùa rụt đầu vào bên trong",
+    "Rùa kiên nhẫn leo qua được",
+]
+
+
+@pytest.mark.parametrize("body", _COMPLETE_DIRECTIONAL_ENDINGS)
+def test_story_parser_accepts_complete_directional_endings(body: str) -> None:
+    content = _valid_content()
+    content["story"]["middle"] = {"body": body, "terminator": "."}
+
+    assert _parse_content(content)["story"]["middle"] == f"{body}."
+
+
+@pytest.mark.parametrize(
+    "body", ["Rùa đặt viên sỏi lên mặt trên", "Rùa bò chậm trên", "Viên sỏi đã được"]
+)
+def test_story_parser_still_rejects_bare_dangling_endings(body: str) -> None:
+    content = _valid_content()
+    content["story"]["middle"] = {"body": body, "terminator": "."}
+
+    with pytest.raises(story_worker.StoryOutputValidationError) as error:
+        _parse_content(content)
+
+    assert error.value.reason_code == "STORY_TEXT_INCOMPLETE"
+
+
+def test_story_prompt_lists_words_a_sentence_must_not_end_with() -> None:
+    prompt = story_worker._parent_story_prompt(_prompt_request())
+
+    assert "A body must not end with these words:" in prompt
+    assert all(word in prompt for word in story_worker._STORY_DANGLING_VI_ENDINGS)
+
+
+def test_story_diagnostics_name_the_dangling_word_without_the_sentence() -> None:
+    content = _valid_content()
+    content["scenes"][2]["action"] = {"body": "Rùa bí mật bò chậm trên", "terminator": "."}
+
+    diagnostics = story_worker._story_output_field_diagnostics(
+        json.dumps(content, ensure_ascii=False)
+    )
+
+    metric = next(
+        item
+        for item in diagnostics["story_text_field_metrics"]
+        if item["field"] == "scenes[3].action"
+    )
+    assert metric["dangling_ending_word"] == "trên"
+    assert "bí mật" not in json.dumps(diagnostics, ensure_ascii=False)
+
+
+def test_story_prompt_asks_for_a_character_driven_story_not_a_picture_description() -> None:
+    prompt = story_worker._parent_story_prompt(_prompt_request())
+
+    assert "a consistent name matching its kind" in prompt
+    assert "tell a story rather than describing the drawing" in prompt
+    assert "Work each visible feature into the action only once" in prompt
+    assert "explaining what a body part does" in prompt
+
+
+def test_story_prompt_keeps_the_drawn_thing_as_the_protagonist() -> None:
+    prompt = story_worker._parent_story_prompt(_prompt_request())
+
+    assert "Even a vehicle or object is the main character" in prompt
+    assert "The child and adult are never the main character" in prompt

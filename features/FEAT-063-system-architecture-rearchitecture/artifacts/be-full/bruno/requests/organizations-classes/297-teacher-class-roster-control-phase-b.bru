@@ -1,0 +1,49 @@
+meta {
+  name: 297 [LOCAL / TEST ONLY] Teacher A09 retains the class profile list
+  type: http
+  seq: 297
+}
+
+get {
+  url: {{baseUrl}}/api/be1/v1/organizations/{{organization_id}}/classes/{{created_class_id}}/profiles
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{bearerToken}}
+}
+
+headers {
+  Accept: application/json
+  X-Request-ID: {{request_id}}
+}
+
+tests {
+  test("assert response contract", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("X-Request-ID")).to.equal(bru.getVar("request_id"));
+    const body = res.getBody();
+    expect(body.contract).to.equal("Be1ManagedProfileListV1");
+    expect(body.items).to.be.an("array");
+    expect(body).to.have.property("next_cursor");
+    expect(body.next_cursor === null || typeof body.next_cursor === "string").to.equal(true);
+    expect(body.active_profile_count).to.be.a("number");
+    expect(body.active_profile_count).to.be.at.least(body.items.length);
+    if (body.items.length > 0) {
+      expect(body.items[0].child_id).to.be.a("string");
+      expect(body.items[0].class_id).to.equal(bru.getVar("created_class_id"));
+      expect(body.items[0].display_name).to.be.a("string");
+      expect(body.items[0].age_months).to.be.a("number");
+    }
+  });
+}
+
+docs {
+  FIXED after Phase B: checked against the code at 134561f4; not yet run against a live backend.
+  Role: Assigned Teacher - set bearerToken to seed-tch-a3 token
+  Needs: organization_id=seed-org-a, created_class_id from 412 with 417 assignment (0 active profiles initially, or 1 synthetic profile if run after 317 before 340)
+  Expected: 200 / Be1ManagedProfileListV1 (consent-filtered items, next_cursor string|null with default limit=25 max=100, active_profile_count >= items.length)
+  Source: backend/src/sketch2life/interfaces/http/routers/be1_registry.py:902-1010, backend/src/sketch2life/interfaces/http/api_conventions.py:21-22,59-66
+}
+

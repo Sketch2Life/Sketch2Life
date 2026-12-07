@@ -2198,10 +2198,12 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "boto3" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "firebase-admin" },
     { name = "httpx2" },
     { name = "modal" },
+    { name = "opentelemetry-api" },
     { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
@@ -2230,6 +2232,9 @@ dev = [
 ]
 image-admission = [
     { name = "av" },
+]
+modal = [
+    { name = "modal" },
 ]
 story-video-image = [
     { name = "accelerate" },
@@ -2262,6 +2267,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.16,<2" },
     { name = "av", marker = "extra == 'image-admission'", specifier = "==18.1.0" },
     { name = "boto3", specifier = ">=1.39,<2" },
+    { name = "cryptography", specifier = ">=46,<51" },
     { name = "ctranslate2", marker = "extra == 'asr-faster-whisper'", specifier = "==4.8.1" },
     { name = "diffusers", marker = "extra == 'story-video-image'", specifier = ">=0.30,<1" },
     { name = "edge-tts", marker = "extra == 'story-video-tts'", specifier = ">=7,<8" },
@@ -2272,9 +2278,11 @@ requires-dist = [
     { name = "imageio", marker = "extra == 'whiteboard-renderer'", specifier = ">=2.37,<3" },
     { name = "imageio-ffmpeg", marker = "extra == 'whiteboard-renderer'", specifier = ">=0.6,<1" },
     { name = "modal", specifier = "==1.6.3" },
+    { name = "modal", marker = "extra == 'modal'", specifier = "==1.6.3" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.17,<2" },
     { name = "numpy", marker = "extra == 'story-video-image'", specifier = ">=1.26,<2" },
     { name = "numpy", marker = "extra == 'whiteboard-renderer'", specifier = ">=1.26,<2" },
+    { name = "opentelemetry-api", specifier = ">=1.44,<1.46" },
     { name = "pillow", specifier = ">=11,<13" },
     { name = "pillow", marker = "extra == 'story-video-image'", specifier = ">=11,<13" },
     { name = "pillow", marker = "extra == 'whiteboard-renderer'", specifier = ">=11,<13" },
@@ -2299,7 +2307,7 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'vision-qwen'", specifier = "==4.57.6" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
-provides-extras = ["dev", "story-video-tts", "story-video-image", "asr-faster-whisper", "vision-qwen", "image-admission", "whiteboard-renderer"]
+provides-extras = ["dev", "story-video-tts", "story-video-image", "asr-faster-whisper", "vision-qwen", "image-admission", "whiteboard-renderer", "modal"]
 
 [[package]]
 name = "sqlalchemy"

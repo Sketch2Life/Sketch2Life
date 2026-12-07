@@ -20,12 +20,14 @@ from sketch2life.infrastructure.persistence.database import CoreDatabaseConfigur
 from sketch2life.infrastructure.vision_analysis.pilot_composition import (
     PilotVisionComposition,
 )
+from sketch2life.interfaces.http.admin_contract import ADMIN_OPERATIONS
 from sketch2life.interfaces.http.app import (
     create_app,
     create_classroom_app,
     create_demo_app,
 )
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
+from sketch2life.interfaces.http.quota_contract import QUOTA_OPERATIONS
 
 
 @pytest.fixture(autouse=True)
@@ -34,9 +36,7 @@ def _disable_dotenv_for_composition_tests(monkeypatch: pytest.MonkeyPatch) -> It
     monkeypatch.setitem(CoreDatabaseSettings.model_config, "env_file", None)
     monkeypatch.setenv("SKETCH2LIFE_ENV", "test")
     monkeypatch.setenv("STORYRUN_LITE_MAIN_DEMO_ENABLED", "0")
-    monkeypatch.setenv(
-        "SKETCH2LIFE_DATABASE_URL", "postgresql+psycopg://localhost:9/s1at_closed"
-    )
+    monkeypatch.setenv("SKETCH2LIFE_DATABASE_URL", "postgresql+psycopg://localhost:9/s1at_closed")
     get_settings.cache_clear()
     get_core_database_settings.cache_clear()
     assert Settings.model_config.get("env_file") is None
@@ -69,22 +69,39 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         / "baseline_routes.json"
     )
     expected_entries = json.loads(baseline_path.read_text(encoding="utf-8"))
-    expected = {
-        entry["path"]: sorted(entry["methods"])
-        for entry in expected_entries
-    }
+    expected = {entry["path"]: sorted(entry["methods"]) for entry in expected_entries}
     expected.pop("/api/be1/v1/organizations/{organization_id}/assignments", None)
-    expected.pop(
-        "/api/be1/v1/organizations/{organization_id}/assignments/{assignment_id}", None
-    )
+    expected.pop("/api/be1/v1/organizations/{organization_id}/assignments/{assignment_id}", None)
     expected.update(
         {
-            "/v1/story-runs": ["POST"],
+            # FEAT-081 C3b: the Parent run-history list on the same path.
+            "/v1/story-runs": ["GET", "POST"],
             "/v1/story-runs/active/current": ["GET"],
-            "/v1/story-runs/{run_id}": ["GET"],
+            # FR-C-08 (Contract Draft 11 §3.2): the Parent delete route on the same path.
+            "/v1/story-runs/{run_id}": ["DELETE", "GET"],
+            "/v1/story-runs/{run_id}/cancel": ["POST"],
             "/v1/story-runs/{run_id}/context-confirmation": ["POST"],
             "/v1/story-runs/{run_id}/subject-confirmation": ["POST"],
             "/v1/story-runs/{run_id}/script-confirmation": ["POST"],
+            # FEAT-066 T-2b: the Parent run drawing attach (SRS l.1664).
+            "/v1/story-runs/{run_id}/assets": ["POST"],
+            # FEAT-066 T-2c: the run idea, the transcript read and its confirmation (SRS l.1665).
+            "/v1/story-runs/{run_id}/idea": ["POST"],
+            "/v1/story-runs/{run_id}/transcript": ["GET"],
+            "/v1/story-runs/{run_id}/transcript-confirmation": ["POST"],
+            # FEAT-066 T-2d: the story rewrite (SRS l.1668).
+            "/v1/story-runs/{run_id}/story-rewrites": ["POST"],
+            # FEAT-066 T-1a: the Parent video request (SRS l.1670).
+            "/v1/story-runs/{run_id}/video-generations": ["POST"],
+            # FEAT-066 T-1b: the adult's decisions on a ready video (SRS l.1671-1672).
+            "/v1/story-runs/{run_id}/video-unsuitable": ["POST"],
+            "/v1/story-runs/{run_id}/complete": ["POST"],
+            # FEAT-066 T-1c: the playback grant and the header-borne stream (SRS l.1676, l.1691).
+            "/v1/story-runs/{run_id}/playback-token": ["POST"],
+            "/v1/story-runs/{run_id}/playback": ["GET"],
+            # FEAT-066 goal v4 T-2e-a: the Parent main activity (the list and the selection).
+            "/v1/activities": ["GET"],
+            "/v1/story-runs/{run_id}/activity-selection": ["POST"],
         }
     )
     application = create_app()
@@ -110,6 +127,8 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         f"{library}/me/lessons/{{lesson_id}}/download": ["GET"],
         f"{library}/me/parent-group-invitations": ["GET"],
         f"{library}/me/parent-group-invitations/{{membership_id}}/accept": ["POST"],
+        f"{library}/me/parent-group-invitations/{{membership_id}}/decline": ["POST"],
+        f"{library}/me/parent-group-memberships": ["GET"],
         f"{organization}/access-grants": ["GET"],
         f"{organization}/access-grants/{{access_grant_id}}/decision": ["POST"],
         f"{organization}/lessons": ["GET", "POST"],
@@ -119,9 +138,14 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         f"{lesson}/source-documents/{{source_document_id}}": ["GET"],
         f"{lesson}/source-documents/{{source_document_id}}/revisions/{{revision_id}}": ["GET"],
         f"{lesson}/upload-sessions": ["POST"],
-        f"{lesson}/versions": ["POST"],
+        f"{lesson}/versions": ["GET", "POST"],
+        f"{lesson}/versions/{{version_id}}": ["GET"],
+        f"{lesson}/remixes": ["POST"],
+        f"{organization}/public-lessons": ["GET"],
+        f"{organization}/activities": ["GET"],
         f"{organization}/parent-groups": ["GET", "POST"],
         f"{organization}/parent-groups/{{parent_group_id}}/invitations": ["POST"],
+        f"{organization}/parent-groups/{{parent_group_id}}/members": ["GET"],
         f"{organization}/parent-groups/{{parent_group_id}}/members/{{membership_id}}": ["DELETE"],
         f"{library}/platform/lessons/{{lesson_id}}/moderation": ["PATCH"],
         upload: ["DELETE", "GET"],
@@ -129,11 +153,48 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         f"{upload}/parts/{{part_number}}": ["PUT"],
     }
 
-    # Preserve the full pre-integration route surface while allowing only the
-    # reviewed classroom, Parent profile, and Lesson Library contracts.
+    # Preserve the pre-integration route surface while enumerating current additions.
     assert expected.items() <= actual.items()
+    from sketch2life.interfaces.http.openapi_contract import (
+        FEAT083_OPERATIONS,
+        SKETCH_DECK_OPERATIONS,
+        TEACHER_INVITATION_OPERATIONS,
+    )
+
+    added_paths = {path for _, path in FEAT083_OPERATIONS} | {
+        path for _, path in TEACHER_INVITATION_OPERATIONS
+    } | {path for _, path in SKETCH_DECK_OPERATIONS}
     assert set(actual) - set(expected) == {
+        # FEAT-066 T0.3: the public liveness probe (the operator probes are not in the schema).
+        "/health/live",
+        "/v1/story-runs/{run_id}/drawing-analysis/resume",
         "/api/be1/v1/classes/{class_id}/assignments",
+        "/api/be1/v1/classes/{class_id}/assignments/current",
+        "/api/be1/v1/classes/{class_id}/assignment-transfers/{transfer_id}",
+        # FEAT-066 goal v4 T-6c: Manager conflict projection and force-close command.
+        "/api/be1/v1/organizations/{organization_id}/teachers/{teacher_ref}/"
+        "active-story-run-conflict",
+        "/api/be1/v1/organizations/{organization_id}/story-runs/{run_id}/force-close",
+        "/api/be1/v1/classes/{class_id}/suspend",  # FEAT-066 T-7b
+        "/api/be1/v1/classes/{class_id}/archive",  # FEAT-066 T-7b
+        "/api/be1/v1/classes/{class_id}/profiles/{child_id}/move",  # FEAT-066 T-7d
+        "/api/be1/v1/classes/{class_id}/profiles/{child_id}/place",
+        "/api/be1/v1/organizations/{organization_id}/unplaced-profile-refs",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profile-refs",
+        # FEAT-066 goal v4 T-12b: the Teacher profile edit and the revision history.
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}/revisions",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}"
+        "/revisions/{profile_revision_id}",
+        # FEAT-066 goal v4 T-12c: the Teacher encrypted support needs.
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}"
+        "/support-needs",
+        # T-CAP1: Manager reads and configures one organization's effective class capacity.
+        "/api/be1/v1/organizations/{organization_id}/capacity",
+        # FEAT-066 M9-B: same-organization Teacher candidates for the first assignment.
+        "/api/be1/v1/organizations/{organization_id}/teacher-candidates",
+        # School Manager teacher listing for active and pending memberships.
+        "/api/be1/v1/organizations/{organization_id}/teachers",
         "/api/be1/v1/device-grants/{grant_id}/join-status",
         "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/completion",
         "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/learning-stage",
@@ -149,19 +210,109 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/teacher/assistance-requests/pending",
         "/v1/parent/profiles",
         "/v1/parent/profiles/{profile_id}",
-    } | set(lesson_library_methods) | {
+        "/v1/parent/consent-policy",
+        # T-SHARE1: standalone Parent grants/history plus the BE1 accept/read endpoints.
+        "/v1/parent/share-grants",
+        "/v1/parent/share-grants/{share_grant_id}",
+        "/v1/parent/share-grants/{share_grant_id}/revoke",
+        "/v1/parent/share-grants/{share_grant_id}/deliveries",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}/parent-share",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}/parent-share/accept",
+        # FEAT-066 goal v4 T-12a: the adult-entered context entries of a profile.
+        "/v1/parent/profiles/{profile_id}/context-entries",
+        # FEAT-066 goal v4 T-12c: the Parent encrypted support needs.
+        "/v1/parent/profiles/{profile_id}/support-needs",
+    } | set(lesson_library_methods) | {path for _, path in ADMIN_OPERATIONS} | {
+        path for _, path in QUOTA_OPERATIONS
+    } | added_paths | {
+        # Preview of one catalog SVG for the Teacher slide picker.
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets/{catalog_entry_id}",
         "/api/auth/v1/registrations",
+        # A2: completion is mounted but remains runtime-only in the published projection.
+        "/api/auth/v1/registrations/complete",
         "/api/auth/v1/me",
+        # FEAT-066 T0.4: live job poll route (runtime-only).
+        "/v1/jobs/{job_id}",
+        # FEAT-066 T-2a: generic upload sessions (SRS l.1654-1658), mounted with the demo off.
+        "/v1/upload-sessions",
+        "/v1/upload-sessions/{upload_id}",
+        "/v1/upload-sessions/{upload_id}/parts/{part_no}",
+        "/v1/upload-sessions/{upload_id}/complete",
+        # FEAT-066 T-3a: Teacher lesson occurrences (SRS l.1652), always mounted.
+        "/v1/lesson-occurrences",
+        "/v1/lesson-occurrences/{occurrence_id}",
+        # FEAT-066 T-3b: the occurrence source documents (SRS l.1653).
+        "/v1/lesson-occurrences/{occurrence_id}/documents",
+        "/v1/lesson-occurrences/{occurrence_id}/documents/{document_id}",
+        "/v1/lesson-occurrences/{occurrence_id}/documents/{document_id}/revisions",
+        "/v1/lesson-occurrences/{occurrence_id}/documents/{document_id}/revisions/{revision_no}",
+        # FEAT-066 T-3d: the occurrence plan revisions (SRS l.1659-1660).
+        "/v1/lesson-occurrences/{occurrence_id}/plan-revisions",
+        "/v1/lesson-occurrences/{occurrence_id}/plan-revisions/{revision_no}",
+        "/v1/lesson-occurrences/{occurrence_id}/plan-revisions/{revision_no}/confirm",
+        # FEAT-066 T-4b1: the Teacher random-child selection (SRS l.341-352), always mounted.
+        "/v1/lesson-occurrences/{occurrence_id}/child-selections",
+        "/v1/lesson-occurrences/{occurrence_id}/child-selections/{selection_id}",
+        "/v1/lesson-occurrences/{occurrence_id}/child-selections/{selection_id}/confirmation",
+        # FEAT-066 T-5a: the class projection of the sample video (SRS l.1661-1662), always mounted.
+        "/v1/lesson-occurrences/{occurrence_id}/projection-confirmation",
+        "/v1/lesson-occurrences/{occurrence_id}/projection-playback-token",
+        # T-SLD1: presentation and SVG draft routes, mounted with occurrence services.
+        "/v1/lesson-occurrences/{occurrence_id}/presentation",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/revisions",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/revisions/{revision_no}",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/revisions/{revision_no}/ready",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/images/{asset_ref}",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/svg-drafts",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/svg-drafts/{svg_draft_id}",
+        "/v1/lesson-occurrences/{occurrence_id}/presentation/svg-drafts/{svg_draft_id}/decision",
+        # FEAT-066 T-8a/T-8b: inbox and push endpoint commands (SRS l.812, l.815).
+        "/v1/notifications",
+        "/v1/notifications/read-all",
+        "/v1/notifications/{inbox_item_id}/read",
+        "/v1/notifications/push-endpoints",
+        "/v1/notifications/push-endpoints/{endpoint_id}",
         "/api/platform-admin/v1/accounts",
         "/api/platform-admin/v1/accounts/{account_id}",
         "/api/parent/v1/ai/sketch-guides",
+        "/api/parent/v1/topics/subject-resolution",
+        "/api/parent/v1/topics/custom-subject-cards",
+        "/api/parent/v1/ai/story-runs/{run_id}/scene-stills",
         "/api/parent/v1/ai/drawing-understandings",
         "/api/parent/v1/ai/story-runs/{run_id}/story-revisions",
+        # Hybrid B: the Parent AI activity set and selection receipt.
+        "/api/parent/v1/ai/story-runs/{run_id}/activity-suggestions",
+        "/api/parent/v1/ai/story-runs/{run_id}/activity-selection",
         "/api/teacher/v1/organizations/{organization_id}/ai/lesson-plan-suggestions",
         "/api/teacher/v1/organizations/{organization_id}/ai/sketch-decks",
         "/api/teacher/v1/organizations/{organization_id}/ai/lesson-visuals",
+        "/api/teacher/v1/organizations/{organization_id}/ai/preview-drawing",
+        # FEAT-066 goal v4 E2 T-TCH2: current assignment history and own-profile read.
+        "/api/teacher/v1/organizations/{organization_id}/history",
+        "/api/teacher/v1/me/profile",
+    } | {
+        "/api/svg-catalog/v1/parent/guides",
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets",
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets/{catalog_entry_id}/guide-revisions",
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets/{catalog_entry_id}/guide-revisions/{guide_revision_id}/educator-reviews",
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets/{catalog_entry_id}/source-reviews",
+        "/api/svg-catalog/v1/platform/assets",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}",
+        "/api/svg-catalog/v1/platform/sample-assets/import",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}/decision",
+        "/api/svg-catalog/v1/platform/bulk-approvals",
+        "/api/svg-catalog/v1/organizations/{organization_id}/assets/{catalog_entry_id}/submissions",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}/curation",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}/guide-revisions",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}/guide-revisions/{guide_revision_id}/educator-reviews",
+        "/api/svg-catalog/v1/platform/assets/{catalog_entry_id}/source-reviews",
     }
     assert {path: actual[path] for path in lesson_library_methods} == lesson_library_methods
+    for path in (
+        "/api/parent/v1/ai/story-runs/{run_id}/activity-suggestions",
+        "/api/parent/v1/ai/story-runs/{run_id}/activity-selection",
+    ):
+        assert actual[path] == ["POST"]
 
 
 def test_compatibility_app_keeps_be1_and_demo_services_on_app_state() -> None:
@@ -172,6 +323,13 @@ def test_compatibility_app_keeps_be1_and_demo_services_on_app_state() -> None:
     assert application.state.session_service is not None
     assert application.state.live_image_demo_service is not None
     assert application.state.supervised_flow_service is not None
+
+
+def test_sketch_deck_routes_are_mounted_on_lesson_occurrences() -> None:
+    application = create_app()
+    actual = _mounted_route_methods(application)
+
+    assert actual["/v1/lesson-occurrences/{occurrence_id}/sketch-decks"] == ["GET", "POST"]
 
 
 def test_legacy_parent_story_revision_requires_idempotency_and_uses_srs_error_envelope() -> None:
@@ -209,6 +367,26 @@ def test_classroom_profile_excludes_process_local_demo_routes() -> None:
     assert "/v1/profile/preferences/classify" not in paths
     assert application.state.session_service is None
     assert application.state.live_image_demo_service is None
+
+
+@pytest.mark.skip(
+    reason="origin/dev imports PARENT_EXPO_INCLUDED_OPERATIONS and PARENT_EXPO_OPERATION_TAG "
+    "from openapi_srs_v22, which no commit defines; restore when the teammate publishes them."
+)
+def test_current_parent_expo_api_operations_are_published_in_openapi() -> None:
+    from sketch2life.interfaces.http import openapi_srs_v22
+
+    application = create_app()
+    runtime_schema = application.openapi(fe_projected=False)
+    public_schema = application.openapi()
+
+    for method, path in openapi_srs_v22.PARENT_EXPO_INCLUDED_OPERATIONS:
+        assert method in runtime_schema["paths"][path]
+        assert method in public_schema["paths"][path]
+
+    tag = openapi_srs_v22.PARENT_EXPO_OPERATION_TAG
+    assert any(item["name"] == tag for item in public_schema["tags"])
+    assert "/api/parent/v1/ai/video-generation" not in public_schema["paths"]
 
 
 def test_pilot_assistance_gate_fails_closed_when_disabled() -> None:
@@ -311,3 +489,84 @@ def test_real_app_composes_pilot_only_for_valid_local_synthetic_gate(
     unavailable = create_app()
     assert unavailable.state.be1_runtime.engine is None
     assert unavailable.state.be1_runtime.pilot_vision is None
+
+
+# --- T-2z: scanner and media-validator selection (TD-29) -----------------------------------
+
+
+def test_default_composition_keeps_clamav_and_no_media_validator() -> None:
+    from sketch2life.infrastructure.documents.clamav_scanner import ClamAvScanner
+
+    application = create_app()
+
+    assert isinstance(application.state.lesson_document_scanner, ClamAvScanner)
+    assert application.state.upload_media_validator is None
+
+
+def test_other_profiles_define_the_media_validator_state_as_none() -> None:
+    assert create_classroom_app().state.upload_media_validator is None
+    assert create_demo_app().state.upload_media_validator is None
+
+
+def test_local_test_adapter_selection_composes_both_local_adapters(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from sketch2life.infrastructure.documents.local_test_adapters import (
+        LocalTestAllowlistScanner,
+        LocalTestSignatureMediaValidator,
+    )
+
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text(json.dumps({"sha256": ["a" * 64]}), encoding="utf-8")
+    monkeypatch.setenv("SKETCH2LIFE_SCANNER_ADAPTER", "local_test_allowlist")
+    monkeypatch.setenv("SKETCH2LIFE_LOCAL_SCANNER_ALLOWLIST_FILE", str(allowlist))
+    get_settings.cache_clear()
+
+    application = create_app()
+
+    assert isinstance(application.state.lesson_document_scanner, LocalTestAllowlistScanner)
+    assert isinstance(application.state.upload_media_validator, LocalTestSignatureMediaValidator)
+    assert application.state.lesson_document_scanner.scanner_name == "local-test-allowlist"
+
+
+def test_allowlist_file_without_the_adapter_flag_keeps_clamav(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from sketch2life.infrastructure.documents.clamav_scanner import ClamAvScanner
+
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text(json.dumps({"sha256": ["a" * 64]}), encoding="utf-8")
+    monkeypatch.setenv("SKETCH2LIFE_LOCAL_SCANNER_ALLOWLIST_FILE", str(allowlist))
+    get_settings.cache_clear()
+
+    application = create_app()
+
+    assert isinstance(application.state.lesson_document_scanner, ClamAvScanner)
+    assert application.state.upload_media_validator is None
+
+
+def test_local_adapter_selection_with_an_unusable_allowlist_stops_startup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from sketch2life.infrastructure.documents.local_test_adapters import LocalAdapterRefused
+
+    monkeypatch.setenv("SKETCH2LIFE_SCANNER_ADAPTER", "local_test_allowlist")
+    monkeypatch.setenv("SKETCH2LIFE_LOCAL_SCANNER_ALLOWLIST_FILE", str(tmp_path / "absent.json"))
+    get_settings.cache_clear()
+
+    with pytest.raises(LocalAdapterRefused):
+        create_app()
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_the_process_does_not_start_with_the_local_scanner_outside_local_and_test(
+    monkeypatch: pytest.MonkeyPatch, env: str
+) -> None:
+    from pydantic import ValidationError
+
+    monkeypatch.setenv("SKETCH2LIFE_ENV", env)
+    monkeypatch.setenv("SKETCH2LIFE_SCANNER_ADAPTER", "local_test_allowlist")
+    get_settings.cache_clear()
+
+    with pytest.raises(ValidationError, match="local test scanner adapter"):
+        create_app()

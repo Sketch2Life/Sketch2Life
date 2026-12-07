@@ -1,0 +1,131 @@
+{
+ "cards": 40,
+ "facts": 242,
+ "approved_cards": 0,
+ "catalog_topics": 18,
+ "catalog_subjects": 162,
+ "subjects_with_a_card": 44,
+ "subjects_with_a_usable_card": 0,
+ "topics_without_any_card": [
+  "space",
+  "fairy-tale",
+  "home",
+  "food",
+  "kitchen",
+  "neighborhood",
+  "clothing",
+  "toys",
+  "weather",
+  "music"
+ ],
+ "by_topic": [
+  {
+   "topic": "animals",
+   "subjects": 9,
+   "with_card": 9,
+   "usable": 0
+  },
+  {
+   "topic": "nature",
+   "subjects": 9,
+   "with_card": 3,
+   "usable": 0
+  },
+  {
+   "topic": "transport",
+   "subjects": 9,
+   "with_card": 9,
+   "usable": 0
+  },
+  {
+   "topic": "ocean",
+   "subjects": 9,
+   "with_card": 6,
+   "usable": 0
+  },
+  {
+   "topic": "space",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "fairy-tale",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "home",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "food",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "kitchen",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "school",
+   "subjects": 9,
+   "with_card": 1,
+   "usable": 0
+  },
+  {
+   "topic": "neighborhood",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "clothing",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "toys",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "farm",
+   "subjects": 9,
+   "with_card": 2,
+   "usable": 0
+  },
+  {
+   "topic": "birds",
+   "subjects": 9,
+   "with_card": 8,
+   "usable": 0
+  },
+  {
+   "topic": "insects",
+   "subjects": 9,
+   "with_card": 6,
+   "usable": 0
+  },
+  {
+   "topic": "weather",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  },
+  {
+   "topic": "music",
+   "subjects": 9,
+   "with_card": 0,
+   "usable": 0
+  }
+ ]
+}

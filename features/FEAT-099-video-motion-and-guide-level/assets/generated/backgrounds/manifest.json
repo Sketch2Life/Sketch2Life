@@ -1,0 +1,242 @@
+{
+  "pictures": [
+    {
+      "id": "meadow-1",
+      "place": "meadow",
+      "file": "meadow-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "79cc685d98995c45fef958e9d9a3ec038c540636cf69135006f42c7c75b4219a",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A grassy meadow under a pale blue sky with soft white clouds and low far hills. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261201,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "meadow-2",
+      "place": "meadow",
+      "file": "meadow-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "5e8a92fdbf71082e161355d54be659bb69d6014446c4780babd2c060a333cbe1",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A grassy meadow under a pale blue sky with soft white clouds and low far hills. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261202,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "road-1",
+      "place": "road",
+      "file": "road-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "42f4b7e5f472a59b39d696a0e68cb6bed6421385dc6ebdc7d5b7917c29f3e6d1",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A quiet town street under a pale blue sky with small simple houses far away. The middle of the picture is open and uncluttered. A wide empty grey road runs flat across the lower quarter.",
+        "seed": 20261211,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "road-2",
+      "place": "road",
+      "file": "road-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "5abfaab15045dbbd5360be27ca47d382cf6fa62e43639d28bec22f320b9c1fa3",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A quiet town street under a pale blue sky with small simple houses far away. The middle of the picture is open and uncluttered. A wide empty grey road runs flat across the lower quarter.",
+        "seed": 20261212,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "garden-1",
+      "place": "garden",
+      "file": "garden-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "cde061f13568a54494e397e1c0b65db5db046478258317cb89ef76472ad3fdf5",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A flower garden with round green bushes far back under a pale blue sky. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261221,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "garden-2",
+      "place": "garden",
+      "file": "garden-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "980f857b47de4b344a9c0da04631034f58e62c768fc2b918b9c0abf77a7463c4",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A flower garden with round green bushes far back under a pale blue sky. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261222,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "water-1",
+      "place": "water",
+      "file": "water-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "fcf5cc2e7406662804c702e7402f8bcc1d9830030ae57bd1bd343d4f436d3263",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. Calm clear blue water seen from the side with soft rays of light. The middle of the picture is open and uncluttered. A low sandy bottom with a few plants lies along the lower edge only.",
+        "seed": 20261231,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "water-2",
+      "place": "water",
+      "file": "water-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "104ac280489c9bd8369f28d25c395c90d241f354e79f7948fc191840506ad8f0",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. Calm clear blue water seen from the side with soft rays of light. The middle of the picture is open and uncluttered. A low sandy bottom with a few plants lies along the lower edge only.",
+        "seed": 20261232,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "sky-1",
+      "place": "sky",
+      "file": "sky-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "b663619c9ce199bc1548dcfbba533983fa8c5a5680bbaba4ab96341b1f50144c",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A wide blue sky with a few soft white clouds. The middle of the picture is open and uncluttered. Only small clouds in the lower quarter, no land.",
+        "seed": 20261241,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "sky-2",
+      "place": "sky",
+      "file": "sky-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "6f034a5e00a428636c19b2dca4d50b6f291b292e91e8c37448db242bb6aaf7ec",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A wide blue sky with a few soft white clouds. The middle of the picture is open and uncluttered. Only small clouds in the lower quarter, no land.",
+        "seed": 20261242,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "night-1",
+      "place": "night",
+      "file": "night-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "94bd8c07fb64135811eb4cd01b457c12646cf3faf3bd8964b9139904e5650fba",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A deep blue night sky with small yellow stars and a round moon in one corner. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261251,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "night-2",
+      "place": "night",
+      "file": "night-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "ed8b2d19d6dea0c74c6c8b5111014605c71f88831d69de0e30e5df7dcc8bdc34",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A deep blue night sky with small yellow stars and a round moon in one corner. The middle of the picture is open and uncluttered. Open flat ground fills the lower quarter, its far edge a straight quiet line.",
+        "seed": 20261252,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "room-1",
+      "place": "room",
+      "file": "room-1.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "dc1cb3baad0a2a891d6d152217d422d6b2a1fbc0a7b6f1c42189e613697fe962",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A tidy warm room with a plain wall and one window to the side. The middle of the picture is open and uncluttered. A bare wooden floor fills the lower quarter, its far edge a straight line.",
+        "seed": 20261261,
+        "painted_on": "2026-11-28"
+      }
+    },
+    {
+      "id": "room-2",
+      "place": "room",
+      "file": "room-2.png",
+      "status": "DRAFT",
+      "ground_y": 0.79,
+      "sha256": "49632fd2d3998022817623186c3234b93b6255c704eaa7ad4f5df9313619ff9e",
+      "provenance": {
+        "model": {
+          "id": "black-forest-labs/flux-3-image-klein",
+          "revision": "09561231f44e41381c461caf53d5452005a60ac9"
+        },
+        "prompt": "Full-frame crayon illustration to every edge, waxy strokes, a calm picture for a young child. Empty scenery with nothing alive: no people, no animals, no faces, no text, no letters. A tidy warm room with a plain wall and one window to the side. The middle of the picture is open and uncluttered. A bare wooden floor fills the lower quarter, its far edge a straight line.",
+        "seed": 20261262,
+        "painted_on": "2026-11-28"
+      }
+    }
+  ]
+}

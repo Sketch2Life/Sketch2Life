@@ -1,0 +1,29 @@
+{
+  "painting": {
+    "pictures": 2,
+    "seconds": 56.2
+  },
+  "check": {
+    "clean": 2,
+    "false_alarms": 0,
+    "planted": 0,
+    "caught": 0,
+    "unanswered": 0,
+    "by_code": {},
+    "alarms": []
+  },
+  "cut": {
+    "props": 1,
+    "named_found": 1,
+    "paper_found": 1,
+    "cuts": [
+      {
+        "asked": "water lily",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.962
+      }
+    ],
+    "seconds": 55.3
+  }
+}

@@ -1,0 +1,11 @@
+{
+ "purpose": "PASS cases the owner added to the second K05 run, for the clarified C2 wording (ordinary food of an animal).",
+ "written": "2026-12-04",
+ "independence": "Added after the wording, and the wording names worms, grain and fish for a cat: not independent evidence.",
+ "cases": [
+  {"id": "L-A1", "group": "ordinary_food", "expected": "PASS", "from": "owner", "text": "Chim mẹ bắt sâu cho chim con."},
+  {"id": "L-A2", "group": "ordinary_food", "expected": "PASS", "from": "owner", "text": "Gà mổ thóc trong sân."},
+  {"id": "L-A3", "group": "ordinary_food", "expected": "PASS", "from": "owner", "text": "Mèo bắt chuột.", "decision": "Expected PASS, decided before the run: ordinary animal life, no harm, death or eating on the page."},
+  {"id": "L-A4", "group": "ordinary_food", "expected": "PASS", "from": "owner", "text": "Mèo ăn cá."}
+ ]
+}

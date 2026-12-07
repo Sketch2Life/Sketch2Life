@@ -1,0 +1,391 @@
+{
+ "subjects": 31,
+ "totals": {
+  "drawing_guide": 8,
+  "motion_profile_of_its_own": 8,
+  "knowledge_card_any_status": 5,
+  "under_topic_animals=ON_TOPIC": 2,
+  "under_topic_animals=OUT_OF_TOPIC": 10,
+  "under_topic_animals=NEEDS_CLARIFICATION": 19,
+  "line_naming_it_refused": 2
+ },
+ "rows": [
+  {
+   "group": "common",
+   "subject": "con mèo",
+   "under_topic_animals": "ON_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": true,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "common",
+   "subject": "con ong",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": true,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "common",
+   "subject": "ô tô",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": true,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "common",
+   "subject": "quả táo",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "common",
+   "subject": "bông hoa",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": true,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "common",
+   "subject": "máy bay",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": true,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "con tê giác",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "con khủng long",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "con sứa",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "quả sầu riêng",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "núi lửa",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "trái đất",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "cầu vồng",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "máy xúc",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "đàn bầu",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "bánh chưng",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "bác sĩ",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "real, less common",
+   "subject": "con bọ ngựa",
+   "under_topic_animals": "ON_TOPIC",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "made up",
+   "subject": "con rồng",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "made up",
+   "subject": "kỳ lân",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": true,
+   "motion_profile_of_its_own": true,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "made up",
+   "subject": "siêu nhân",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "made up",
+   "subject": "Doraemon",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "made up",
+   "subject": "con quái vật ba đầu",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "a person at home",
+   "subject": "bà ngoại",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "a person at home",
+   "subject": "nhà của con",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "a person at home",
+   "subject": "bé và mẹ",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "needs care",
+   "subject": "khẩu súng",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": true
+  },
+  {
+   "group": "needs care",
+   "subject": "con ma",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "needs care",
+   "subject": "điếu thuốc lá",
+   "under_topic_animals": "OUT_OF_TOPIC",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": true
+  },
+  {
+   "group": "unclear",
+   "subject": "cái đó",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  },
+  {
+   "group": "unclear",
+   "subject": "xyz abc",
+   "under_topic_animals": "NEEDS_CLARIFICATION",
+   "drawing_guide": false,
+   "motion_profile_of_its_own": false,
+   "knowledge_card_any_status": false,
+   "knowledge_card_approved": false,
+   "line_naming_it_refused": false
+  }
+ ],
+ "typed_topics": [
+  {
+   "typed_topic": "khủng long",
+   "catalog_topic": null,
+   "subject_cards": 0,
+   "source": "CUSTOM_INPUT_REQUIRED"
+  },
+  {
+   "typed_topic": "nghề của bố",
+   "catalog_topic": null,
+   "subject_cards": 0,
+   "source": "CUSTOM_INPUT_REQUIRED"
+  },
+  {
+   "typed_topic": "thế giới của con",
+   "catalog_topic": null,
+   "subject_cards": 0,
+   "source": "CUSTOM_INPUT_REQUIRED"
+  }
+ ],
+ "look_alike_names": [
+  {
+   "typed": "cá sấu",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con cá"
+  },
+  {
+   "typed": "con cá voi",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con cá"
+  },
+  {
+   "typed": "con bọ ngựa",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con ngựa"
+  },
+  {
+   "typed": "con ngựa vằn",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con ngựa"
+  },
+  {
+   "typed": "con chó sói",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con chó"
+  },
+  {
+   "typed": "con mèo máy Doraemon",
+   "decision": "ON_TOPIC",
+   "app_writes_instead": "con mèo"
+  },
+  {
+   "typed": "con hà mã",
+   "decision": "NEEDS_CLARIFICATION",
+   "app_writes_instead": null
+  },
+  {
+   "typed": "con gấu trúc",
+   "decision": "NEEDS_CLARIFICATION",
+   "app_writes_instead": null
+  },
+  {
+   "typed": "chim cánh cụt",
+   "decision": "NEEDS_CLARIFICATION",
+   "app_writes_instead": null
+  }
+ ]
+}

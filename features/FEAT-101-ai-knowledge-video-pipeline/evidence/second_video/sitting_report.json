@@ -1,0 +1,142 @@
+{
+ "offline": false,
+ "used_minutes_before": 5.6,
+ "calls": [
+  {
+   "step": "cutter warm-up",
+   "at": 4.3
+  },
+  {
+   "step": "paint",
+   "pictures": 1,
+   "at": 9.2,
+   "seconds": 19.4
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A bright meadow with a single red flower and blue sky.",
+   "at": 28.7,
+   "problems": [],
+   "seconds": 172.1
+  },
+  {
+   "step": "paint",
+   "pictures": 1,
+   "at": 9.2,
+   "seconds": 20.7
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A grassy field with tall green blades and a small stone.",
+   "at": 29.9,
+   "problems": [],
+   "seconds": 170.9
+  },
+  {
+   "step": "paint",
+   "pictures": 2,
+   "at": 9.2,
+   "seconds": 20.8
+  },
+  {
+   "step": "paint",
+   "pictures": 1,
+   "at": 9.2,
+   "seconds": 20.8
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A calm blue sky with soft white clouds and a distant tree.",
+   "at": 30.0,
+   "problems": [],
+   "seconds": 174.2
+  },
+  {
+   "step": "paint",
+   "pictures": 1,
+   "at": 9.2,
+   "seconds": 20.8
+  },
+  {
+   "step": "check",
+   "kind": "background",
+   "asked": "A cozy room corner with a wooden table and a window.",
+   "at": 30.0,
+   "problems": [],
+   "seconds": 170.8
+  },
+  {
+   "step": "check",
+   "kind": "prop",
+   "asked": "table",
+   "at": 200.8,
+   "problems": [],
+   "seconds": 7.6
+  },
+  {
+   "step": "cut",
+   "asked": [
+    "table"
+   ],
+   "at": 208.4,
+   "error": "VIDEO_TRIAL_LIMIT",
+   "seconds": 212.9
+  }
+ ],
+ "writer_warm_up": true,
+ "script_seconds": 0.0,
+ "story": {
+  "title": "Chuyến phiêu lưu của con bướm",
+  "scenes": [
+   {
+    "narration": "Đây là con bướm. Con bướm bay ra khỏi bức tranh. Nó đáp xuống một bông hoa nhỏ.",
+    "direction": {
+     "background_en": "A bright meadow with a single red flower and blue sky.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Tranh của con có hai cái râu. Con bướm lắc hai cái râu của nó. Nó ngửi mùi hương của cỏ.",
+    "direction": {
+     "background_en": "A grassy field with tall green blades and a small stone.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó vỗ cánh nhẹ nhàng trên không.",
+    "direction": {
+     "background_en": "A calm blue sky with soft white clouds and a distant tree.",
+     "props": []
+    }
+   },
+   {
+    "narration": "Con bướm đang ở trong bức tranh. Con bướm bay về phía bức tranh. Nó dừng lại trước khung tranh.",
+    "direction": {
+     "background_en": "A cozy room corner with a wooden table and a window.",
+     "props": [
+      {
+       "name_en": "table",
+       "side": "left",
+       "size": "large"
+      }
+     ]
+    }
+   },
+   {
+    "narration": "Con bướm bay vào trong bức tranh. Nó nằm yên trên cánh hoa. Con bướm mỉm cười và ngủ.",
+    "direction": {
+     "background_en": "A quiet garden path with a wooden bench and fallen leaves.",
+     "props": []
+    }
+   }
+  ],
+  "review": {
+   "scenes": []
+  }
+ },
+ "gpu_minutes_by_clock": 15.6,
+ "limit_reached": true
+}

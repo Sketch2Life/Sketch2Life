@@ -29,7 +29,16 @@ config.watchFolders = [
   // that app's dependency links too, without watching sibling applications.
   ...(appNodeModules === lexicalAppNodeModules ? [] : [appNodeModules]),
 ].map((folder) => fs.realpathSync(folder));
-config.resolver.disableHierarchicalLookup = true;
+// Honor each package's own pnpm dependencies, rather than selecting an unrelated
+// version from the flattened store (for example Node-only webidl-conversions).
+config.resolver.disableHierarchicalLookup = false;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Keep one React/React Native runtime across Expo packages and workspace code.
+  if (['react', 'react-native'].some(name => moduleName === name || moduleName.startsWith(name + '/'))) {
+    return context.resolveRequest(context, path.join(lexicalAppNodeModules, moduleName), platform);
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
 config.resolver.nodeModulesPaths = [
   appNodeModules,
   ...fs.readdirSync(pnpmVirtualStore, {withFileTypes: true})

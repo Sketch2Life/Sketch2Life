@@ -295,3 +295,240 @@ The owner corrected Rev29: the sign-in composition shown on the open Teacher rou
 The /login route now opens the Teacher sign-in form by default. The Teacher, School Manager, and Platform Admin buttons update the selected role in the same layout. Compatibility sign-in URLs select their corresponding role there. Teacher continues using Firebase plus backend assignment resolution; School Manager continues using BE1/Firebase with the existing school_admin assignment gate; Platform Admin remains blocked on the missing role/capability discovery API. No provider, backend, authorization, session-bypass, or mobile behavior changed.
 
 EV-036 records desktop/mobile captures, route aliases, focus retention, zero browser/runtime/external-request errors, and that no credential or product API request was made. Build/lint/browser results and pre-commit repository validator results are recorded in the evidence note and Rev30 status. The approved single local commit was amended after final validation; the branch remains one commit ahead and nothing was pushed.
+
+## Revision 31 — Teacher API integration and UI rebuild plan — 2026-11-16
+
+The owner requested a Teacher-first implementation plan mapped to the current canonical SRS and backend APIs, using the applicable frontend, UX, architecture, decomposition and repository-harness skills. New planning uses FEAT-063 v2.7-draft Rev60 (SHA-256 70DA43A35106E8C02B4BB8FCCB9628C0376C9E7EA6CFC51909ACB569703B218B) per docs/context/SRS_AUTHORITY.md. Older FEAT-066 Rev68 records remain historical and unchanged. Plan: plan/PLAN_REV31_TEACHER_API_UI_REBUILD_20261116.md (SHA-256 2EB6235B8F8DFB5EB6EC4098FA2892687102DD4D922360E16751F6D21DA0E5E7). Static API crosswalk: evidence/notes/EV-037_TEACHER_API_UI_CROSSWALK_REV31_20261116.md. The plan separates currently wired APIs, backend-present-but-unwired/version-gated routes, conditional Modal APIs and missing Teacher contracts. No implementation, approval-ledger change, runtime/API call, test, commit or push was made; implementation remains awaiting explicit approval.
+## Revision 32 — Platform Admin available API wiring — 2026-11-16
+
+The owner approved the existing safe Admin API scope. FEAT-063 v2.7-draft Rev60 remains the canonical unsigned SRS. Plan: plan/PLAN_REV32_PLATFORM_ADMIN_AVAILABLE_API_INTEGRATION_20261116.md, SHA-256 56A6985B7D486E79F1B8C9AB39B4C56275BC401C7ECF4730014D01BC167A1A92; approval is in the root task ledger. The Admin overview health panel now uses the configured API base instead of blocking non-loopback URLs, while labeling the result narrowly and retaining explicit async/error/retry states. Existing role resolution and account list/create/update integrations were retained. Moderation and other unsupported panels remain blocked. EV-038 records the change and its static-only validation limits; no live API call, test/build, commit or push was performed.
+## Revision 33 — Docker API verification and FE handoff — 2026-11-17
+
+The owner requested that BE run in Docker, its APIs be probed, and FE remain available for manual testing. Plan Rev33 (SHA-256 0AB2F79A26EDCBA27871C559016A8A6A56466DA82867519E2FB147995C8380F0) and approval are recorded before service startup. PostgreSQL and the API container are healthy; `GET /health` returns 200. Auth/account GETs return expected 401 without a credential. The generated OpenAPI document is FE-projected and omits these route families; source route registration and 401 behavior confirm their guard is reached.
+
+Full Compose startup is partial: Quay denied the MinIO image with HTTP 401, the renderer's ignored dist-demo artifact was absent, and pnpm stopped on its offline supply-chain metadata check. A local API image omitting only the optional static renderer copy was used; MinIO, ClamAV and Redis are not running. Direct CORS is absent, so an ignored same-origin Vite proxy was started at 127.0.0.1:5174; the pre-existing 5173 server was preserved. EV-039 has exact statuses and limits. No account data, credentials, mutations, app tests, commit or push were used.
+
+## Revision 33 rerun preflight - 2026-11-19
+
+The owner asked to start the backend again for FE testing. The existing Rev33 approval covers the no-volume-reset Compose startup and read-only API checks. In this session, Docker Desktop's named pipes returned `permission denied`, `wsl --status` returned `Wsl/E_ACCESSDENIED`, and no PostgreSQL listener was available. The host Uvicorn fallback exited because the existing venv lacks the Dockerfile's pinned `av==18.1.0` image-admission dependency. No service was left running and no probes or data operations were performed. See EV-058; the 2026-11-17 Rev33 success above is historical and does not describe the current runtime.
+## Revision 34 — Platform Admin test account — 2026-11-17
+
+The owner requested a test account for the active Admin FE/API task. Plan Rev34 (SHA-256 3EBDE69AFFA105F09DFB04901DA5539EE555361EBCBC3F8D035831A5291A9EBE) and root approval cover one QA identity in the verified nonproduction `sketch2life-dev` project. The empty local Docker database received only the `be1_core` and `lesson_library` migration branches needed for identity/role persistence. The supported bootstrap created the Platform Admin identity; password sign-in succeeded, `/api/auth/v1/me` returned role `platform_admin`, and account-list GET returned HTTP 200 with total 1. FE port 5174 received the dev Firebase config and same-origin API base; original port 5173 remains available. Credentials and bearer token are excluded from repository records and are delivered privately in the owner-facing reply. No production project, email, Content Admin capability, child media, app suite, source edit, commit or push.
+## Revision 35 — Active FE port API proxy — 2026-11-17
+
+The owner observed a backend-data error in the in-app browser on 127.0.0.1:5173. That port was using the original Vite process without a proxy, while the same-origin workaround existed only on port 5174. Replaced only the verified worktree Vite process on 5173 with an ignored temporary `/health` and `/api` proxy, injected the already-configured `sketch2life-dev` Firebase web config in process memory, and set the FE API base to 5173. The screenshot's typed email was not the generated QA account; use the Platform Admin test account recorded in EV-040. Port 5174 remains available. EV-041 records HTTP statuses. No tracked source, account, backend, or credential was changed in this correction.
+
+## Revision 36 — Platform Accounts crayon UX rebuild (2026-11-17)
+
+The owner explicitly selected the attached unsigned v2.7-draft SRS dated 2026-11-13 with Rev69 amendments for this task; its hash and the repository Rev60 authority mismatch are recorded in Plan Rev36 and EV-042. The authority register remains unchanged.
+
+The Platform Admin accounts page now uses responsive crayon styling and truthful loading/error/empty/results states. API/auth failure hides stale rows and never appears as a successful empty list. Filters submit by Enter, create is disabled until an authenticated list succeeds, and School Manager organization ID is inline. Existing GET/POST/PATCH APIs and authorization remain unchanged. Content Admin stays a permission rather than a role; child profile/media access stays denied by default.
+
+EV-042 records visual captures at four sizes, build/lint results, no-session runtime limits, and remaining offset-vs-cursor, capability API, and audit-viewer gaps. No app test suite, account mutations, commit or push.
+
+
+## Revision 37 — Platform Admin sidebar crayon redesign — 2026-11-17
+
+The owner requested a redesign of the Platform Admin sidebar shown in EV-043. Plan Rev37 and direct-owner approval were recorded before source edits. A portal-scoped override in apps/web/src/modules/platform-admin/styles/admin-rebuild.css corrects link color hierarchy and oversized group headings, separates waiting API state, and groups the verified session with its account actions. Routes, labels, auth behavior, shared-shell JSX, and Teacher/School Manager styles remain unchanged.
+
+EV-044 records desktop/tablet/mobile captures, successful drawer and scroll checks, no horizontal overflow or runtime exceptions, production build and diff-check passes, plus existing shared-shell lint warnings. The overview can perform its existing read-only GET /health probe; no credentials or protected mutations were submitted. No application test suite, commit, or push.
+
+## Revision 38 — Platform Accounts zoom-width layout — 2026-11-17
+
+The owner reported the Platform Accounts action column overlapping Revision and account email wrapping excessively when zoom narrows the effective viewport. The confirmed CSS gap was the shared shell drawer breakpoint at 820px versus the account table-to-card breakpoint at 700px; table auto layout also left the action column without a width guarantee.
+
+Rev38 keeps a fixed 5-column table through 1120px with explicit column proportions, smaller status metadata and stacked action buttons; the action header is visible. The existing labelled account-card layout now activates through 900px to protect the reduced content width. User APIs, authorization, data, roles and mutations remain unchanged.
+
+EV-046 records browser viewport measurements at eight sizes. The isolated browser had no Firebase credential, so it rendered the authentication recovery state without an account row; no fixture or token was injected. Build, UsersPage lint and diff check passed. The actual populated action row was not independently captured after the change. No app test suite, account mutation, commit or push.
+## Revision 39 — School Manager API/UI crosswalk — 2026-11-17
+
+The owner requested the remaining Platform Admin API check, followed by preparation for School Manager. Static inspection of `origin/dev` found no additional complete, SRS-ready Admin feature API: account GET/POST/PATCH are already wired; the lesson moderation PATCH lacks queue/exact-version reads and its backend guard does not enforce the SRS Content Admin permission. Manager planning starts from the existing public lesson review and class list/create flows. Assignment, roster/consent and Parent-group contracts are available in backend routes but not wired in the reviewed Manager UI; quota/billing and organization feedback-thread APIs were not found. Plan Rev39 and EV-047 record the crosswalk. This is planning only; no code or approval register was changed.
+
+## Revision 40 — School Manager API integration plan — 2026-11-17
+
+The owner requested a concrete Manager API integration plan including login and route count. Rev40 records 17 Manager business routes (six already wired, ten proposed for integration and one class-assignment command blocked by missing scoped Teacher discovery), plus shared backend `GET /api/auth/v1/me`, for 18 relevant BE routes. Firebase sign-in is performed by the FE SDK, not a BE login route. The plan sequences organization/roster/consent and Parent-group flows, preserves existing review revision gates, and defers missing quota/billing/feedback contracts. Rev40 is planning-only and awaits implementation approval.
+
+## Revision 41 — Manager login/auth API verification — 2026-11-17
+
+The owner approved Plan Rev41 to verify the Manager login chain, test it, and record results. Source tracing confirmed the existing FE uses Firebase SDK sign-in, shared `GET /api/auth/v1/me` role resolution, and BE1 organization assignment validation before setting the Manager portal session. A test reproduced a runtime config mismatch: the app did not read the `VITE_BE1_*` names documented by `.env.example`; the shared resolver now falls back to those names after injected and generic config. Added focused auth-flow coverage and corrected a stale Manager gate test that used a standalone route causing a redirect loop. Two focused files passed 8 tests; production build passed; full Oxlint exited 0 with warnings and no errors. Local health returned 200; unauthenticated auth and assignment routes returned 401. No FE dev server was active at 5173, and a real authenticated login was not exercised because no Manager test credentials were available; no account or role was mutated. EV-049 records exact evidence and limits.
+
+## Revision 42 — Manager QA account and live login — 2026-11-17
+
+The owner explicitly requested a test Manager account, live login verification, and then continuation with business APIs. Rev42 account provisioning and Rev43 conditional business API integration plans/hashes are recorded in `approvals/TASK_APPROVAL.md` before any new mutation. Read-only preflight found the dev API and PostgreSQL healthy, Firebase Admin configured for `sketch2life-dev`, one existing Platform Admin, and zero Manager identities, organizations, or assignments. The worktree currently has no Firebase Web config and port 5173 is not active. No account or organization was created; Rev42 waits for the matching local Web config so no orphan identity is left behind. Rev43 is approved only after live Manager login and both auth/scope reads pass. EV-050 records the sanitized preflight.
+
+## Revision 44 — Manager QA bootstrap ordering repair — 2026-11-17
+
+The owner provided the ignored Firebase Web config and requested a QA Manager account, live login check, then business API integration. Firebase password sign-in worked, but the supported BE1 first-school-admin bootstrap failed with an organization-assignment foreign-key IntegrityError. Each temporary Firebase identity was deleted; read-only database counts were one existing identity, zero organizations, and zero assignments. Plan Rev44 approves only an explicit parent flush before assignment insertion, a focused ordering test, and retry of the same local QA login flow. No QA account has been retained yet.
+
+## Revision 45 — Manager QA login and business API integration — 2026-11-17
+
+The owner supplied ignored Firebase Web config for sketch2life-dev. A PostgreSQL foreign-key error exposed that the supported first-school-admin bootstrap added an assignment before its parent organization row was flushed. Plan Rev44 records the focused fix and owner authorization. The first two temporary Firebase identities were deleted after rollback; the final reserved-domain QA account was retained only after password sign-in, authenticated school_manager role resolution, and the organization-wide school_admin assignment read passed.
+
+Rev43’s conditional login gate is satisfied. The Manager UI now reads organization details, minimal class roster and consent status, and lists/creates Parent groups through the five approved operations. Roster and consent are independently loaded; opaque child IDs and child media/story are not rendered. Parent-group creation uses an explicit submit and Idempotency-Key. Class creation stays disabled because the BE route does not enforce SRS FR-T-03 capacity. Teacher assignment, Parent invitations/membership revoke, consent writes, class assignment, capacity, billing, quota and feedback remain unavailable under current source contracts.
+
+Live authenticated organization, classes and Parent-group GETs returned 200; the QA organization has no classes or groups. No class, child, consent, group, membership, or class-create mutation was sent. The local FE at 127.0.0.1:5173 serves the Manager login route and proxies API/health successfully. No browser automation was available, so interactive Firebase SDK login is left for the owner to exercise with the delivered QA credential. EV-051 records test/build/lint evidence and limits. No commit or push.
+
+## Revision 46 — School Manager navigation and theme restoration — 2026-11-17
+
+The owner requested a complete School Manager navigation cleanup aligned to the latest supplied SRS. Repository authority remains FEAT-063 v2.7-draft Rev60, unsigned, per SRS_AUTHORITY.md; the supplied Rev69 copy was checked for applicable Manager scope and no SRS edit was made.
+
+Source inspection found that PortalRoutes uses school-be1 while the four imported Manager stylesheets only matched school-preview. The Manager CSS now supports both identifiers. Navigation now covers the SRS Manager areas and distinguishes contract-backed routes from missing APIs. Unsupported Teacher assignment/groups, school feedback, capacity, quota, billing and inbox pages remain explanatory and disabled at the workflow level. Roster/consent remains minimal and read-only. The topbar Manager identity is static because there is no profile route.
+
+Production build and focused lint passed; no app test suite was run. The FE server on 127.0.0.1:5173 remains available. No authenticated browser capture could be made because the local CDP endpoint was not running; EV-052 records this limitation. No credentials or child data were stored. No commit or push.
+
+## Revision 47 — shared folder cleanup proposal (2026-11-17)
+
+A proposed organization for apps/web/src/shared is recorded in plan/PLAN_REV47_SHARED_FOLDER_CLEANUP_20261117.md. The current inventory is 17 root files plus the existing assets directory, with 50 direct source references across 27 consumers. The proposed grouping is api, auth, components, navigation and styles; assets stay in place. No source file has been moved. Implementation awaits explicit owner approval of the path map.
+
+
+## Revision 47 — shared folder organization implemented (2026-11-17)
+
+Implemented the approved shared-folder path map: 17 files moved into api/auth/components/navigation/styles; assets preserved. Updated 50 import references across 27 source files, with no runtime logic change. Static scan found no old shared-root paths; 14 clean tracked moved files match HEAD aside from approved import changes, and the existing Manager navigation remains intact. Production build passed; app tests were not run. Evidence is EV-053. No commit or push.
+
+## Revision 48 — Manager API test baseline — 2026-11-17
+
+The 17-route Manager inventory is recorded in plan/PLAN_REV48_MANAGER_17_API_INTEGRATION_AND_TEST_20261117.md; results are in evidence/notes/EV-054_MANAGER_17_API_INTEGRATION_TEST_RECORD_REV48_20261117.md. Current FE status is 11 wired/adapter-backed and six blocked by missing policy/support contracts. Backend full route composition confirms all 17 methods are mounted; the public OpenAPI projection shows only 11. FE focused suite passed 18/18, isolated BE suite passed 90/90, build and required validators passed. No live business write or PostgreSQL acceptance test was run.
+
+## Revision 49 — QA Admin and Manager accounts — 2026-11-17
+
+Plan Rev49 and owner approval cover resetting the two existing dedicated QA accounts in sketch2life-dev. Both Firebase logins and role checks passed; Manager organization assignment and Admin accounts read passed. Credentials are available only in the ignored local tmp/qa-test-accounts.local.md. EV-055 contains sanitized results; no account/role/scope rows or application source were changed.
+
+## Revision 50 — Manager Classes review — 2026-11-17
+
+Authenticated QA GET returned HTTP 200 with zero classes, confirming the screenshot is a valid empty organization state. FR-T-03 still prevents safely enabling creation. Review also found the API-error state renders alongside the empty message. See EV-056; no source changed.
+
+## Revision 51 — consolidated web handoff — 2026-11-17
+
+Owner approved consolidating all current non-ignored web-remediation worktree changes into one new commit for another machine. The scope includes role portals, Admin/Manager/Teacher frontend work, shared folder reorganization, bootstrap fix/test and FEAT-066 records through Rev51. .env and QA credentials in ignored tmp remain local. Validation and file inventory are recorded in EV-057.
+
+## School Manager API gap-closure checkpoint — MGR-1 complete (2026-11-17)
+
+The read-only MGR-0 inventory covers 17 Manager routes and distinguishes source declaration/composition from historical runtime evidence. Owner dispositions for MGR-1 are recorded in D-066-62 and `evidence/notes/MGR_1_OWNER_DISPOSITION_20261117.md`: Manager-to-Parent discovery/invitation stays unavailable pending a separately approved scoped contract; staff cannot create or revoke effective Parent consent; assignment candidates must be verified Teachers in the same organization. The MGR plan remains DRAFT / NOT APPROVED / NOT LAUNCHED. MGR-2 contract design for Billing-owned class capacity is next; implementation remains gated by MGR-7 approval. The owner-selected external Rev69 SRS input and the unchanged repository Rev60 authority pointer are both recorded; neither SRS has been signed or replaced.
+
+## MGR-2 independent review and disposition — 2026-11-17
+
+MGR-2 contract Draft 1 and its source evidence received an independent planning review: ACCEPT WITH NOTES, zero actionable findings. D-066-63 records the planning direction: Billing owns effective capacity; BE1 must obtain a versioned, concurrency-safe admission result before writing; fail closed if capacity cannot be verified; preserve SRS idempotency, GRACE/RESTRICTED, effective-time suspension, and scope behavior. Billing-unavailable public mapping, exact idempotency wire details, reservation/receipt protocol, and route-prefix mapping remain OPEN. The review did not verify runtime, generated OpenAPI, or Billing integration. MGR-2 remains DRAFT / NOT APPROVED / NOT LAUNCHED; no source or official Task Approval changed. Next roadmap work is MGR-3 contract planning, subject to its listed parallel dependencies and owner availability. See `evidence/notes/MGR_2_COLD_REVIEW_OWNER_DISPOSITION_20261117.md`.
+
+## MGR-2 Rev60 citation correction and cold review R3 — 2026-11-17
+
+The R2 traceability finding was corrected in the MGR-2 plan and source evidence. They now state that Rev60 §9.6 line 791 contains the general idempotency-key requirement; §§21.1/21.4 provide the key scope and replay/mismatch semantics; and §9.8 line 835 provides the HTTP 400 `INVALID_IDEMPOTENCY_KEY` mapping. The proposed route-group listing at §9.6 lines 766–775 is kept distinct from those requirements. An independent cold review of the exact updated pins returned **ACCEPT, zero P0/P1/P2/P3 findings**. The review was read-only and did not inspect the external SRS or verify runtime/generated OpenAPI/Billing integration. Current plan/evidence pins and the review are recorded in `evidence/notes/MGR_2_COLD_REVIEW_DRAFT1_R3_20261117.md`.
+
+MGR-2 remains **DRAFT / NOT APPROVED / NOT LAUNCHED**. Billing-owned protocol details, exact idempotency wire/receipt details, public outcomes for unavailable or stale Billing decisions, and route-prefix mapping remain open. No source, official approval, SRS, or decision record changed; no tests, validators, runtime, database, Docker, network/provider, or Modal commands were run.
+
+## MGR-7 bounded BE approval checkpoint — 2026-11-18
+
+The owner conditionally approved the exact MGR-7 package after coordinator review and its R2 cold review returned ACCEPT with no findings. The feature-local `approvals/TASK_APPROVAL.md` records the exact plan pin, six-file BE allowlist, behavior, exclusions, and verification boundary. Approval covers implementation edits only; tests/build/typecheck/lint/validators/diff-check/OpenAPI/runtime and external service commands still require a separate owner launch instruction. MGR-7 implementation has not started. MGR-2 through MGR-6 remain separate open contract gaps; MGR-9 FE integration is not approved and must follow BE implementation evidence and its own approval.
+
+### 2026-11-18 — MGR-8 verification attempt
+
+P1 preflight passed, but the first authorized pytest command remained pending without captured output and was interrupted. No exit code or test summary is available; the second command was not run. MGR-8 remains NOT VERIFIED. See the implementation verification evidence note.
+
+### 2026-11-18 — MGR-8 diagnostic
+
+D1 passed 8 tests. D2 was interrupted after about 12 minutes with no log growth for 10 minutes; faulthandler located the wait in the OpenAPI Swagger/TestClient test during AnyIO and Windows asyncio portal setup. D3 was not run. The diagnostic does not decide the MGR-8 verification gate; owner disposition remains required. See the diagnostic evidence note.
+
+### 2026-11-18 — MGR-8 owner-run results and fixture amendment
+
+The owner ran D2 and D3 in their own terminal, outside the Codex sandbox, which hangs on loopback sockets. D2 (OpenAPI catalog): 2 passed, 1 failed with `KeyError: 'description'` at test line 332. The cause is a pre-existing `dev` `app.py` description gate that the M2 branch already removed; the MGR-7 catalog assertions from line 460 were never reached. D3 (Lesson Library integration): 6 of 7 failed with 403 `ACCOUNT_SCOPE_UNAVAILABLE`, because the fixture created adults without `account_role`. The owner approved a scoped amendment ("Approve the fix"), recorded in Task Approval, which sets `account_role` on the four synthetic adults; no other line changed. The owner-run D3-R2 gave 6 passed and 1 failed. The passes include the MGR-7 default-25 list test and the 400 `INVALID_IDEMPOTENCY_KEY` retry assertion. The failure is the teacher PDF upload test: 503 `DEPENDENCY_UNAVAILABLE` because no ClamAV answered at 127.0.0.1:3310, and MGR-7 did not change that test. MGR-8 stays NOT VERIFIED pending owner disposition; the D2 path (wait for M2, port `app.py`, or accept the limitation) is undecided. See `evidence/notes/MGR_8_OWNER_RUN_RESULTS_20261118.md`.
+
+### 2026-11-18 — MGR-8 owner disposition: PARTIAL
+
+The owner's instruction was relayed by the coordinating BE session ("Theo SRS và đề xuất cho tôi sau đó đưa câu trả lời cho phiên đó đi"). MGR-8 is recorded as **PARTIAL — runtime behaviour verified, catalog pending**.
+
+- **Runtime behaviour: verified.** D1 passed 8 tests, and D3-R2 passed 6 of 7, covering the default-25 lists (SRS §21.1) and `INVALID_IDEMPOTENCY_KEY` (SRS §21.4).
+- **Environment limit, accepted:** the teacher PDF upload test failed with 503 because ClamAV was not running.
+- **Catalog: not verified.** The `openapi_contract.py` change has no passing test, and SRS §9.6 requires OpenAPI reconciliation, so it must not be committed unverified.
+- **D2 direction: (a), wait for M2 on `dev`.** No `app.py` port.
+
+Next steps, each only on the owner's word: M2 reaches `dev`; S-LL is rebased onto it; the owner re-runs D2 and D3; an independent review runs (Sonnet 5.5 high); then one S-LL commit. No commit until then. See the "Owner disposition" section of `evidence/notes/MGR_8_OWNER_RUN_RESULTS_20261118.md`.
+
+## 2026-11-18 — MGR-8 VERIFIED on the consolidated M2 branch
+
+The S-LL work (MGR-7 change and MGR-8 verification) moved from `.worktrees/manager-api` to the root checkout's M2 branch under the owner-approved consolidation plan. The steps were:
+- commit `b95fed64` (Bruno and FEAT-081 records);
+- merge `b93d7334` (`dev` plus the Phase A commit `9ceaf6cf`);
+- the S-LL patch applied cleanly.
+
+The owner then ran the tests in their own terminal:
+
+| Test | Result |
+|---|---|
+| D1 unit | 8 passed |
+| D2 catalog | 5 passed, including the MGR-7 assertions |
+| D3 integration | 6 of 7 passed: both MGR-7 behaviours pass; the PDF upload test needs ClamAV |
+| `test_app_composition` | 7 passed |
+
+The owner decision was "R ok verified làm bước 5 đi": MGR-8 is **VERIFIED**, with the ClamAV PDF test recorded as an environment limit outside MGR-7. ClamAV becomes a prerequisite for the Teacher C-T upload slice, the L5 upload runs and Phase D.
+
+Evidence: `evidence/notes/MGR_8_ROOT_RUN_RESULTS_20261118.md` (6,785 bytes, `19A6E63C106EFF951A162CF4B48475FBF442EF3656A30D29F910FFC2CECE1601`). Next: an independent evidence review, then one S-LL commit on the owner's word.
+
+## 2026-11-18 — CONV-1 done (BE queue slot 1)
+
+CONV-1 applied the D-066-68 conventions to the BE1, Lesson Library, Platform Admin, auth and Teacher AI families:
+- one §9.8 envelope with Vietnamese messages;
+- `X-Request-ID` on every response;
+- validation errors as 400 `INVALID_REQUEST`, with non-echoing field errors;
+- uniform 404 for out-of-scope access, with 403 only for in-scope role refusals;
+- generic code mapping;
+- `If-Match` errors as 400;
+- OpenAPI 400 for the catalogued BE1 and Lesson Library operations.
+
+`/api/parent/v1/ai` and the M2 Parent families are unchanged. It was implemented and verified in `.worktrees/conv1` on the local branch `feature/feat066-conv1` (D-066-71, CV-B: never pushed). The fixture scope amendment is recorded in `approvals/TASK_APPROVAL.md`.
+
+**Next in the BE queue:** FR-C-08 (FEAT-063), then SEED-1. Billing is frozen by the owner.
+
+## Goal v4 Phase A web wiring - Teacher (2026-11-23)
+
+- Current task: implement the approved Goal v4 Phase A Teacher wiring in `apps/web`, using the final Teacher route list and launch-prompt contract. This task is separate from the historical FEAT-066 School Manager and MGR work.
+- Canonical requirements remain the unsigned FEAT-063 SRS v2.7-draft at the path in `docs/context/SRS_AUTHORITY.md`; the final Phase A contract controls route behavior for this integration.
+- Approved plan: `plan/PLAN_V4A_FE_WEB_WIRING_20261123.md` revision 52; approval and SHA-256 are in `approvals/TASK_APPROVAL.md`.
+- Worktree/branch: `D:\GitHub\Sketch2Life\.worktrees\ui`, `codex/fe-ui-web-remediation`.
+- Scope includes Teacher API, services, components, pages, copy, named tests, and FEAT-066 records/evidence. Parent/mobile and backend are excluded.
+- Selected behavior: if visible gates are met but the run remains in `PREPARATION_REVIEW`, show a waiting hint; do not resend context confirmation.
+- No commit, push, stage, stash, branch switch, `.env`, `debug.keystore`, credentials, or model weights. Run logs stay in `E:\AI_LOG\CODEX\fe-v4a-web\`.
+- Preflight found the BE worktree at `db7e3920` with final Phase A commit `930da61e` as an ancestor and additional committed/dirty BE work. This job will not edit that worktree and will report the tip difference.
+
+## 2026-11-23 — Goal v4 Phase A Teacher implementation review
+
+- Implementation is complete for owner review. API, UI, tests, plan, approval, decision, status, and feature evidence are recorded under FEAT-066.
+- `npm --prefix apps/web run check`: exit 0; build passed; lint exited 0 with unrelated warnings; 67 test files and 684 tests passed.
+- Security and architecture validators passed. `git diff --check` exited 0. Harness validation is blocked by pre-existing missing `apps/mobile/package.json` and FEAT-072 harness paths; see `evidence/notes/EV-066-059_V4A_WEB_WIRING_20261123.md`.
+- The BE checkout tip is `db7e3920`; supplied final `930da61e` is an ancestor. No Teacher contract contradiction was found in the reviewed code.
+- No commit, push, stage, stash, or branch switch occurred.
+## Goal v4 Phase A Parent Android wiring - 2026-11-23
+
+The owner launched the task in the prompt and the task-specific plan and approval were recorded before implementation. Scope stayed in `apps/ui-mobile`; this worktree remains uncommitted and unstaged. The adopted Phase A route list and prompt set the Parent integration contract. FEAT-063 SRS v2.7-draft remains unsigned.
+
+Implementation covers activity list and selection, implicit first-story start from the last successful activity/context gate, run confirmation fields, safe re-confirmation and safety-block recovery, completed playback from history, and nullable post-video activities. First story creation does not call the legacy `story-revisions` route. Resuming `PREPARATION_REVIEW` reloads the activity list as needed; `SCRIPT_GENERATING` uses the first-story wait reader.
+
+The task text has one sequencing conflict: work item 3 says load activities after both subject and context confirmation, while the final R3 text says activity selection is expected first and context confirmation last. The implementation follows the explicit final order and still handles either gate as the last successful gate. No other conflict with the supplied final route list was found during this task.
+
+Verification: all six requested gates passed. Vitest: 18 files, 228 tests, and `UI_COPY_AND_RECOVERY_VALID`. `evidence/notes/PHASE_A_PARENT_ANDROID_WIRING_EVIDENCE_20261123.md` records the gate outputs. No lint script or native Android test suite is present in `apps/ui-mobile`; optional Gradle assembly was not run.
+
+## Goal v4 Phase B T-7e Teacher roster paging — 2026-11-24
+
+- Current task: update only the Teacher roster API and T05 class detail UI in apps/web for the final Phase B contract. The route list is tmp/phase-v4/PHASE_B_FINAL_ROUTE_LIST_20261124.md §1; decision D-066-100 controls eligibility, count, paging, and removed-409 behavior. FEAT-063 SRS v2.7-draft remains unsigned.
+- Plan: revision 53, plan/PLAN_V4B_FE_WEB_T-7E_20261124.md; owner launch recorded in approvals/TASK_APPROVAL.md before app edits.
+- The worktree decision file lacked D-066-100 even though the repository-root copy and final route list contained it. The D-066-100 record was synchronized into this worktree's FEAT-066 decision file for traceability.
+- teacherRosterApi.profiles follows pages at limit 100, passes cursors through, deduplicates child IDs, returns the first page's active_profile_count, and preserves rows loaded before a later-page error. T05 renders this server-filtered list and uses the aggregate count for the safe empty state.
+- teacherRosterApi.consents remains for consent purpose/status details. Its failure now shows a consent-detail warning only when that call fails; it does not suppress the roster because the roster endpoint already applies the synthetic/effective-consent filter. No per-child exclusion reason is shown. The roster-specific CONSENT_NOT_EFFECTIVE branch and rosterError carve-out are removed.
+- Synthetic create success copy now allows the synthetic profile to appear in the roster. School Manager modules, backend, and mobile remain out of scope.
+- Implementation and checks are recorded in evidence/notes/EV-066-060_V4B_WEB_T7E_20261124.md. The harness validator reports the repository's missing apps/mobile/package.json; no unrelated repair is included.
+- No stage, commit, push, stash, or branch switch occurred. Changes remain in the named worktree for owner review.
+
+## Goal v4 Phase B T-12b/T-12c Teacher profile wiring - 2026-11-24
+
+- Current task: implement the Teacher profile revisions/edit and support-needs client in apps/web only, using the final Phase B route list sections 3 and 4 and D-066-101.
+- Plan: revision 54 in plan/PLAN_V4B_FE_WEB_T-12BC_20261124.md; task-specific approval and plan hash are in approvals/TASK_APPROVAL.md.
+- T-7e completed its implementation and left uncommitted Teacher roster changes; this task preserved and built on them.
+- The worktree copy lacked D-066-101. The root decision record was synchronized before app edits. D-066-102 records the UI paging/safe-state choices; D-066-103 clarifies support-needs same-key retry behavior.
+- Implemented revision history on demand at limit 100, changed-fields-only editing, safe error handling, and a support-needs panel with no-store requests and close-time state clearing.
+- The BE1 support-needs routes remain outside the published SRS operation set. The final route contract controls this integration; the SRS route addition remains an owner open item.
+- Evidence: evidence/notes/EV-066-061_V4B_WEB_T12BC_20261124.md. Final repository gate results are recorded there.
+- No backend, mobile, or School Manager code changed. No stage, stash, branch switch, commit, or push.
+
+## Goal v4 Phase B Android Parent T-12a/T-12c/BR-20 — 2026-11-24
+
+The owner-launched task `fe-v4b-android-t12ac` is implemented in `apps/ui-mobile` on `feature/fe-mobile-remediation`. Its approved plan and task-specific approval amendment are recorded in `plan/GOAL_V4_PHASE_B_ANDROID_T12AC_PLAN_20261124.md` and `approvals/TASK_APPROVAL.md`. The implementation adds Parent context entries and the selected-context V2 confirmation path, the ephemeral support-needs screen, and BR-20 safe field errors. D-066-101 remains the product decision; no new product or backend decision was made, and no production support-needs key source is configured.
+
+All six requested gates passed after the final source changes. Detailed results and implementation evidence are in `evidence/notes/GOAL_V4_PHASE_B_ANDROID_T12AC_EVIDENCE_20261124.md`. Status is implemented and verified, pending owner review. The FEAT-063 v2.7-draft remains unsigned. No backend/runtime call, commit, stage, push, branch change or screenshot was made; optional Gradle assembly was not run.

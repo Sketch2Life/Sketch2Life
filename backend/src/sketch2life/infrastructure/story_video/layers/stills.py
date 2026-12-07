@@ -1,0 +1,94 @@
+"""One picture of every scene of a learning script, drawn on the CPU for the adult (FEAT-099 P5).
+
+The pictures use the same layers as the video. The voice does not exist yet, so each sentence is
+given the same length; the parts are those of this preparation (none unless it can read them).
+"""
+
+from __future__ import annotations
+
+import copy
+import io
+import logging
+import threading
+from typing import Any, Final
+
+from sketch2life.application.ports.story_video import VideoRenderRequest
+from sketch2life.application.video_pipeline.caption_plan import split_clauses
+from sketch2life.application.video_pipeline.ports import VideoPipelineError, VideoSource
+from sketch2life.domain.layer_beats import scene_beats, scene_facts
+from sketch2life.domain.layer_scene import plan_scene
+from sketch2life.domain.layer_stage import scene_words
+from sketch2life.infrastructure.story_video.layers.engine import (
+    LayerAssets,
+    setting_of,
+    subject_of,
+)
+
+_LOG = logging.getLogger(__name__)
+SIZE: Final = (640, 360)
+_LEAD_MS: Final = 500
+_CLAUSE_MS: Final = 2_200  # what a sentence is given before its voice exists
+_PAUSE_MS: Final = 300
+_SHOWN_AFTER_MS: Final = 1_200  # a label or circle is fully there this long after it starts
+
+
+class LayersSceneStills:
+    def __init__(self, sources: Any, preparation: Any) -> None:
+        self._sources = sources  # ``read(VideoRenderRequest) -> VideoSource | None``
+        self._preparation = preparation
+        self._lock = threading.Lock()  # one script's pictures at a time
+
+    def read(self, run_id: str, story_revision_id: str) -> tuple[tuple[int, bytes], ...]:
+        """``(scene_index, JPEG)`` for each scene; nothing when there is no script or no picture."""
+
+        source = self._sources.read(
+            VideoRenderRequest("", run_id, story_revision_id, "", 0, "")
+        )
+        if source is None or not source.learning:
+            return ()
+        try:
+            with self._lock:
+                return self._draw(source)
+        except VideoPipelineError as error:
+            _LOG.warning("scene_stills_unavailable code=%s", error.code)
+            return ()
+
+    def _draw(self, source: VideoSource) -> tuple[tuple[int, bytes], ...]:
+        main = next((item.entity_id for item in source.subjects if item.role == "main"), None)
+        labels = {item.entity_id: item.label for item in source.subjects}
+        assets: LayerAssets = self._preparation.assets(
+            source.drawing_png, source.drawing_sha256, source.subject_boxes, labels, main
+        )[0]
+        scenes = source.learning["scenes"]
+        words = scene_words(source.learning)
+        renderer = copy.copy(assets.renderer)
+        found = []
+        for number, entry in enumerate(scenes, start=1):
+            clauses, start = [], _LEAD_MS
+            for text in split_clauses(str(entry.get("narration", ""))):
+                clauses.append((text, start, start + _CLAUSE_MS))
+                start += _CLAUSE_MS + _PAUSE_MS
+            scene = plan_scene(
+                beats=scene_beats(clauses, scene_facts(source.learning, entry["scene_index"])),
+                subject=subject_of(assets),
+                duration_ms=max(start, _LEAD_MS + _CLAUSE_MS),
+                age_months=source.age_months,
+                is_first=number == 1,
+                is_last=number == len(scenes),
+            )
+            if scene.events:
+                first = scene.events[0]
+                moment = min(first.start_ms + _SHOWN_AFTER_MS,
+                             (first.start_ms + first.end_ms) // 2 if first.end_ms > first.start_ms
+                             else first.start_ms)
+            else:
+                moment = scene.duration_ms // 2
+            setting = setting_of(assets, words, int(entry["scene_index"]), renderer.size)
+            picture = renderer.still(scene, moment, setting).resize(SIZE)
+            out = io.BytesIO()
+            picture.save(out, "JPEG", quality=82)
+            found.append((int(entry["scene_index"]), out.getvalue()))
+        return tuple(found)
+
+
+__all__ = ["SIZE", "LayersSceneStills"]

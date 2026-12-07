@@ -1,23 +1,23 @@
 /* School Manager authenticated UI — warm, calm and readable for school staff. */
-html[data-portal="school-preview"] .mg-shell {
-  --mg-canvas: #F3F1E8;
-  --mg-surface: #FBFAF5;
-  --mg-raised: #FFFFFF;
-  --mg-ink: #26372C;
-  --mg-muted: #596B5F;
-  --mg-subtle: #68766B;
-  --mg-line: #D9DED3;
-  --mg-accent: #3D6848;
-  --mg-accent-strong: #31563B;
-  --mg-accent-soft: #E7EFE5;
-  --mg-on-accent: #FFFFFF;
-  --mg-sun: #DDB458;
-  --mg-sun-soft: #F5EEDB;
-  --mg-clay: #94533D;
-  --mg-clay-soft: #F3E6DF;
-  --mg-neutral-soft: #EEF0E9;
-  --mg-focus: #8A5A16;
-  --mg-shadow: 0 8px 24px -20px rgba(39, 54, 42, 0.28);
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell {
+  --mg-canvas: var(--s2l-ui-paper-muted);
+  --mg-surface: var(--s2l-ui-paper);
+  --mg-raised: var(--s2l-ui-paper);
+  --mg-ink: var(--s2l-ui-ink);
+  --mg-muted: var(--s2l-ui-ink-soft);
+  --mg-subtle: var(--s2l-ui-mint);
+  --mg-line: var(--s2l-ui-mint-soft);
+  --mg-accent: var(--s2l-ui-primary);
+  --mg-accent-strong: var(--s2l-ui-primary-hover);
+  --mg-accent-soft: var(--s2l-ui-primary-soft);
+  --mg-on-accent: var(--s2l-ui-primary);
+  --mg-sun: var(--s2l-ui-butter);
+  --mg-sun-soft: var(--s2l-ui-paper-muted);
+  --mg-clay: var(--s2l-ui-coral);
+  --mg-clay-soft: var(--s2l-ui-paper-muted);
+  --mg-neutral-soft: var(--s2l-ui-mint-soft);
+  --mg-focus: var(--s2l-ui-focus);
+  --mg-shadow: 0 8px 24px -20px color-mix(in srgb, var(--s2l-ui-shadow-tint) 28%, transparent);
   box-sizing: border-box;
   display: flex;
   min-height: 100vh;
@@ -25,9 +25,9 @@ html[data-portal="school-preview"] .mg-shell {
   color: var(--mg-ink);
   font-family: var(--font-display, "Segoe UI", system-ui, sans-serif);
 }
-html[data-portal="school-preview"] .mg-shell *, html[data-portal="school-preview"] .mg-shell *::before, html[data-portal="school-preview"] .mg-shell *::after { box-sizing: border-box; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *::before, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *::after { box-sizing: border-box; }
 
-html[data-portal="school-preview"] .mg-side {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side {
   position: sticky;
   top: 0;
   z-index: 20;
@@ -42,8 +42,8 @@ html[data-portal="school-preview"] .mg-side {
   background: var(--mg-surface);
   border-right: 1px solid var(--mg-line);
 }
-html[data-portal="school-preview"] .mg-side-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 8px 16px; }
-html[data-portal="school-preview"] .mg-role-chip {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 0 8px 16px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-role-chip {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -57,8 +57,8 @@ html[data-portal="school-preview"] .mg-role-chip {
   font-weight: 700;
   white-space: nowrap;
 }
-html[data-portal="school-preview"] .mg-nav { display: flex; flex: 1; flex-direction: column; gap: 5px; padding-top: 4px; overflow-y: auto; }
-html[data-portal="school-preview"] .mg-nav-item {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav { display: flex; flex: 1; flex-direction: column; gap: 5px; padding-top: 4px; overflow-y: auto; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item {
   display: flex;
   min-height: 46px;
   align-items: center;
@@ -73,10 +73,10 @@ html[data-portal="school-preview"] .mg-nav-item {
   white-space: nowrap;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-html[data-portal="school-preview"] .mg-nav-item:hover { background: var(--mg-neutral-soft); color: var(--mg-ink); }
-html[data-portal="school-preview"] .mg-nav-item:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-nav-item.is-active { border-color: #D5E2D2; background: var(--mg-accent-soft); color: var(--mg-accent-strong); font-weight: 750; }
-html[data-portal="school-preview"] .mg-nav-ico {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item:hover { background: var(--mg-neutral-soft); color: var(--mg-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item.is-active { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); font-weight: 750; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-ico {
   display: inline-flex;
   width: 34px;
   height: 34px;
@@ -87,8 +87,8 @@ html[data-portal="school-preview"] .mg-nav-ico {
   background: var(--mg-neutral-soft);
   color: var(--mg-muted);
 }
-html[data-portal="school-preview"] .mg-nav-item.is-active .mg-nav-ico { background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-profile {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item.is-active .mg-nav-ico { background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -98,25 +98,25 @@ html[data-portal="school-preview"] .mg-profile {
   border-radius: 14px;
   background: var(--mg-raised);
 }
-html[data-portal="school-preview"] .mg-profile-text { min-width: 0; }
-html[data-portal="school-preview"] .mg-profile-name { overflow: hidden; color: var(--mg-ink); font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-html[data-portal="school-preview"] .mg-profile-sub { margin-top: 2px; color: var(--mg-subtle); font-size: 13px; line-height: 1.3; }
-html[data-portal="school-preview"] .mg-avatar {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile-text { min-width: 0; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile-name { overflow: hidden; color: var(--mg-ink); font-size: 13px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile-sub { margin-top: 2px; color: var(--mg-subtle); font-size: 13px; line-height: 1.3; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-avatar {
   display: inline-flex;
   width: 36px;
   height: 36px;
   flex: 0 0 36px;
   align-items: center;
   justify-content: center;
-  border: 1px solid #D1DFCF;
+  border: 1px solid var(--s2l-ui-mint-300);
   border-radius: 50%;
   background: var(--mg-accent-soft);
   color: var(--mg-accent-strong);
   font-size: 12px;
   font-weight: 750;
 }
-html[data-portal="school-preview"] .mg-avatar--organization { width: 32px; height: 32px; flex-basis: 32px; border: 0; background: var(--mg-sun-soft); color: #765719; }
-html[data-portal="school-preview"] .mg-logout-btn {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-avatar--organization { width: 32px; height: 32px; flex-basis: 32px; border: 0; background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn {
   display: inline-flex;
   width: 100%;
   min-height: 44px;
@@ -125,7 +125,7 @@ html[data-portal="school-preview"] .mg-logout-btn {
   justify-content: flex-start;
   gap: 9px;
   padding: 8px 11px;
-  border: 1px solid #E7D1C7;
+  border: 1px solid var(--s2l-ui-coral-300);
   border-radius: 12px;
   background: var(--mg-raised);
   color: var(--mg-clay);
@@ -135,10 +135,10 @@ html[data-portal="school-preview"] .mg-logout-btn {
   text-align: left;
   cursor: pointer;
 }
-html[data-portal="school-preview"] .mg-logout-btn:hover { background: var(--mg-clay-soft); }
-html[data-portal="school-preview"] .mg-logout-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-main-wrap { display: flex; min-width: 0; flex: 1; flex-direction: column; }
-html[data-portal="school-preview"] .mg-top {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn:hover { background: var(--mg-clay-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main-wrap { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top {
   position: sticky;
   top: 0;
   z-index: 10;
@@ -149,9 +149,9 @@ html[data-portal="school-preview"] .mg-top {
   gap: 10px;
   padding: 11px clamp(16px, 3vw, 36px);
   border-bottom: 1px solid var(--mg-line);
-  background: rgba(251, 250, 245, 0.96);
+  background: color-mix(in srgb, var(--s2l-ui-paper) 96%, transparent);
 }
-html[data-portal="school-preview"] .mg-top-btn {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top-btn {
   position: relative;
   display: inline-flex;
   width: 44px;
@@ -165,22 +165,22 @@ html[data-portal="school-preview"] .mg-top-btn {
   color: var(--mg-muted);
   cursor: pointer;
 }
-html[data-portal="school-preview"] .mg-top-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-inbox-unavailable {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-inbox-unavailable {
   display: inline-flex;
   min-height: 42px;
   align-items: center;
   gap: 8px;
   padding: 7px 11px;
-  border: 1px solid #E7D8B7;
+  border: 1px solid var(--s2l-ui-butter-300);
   border-radius: 12px;
   background: var(--mg-sun-soft);
-  color: #6E541C;
+  color: var(--s2l-ui-butter-ink);
   font-size: 13px;
   font-weight: 650;
   line-height: 1.35;
 }
-html[data-portal="school-preview"] .mg-org-context {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-org-context {
   display: inline-flex;
   min-width: 0;
   min-height: 42px;
@@ -195,8 +195,8 @@ html[data-portal="school-preview"] .mg-org-context {
   font-weight: 650;
   line-height: 1.35;
 }
-html[data-portal="school-preview"] .mg-main { width: 100%; max-width: 1540px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 40px) 44px; }
-html[data-portal="school-preview"] .mg-toast {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main { width: 100%; max-width: 1540px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 40px) 44px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -210,13 +210,13 @@ html[data-portal="school-preview"] .mg-toast {
   font-weight: 650;
   line-height: 1.5;
 }
-html[data-portal="school-preview"] .mg-toast.ok { border-color: #C9DCC8; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-toast.info { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-ink); }
-html[data-portal="school-preview"] .mg-toast.warn { border-color: #E7D8B7; background: var(--mg-sun-soft); color: #6E541C; }
-html[data-portal="school-preview"] .mg-toast.err { border-color: #E7C7B9; background: var(--mg-clay-soft); color: var(--mg-clay); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast.ok { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast.info { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast.warn { border-color: var(--s2l-ui-butter-ink); background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast.err { border-color: var(--s2l-ui-danger-ink); background: var(--mg-clay-soft); color: var(--mg-clay); }
 
-html[data-portal="school-preview"] .mg-page { display: flex; flex-direction: column; gap: 18px; }
-html[data-portal="school-preview"] .mg-hero {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-page { display: flex; flex-direction: column; gap: 18px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero {
   position: relative;
   display: flex;
   min-height: 126px;
@@ -231,9 +231,9 @@ html[data-portal="school-preview"] .mg-hero {
   background: var(--mg-surface);
   box-shadow: var(--mg-shadow);
 }
-html[data-portal="school-preview"] .mg-hero::before { position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--mg-accent); content: ""; }
-html[data-portal="school-preview"] .mg-hero-left { display: flex; min-width: 0; align-items: center; gap: 16px; }
-html[data-portal="school-preview"] .mg-hero-badge {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero::before { position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--mg-accent); content: ""; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-left { display: flex; min-width: 0; align-items: center; gap: 16px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-badge {
   display: inline-flex;
   width: 54px;
   height: 54px;
@@ -244,14 +244,14 @@ html[data-portal="school-preview"] .mg-hero-badge {
   background: var(--mg-accent);
   color: var(--mg-on-accent);
 }
-html[data-portal="school-preview"] .mg-hero-badge.mint { background: #80682F; }
-html[data-portal="school-preview"] .mg-hero-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-html[data-portal="school-preview"] .mg-title { margin: 0; color: var(--mg-ink); font-family: var(--font-display, inherit); font-size: clamp(24px, 2.2vw, 29px); font-weight: 750; letter-spacing: -0.025em; line-height: 1.18; }
-html[data-portal="school-preview"] .mg-sub { margin-top: 5px; color: var(--mg-muted); font-size: 14px; line-height: 1.5; }
-html[data-portal="school-preview"] .mg-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-html[data-portal="school-preview"] .mg-grid-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 16px; align-items: start; }
-html[data-portal="school-preview"] .mg-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-html[data-portal="school-preview"] .mg-card {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-badge.mint { background: var(--s2l-ui-butter); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-title { margin: 0; color: var(--mg-ink); font-family: var(--font-display, inherit); font-size: clamp(24px, 2.2vw, 29px); font-weight: 750; letter-spacing: -0.025em; line-height: 1.18; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-sub { margin-top: 5px; color: var(--mg-muted); font-size: 14px; line-height: 1.5; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 16px; align-items: start; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -262,16 +262,16 @@ html[data-portal="school-preview"] .mg-card {
   background: var(--mg-raised);
   box-shadow: var(--mg-shadow);
 }
-html[data-portal="school-preview"] .mg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-html[data-portal="school-preview"] .mg-card-title { display: flex; min-width: 0; align-items: center; gap: 10px; margin: 0; color: var(--mg-ink); font-size: 17px; font-weight: 700; line-height: 1.35; }
-html[data-portal="school-preview"] .mg-ico-chip { display: inline-flex; width: 44px; height: 44px; flex: 0 0 44px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; }
-html[data-portal="school-preview"] .mg-ico-chip.sm { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; }
-html[data-portal="school-preview"] .mg-tone-blue, html[data-portal="school-preview"] .mg-tone-mint { border-color: #D3E0D0; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-tone-amber { border-color: #E7D8B7; background: var(--mg-sun-soft); color: #6E541C; }
-html[data-portal="school-preview"] .mg-tone-rose { border-color: #E7C7B9; background: var(--mg-clay-soft); color: var(--mg-clay); }
-html[data-portal="school-preview"] .mg-tone-slate { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card-title { display: flex; min-width: 0; align-items: center; gap: 10px; margin: 0; color: var(--mg-ink); font-size: 17px; font-weight: 700; line-height: 1.35; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-ico-chip { display: inline-flex; width: 44px; height: 44px; flex: 0 0 44px; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-ico-chip.sm { width: 36px; height: 36px; flex-basis: 36px; border-radius: 10px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tone-blue, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tone-mint { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tone-amber { border-color: var(--s2l-ui-butter-ink); background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tone-rose { border-color: var(--s2l-ui-danger-ink); background: var(--mg-clay-soft); color: var(--mg-clay); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tone-slate { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
 
-html[data-portal="school-preview"] .mg-kpi {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -282,24 +282,24 @@ html[data-portal="school-preview"] .mg-kpi {
   background: var(--mg-raised);
   box-shadow: var(--mg-shadow);
 }
-html[data-portal="school-preview"] .mg-kpi.blue, html[data-portal="school-preview"] .mg-kpi.mint, html[data-portal="school-preview"] .mg-kpi.amber { border-color: var(--mg-line); background: var(--mg-raised); }
-html[data-portal="school-preview"] .mg-kpi-row { display: flex; min-width: 0; align-items: center; gap: 12px; }
-html[data-portal="school-preview"] .mg-kpi-num { color: var(--mg-ink); font-family: var(--font-display, inherit); font-size: 32px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
-html[data-portal="school-preview"] .mg-kpi-num.blue, html[data-portal="school-preview"] .mg-kpi-num.mint { color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-kpi-num.amber { color: #765B1E; }
-html[data-portal="school-preview"] .mg-kpi-label { margin-top: 5px; color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
-html[data-portal="school-preview"] .mg-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--mg-neutral-soft); }
-html[data-portal="school-preview"] .mg-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--mg-accent); transition: width 300ms ease; }
-html[data-portal="school-preview"] .mg-bar > span.blue { background: var(--mg-accent); }
-html[data-portal="school-preview"] .mg-bar > span.mint { background: #718A55; }
-html[data-portal="school-preview"] .mg-bar > span.amber { background: #B38A37; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi.blue, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi.mint, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi.amber { border-color: var(--mg-line); background: var(--mg-raised); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-row { display: flex; min-width: 0; align-items: center; gap: 12px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-num { color: var(--mg-ink); font-family: var(--font-display, inherit); font-size: 32px; font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-num.blue, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-num.mint { color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-num.amber { color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-label { margin-top: 5px; color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--mg-neutral-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--mg-accent); transition: width 300ms ease; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-bar > span.blue { background: var(--mg-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-bar > span.mint { background: var(--s2l-ui-mint); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-bar > span.amber { background: var(--s2l-ui-butter); }
 
-html[data-portal="school-preview"] .mg-pill { display: inline-flex; min-height: 26px; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 650; line-height: 1.35; white-space: nowrap; }
-html[data-portal="school-preview"] .mg-pill.ok { border-color: #C9DCC8; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-pill.warn { border-color: #E7D8B7; background: var(--mg-sun-soft); color: #6E541C; }
-html[data-portal="school-preview"] .mg-pill.off { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
-html[data-portal="school-preview"] .mg-pill.info { border-color: #D3E0D0; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-btn {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-pill { display: inline-flex; min-height: 26px; align-items: center; gap: 5px; padding: 3px 9px; border: 1px solid transparent; border-radius: 999px; font-size: 13px; font-weight: 650; line-height: 1.35; white-space: nowrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-pill.ok { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-pill.warn { border-color: var(--s2l-ui-butter-ink); background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-pill.off { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-pill.info { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -316,22 +316,22 @@ html[data-portal="school-preview"] .mg-btn {
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-html[data-portal="school-preview"] .mg-btn.sm { min-height: 44px; padding: 8px 12px; font-size: 13px; }
-html[data-portal="school-preview"] .mg-btn.block { width: 100%; }
-html[data-portal="school-preview"] .mg-btn:focus-visible, html[data-portal="school-preview"] .mg-link:focus-visible, html[data-portal="school-preview"] .mg-chip-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-btn.primary, html[data-portal="school-preview"] .mg-btn.mint { background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-btn.primary:hover:not(:disabled), html[data-portal="school-preview"] .mg-btn.mint:hover:not(:disabled) { background: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-btn.soft { border-color: var(--mg-line); background: var(--mg-surface); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-btn.soft:hover:not(:disabled) { border-color: #C6D6C2; background: var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-btn.amber { background: var(--mg-sun); color: #3F3218; }
-html[data-portal="school-preview"] .mg-btn.amber:hover:not(:disabled) { background: #E6C471; }
-html[data-portal="school-preview"] .mg-btn.rose { border-color: #E7C7B9; background: var(--mg-clay-soft); color: var(--mg-clay); }
-html[data-portal="school-preview"] .mg-btn.rose:hover:not(:disabled) { background: #EEDBD1; }
-html[data-portal="school-preview"] .mg-btn:disabled { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-subtle); cursor: not-allowed; }
-html[data-portal="school-preview"] .mg-link { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; padding: 5px 2px; border: 0; background: transparent; color: var(--mg-accent-strong); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.sm { min-height: 44px; padding: 8px 12px; font-size: 13px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.block { width: 100%; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-link:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-chip-btn:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.primary, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.mint { background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.primary:hover:not(:disabled), :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.mint:hover:not(:disabled) { background: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.soft { border-color: var(--mg-line); background: var(--mg-surface); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.soft:hover:not(:disabled) { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.amber { background: var(--mg-sun); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.amber:hover:not(:disabled) { background: var(--s2l-ui-butter); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.rose { border-color: var(--s2l-ui-danger-ink); background: var(--mg-clay-soft); color: var(--mg-clay); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn.rose:hover:not(:disabled) { background: var(--s2l-ui-butter-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-btn:disabled { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-subtle); cursor: not-allowed; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-link { display: inline-flex; min-height: 44px; align-items: center; gap: 5px; padding: 5px 2px; border: 0; background: transparent; color: var(--mg-accent-strong); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 
-html[data-portal="school-preview"] .mg-list { display: flex; flex-direction: column; gap: 9px; }
-html[data-portal="school-preview"] .mg-item {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-list { display: flex; flex-direction: column; gap: 9px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item {
   display: flex;
   width: 100%;
   min-width: 0;
@@ -348,179 +348,179 @@ html[data-portal="school-preview"] .mg-item {
   cursor: pointer;
   transition: border-color 140ms ease, background-color 140ms ease;
 }
-html[data-portal="school-preview"] .mg-item:hover { border-color: #BFCFBA; }
-html[data-portal="school-preview"] .mg-item:focus-visible, html[data-portal="school-preview"] .mg-check:focus-visible, html[data-portal="school-preview"] .mg-stat-row:focus-visible, html[data-portal="school-preview"] .mg-scope-box:focus-visible, html[data-portal="school-preview"] .mg-table tr.is-clickable:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-item.is-active { border-color: #98B095; background: var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-item-title { color: var(--mg-ink); font-size: 14px; font-weight: 700; line-height: 1.4; }
-html[data-portal="school-preview"] .mg-item-sub { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
-html[data-portal="school-preview"] .mg-grow { min-width: 0; flex: 1; }
-html[data-portal="school-preview"] .mg-scope { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
-html[data-portal="school-preview"] .mg-scope-box { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--mg-line); border-radius: 12px; text-align: left; }
-html[data-portal="school-preview"] .mg-scope-box.from { background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-scope-box.to { background: var(--mg-neutral-soft); color: var(--mg-muted); cursor: pointer; }
-html[data-portal="school-preview"] .mg-scope-box.to.is-on { border-color: #A9BDA4; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-scope-name { font-size: 15px; font-weight: 700; }
-html[data-portal="school-preview"] .mg-scope-hint { color: var(--mg-muted); font-size: 13px; line-height: 1.4; }
-html[data-portal="school-preview"] .mg-check { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); color: var(--mg-ink); font-family: inherit; font-size: 14px; font-weight: 550; line-height: 1.4; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
-html[data-portal="school-preview"] .mg-check.is-on { border-color: #A9BDA4; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-check-box { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border: 1px solid #AEB9AA; border-radius: 7px; background: var(--mg-raised); color: transparent; }
-html[data-portal="school-preview"] .mg-check.is-on .mg-check-box { border-color: var(--mg-accent); background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-textarea, html[data-portal="school-preview"] .mg-input { width: 100%; border: 1px solid #BFC8BB; border-radius: 10px; background: var(--mg-raised); color: var(--mg-ink); font-family: inherit; font-size: 14px; outline: none; }
-html[data-portal="school-preview"] .mg-textarea { min-height: 82px; padding: 11px 12px; resize: vertical; }
-html[data-portal="school-preview"] .mg-input { min-height: 46px; padding: 0 12px; }
-html[data-portal="school-preview"] .mg-textarea:focus, html[data-portal="school-preview"] .mg-input:focus { border-color: var(--mg-accent); box-shadow: 0 0 0 3px var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-html[data-portal="school-preview"] .mg-tabs { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; border: 1px solid var(--mg-line); border-radius: 12px; background: var(--mg-neutral-soft); }
-html[data-portal="school-preview"] .mg-tab { min-height: 44px; padding: 8px 14px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--mg-muted); font-family: inherit; font-size: 13px; font-weight: 650; line-height: 1.35; cursor: pointer; }
-html[data-portal="school-preview"] .mg-tab.is-active { border-color: var(--mg-line); background: var(--mg-raised); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-tab:focus-visible, html[data-portal="school-preview"] .mg-tabpanel:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-unavailable-note { display: flex; min-width: 0; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #E7D8B7; border-radius: 12px; background: var(--mg-sun-soft); color: #5E4A20; font-size: 13px; line-height: 1.5; }
-html[data-portal="school-preview"] .mg-unavailable-note .mg-pill { margin-top: 1px; }
-html[data-portal="school-preview"] .mg-grid-2 > .mg-unavailable-note { grid-column: 1 / -1; }
-html[data-portal="school-preview"] .mg-unavailable-note p { margin: 0; }
-html[data-portal="school-preview"] .mg-class-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item:hover { border-color: var(--s2l-ui-mint-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-check:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stat-row:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-box:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table tr.is-clickable:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item.is-active { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item-title { color: var(--mg-ink); font-size: 14px; font-weight: 700; line-height: 1.4; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-item-sub { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grow { min-width: 0; flex: 1; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: center; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-box { display: flex; min-width: 0; min-height: 58px; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--mg-line); border-radius: 12px; text-align: left; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-box.from { background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-box.to { background: var(--mg-neutral-soft); color: var(--mg-muted); cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-box.to.is-on { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-name { font-size: 15px; font-weight: 700; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope-hint { color: var(--mg-muted); font-size: 13px; line-height: 1.4; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-check { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); color: var(--mg-ink); font-family: inherit; font-size: 14px; font-weight: 550; line-height: 1.4; text-align: left; cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-check.is-on { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-check-box { display: inline-flex; width: 24px; height: 24px; flex: 0 0 24px; align-items: center; justify-content: center; border: 1px solid var(--s2l-ui-mint-300); border-radius: 7px; background: var(--mg-raised); color: transparent; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-check.is-on .mg-check-box { border-color: var(--mg-accent); background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-textarea, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-input { width: 100%; border: 1px solid var(--s2l-ui-mint-300); border-radius: 10px; background: var(--mg-raised); color: var(--mg-ink); font-family: inherit; font-size: 14px; outline: none; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-textarea { min-height: 82px; padding: 11px 12px; resize: vertical; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-input { min-height: 46px; padding: 0 12px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-textarea:focus, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-input:focus { border-color: var(--mg-accent); box-shadow: 0 0 0 3px var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tabs { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 4px; border: 1px solid var(--mg-line); border-radius: 12px; background: var(--mg-neutral-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tab { min-height: 44px; padding: 8px 14px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--mg-muted); font-family: inherit; font-size: 13px; font-weight: 650; line-height: 1.35; cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tab.is-active { border-color: var(--mg-line); background: var(--mg-raised); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tab:focus-visible, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tabpanel:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-unavailable-note { display: flex; min-width: 0; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--s2l-ui-butter-300); border-radius: 12px; background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); font-size: 13px; line-height: 1.5; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-unavailable-note .mg-pill { margin-top: 1px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-2 > .mg-unavailable-note { grid-column: 1 / -1; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-unavailable-note p { margin: 0; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-class-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 
-html[data-portal="school-preview"] .mg-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--mg-line); border-radius: 12px; background: var(--mg-raised); overscroll-behavior-inline: contain; }
-html[data-portal="school-preview"] .mg-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
-html[data-portal="school-preview"] .mg-table th { padding: 12px 13px; border-bottom: 1px solid var(--mg-line); background: var(--mg-surface); color: var(--mg-muted); font-size: 13px; font-weight: 700; text-align: left; white-space: nowrap; }
-html[data-portal="school-preview"] .mg-table td { padding: 12px 13px; border-bottom: 1px solid var(--mg-line); background: var(--mg-raised); color: var(--mg-ink); vertical-align: middle; }
-html[data-portal="school-preview"] .mg-table tbody tr:last-child td { border-bottom: 0; }
-html[data-portal="school-preview"] .mg-table tr.is-clickable { cursor: pointer; }
-html[data-portal="school-preview"] .mg-table tr.is-clickable:hover td { background: var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-table tr.is-active td { background: var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-cell { display: flex; min-width: 0; align-items: center; gap: 9px; font-weight: 650; }
-html[data-portal="school-preview"] .mg-filters { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-html[data-portal="school-preview"] .mg-chip-btn { min-height: 44px; padding: 7px 13px; border: 1px solid var(--mg-line); border-radius: 10px; background: var(--mg-raised); color: var(--mg-muted); font-family: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
-html[data-portal="school-preview"] .mg-chip-btn.is-active { border-color: var(--mg-accent); background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-meta { display: flex; flex-direction: column; gap: 8px; }
-html[data-portal="school-preview"] .mg-meta-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); font-size: 13px; line-height: 1.4; }
-html[data-portal="school-preview"] .mg-meta-row span:first-child { color: var(--mg-muted); }
-html[data-portal="school-preview"] .mg-meta-row span:last-child { font-weight: 700; }
-html[data-portal="school-preview"] .mg-privacy { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border: 1px solid #E7D8B7; border-radius: 12px; background: var(--mg-sun-soft); color: #5E4A20; font-size: 13px; font-weight: 650; line-height: 1.5; }
-html[data-portal="school-preview"] .mg-thumb { display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; }
-html[data-portal="school-preview"] .mg-modal-bg { position: fixed; z-index: 50; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(25, 35, 27, 0.48); }
-html[data-portal="school-preview"] .mg-modal { display: flex; width: min(100%, 460px); max-height: min(88vh, 760px); flex-direction: column; gap: 15px; overflow: auto; padding: 22px; border: 1px solid var(--mg-line); border-radius: 16px; background: var(--mg-raised); color: var(--mg-ink); box-shadow: 0 22px 60px -30px rgba(20, 30, 22, 0.48); }
-html[data-portal="school-preview"] .mg-action-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: center; }
-html[data-portal="school-preview"] .mg-stat-row { display: flex; width: 100%; min-width: 0; min-height: 48px; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); color: var(--mg-ink); font-family: inherit; text-align: left; cursor: pointer; }
-html[data-portal="school-preview"] .mg-stat-row:hover { background: var(--mg-accent-soft); }
-html[data-portal="school-preview"] .mg-stat-num { min-width: 44px; color: var(--mg-ink); font-size: 25px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
-html[data-portal="school-preview"] .mg-stat-label { color: var(--mg-muted); font-size: 13px; line-height: 1.4; }
-html[data-portal="school-preview"] .mg-panel-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 15px; align-items: center; }
-html[data-portal="school-preview"] .mg-stack { display: flex; flex-direction: column; gap: 8px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table-wrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--mg-line); border-radius: 12px; background: var(--mg-raised); overscroll-behavior-inline: contain; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table th { padding: 12px 13px; border-bottom: 1px solid var(--mg-line); background: var(--mg-surface); color: var(--mg-muted); font-size: 13px; font-weight: 700; text-align: left; white-space: nowrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table td { padding: 12px 13px; border-bottom: 1px solid var(--mg-line); background: var(--mg-raised); color: var(--mg-ink); vertical-align: middle; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table tbody tr:last-child td { border-bottom: 0; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table tr.is-clickable { cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table tr.is-clickable:hover td { background: var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table tr.is-active td { background: var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-cell { display: flex; min-width: 0; align-items: center; gap: 9px; font-weight: 650; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-filters { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-chip-btn { min-height: 44px; padding: 7px 13px; border: 1px solid var(--mg-line); border-radius: 10px; background: var(--mg-raised); color: var(--mg-muted); font-family: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-chip-btn.is-active { border-color: var(--mg-accent); background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta { display: flex; flex-direction: column; gap: 8px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); font-size: 13px; line-height: 1.4; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta-row span:first-child { color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta-row span:last-child { font-weight: 700; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-privacy { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; border: 1px solid var(--s2l-ui-butter-300); border-radius: 12px; background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); font-size: 13px; font-weight: 650; line-height: 1.5; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-thumb { display: flex; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 12px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-modal-bg { position: fixed; z-index: 50; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px; background: color-mix(in srgb, var(--s2l-ui-mint) 48%, transparent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-modal { display: flex; width: min(100%, 460px); max-height: min(88vh, 760px); flex-direction: column; gap: 15px; overflow: auto; padding: 22px; border: 1px solid var(--mg-line); border-radius: 16px; background: var(--mg-raised); color: var(--mg-ink); box-shadow: 0 22px 60px -30px color-mix(in srgb, var(--s2l-ui-shadow-tint) 48%, transparent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-action-row { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stat-row { display: flex; width: 100%; min-width: 0; min-height: 48px; align-items: center; gap: 11px; padding: 10px 12px; border: 1px solid var(--mg-line); border-radius: 11px; background: var(--mg-surface); color: var(--mg-ink); font-family: inherit; text-align: left; cursor: pointer; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stat-row:hover { background: var(--mg-accent-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stat-num { min-width: 44px; color: var(--mg-ink); font-size: 25px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stat-label { color: var(--mg-muted); font-size: 13px; line-height: 1.4; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-panel-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 15px; align-items: center; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-stack { display: flex; flex-direction: column; gap: 8px; }
 
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary { overflow: hidden; border: 1px solid var(--mg-line); border-radius: 15px; background: var(--mg-raised); box-shadow: var(--mg-shadow); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-item { min-width: 0; align-items: center; gap: 10px; padding: 17px 18px; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-left: 1px solid var(--mg-line); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-value { color: var(--mg-accent-strong); font-size: 26px; font-weight: 750; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-label { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-panel { padding: 20px; border: 1px solid var(--mg-line); border-radius: 16px; background: var(--mg-raised); box-shadow: var(--mg-shadow); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-panel-head h2 { color: var(--mg-ink); font-size: 17px; font-weight: 700; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-panel-head p { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-list { gap: 4px; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row { min-height: 68px; gap: 11px; padding: 11px 10px; border-radius: 11px; color: var(--mg-ink); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row:hover { background: var(--mg-neutral-soft); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-title { overflow: visible; color: var(--mg-ink); font-size: 14px; font-weight: 650; line-height: 1.4; text-overflow: clip; white-space: normal; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-sub { overflow: visible; color: var(--mg-muted); font-size: 13px; line-height: 1.4; text-overflow: clip; white-space: normal; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-value { max-width: 150px; color: var(--mg-muted); font-size: 13px; line-height: 1.4; text-align: right; white-space: normal; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-icon { width: 36px; height: 36px; flex-basis: 36px; border: 1px solid #D3E0D0; border-radius: 10px; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-icon.is-mint { border-color: #D3E0D0; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-icon.is-amber { border-color: #E7D8B7; background: var(--mg-sun-soft); color: #6E541C; }
-html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-icon.is-slate { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary { overflow: hidden; border: 1px solid var(--mg-line); border-radius: 15px; background: var(--mg-raised); box-shadow: var(--mg-shadow); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-item { min-width: 0; align-items: center; gap: 10px; padding: 17px 18px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-left: 1px solid var(--mg-line); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-value { color: var(--mg-accent-strong); font-size: 26px; font-weight: 750; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-label { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-panel { padding: 20px; border: 1px solid var(--mg-line); border-radius: 16px; background: var(--mg-raised); box-shadow: var(--mg-shadow); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-panel-head h2 { color: var(--mg-ink); font-size: 17px; font-weight: 700; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-panel-head p { color: var(--mg-muted); font-size: 13px; line-height: 1.45; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-list { gap: 4px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row { min-height: 68px; gap: 11px; padding: 11px 10px; border-radius: 11px; color: var(--mg-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row:hover { background: var(--mg-neutral-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row:focus-visible { outline: 3px solid var(--mg-focus); outline-offset: 2px; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-title { overflow: visible; color: var(--mg-ink); font-size: 14px; font-weight: 650; line-height: 1.4; text-overflow: clip; white-space: normal; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-sub { overflow: visible; color: var(--mg-muted); font-size: 13px; line-height: 1.4; text-overflow: clip; white-space: normal; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-value { max-width: 150px; color: var(--mg-muted); font-size: 13px; line-height: 1.4; text-align: right; white-space: normal; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-icon { width: 36px; height: 36px; flex-basis: 36px; border: 1px solid var(--s2l-ui-mint-300); border-radius: 10px; background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-icon.is-mint { border-color: var(--s2l-ui-mint-ink); background: var(--mg-accent-soft); color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-icon.is-amber { border-color: var(--s2l-ui-butter-ink); background: var(--mg-sun-soft); color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-icon.is-slate { border-color: var(--mg-line); background: var(--mg-neutral-soft); color: var(--mg-muted); }
 
 @media (max-width: 1080px) {
-  html[data-portal="school-preview"] .mg-grid-2, html[data-portal="school-preview"] .mg-grid-split, html[data-portal="school-preview"] .mg-grid-3, html[data-portal="school-preview"] .mg-panel-body, html[data-portal="school-preview"] .mg-action-row { grid-template-columns: minmax(0, 1fr); }
-  html[data-portal="school-preview"] .mg-side { width: 224px; flex-basis: 224px; padding-inline: 12px; }
-  html[data-portal="school-preview"] .mg-main { padding-top: 22px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-2, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-split, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-3, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-panel-body, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-action-row { grid-template-columns: minmax(0, 1fr); }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side { width: 224px; flex-basis: 224px; padding-inline: 12px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main { padding-top: 22px; }
 }
 @media (max-width: 840px) {
-  html[data-portal="school-preview"] .mg-shell { display: flex; flex-direction: column; }
-  html[data-portal="school-preview"] .mg-side { position: relative; top: auto; width: 100%; height: auto; max-height: none; flex: 0 0 auto; gap: 9px; padding: 12px 16px 10px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--mg-line); }
-  html[data-portal="school-preview"] .mg-side-brand { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 0 1px 3px; }
-  html[data-portal="school-preview"] .mg-role-chip { min-height: 30px; }
-  html[data-portal="school-preview"] .mg-nav { min-width: 0; flex: 0 0 auto; flex-direction: row; gap: 5px; padding: 2px 0 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
-  html[data-portal="school-preview"] .mg-nav-item { min-height: 44px; flex: 0 0 auto; gap: 7px; padding: 5px 9px; font-size: 13px; }
-  html[data-portal="school-preview"] .mg-nav-ico { width: 30px; height: 30px; flex-basis: 30px; }
-  html[data-portal="school-preview"] .mg-profile { min-height: 48px; flex: 1; }
-  html[data-portal="school-preview"] .mg-logout-btn { width: auto; min-width: 44px; min-height: 44px; align-self: stretch; justify-content: center; padding-inline: 11px; }
-  html[data-portal="school-preview"] .mg-main-wrap { width: 100%; }
-  html[data-portal="school-preview"] .mg-top { position: relative; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 10px 16px; }
-  html[data-portal="school-preview"] .mg-top > :first-child { margin-right: auto; }
-  html[data-portal="school-preview"] .mg-org-context { max-width: 100%; }
-  html[data-portal="school-preview"] .mg-main { padding: 18px 16px 32px; }
-  html[data-portal="school-preview"] .mg-hero { min-height: 112px; padding: 20px 18px 20px 22px; }
-  html[data-portal="school-preview"] .mg-hero-left { gap: 12px; }
-  html[data-portal="school-preview"] .mg-hero-badge { width: 48px; height: 48px; flex-basis: 48px; border-radius: 13px; }
-  html[data-portal="school-preview"] .mg-hero .mg-btn { width: 100%; white-space: normal; }
-  html[data-portal="school-preview"] .mg-card { padding: 17px; }
-  html[data-portal="school-preview"] .mg-class-actions { width: 100%; }
-  html[data-portal="school-preview"] .mg-class-actions .mg-btn { flex: 1 1 100%; white-space: normal; }
-  html[data-portal="school-preview"] .mg-kpi-row { align-items: flex-start; flex-wrap: wrap; }
-  html[data-portal="school-preview"] .mg-kpi-row > .mg-grow { flex: 1 1 calc(100% - 60px); }
-  html[data-portal="school-preview"] .mg-kpi-row > .mg-btn { width: 100%; min-width: 0; flex: 1 1 100%; white-space: normal; }
-  html[data-portal="school-preview"] .mg-meta-row { align-items: flex-start; flex-wrap: wrap; }
-  html[data-portal="school-preview"] .mg-meta-row span:last-child { white-space: normal; }
-  html[data-portal="school-preview"] .mg-grid-2 > .mg-unavailable-note { grid-column: auto; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary.is-three { grid-template-columns: 1fr; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-item { justify-content: space-between; padding: 12px 15px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-top: 1px solid var(--mg-line); border-left: 0; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-summary-value { font-size: 24px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(62px, auto) 16px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-value { max-width: 100px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell { display: flex; flex-direction: column; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side { position: relative; top: auto; width: 100%; height: auto; max-height: none; flex: 0 0 auto; gap: 9px; padding: 12px 16px 10px; overflow: visible; border-right: 0; border-bottom: 1px solid var(--mg-line); }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side-brand { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 0 1px 3px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-role-chip { min-height: 30px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav { min-width: 0; flex: 0 0 auto; flex-direction: row; gap: 5px; padding: 2px 0 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item { min-height: 44px; flex: 0 0 auto; gap: 7px; padding: 5px 9px; font-size: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-ico { width: 30px; height: 30px; flex-basis: 30px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile { min-height: 48px; flex: 1; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn { width: auto; min-width: 44px; min-height: 44px; align-self: stretch; justify-content: center; padding-inline: 11px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main-wrap { width: 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top { position: relative; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 10px 16px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top > :first-child { margin-right: auto; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-org-context { max-width: 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main { padding: 18px 16px 32px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero { min-height: 112px; padding: 20px 18px 20px 22px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-left { gap: 12px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero-badge { width: 48px; height: 48px; flex-basis: 48px; border-radius: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero .mg-btn { width: 100%; white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card { padding: 17px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-class-actions { width: 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-class-actions .mg-btn { flex: 1 1 100%; white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-row { align-items: flex-start; flex-wrap: wrap; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-row > .mg-grow { flex: 1 1 calc(100% - 60px); }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-kpi-row > .mg-btn { width: 100%; min-width: 0; flex: 1 1 100%; white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta-row { align-items: flex-start; flex-wrap: wrap; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-meta-row span:last-child { white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-grid-2 > .mg-unavailable-note { grid-column: auto; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary.is-three { grid-template-columns: 1fr; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-item { justify-content: space-between; padding: 12px 15px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-top: 1px solid var(--mg-line); border-left: 0; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-summary-value { font-size: 24px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(62px, auto) 16px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-value { max-width: 100px; }
 }
 @media (max-width: 520px) {
-  html[data-portal="school-preview"] .mg-side { padding-inline: 12px; }
-  html[data-portal="school-preview"] .mg-role-chip { gap: 5px; padding-inline: 8px; font-size: 13px; }
-  html[data-portal="school-preview"] .mg-nav-item { min-height: 44px; padding-inline: 8px; }
-  html[data-portal="school-preview"] .mg-nav-item .mg-label { display: inline; }
-  html[data-portal="school-preview"] .mg-profile { padding: 7px 8px; }
-  html[data-portal="school-preview"] .mg-profile-sub { font-size: 13px; }
-  html[data-portal="school-preview"] .mg-logout-btn { width: auto; min-width: 104px; min-height: 44px; justify-content: flex-start; padding-inline: 10px; }
-  html[data-portal="school-preview"] .mg-main { padding: 15px 12px 28px; }
-  html[data-portal="school-preview"] .mg-top { gap: 7px; padding: 9px 12px; }
-  html[data-portal="school-preview"] .mg-inbox-unavailable { max-width: calc(100% - 54px); min-height: 42px; white-space: normal; }
-  html[data-portal="school-preview"] .mg-org-context { min-height: 40px; padding-right: 8px; font-size: 13px; }
-  html[data-portal="school-preview"] .mg-hero { align-items: flex-start; gap: 16px; padding: 18px 14px 16px 18px; }
-  html[data-portal="school-preview"] .mg-title { font-size: 24px; }
-  html[data-portal="school-preview"] .mg-sub { font-size: 13px; }
-  html[data-portal="school-preview"] .mg-hero .mg-btn { min-height: 46px; }
-  html[data-portal="school-preview"] .mg-card { gap: 14px; padding: 14px; }
-  html[data-portal="school-preview"] .mg-card-head { align-items: flex-start; }
-  html[data-portal="school-preview"] .mg-card-title { font-size: 16px; }
-  html[data-portal="school-preview"] .mg-unavailable-note { gap: 8px; padding: 11px; }
-  html[data-portal="school-preview"] .mg-unavailable-note > div { min-width: 0; flex: 1 1 100%; }
-  html[data-portal="school-preview"] .mg-class-actions { flex-direction: column; }
-  html[data-portal="school-preview"] .mg-class-actions .mg-btn { width: 100%; }
-  html[data-portal="school-preview"] .mg-actions { justify-content: stretch; }
-  html[data-portal="school-preview"] .mg-actions .mg-btn { flex: 1 1 100%; }
-  html[data-portal="school-preview"] .mg-tabs { width: 100%; flex-wrap: wrap; border-radius: 11px; }
-  html[data-portal="school-preview"] .mg-tab { min-width: 0; flex: 1 1 auto; padding-inline: 9px; white-space: normal; }
-  html[data-portal="school-preview"] .mg-scope { grid-template-columns: minmax(0, 1fr); }
-  html[data-portal="school-preview"] .mg-action-row { grid-template-columns: minmax(0, 1fr); }
-  html[data-portal="school-preview"] .mg-table-wrap { border-radius: 10px; }
-  html[data-portal="school-preview"] .mg-table { min-width: 520px; }
-  html[data-portal="school-preview"] .mg-modal { padding: 17px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-panel { padding: 15px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-panel-head { align-items: flex-start; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row { grid-template-columns: 32px minmax(0, 1fr) 14px; gap: 8px; padding: 10px 5px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-icon { width: 32px; height: 32px; flex-basis: 32px; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-value { display: none; }
-  html[data-portal="school-preview"] .mg-shell .s2l-dashboard-row-sub { margin-top: 4px; }
-  html[data-portal="school-preview"] .mg-toast { margin-inline: 12px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side { padding-inline: 12px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-role-chip { gap: 5px; padding-inline: 8px; font-size: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item { min-height: 44px; padding-inline: 8px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav-item .mg-label { display: inline; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile { padding: 7px 8px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile-sub { font-size: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn { width: auto; min-width: 104px; min-height: 44px; justify-content: flex-start; padding-inline: 10px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-main { padding: 15px 12px 28px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-top { gap: 7px; padding: 9px 12px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-inbox-unavailable { max-width: calc(100% - 54px); min-height: 42px; white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-org-context { min-height: 40px; padding-right: 8px; font-size: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero { align-items: flex-start; gap: 16px; padding: 18px 14px 16px 18px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-title { font-size: 24px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-sub { font-size: 13px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-hero .mg-btn { min-height: 46px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card { gap: 14px; padding: 14px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card-head { align-items: flex-start; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-card-title { font-size: 16px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-unavailable-note { gap: 8px; padding: 11px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-unavailable-note > div { min-width: 0; flex: 1 1 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-class-actions { flex-direction: column; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-class-actions .mg-btn { width: 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-actions { justify-content: stretch; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-actions .mg-btn { flex: 1 1 100%; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tabs { width: 100%; flex-wrap: wrap; border-radius: 11px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-tab { min-width: 0; flex: 1 1 auto; padding-inline: 9px; white-space: normal; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-scope { grid-template-columns: minmax(0, 1fr); }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-action-row { grid-template-columns: minmax(0, 1fr); }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table-wrap { border-radius: 10px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-table { min-width: 520px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-modal { padding: 17px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-panel { padding: 15px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-panel-head { align-items: flex-start; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row { grid-template-columns: 32px minmax(0, 1fr) 14px; gap: 8px; padding: 10px 5px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-icon { width: 32px; height: 32px; flex-basis: 32px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-value { display: none; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .s2l-dashboard-row-sub { margin-top: 4px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-toast { margin-inline: 12px; }
 }
 
 /* Higher-specificity local refinements beat shared portal defaults. */
-html[data-portal="school-preview"] .mg-shell .mg-top { height: auto; }
-html[data-portal="school-preview"] .mg-side .s2l-side-brand { flex-direction: column; align-items: flex-start; }
-html[data-portal="school-preview"] .mg-shell .mg-title, html[data-portal="school-preview"] .mg-shell .mg-card-title, html[data-portal="school-preview"] .mg-shell .mg-item-title, html[data-portal="school-preview"] .mg-shell .mg-stat-num { color: var(--mg-ink); }
-html[data-portal="school-preview"] .mg-shell .mg-sub, html[data-portal="school-preview"] .mg-shell .mg-item-sub, html[data-portal="school-preview"] .mg-shell .mg-kpi-label, html[data-portal="school-preview"] .mg-shell .mg-stat-label, html[data-portal="school-preview"] .mg-shell .mg-table th { color: var(--mg-muted); }
-html[data-portal="school-preview"] .mg-shell .mg-btn.primary, html[data-portal="school-preview"] .mg-shell .mg-btn.mint { border-color: transparent; background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-shell .mg-btn.primary:hover:not(:disabled), html[data-portal="school-preview"] .mg-shell .mg-btn.mint:hover:not(:disabled) { background: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-shell .mg-tabs { border-color: var(--mg-line); background: var(--mg-neutral-soft); }
-html[data-portal="school-preview"] .mg-shell .mg-tab { color: var(--mg-muted); }
-html[data-portal="school-preview"] .mg-shell .mg-tab.is-active { border-color: var(--mg-line); background: var(--mg-raised); color: var(--mg-accent-strong); box-shadow: none; }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero {
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-top { height: auto; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side .s2l-side-brand { flex-direction: column; align-items: flex-start; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-title, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-card-title, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-item-title, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-stat-num { color: var(--mg-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-sub, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-item-sub, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-kpi-label, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-stat-label, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-table th { color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-btn.primary, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-btn.mint { border-color: transparent; background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-btn.primary:hover:not(:disabled), :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-btn.mint:hover:not(:disabled) { background: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-tabs { border-color: var(--mg-line); background: var(--mg-neutral-soft); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-tab { color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-tab.is-active { border-color: var(--mg-line); background: var(--mg-raised); color: var(--mg-accent-strong); box-shadow: none; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero {
   min-height: 126px;
   padding: 23px 26px 23px 30px;
   border: 1px solid var(--mg-line);
@@ -528,58 +528,58 @@ html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero {
   background: var(--mg-surface);
   box-shadow: var(--mg-shadow);
 }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-title { color: var(--mg-ink); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-sub { color: var(--mg-muted); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-hero-badge { background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero > .mg-btn.primary { border-color: transparent; background: var(--mg-accent); color: var(--mg-on-accent); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary { border-color: var(--mg-line); border-radius: 15px; background: var(--mg-raised); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-color: var(--mg-line); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-value { color: var(--mg-accent-strong); }
-html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-label { color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-title { color: var(--mg-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-sub { color: var(--mg-muted); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero .mg-hero-badge { background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero > .mg-btn.primary { border-color: transparent; background: var(--mg-accent); color: var(--mg-on-accent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary { border-color: var(--mg-line); border-radius: 15px; background: var(--mg-raised); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-color: var(--mg-line); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-value { color: var(--mg-accent-strong); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-label { color: var(--mg-muted); }
 @media (max-width: 840px) {
-  html[data-portal="school-preview"] .mg-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  html[data-portal="school-preview"] .mg-shell .mg-side .s2l-side-brand { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 1px 3px; }
-  html[data-portal="school-preview"] .mg-shell .mg-side .s2l-role-chip { display: inline-flex; }
-  html[data-portal="school-preview"] .mg-nav { grid-column: 1 / -1; }
-  html[data-portal="school-preview"] .mg-profile { grid-column: 1; min-width: 0; }
-  html[data-portal="school-preview"] .mg-logout-btn { grid-column: 2; width: auto; min-width: 104px; justify-self: stretch; }
-  html[data-portal="school-preview"] .mg-shell .mg-top { height: auto; min-height: 70px; }
-  html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero { min-height: 112px; padding: 20px 18px 20px 22px; }
-  html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-top: 1px solid var(--mg-line); border-left: 0; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-side { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-side .s2l-side-brand { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; padding: 0 1px 3px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-side .s2l-role-chip { display: inline-flex; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-nav { grid-column: 1 / -1; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-profile { grid-column: 1; min-width: 0; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-logout-btn { grid-column: 2; width: auto; min-width: 104px; justify-self: stretch; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-top { height: auto; min-height: 70px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero { min-height: 112px; padding: 20px 18px 20px 22px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .s2l-dashboard-summary .s2l-dashboard-summary-item + .s2l-dashboard-summary-item { border-top: 1px solid var(--mg-line); border-left: 0; }
 }
 @media (max-width: 520px) {
-  html[data-portal="school-preview"] .mg-shell .mg-page.s2l-dashboard > .mg-hero { padding: 18px 14px 16px 18px; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell .mg-page.s2l-dashboard > .mg-hero { padding: 18px 14px 16px 18px; }
 }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell {
-  --mg-canvas: #18211B;
-  --mg-surface: #1D2920;
-  --mg-raised: #233127;
-  --mg-ink: #EFF4EB;
-  --mg-muted: #C2CEC0;
-  --mg-subtle: #AAB8A8;
-  --mg-line: #3B4A3D;
-  --mg-accent: #8DB894;
-  --mg-accent-strong: #A6C8A8;
-  --mg-accent-soft: #2C3D30;
-  --mg-on-accent: #17231A;
-  --mg-sun: #DDBD68;
-  --mg-sun-soft: #423A27;
-  --mg-clay: #E2A187;
-  --mg-clay-soft: #422F29;
-  --mg-neutral-soft: #2C372E;
-  --mg-focus: #F0C66A;
-  --mg-shadow: 0 8px 24px -20px rgba(0, 0, 0, 0.8);
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell {
+  --mg-canvas: var(--s2l-ui-mint);
+  --mg-surface: var(--s2l-ui-paper);
+  --mg-raised: var(--s2l-ui-mint);
+  --mg-ink: var(--s2l-ui-ink);
+  --mg-muted: var(--s2l-ui-ink-soft);
+  --mg-subtle: var(--s2l-ui-mint-soft);
+  --mg-line: var(--s2l-ui-mint);
+  --mg-accent: var(--s2l-ui-primary);
+  --mg-accent-strong: var(--s2l-ui-primary-hover);
+  --mg-accent-soft: var(--s2l-ui-primary-soft);
+  --mg-on-accent: var(--s2l-ui-primary);
+  --mg-sun: var(--s2l-ui-butter);
+  --mg-sun-soft: var(--s2l-ui-paper-muted);
+  --mg-clay: var(--s2l-ui-danger-soft);
+  --mg-clay-soft: var(--s2l-ui-coral);
+  --mg-neutral-soft: var(--s2l-ui-mint);
+  --mg-focus: var(--s2l-ui-focus);
+  --mg-shadow: 0 8px 24px -20px color-mix(in srgb, var(--s2l-ui-shadow-tint) 70%, transparent);
   color-scheme: dark;
 }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-nav-item.is-active { border-color: #526C55; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-avatar { border-color: #526C55; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-avatar--organization { border-color: transparent; color: #F0D591; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-logout-btn { border-color: #684B40; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-top { background: rgba(29, 41, 32, 0.97); }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-inbox-unavailable, html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-unavailable-note, html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-privacy { color: #F0DCA3; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-pill.warn, html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-kpi-num.amber, html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-hero-badge.mint { color: #F0DCA3; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-btn.amber { color: #33280F; }
-html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-textarea:focus, html[data-portal="school-preview"] [data-theme="dark"] .mg-shell .mg-input:focus { box-shadow: 0 0 0 3px #3A533D; }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-nav-item.is-active { border-color: var(--s2l-ui-mint-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-avatar { border-color: var(--s2l-ui-mint-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-avatar--organization { border-color: transparent; color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-logout-btn { border-color: var(--s2l-ui-danger-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-top { background: color-mix(in srgb, var(--s2l-ui-mint) 97%, transparent); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-inbox-unavailable, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-unavailable-note, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-privacy { color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-pill.warn, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-kpi-num.amber, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-hero-badge.mint { color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-btn.amber { color: var(--s2l-ui-butter-ink); }
+:is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-textarea:focus, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) [data-theme="dark"] .mg-shell .mg-input:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--s2l-ui-shadow-tint) 70%, transparent); }
 @media (prefers-reduced-motion: reduce) {
-  html[data-portal="school-preview"] .mg-shell *, html[data-portal="school-preview"] .mg-shell *::before, html[data-portal="school-preview"] .mg-shell *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+  :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *::before, :is(html[data-portal="school-preview"], html[data-portal="school-be1"]) .mg-shell *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

@@ -1,8 +1,18 @@
 import React from 'react';
+import Constants from 'expo-constants';
 import { ActivityIndicator, StatusBar, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ParentApplicationModule } from '../application/ports/ParentApplicationModule';
+import { rewritesLeft } from '../application/parentPhaseB';
 import type { ParentMainTab } from './screens/ParentBottomBar';
 import type { AppStep } from './navigation/workflowTypes';
+import {
+  canAnalyzeDrawing,
+  canBeginContextStep,
+  canConfirmDisplayedStory,
+  lessonVersionPinFromDetail,
+  selectProfileById,
+} from './navigation/parentFlowV1';
 import { useParentController } from './navigation/useParentController';
 import { useParentPlatformController } from './navigation/useParentPlatformController';
 import { AccountScreen } from './screens/AccountScreen';
@@ -10,56 +20,158 @@ import { ActivityScreen } from './screens/ActivityScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { CaptureScreen } from './screens/CaptureScreen';
 import { ContextScreen } from './screens/ContextScreen';
+import { DrawingSubjectScreen } from './screens/DrawingSubjectScreen';
+import { DrawingGuideScreen } from './screens/DrawingGuideScreen';
 import { HandoffScreen } from './screens/HandoffScreen';
 import { HomeScreen } from './screens/HomeScreen';
+import { IdeaScreen } from './screens/IdeaScreen';
+import { SketchGuideScreen } from './screens/SketchGuideScreen';
+import { TranscriptReviewScreen } from './screens/TranscriptReviewScreen';
+import { VideoScreen } from './screens/VideoScreen';
+import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
+import { LearningPathScreen } from './screens/LearningPathScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { ParentBottomBar } from './screens/ParentBottomBar';
+import { ParentVisualPreviewHarness } from './ParentVisualPreviewHarness';
 import { ProfileFormScreen } from './screens/ProfileFormScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
-import { QuotaScreen } from './screens/QuotaScreen';
-import { SettingsScreen } from './screens/SettingsScreen';
-import { StoryHistoryScreen } from './screens/StoryHistoryScreen';
-import { ProfileSharingScreen } from './screens/ProfileSharingScreen';
-import { LessonHistoryScreen } from './screens/LessonHistoryScreen';
-import { TranscriptReviewScreen } from './screens/TranscriptReviewScreen';
+import type { SceneStills } from '../domain/sceneStills';
 import { StoryScreen } from './screens/StoryScreen';
+import { StoryHistoryScreen } from './screens/StoryHistoryScreen';
+import { QuotaScreen } from './screens/QuotaScreen';
+import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
+import { ChildNotesScreen } from './screens/ChildNotesScreen';
+import { ChildProfileScreen } from './screens/ChildProfileScreen';
+import { useParentGroups } from './navigation/useParentGroups';
+import { useChildNotes } from './navigation/useChildNotes';
+import { useProfileShares, useShareDeliveries } from './navigation/useProfileShares';
+import { TeacherScreen } from './screens/TeacherScreen';
+import { useHomeLessons } from './navigation/useHomeLessons';
+import { useLessonFeedback } from './navigation/useLessonFeedback';
 import { TopicScreen } from './screens/TopicScreen';
 import { UnderstandingScreen } from './screens/UnderstandingScreen';
-import { Notice, palette, ScreenFrame } from './components/ui';
+import { LearningHomeNavigation, Notice, palette, ScreenFrame } from './components/ui';
+import { useAppBack } from './components/useHardwareBack';
+import { usePendingInvitations } from './navigation/usePendingInvitations';
+import { useRunContents } from './navigation/useRunContents';
+import type { QuotaCardState } from '../application/parentQuotaCard';
+import type { ParentProfileViewV1, ParentVideoQuota } from '../domain/types';
 
 type Props = { application: ParentApplicationModule };
 
 export default function ParentExpoApp({ application }: Props): React.JSX.Element {
+  const visualPreviewEnabled = __DEV__ && process.env.EXPO_PUBLIC_FEAT081_VISUAL_PREVIEW === 'true';
+
+  return <>
+    <StatusBar barStyle="dark-content" backgroundColor={palette.background} />
+    {visualPreviewEnabled ? <ParentVisualPreviewHarness /> : <ParentExpoAppContent application={application} />}
+  </>;
+}
+
+function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const parent = useParentController(application);
   const platform = useParentPlatformController(application);
+  const selectedProfile = selectProfileById(parent.profiles, parent.selectedProfileId);
+  // The inbox and the run list belong to one account: they are cleared on sign-out and on another sign-in.
+  const accountSubject = parent.currentUser?.subject ?? null;
+  React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
+  const runContents = useRunContents(application, platform.runs, parent.step === 'history' || parent.step === 'home', accountSubject);
+  const homeLessons = useHomeLessons(application, parent.step === 'home', accountSubject);
+  // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
+  const [familyScreen, setFamilyScreen] = React.useState<'groups' | 'notes' | 'child' | null>(null);
+  // FEAT-115: the child whose own page is open; notes and the teacher screen follow that child.
+  const [childPageId, setChildPageId] = React.useState<string | null>(null);
+  const [notesFromChild, setNotesFromChild] = React.useState(false);
+  const childPageProfile = childPageId ? parent.profiles.find((item) => item.profile_id === childPageId) ?? null : null;
+  const familyProfile = childPageProfile ?? parent.profile ?? selectedProfile;
+  // FEAT-115: the settings list shows how many group invitations wait, so the groups are read there too.
+  const groups = useParentGroups(application, parent.step === 'profile', accountSubject);
+  const childNotes = useChildNotes(application, familyScreen === 'notes' ? familyProfile?.profile_id ?? null : null);
+  // FEAT-110: sharing a child's profile with a teacher and the lessons the teacher taught.
+  const shareProfileId = familyProfile?.profile_id ?? null;
+  // FEAT-115: one teacher screen holds both, so both are read while either tab is open.
+  const teacherOpen = parent.step === 'profile-sharing' || parent.step === 'lesson-history';
+  const profileShares = useProfileShares(application, shareProfileId, teacherOpen);
+  const shareDeliveries = useShareDeliveries(application, shareProfileId, teacherOpen);
+  const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
+  React.useEffect(() => { setFamilyScreen(null); setChildPageId(null); }, [accountSubject]);
+  React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
+  const [teacherReturnStep, setTeacherReturnStep] = React.useState<'home' | 'profile' | 'child'>('profile');
+  const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
+  // FEAT-104: where "Lượt tạo video" goes back to, and the balance shown when the video step runs out.
+  const [quotaReturnStep, setQuotaReturnStep] = React.useState<'profile' | 'video'>('profile');
+  const [videoQuotaSummaryLoaded, setVideoQuotaSummaryLoaded] = React.useState(false);
+  const quotaExceededSummaryRequest = React.useRef(0);
+  useAppBack(parent.step, () => parent.setStep('home'));
+  const pending = usePendingInvitations(application, accountSubject, `${parent.step}:${parent.busy}:${parent.lessonLoadingId}`);
 
+  // The history screen is reached from the tab bar, the profile, the story and the video screens: load it on arrival.
+  // FEAT-115: the home screen shows the latest videos, so it reads the same list on arrival.
+  React.useEffect(() => {
+    if (parent.step !== 'history' && parent.step !== 'home') return;
+    void platform.loadRuns(parent.profile?.profile_id);
+  }, [parent.step, parent.profile?.profile_id, accountSubject]);
+
+  React.useEffect(() => {
+    const requestNumber = quotaExceededSummaryRequest.current + 1;
+    quotaExceededSummaryRequest.current = requestNumber;
+    setVideoQuotaSummaryLoaded(false);
+    if (!parent.videoQuotaExceeded) return undefined;
+
+    void platform.loadQuotaSummary().then((result) => {
+      if (requestNumber === quotaExceededSummaryRequest.current) {
+        setVideoQuotaSummaryLoaded(result.state === 'confirmed');
+      }
+    });
+    return () => {
+      if (requestNumber === quotaExceededSummaryRequest.current) quotaExceededSummaryRequest.current += 1;
+    };
+  }, [parent.videoQuotaExceeded]);
+
+  // Invoices and payment links live only while the quota screen is open.
+  React.useEffect(() => {
+    if (parent.step !== 'quota') platform.clearQuotaScreenState();
+  }, [parent.step]);
+
+  // FEAT-105: the settings screen opens with the units left, so they are read on every arrival (FEAT-115: home too).
+  const [settingsQuota, setSettingsQuota] = React.useState<QuotaCardState>('loading');
+  const [settingsQuotaAttempt, setSettingsQuotaAttempt] = React.useState(0);
+  React.useEffect(() => {
+    if (parent.step !== 'profile' && parent.step !== 'home') return undefined;
+    let current = true;
+    setSettingsQuota('loading');
+    void platform.loadQuotaSummary().then((result) => {
+      if (!current) return;
+      setSettingsQuota(result.state === 'confirmed' ? 'ready' : result.state === 'unavailable' ? 'unavailable' : 'failed');
+    });
+    return () => { current = false; };
+  }, [parent.step, accountSubject, settingsQuotaAttempt]);
+
+  /** FEAT-115 rev 3: the video list is a tab root; the phone's back button returns to the home screen. */
   function openHistory(): void {
     parent.setStep('history');
-    void platform.loadRuns(parent.profile?.parent_profile_id);
   }
 
   function openSharing(): void {
-    const selected = parent.profile ?? parent.profiles[0] ?? null;
+    setTeacherReturnStep(parent.step === 'home' ? 'home' : familyScreen === 'child' ? 'child' : 'profile');
+    const fromHome = parent.step === 'home';
+    if (fromHome) setChildPageId(null);
+    const selected = fromHome ? parent.profile ?? selectedProfile : familyProfile;
     if (!selected) {
       parent.setStep('profile');
       return;
     }
-    parent.setProfile(selected);
+    parent.selectProfile(selected);
     parent.setStep('profile-sharing');
-    void platform.loadShares(selected.parent_profile_id);
   }
 
-  function openDeliveredLessons(): void {
-    const selected = parent.profile ?? parent.profiles[0] ?? null;
-    if (!selected) {
-      parent.setStep('profile');
-      return;
-    }
-    parent.setProfile(selected);
-    parent.setStep('lesson-history');
-    void platform.loadDeliveries(selected.parent_profile_id);
+  function openChildPage(profile: ParentProfileViewV1): void {
+    parent.clearError();
+    parent.selectProfile(profile);
+    setChildPageId(profile.profile_id);
+    setFamilyScreen('child');
   }
 
   function openNotifications(): void {
@@ -68,6 +180,7 @@ export default function ParentExpoApp({ application }: Props): React.JSX.Element
   }
 
   function openQuota(): void {
+    setQuotaReturnStep(parent.step === 'video' ? 'video' : 'profile');
     parent.setStep('quota');
     void platform.loadQuota();
   }
@@ -77,88 +190,161 @@ export default function ParentExpoApp({ application }: Props): React.JSX.Element
     if (tab === 'home') return parent.setStep('home');
     if (tab === 'profiles') return parent.setStep('profile');
     if (tab === 'lessons') return void parent.openLessons('gallery');
-    if (parent.activeRun) return parent.resumeActiveRun();
+    if (tab === 'activity') return openHistory();
+  }
 
-    const selectedProfile = parent.profiles.find((item) => item.parent_profile_id === parent.profile?.parent_profile_id)
-      ?? parent.profiles[0];
-    if (selectedProfile?.authorization_current) parent.continueWithProfile(selectedProfile);
+  function startCaptureFlow(source: 'camera' | 'gallery' | null, targetProfile: typeof selectedProfile = selectedProfile): void {
+    parent.clearError();
+    if (parent.activeRun) {
+      setPendingCaptureSource(null);
+      void parent.resumeActiveRun();
+      return;
+    }
+
+    setPendingCaptureSource(source);
+    if (targetProfile) void parent.continueWithProfile(targetProfile);
+    else if (!parent.profiles.length) parent.setStep('profile-create');
     else parent.setStep('profile');
   }
 
+  function startOrResume(): void {
+    startCaptureFlow(null);
+  }
+
   function mainSection(activeTab: ParentMainTab, content: React.ReactNode): React.JSX.Element {
-    return <View style={{ flex: 1 }}>{content}<ParentBottomBar activeTab={activeTab} onNavigate={navigateMainTab} /></View>;
+    return <View style={{ flex: 1 }}>{content}<ParentBottomBar
+      activeTab={activeTab}
+      onNavigate={navigateMainTab}
+      onStart={startOrResume}
+      startLabel={parent.activeRun ? 'Tiếp tục' : 'Bắt đầu'}
+      badges={{ lessons: pending.lessons > 0, profiles: pending.groups > 0 || Boolean(platform.notificationsUnreadCount) }}
+    /></View>;
   }
 
   if (parent.step === 'auth') {
-    return <>
-      <StatusBar barStyle="dark-content" backgroundColor="#F6F9FC" />
-      <AuthScreen
-        busy={parent.busy === 'auth' || parent.bootstrapBusy}
-        error={parent.authError || (parent.bootstrapBusy ? 'Đang xác thực tài khoản và tải hồ sơ…' : '')}
-        googleAndroidClientId={parent.publicSettings.googleAndroidClientId}
-        googleWebClientId={parent.publicSettings.googleWebClientId}
-        onSignIn={(email, password) => parent.authenticate('signin', email, password)}
-        onSignUp={(email, password) => parent.authenticate('signup', email, password)}
-        onReset={parent.resetPassword}
-        onGoogleSignIn={parent.signInWithGoogle}
-      />
-    </>;
+    return <AuthScreen
+      busy={parent.busy === 'auth' || parent.bootstrapBusy}
+      error={parent.authError || (parent.bootstrapBusy ? 'Đang xác thực tài khoản và tải hồ sơ…' : '')}
+      googleAndroidClientId={parent.publicSettings.googleAndroidClientId}
+      googleWebClientId={parent.publicSettings.googleWebClientId}
+      onSignIn={(email, password) => parent.authenticate('signin', email, password)}
+      onSignUp={(email, password) => parent.authenticate('signup', email, password)}
+      onReset={parent.resetPassword}
+      onGoogleSignIn={parent.signInWithGoogle}
+      onClearAuthError={parent.clearAuthError}
+    />;
   }
 
   if (parent.bootstrapBusy) {
-    return <View style={{ flex: 1, backgroundColor: '#F6F9FC', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-      <ActivityIndicator color={palette.blue} />
+    return <SafeAreaView edges={['top', 'right', 'bottom', 'left']} style={{ flex: 1, backgroundColor: palette.background, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+      <ActivityIndicator color={palette.violet} />
       <Text style={{ color: palette.muted }}>Đang tải hồ sơ và quyền xử lý…</Text>
-    </View>;
+    </SafeAreaView>;
+  }
+
+  if (parent.step === 'profile' && familyScreen === 'groups') {
+    return mainSection('profiles', <ParentGroupsScreen
+      groups={groups}
+      onBack={() => setFamilyScreen(null)}
+      loadLessons={async (groupId) => (await application.family.listGroupLessons(groupId)).items}
+      onOpenLesson={(lessonId) => { setFamilyScreen(null); void parent.openLessonInLibrary(lessonId); }}
+      onOpenLibrary={() => { setFamilyScreen(null); void parent.openLessons('gallery'); }}
+    />);
+  }
+
+  if (parent.step === 'profile' && familyScreen === 'notes' && familyProfile) {
+    return mainSection('profiles', <ChildNotesScreen childName={familyProfile.display_name} notes={childNotes} onBack={() => setFamilyScreen(notesFromChild ? 'child' : null)} />);
+  }
+
+  if (parent.step === 'profile' && familyScreen === 'child' && childPageProfile) {
+    return mainSection('profiles', <ChildProfileScreen
+      profile={childPageProfile}
+      pendingDeletions={parent.pendingDeletions}
+      consentState={parent.consentState}
+      busy={parent.busy}
+      pendingDeletionLoadingId={parent.pendingDeletionLoadingId}
+      error={parent.error}
+      onEdit={(profile) => { parent.clearProfileFormErrors(); parent.setProfileBeingEdited(profile); parent.setStep('profile-edit'); }}
+      onRequestDeletion={(profile) => void parent.requestProfileDeletion(profile)}
+      onRefreshPendingDeletion={(profileId) => void parent.refreshPendingDeletion(profileId)}
+      onOpenNotes={() => { setNotesFromChild(true); setFamilyScreen('notes'); }}
+      onOpenTeacher={openSharing}
+      onBack={() => { setChildPageId(null); setFamilyScreen(null); }}
+    />);
   }
 
   if (parent.step === 'profile') {
     return mainSection('profiles', <ProfileScreen
       profiles={parent.profiles}
-      selectedProfileId={parent.profile?.parent_profile_id ?? parent.profiles[0]?.parent_profile_id ?? ''}
+      pendingDeletions={parent.pendingDeletions}
+      selectedProfileId={parent.selectedProfileId}
       activeRun={parent.activeRun}
       busy={parent.busy}
+      pendingDeletionLoadingId={parent.pendingDeletionLoadingId}
+      consentState={parent.consentState}
       error={parent.error}
-      onSelect={parent.setProfile}
-      onCreate={() => parent.setStep('profile-create')}
-      onEdit={(profile) => { parent.setProfileBeingEdited(profile); parent.setStep('profile-edit'); }}
-      onAuthorize={(profile) => void parent.authorizeProfile(profile)}
-      onRevoke={(profile) => void parent.revokeProfileAuthorization(profile)}
-      onArchive={(profile) => void parent.archiveProfile(profile)}
-      onContinue={parent.continueWithProfile}
-      onResumeRun={parent.resumeActiveRun}
-      onBackHome={() => { parent.clearError(); parent.setStep('home'); }}
+      user={parent.currentUser}
+      onOpenChild={openChildPage}
+      onCreate={() => {
+        parent.clearProfileFormErrors();
+        parent.clearError();
+        parent.setProfileBeingEdited(null);
+        parent.setStep('profile-create');
+      }}
+      onOpenAccount={() => parent.setStep('account')}
+      sketchGuideEnabled={parent.guideEnabled}
+      onSketchGuideEnabled={parent.setGuideEnabled}
+      onOpenNotifications={openNotifications}
+      notificationsUnread={platform.notificationsUnreadCount}
+      onOpenQuota={openQuota}
+      quota={platform.quota}
+      quotaState={settingsQuota}
+      onOpenGroups={() => setFamilyScreen('groups')}
+      groupInvitations={groups.items.filter((item) => item.state === 'INVITED').length}
+      appVersion={Constants.expoConfig?.version ?? null}
+      onSignOut={() => void parent.signOut()}
     />);
   }
 
   if (parent.step === 'home') {
     return mainSection('home', <HomeScreen
       profiles={parent.profiles}
+      selectedProfile={selectedProfile}
       activeRun={parent.activeRun}
       error={parent.error}
-      onStart={() => { parent.clearError(); parent.setStep('profile'); }}
       onManageProfiles={() => { parent.clearError(); parent.setStep('profile'); }}
-      onOpenLessons={() => void parent.openLessons('gallery')}
-      onOpenAccount={() => parent.setStep('account')}
-      onOpenSettings={() => parent.setStep('settings')}
+      onCreateProfile={() => {
+        parent.clearProfileFormErrors();
+        parent.clearError();
+        parent.setProfileBeingEdited(null);
+        parent.setStep('profile-create');
+      }}
+      onSelectProfile={parent.selectProfile}
       onOpenNotifications={openNotifications}
-      onOpenQuota={openQuota}
-      onOpenHistory={openHistory}
-      onOpenSharing={openSharing}
-      onOpenDeliveredLessons={openDeliveredLessons}
+      onOpenLessons={() => void parent.openLessons('gallery')}
       onResumeRun={parent.resumeActiveRun}
-      onSignOut={() => void parent.signOut()}
+      unreadCount={platform.notificationsUnreadCount}
+      quota={platform.quota}
+      quotaState={settingsQuota}
+      onOpenQuota={openQuota}
+      runs={platform.runs}
+      runContents={runContents.contents}
+      onWatchRun={(runId) => void parent.watchHistoryRun(runId)}
+      onOpenHistory={openHistory}
+      lessons={homeLessons}
+      onOpenLesson={(lessonId) => void parent.openLessonInLibrary(lessonId)}
     />);
   }
 
   if (parent.step === 'profile-create' || parent.step === 'profile-edit') {
     const isEditing = parent.step === 'profile-edit';
     return <ProfileFormScreen
+      key={isEditing ? parent.profileBeingEdited?.revision_no : 'create'}
       mode={isEditing ? 'edit' : 'create'}
       profile={parent.profileBeingEdited}
-      policy={parent.policy}
       busy={parent.busy === 'profile' || parent.busy === 'profile-update'}
       error={parent.error}
+      fieldErrors={parent.profileFieldErrors}
       onCreate={parent.createProfileAndReturn}
       onUpdate={parent.updateProfile}
       onBack={() => { parent.clearError(); parent.setStep('profile'); }}
@@ -167,9 +353,11 @@ export default function ParentExpoApp({ application }: Props): React.JSX.Element
 
   if (parent.step === 'lesson-library') {
     return mainSection('lessons', <LessonGalleryScreen
+      onRetry={() => navigateMainTab('lessons')}
       mode="gallery"
       lessons={parent.lessons}
       selectedLesson={parent.galleryLesson}
+      onClearError={parent.clearLessonError}
       selectedPresetVersionId={parent.lesson?.version_id ?? null}
       lessonInvitations={parent.lessonInvitations}
       groupInvitations={parent.groupInvitations}
@@ -181,94 +369,175 @@ export default function ParentExpoApp({ application }: Props): React.JSX.Element
       onAcceptLessonInvitation={(id) => void parent.acceptLessonInvitation(id)}
       onDeclineLessonInvitation={(id) => void parent.declineLessonInvitation(id)}
       onAcceptGroupInvitation={(id) => void parent.acceptGroupInvitation(id)}
+      feedback={lessonFeedback}
+      onOpenGroups={() => { setFamilyScreen('groups'); parent.setStep('profile'); }}
       onBack={() => parent.setStep('home')}
     />);
   }
 
   if (parent.step === 'account') {
-    return mainSection('home', <AccountScreen
+    return mainSection('profiles', <AccountScreen
       user={parent.currentUser}
       busy={parent.busy === 'password'}
       error={parent.accountError}
       onChangePassword={parent.changePassword}
       onResetPassword={parent.resetCurrentPassword}
-      onSignOut={() => void parent.signOut()}
-      onBack={() => parent.setStep('home')}
+      onBack={() => parent.setStep('profile')}
     />);
   }
 
-  if (parent.step === 'settings') {
-    return mainSection('home', <SettingsScreen
-      sketchGuideEnabled={parent.guideEnabled}
-      onSketchGuideEnabled={parent.setGuideEnabled}
-      onOpenAccount={() => parent.setStep('account')}
-      onOpenProfiles={() => parent.setStep('profile')}
-      onOpenNotifications={openNotifications}
-      onOpenQuota={openQuota}
-      onOpenHistory={openHistory}
-      onOpenSharing={openSharing}
-      onOpenDeliveredLessons={openDeliveredLessons}
-      onBack={() => parent.setStep('home')}
-    />);
-  }
-
-  if (parent.step === 'notifications') return mainSection('home', <NotificationsScreen
+  if (parent.step === 'notifications') return mainSection('profiles', <NotificationsScreen
+    capability={platform.capabilities.notifications}
     items={platform.notifications}
+    unreadCount={platform.notificationsUnreadCount}
     loading={platform.notificationsBusy}
     error={platform.notificationsError}
     hasMore={Boolean(platform.notificationsCursor)}
     onLoad={() => void platform.loadNotifications()}
     onLoadMore={() => void platform.loadNotifications(platform.notificationsCursor)}
     onMarkRead={(id) => void platform.markNotificationRead(id)}
-    onBack={() => parent.setStep('home')}
+    onMarkAllRead={() => void platform.markAllNotificationsRead()}
+    onBack={() => parent.setStep('profile')}
   />);
-  if (parent.step === 'quota') return mainSection('home', <QuotaScreen
+  if (parent.step === 'quota') return mainSection('profiles', <QuotaScreen
+    capability={platform.capabilities.quota}
     quota={platform.quota}
+    products={platform.quotaProducts}
+    invoices={platform.quotaInvoices}
+    paymentSettings={platform.quotaPaymentSettings}
     loading={platform.quotaBusy}
+    checkoutBusy={platform.quotaCheckoutBusy}
+    actionInvoiceId={platform.quotaActionInvoiceId}
     error={platform.quotaError}
+    paymentStatus={platform.quotaPaymentStatus}
+    now={platform.quotaClock}
+    reconcileSecondsRemaining={platform.quotaReconcileSecondsRemaining}
     onLoad={() => void platform.loadQuota()}
-    onBack={() => parent.setStep('home')}
+    onCheckout={(productId, provider) => void platform.checkoutQuotaProduct(productId, provider)}
+    onResumePayment={(invoiceId, url) => void platform.resumeQuotaPayment(invoiceId, url)}
+    onReconcile={(invoiceId) => void platform.reconcileQuotaInvoice(invoiceId)}
+    onCancel={(invoiceId) => void platform.cancelExpiredQuotaInvoice(invoiceId)}
+    onBack={() => parent.setStep(quotaReturnStep)}
   />);
-  if (parent.step === 'history') return mainSection('home', <StoryHistoryScreen
+  if (parent.step === 'history') return mainSection('activity', <StoryHistoryScreen
+    capability={platform.capabilities.runs}
     runs={platform.runs}
     loading={platform.runsBusy}
     error={platform.runsError}
     hasMore={Boolean(platform.runsCursor)}
-    onLoad={() => void platform.loadRuns(parent.profile?.parent_profile_id)}
-    onLoadMore={() => void platform.loadRuns(undefined, platform.runsCursor)}
-    onCancel={(runId) => void platform.cancelRun(runId)}
-    onDelete={(runId) => void platform.deleteRun(runId)}
-    onBack={() => parent.setStep('home')}
+    contents={runContents.contents}
+    onRetryContents={runContents.retry}
+    onLoad={() => void platform.loadRuns(parent.profile?.profile_id)}
+    onLoadMore={() => void platform.loadRuns(parent.profile?.profile_id, platform.runsCursor)}
+    onCancel={(id) => void platform.cancelRun(id)}
+    onDelete={(id) => void platform.deleteRun(id)}
+    onWatch={(id) => void parent.watchHistoryRun(id)}
+    onCapture={() => parent.setStep('home')}
   />);
-  if (parent.step === 'profile-sharing') return mainSection('home', <ProfileSharingScreen
-    profile={parent.profile ?? parent.profiles[0] ?? null}
-    grants={platform.shares}
-    loading={platform.sharesBusy}
-    error={platform.sharesError}
-    onInvite={platform.inviteTeacher}
-    onRevoke={(grantId) => void platform.revokeShare(grantId)}
-    onBack={() => parent.setStep('home')}
-  />);
-  if (parent.step === 'lesson-history') return mainSection('home', <LessonHistoryScreen
-    deliveries={platform.deliveries}
-    loading={platform.deliveriesBusy}
-    error={platform.deliveriesError}
-    hasMore={Boolean(platform.deliveriesCursor)}
-    onLoad={() => { const id = parent.profile?.parent_profile_id; if (id) void platform.loadDeliveries(id); }}
-    onLoadMore={() => void platform.loadDeliveries(platform.deliveriesProfileId, platform.deliveriesCursor)}
-    onSubmitFeedback={platform.submitFeedback}
-    onBack={() => parent.setStep('home')}
+  if (teacherOpen) return mainSection('profiles', <TeacherScreen
+    childName={familyProfile?.display_name ?? 'bé'}
+    tab={parent.step === 'lesson-history' ? 'lessons' : 'share'}
+    onTab={(tab) => parent.setStep(tab === 'lessons' ? 'lesson-history' : 'profile-sharing')}
+    shares={profileShares}
+    deliveries={shareDeliveries}
+    onBack={() => {
+      if (teacherReturnStep !== 'child') return parent.setStep(teacherReturnStep);
+      parent.setStep('profile');
+      setFamilyScreen('child');
+    }}
   />);
 
-  return renderLearningStep(parent);
+  return <View style={{ flex: 1 }}>
+    <LearningHomeNavigation onHome={parent.step === 'entry' ? null : () => {
+      setPendingCaptureSource(null);
+      parent.leaveWait('home');
+    }}>
+      {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
+        (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
+        videoQuotaSummaryLoaded ? platform.quota : null, openQuota)}
+    </LearningHomeNavigation>
+    <VideoWatcher run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
+  </View>;
 }
 
-function renderLearningStep(parent: ReturnType<typeof useParentController>): React.JSX.Element {
+function renderLearningStep(
+  parent: ReturnType<typeof useParentController>,
+  platform: ReturnType<typeof useParentPlatformController>,
+  pendingCaptureSource: 'camera' | 'gallery' | null,
+  clearPendingCaptureIntent: () => void,
+  loadStills: (revisionId: string) => Promise<SceneStills>,
+  quotaSummary: ParentVideoQuota | null,
+  onOpenQuota: () => void,
+): React.JSX.Element {
   const step: AppStep = parent.step;
-  const hasAudio = Boolean(parent.audio);
-  const stepLabel = (plain: number, withAudio: number): string =>
-    hasAudio ? `${withAudio} / 8` : `${plain} / 7`;
+  const lessonPin = lessonVersionPinFromDetail(parent.lesson);
+  const canOpenGuide = canBeginContextStep({
+    profileId: parent.profile?.profile_id ?? '', topic: parent.topic, adultIdea: parent.idea, lessonPin,
+  });
+  const canAnalyze = canAnalyzeDrawing({
+    runId: parent.contextRun?.run_id,
+    contextConfirmed: parent.contextConfirmed,
+    photoSelected: Boolean(parent.photo),
+  });
+  // A story the server already holds (resume, rewrite, video) needs no activity selection again.
+  const storyReady = Boolean(
+    parent.contextRun?.run_id
+    && parent.contextConfirmed
+    && parent.subjectConfirmed
+    && (parent.contextRun.main_activity?.state === 'SELECTED' || parent.story),
+  );
+  const storyBlockedReason = 'Hãy hoàn tất lựa chọn hoạt động và xác nhận ngữ cảnh trước khi xem câu chuyện.';
+  const canConfirmStory = canConfirmDisplayedStory({
+    runId: parent.contextRun?.run_id,
+    displayedRunId: parent.storyDisplayedRunId,
+    storyPresent: Boolean(parent.story),
+    subjectConfirmed: parent.subjectConfirmed,
+    storyConfirmed: parent.storyConfirmed && !parent.storyConfirmationRequired,
+    storyRevisionNo: parent.storyRevisionNo,
+    storySha256: parent.storySha256,
+  });
+  if (step === 'entry') return <LearningPathScreen
+    error={parent.error}
+    onTopic={() => { clearPendingCaptureIntent(); void parent.beginTopicPath(); }}
+    onLesson={() => { clearPendingCaptureIntent(); parent.beginLessonPath(); }}
+    onBack={() => parent.setStep('home')}
+  />;
   if (step === 'topic') return <TopicScreen
+    topic={parent.topic}
+    selectedTopicId={parent.selectedTopicId}
+    cards={parent.topicSuggestions}
+    loading={parent.topicSuggestionBusy}
+    error={parent.topicSuggestionError}
+    canContinue={parent.topic.trim().length >= 2 && !parent.topicSuggestionBusy && !parent.subjectSuggestionBusy}
+    onSelect={parent.selectTopicCard}
+    onTopic={parent.setCustomTopic}
+    onRefresh={() => void parent.refreshTopicSuggestions()}
+    onContinue={() => void parent.continueTopicSelection()}
+    onSkip={parent.skipTopicSelection}
+    onBack={() => parent.setStep('entry')}
+  />;
+  if (step === 'subject') return <DrawingSubjectScreen
+    topic={parent.topic}
+    topicId={parent.selectedTopicId}
+    cards={parent.subjectSuggestions}
+    generationSource={parent.subjectSuggestionSets.at(-1)?.generation_source ?? null}
+    selectedSubject={parent.intendedDrawingSubject}
+    customSubject={parent.customDrawingSubject}
+    loading={parent.subjectSuggestionBusy}
+    validating={parent.subjectSuggestionBusy}
+    error={parent.subjectSuggestionError}
+    validationMessage={parent.subjectValidationMessage}
+    canContinue={Boolean(parent.intendedDrawingSubject.trim())
+      && (!parent.customDrawingSubject.trim() || parent.subjectValidationMessage.length > 0)
+      && !parent.subjectSuggestionBusy}
+    onSelect={parent.selectDrawingSubject}
+    onCustomSubject={parent.setCustomSubject}
+    onValidate={() => void parent.validateCustomDrawingSubject()}
+    onRefresh={() => void parent.refreshSubjectSuggestions()}
+    onContinue={parent.continueFromSubjectSelection}
+    onBack={() => parent.setStep('topic')}
+  />;
+  if (step === 'idea') return <IdeaScreen
     topic={parent.topic}
     idea={parent.idea}
     audio={parent.audio}
@@ -277,15 +546,34 @@ function renderLearningStep(parent: ReturnType<typeof useParentController>): Rea
     guideBusy={parent.guideBusy}
     guideError={parent.guideError}
     lesson={parent.lesson}
-    stepLabel={stepLabel(1, 1)}
-    onTopic={parent.setTopic}
+    canContinue={canOpenGuide}
+    error={parent.error}
     onIdea={parent.setIdea}
     onAudio={parent.setAudio}
     onGuideToggle={parent.setGuideEnabled}
     onGenerateGuide={() => void parent.createGuide()}
     onOpenLessons={() => void parent.openLessons('picker')}
-    onContinue={() => parent.setStep('capture')}
-    onBack={parent.backToProfile}
+    onContinue={parent.openDrawingGuide}
+    onBack={() => parent.setStep(parent.lesson ? 'drawing-guide' : parent.selectedTopicId ? 'subject' : 'topic')}
+  />;
+  if (step === 'sketch-guide') return <SketchGuideScreen
+    topic={parent.topic}
+    layout={null}
+    draft={parent.guideDraft}
+    catalogChecked
+    busy={parent.guideBusy}
+    error={parent.guideError}
+    onFindCatalog={() => undefined}
+    onGenerateDraft={() => void parent.createGuide()}
+    onSkip={parent.openDrawingGuide}
+    onBack={() => parent.setStep('idea')}
+  />;
+  if (step === 'drawing-guide' && parent.lesson) return <DrawingGuideScreen
+    lesson={parent.lesson}
+    currentIndex={parent.drawingGuideIndex}
+    onIndexChange={parent.setDrawingGuideIndex}
+    onContinue={parent.openContextReview}
+    onBack={() => parent.setStep('idea')}
   />;
   if (step === 'lessons') return <LessonPickerScreen
     lessons={parent.lessons}
@@ -294,78 +582,140 @@ function renderLearningStep(parent: ReturnType<typeof useParentController>): Rea
     loadingId={parent.lessonLoadingId}
     error={parent.lessonError}
     onSelect={(id) => void parent.chooseLesson(id)}
-    onClear={() => { parent.setLesson(null); parent.setStep('topic'); }}
-    onBack={() => parent.setStep('topic')}
+    onClear={() => { parent.setLesson(null); parent.setStep('idea'); }}
+    onBack={() => parent.setStep('idea')}
   />;
-  if (step === 'capture') return <CaptureScreen photo={parent.photo} stepLabel={stepLabel(2, 2)} onPhoto={parent.setPhoto} onContinue={() => parent.setStep('context')} onBack={() => parent.setStep('topic')} />;
-  if (step === 'context' && parent.profile && parent.policy && parent.photo) return <ContextScreen
+  if (step === 'context') return <ContextScreen
     profile={parent.profile}
-    policyVersion={parent.policy.policy_version}
-    topic={parent.topic}
-    idea={parent.idea}
-    lesson={parent.lesson}
-    photo={parent.photo}
-    stepLabel={stepLabel(3, 3)}
-    busy={parent.busy === 'understanding' || parent.busy === 'transcription'}
+    contextRun={parent.contextRun}
+    busy={parent.busy === 'context-create' || parent.busy === 'context-confirmation'}
+    confirmed={parent.contextConfirmed}
     error={parent.error}
-    onConfirm={() => void parent.confirmContextAndAnalyze()}
-    onBack={() => parent.setStep('capture')}
+    onRetryCreate={() => void parent.retryContextCreation()}
+    onConfirm={() => void parent.confirmContext()}
+    onContinue={parent.continueToCapture}
+    onBack={parent.contextRun?.context_confirmed ? undefined : parent.contextRun ? () => parent.setStep('activity') : () => parent.setStep('drawing-guide')}
   />;
-  if (step === 'transcript-review') return <TranscriptReviewScreen
-    stepLabel={stepLabel(4, 4)}
-    transcript={parent.transcript}
-    text={parent.transcriptText}
-    busy={parent.transcriptBusy || parent.busy === 'understanding'}
-    error={parent.transcriptError}
-    onText={parent.setTranscriptText}
-    onConfirm={() => void parent.confirmReviewedTranscript()}
-    onContinueWithoutAudio={() => void parent.continueWithoutAudio()}
-    onBack={() => parent.setStep('context')}
+  if (step === 'capture') return <CaptureScreen
+    photo={parent.photo}
+    canAnalyze={canAnalyze}
+    analysisBusy={parent.busy === 'context-create' || parent.busy === 'understanding'}
+    closingRun={parent.busy === 'close-unresolved-run'}
+    flowError={parent.error}
+    runExists={Boolean(parent.contextRun?.run_id)}
+    analysisFailed={parent.contextRun?.run_state === 'INPUT_REVIEW' && parent.contextRun.job_state === 'FAILED'}
+    retakeAvailable={parent.retakeAvailable}
+    initialCaptureSource={pendingCaptureSource}
+  onCaptureIntentHandled={clearPendingCaptureIntent}
+    onPhoto={parent.setPhoto}
+    onContinue={() => void parent.analyzeDrawingForCurrentRun()}
+    onCheckStatus={() => void parent.resumeActiveRun()}
+    onCloseUnresolvedRun={() => void parent.closeUnresolvedDrawingRun()}
+    onBack={() => parent.leaveWait(parent.contextRun ? 'context' : 'idea')}
   />;
   if (step === 'understanding' && parent.candidate) return <UnderstandingScreen
     candidate={parent.candidate}
-    stepLabel={stepLabel(4, 5)}
     subject={parent.subject}
     busy={parent.busy === 'subject'}
     error={parent.error}
     onSubject={parent.setSubject}
+    subjectRoles={parent.subjectRoles}
+    onRenameSecondary={parent.renameSecondarySubject}
+    onToggleSecondary={parent.toggleSecondarySubject}
+    onMakeMain={parent.makeMainSubject}
+    needsChoice={parent.mainChoiceNeeded}
+    onKeepMain={parent.keepMainSubject}
     onConfirm={() => void parent.confirmSubject()}
-    onBack={() => parent.setStep('context')}
+    onBack={() => parent.leaveWait('capture')}
   />;
   if (step === 'activity') return <ActivityScreen
-    stepLabel={stepLabel(5, 6)}
-    activities={parent.activities}
-    source={parent.activitySource}
-    busy={parent.busy === 'activity'}
-    requested={parent.activityAttempted}
-    error={parent.activityError}
-    onSuggest={() => void parent.requestActivities()}
-    onSkip={() => parent.setStep('story')}
-    onBack={() => parent.setStep('understanding')}
+    topic={parent.topic}
+    subject={parent.subject}
+    activities={parent.activitySuggestions}
+    selectedIndex={parent.selectedActivityIndex}
+    loading={parent.activityBusy}
+    saving={parent.busy === 'activity-selection'}
+    attempted={parent.activityAttempted}
+    error={parent.activityError || parent.error}
+    onRetry={() => void parent.requestActivityList(true)}
+    onSelect={parent.chooseActivity}
+    onContinue={() => void parent.selectActivity()}
+    onCancel={() => void parent.cancelEmptyActivityRun()}
+    onBack={() => parent.setStep(parent.contextRun?.context_confirmed ? 'context' : 'understanding')}
+  />;
+  if (step === 'transcript') return <TranscriptReviewScreen
+    transcript={parent.transcript}
+    waiting={parent.transcriptWaiting}
+    text={parent.transcriptText}
+    edited={parent.transcriptEdited}
+    busy={parent.busy === 'transcript-confirm'}
+    error={parent.error}
+    onText={parent.setTranscriptText}
+    onConfirm={() => void parent.confirmTranscriptReview()}
+    onRefresh={() => void parent.refreshTranscript()}
+    onBack={() => parent.leaveWait('capture')}
+  />;
+  if (step === 'video') return <VideoScreen
+    panel={parent.videoPanel}
+    quotaExceeded={parent.videoQuotaExceeded}
+    quotaSummary={quotaSummary}
+    onOpenQuota={onOpenQuota}
+    runId={parent.contextRun?.run_id ?? null}
+    activity={parent.contextRun?.main_activity?.selected ?? null}
+    busy={['video-request', 'video-playback', 'video-unsuitable', 'video-complete', 'video-refresh'].includes(parent.busy) ? parent.busy : ''}
+    error={parent.error}
+    playback={parent.playback}
+    reason={parent.videoReason}
+    markingUnsuitable={parent.markingUnsuitable}
+    onReason={parent.setVideoReason}
+    onRequest={() => void parent.requestVideo()}
+    onPlay={() => void parent.playVideo()}
+    onPlaybackError={parent.onPlaybackError}
+    onStartUnsuitable={parent.startUnsuitable}
+    onCancelUnsuitable={parent.cancelUnsuitable}
+    onConfirmUnsuitable={() => void parent.markVideoUnsuitable()}
+    onComplete={() => void parent.completeRun()}
+    onBackToStory={() => parent.leaveWait('story')}
+    onOpenHistory={() => parent.leaveWait('history')}
+    onRefresh={() => void parent.refreshVideo()}
+    onBack={() => parent.leaveWait(parent.videoBackStep)}
   />;
   if (step === 'story') return <StoryScreen
-    stepLabel={stepLabel(6, 7)}
+    loadStills={loadStills}
     story={parent.story}
+    storyReady={storyReady}
+    blockedReason={storyBlockedReason}
     rewriteCount={parent.rewriteCount}
     rewriteInstruction={parent.rewriteInstruction}
     busy={parent.busy === 'story' || parent.busy === 'rewrite' || parent.busy === 'confirm-story'}
     attempted={parent.storyAttempted}
-    canConfirm={Boolean(parent.run?.story_revision_no && parent.storySha256)}
+    generating={parent.busy === 'story'}
+    canConfirm={canConfirmStory}
     error={parent.error}
     confirmed={parent.storyConfirmed}
+    rewriting={parent.busy === 'rewrite'}
+    rewriteNotice={parent.rewriteNotice}
+    rewriteAfterVideo={parent.rewriteAfterVideo}
+    confirmationRequired={parent.storyConfirmationRequired}
+    onlyCancel={parent.storyOnlyCancel}
+    rewritesLeft={rewritesLeft(parent.storyRevisionNo)}
+    onOpenVideo={() => void parent.openVideoStep()}
     onRewriteInstruction={parent.setRewriteInstruction}
-    onGenerate={() => void parent.requestStory()}
-    onRewrite={() => void parent.requestStory(parent.rewriteInstruction)}
+    onRewrite={() => void parent.rewriteStory(parent.rewriteInstruction)}
     onConfirm={() => void parent.confirmStory()}
-    onBack={() => parent.setStep('activity')}
+    onRefresh={() => void parent.refreshStory()}
+    onOpenHistory={() => parent.leaveWait('history')}
+    onBack={() => parent.leaveWait(parent.story ? 'home' : 'activity')}
   />;
   if (step === 'handoff') return <HandoffScreen
     storyTitle={parent.story?.title ?? ''}
     events={parent.events}
-    onRestart={() => { parent.resetWorkflow(); parent.setStep('home'); }}
+    videoCapability={platform.capabilities.video}
+    jobStage={{ state: 'idle', stage: 'idle' }}
+    onResumeActiveRun={parent.resumeActiveRun}
   />;
 
-  return <ScreenFrame title="Không thể mở bước này" subtitle="Dữ liệu buổi học chưa đủ để tiếp tục." onBack={parent.backToProfile}>
-    <Notice text={parent.error || 'Tải lại hồ sơ rồi thử lại.'} tone="error" />
+  return <ScreenFrame title="Không thể mở bước này" onBack={parent.backToProfile}>
+    <Notice text={parent.error || 'Dữ liệu buổi học chưa đủ. Tải lại hồ sơ rồi thử lại.'} tone="error" />
   </ScreenFrame>;
 }

@@ -1,0 +1,7 @@
+.pa-svg-runner { position: relative; height: 56px; margin-bottom: -6px; pointer-events: none; }
+.pa-svg-runner picture { position: absolute; bottom: 0; transition: left 0.8s ease, transform 0.8s ease; }
+.pa-svg-runner img { display: block; height: 56px; width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-svg-runner picture { transition: none; }
+}

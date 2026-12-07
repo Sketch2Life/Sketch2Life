@@ -1,0 +1,9 @@
+# Large raw outputs stay on this computer; the reports and contact sheets are kept in git.
+offline_10_videos/*.mp4
+p0/results/*/*.png
+p0/results/smoke/*/*.png
+whole_video/*.mp4
+whole_video/after_fixes/*.mp4
+whole_video/pictures/*.png
+second_video/*.mp4
+second_video/pictures/*.png

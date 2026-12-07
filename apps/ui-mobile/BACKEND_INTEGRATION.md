@@ -42,7 +42,7 @@ the API. Install backend dependencies if needed (`python -m pip install -e .` fr
 
 ## Configure and start the backend
 
-Set provider settings only in an ignored local `backend/.env` or a private runtime secret manager.
+Set provider settings only in the ignored repository-root `.env` or a private runtime secret manager.
 Never put a Lightning token in mobile config, source control, terminal output, or a client-side
 `EXPO_PUBLIC_*` variable. Configure `SKETCH2LIFE_LIGHTNING_AI_BASE_URL`,
 `SKETCH2LIFE_LIGHTNING_AI_TOKEN_FILE` (a restricted-permission file containing only the token), and

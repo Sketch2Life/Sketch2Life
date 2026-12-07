@@ -1,0 +1,285 @@
+[
+  {
+    "subject": "cat",
+    "age_months": 90,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "part",
+      "part",
+      "part",
+      "part",
+      "name",
+      "part",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "count->part: Mèo là vật nuôi nhỏ, đi bằng bốn chân.",
+      "use->name: Mèo làm bạn trong nhà và hay bắt chuột."
+    ],
+    "parts_move": "NO_FACING",
+    "render_seconds": 6.1,
+    "bytes": 1655129
+  },
+  {
+    "subject": "dog",
+    "age_months": 90,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "count",
+      "name",
+      "part",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "use->name: Chó giúp trông nhà và làm bạn với mọi người."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 7.1,
+    "bytes": 1467326
+  },
+  {
+    "subject": "chicken",
+    "age_months": 48,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "count",
+      "part",
+      "part",
+      "name",
+      "count",
+      "part"
+    ],
+    "fallbacks": [
+      "use->name: Gà đẻ trứng cho người và bắt sâu trong vườn."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 5.7,
+    "bytes": 1103664
+  },
+  {
+    "subject": "elephant",
+    "age_months": 90,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "part",
+      "name",
+      "part",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "count->part: Bốn chân to như cột đỡ thân voi.",
+      "use->name: Voi ăn cây cỏ và góp phần gieo hạt trong rừng."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 7.7,
+    "bytes": 1707699
+  },
+  {
+    "subject": "deer",
+    "age_months": 114,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "move",
+      "part",
+      "part",
+      "name",
+      "part",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "use->name: Hươu ăn lá non và là một phần của khu rừng."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 6.3,
+    "bytes": 1381231
+  },
+  {
+    "subject": "butterfly",
+    "age_months": 48,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "name",
+      "name",
+      "count",
+      "part"
+    ],
+    "fallbacks": [
+      "part->name: Bướm dùng chiếc vòi dài để hút mật hoa.",
+      "use->name: Bướm giúp mang phấn từ hoa này sang hoa khác."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 7.4,
+    "bytes": 1839131
+  },
+  {
+    "subject": "fish",
+    "age_months": 90,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "move",
+      "part",
+      "name",
+      "part",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "use->name: Cá góp phần làm sông hồ thêm sự sống."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 7.3,
+    "bytes": 2368539
+  },
+  {
+    "subject": "turtle",
+    "age_months": 66,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "part",
+      "name",
+      "count",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "use->name: Rùa ăn rong, cỏ hoặc con vật nhỏ trong thiên nhiên."
+    ],
+    "parts_move": "ok",
+    "render_seconds": 7.4,
+    "bytes": 1769357
+  },
+  {
+    "subject": "car",
+    "age_months": 90,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "name",
+      "name",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "part->name: Người lái xoay vô lăng để xe đổi hướng.",
+      "use->name: Ô tô chở người và đồ đi xa."
+    ],
+    "parts_move": "WHEEL_HOLDS_OTHER_LINES",
+    "render_seconds": 5.7,
+    "bytes": 1645397
+  },
+  {
+    "subject": "flower",
+    "age_months": 48,
+    "video_seconds": 42.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "part",
+      "part",
+      "part",
+      "name",
+      "count",
+      "part",
+      "part"
+    ],
+    "fallbacks": [
+      "change->name: Hoa tạo quả và hạt để mọc thành cây mới."
+    ],
+    "parts_move": "NO_FAMILY",
+    "render_seconds": 6.7,
+    "bytes": 1835608
+  },
+  {
+    "subject": "house",
+    "age_months": 66,
+    "video_seconds": 35.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "count",
+      "part",
+      "part",
+      "count",
+      "part",
+      "part"
+    ],
+    "fallbacks": [],
+    "parts_move": "NO_FAMILY",
+    "render_seconds": 4.3,
+    "bytes": 839607
+  },
+  {
+    "subject": "rocket",
+    "age_months": 48,
+    "video_seconds": 35.0,
+    "outside_frame": 0,
+    "label_over_taught": 0,
+    "label_over_subject": 0,
+    "events": [
+      "name",
+      "count",
+      "part",
+      "part",
+      "count",
+      "part",
+      "part"
+    ],
+    "fallbacks": [],
+    "parts_move": "NO_FAMILY",
+    "render_seconds": 3.9,
+    "bytes": 972943
+  }
+]

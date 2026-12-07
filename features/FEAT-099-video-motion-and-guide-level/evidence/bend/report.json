@@ -1,0 +1,755 @@
+{
+ "summary": {
+  "drawings": 105,
+  "moving": 78,
+  "share": 0.743,
+  "statuses": {
+   "NO_FACING": 12,
+   "ok": 78,
+   "PART_COMES_OFF": 12,
+   "PART_CUT_THROUGH": 3
+  },
+  "by_style": {
+   "outline": 27,
+   "wobbly": 25,
+   "filled": 26
+  }
+ },
+ "drawings": [
+  {
+   "subject": "cat",
+   "family": "legs",
+   "style": "outline",
+   "status": "NO_FACING",
+   "build_seconds": 0.41
+  },
+  {
+   "subject": "cat",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "NO_FACING",
+   "build_seconds": 0.43
+  },
+  {
+   "subject": "cat",
+   "family": "legs",
+   "style": "filled",
+   "status": "NO_FACING",
+   "build_seconds": 0.4
+  },
+  {
+   "subject": "chicken",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.06
+  },
+  {
+   "subject": "chicken",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.07
+  },
+  {
+   "subject": "chicken",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.01
+  },
+  {
+   "subject": "cow",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.36
+  },
+  {
+   "subject": "cow",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.32
+  },
+  {
+   "subject": "cow",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.09
+  },
+  {
+   "subject": "deer",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.05
+  },
+  {
+   "subject": "deer",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.09
+  },
+  {
+   "subject": "deer",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.97
+  },
+  {
+   "subject": "dog",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.6
+  },
+  {
+   "subject": "dog",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.65
+  },
+  {
+   "subject": "dog",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.32
+  },
+  {
+   "subject": "duck",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.04
+  },
+  {
+   "subject": "duck",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.98
+  },
+  {
+   "subject": "duck",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.91
+  },
+  {
+   "subject": "elephant",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.33
+  },
+  {
+   "subject": "elephant",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.92
+  },
+  {
+   "subject": "elephant",
+   "family": "legs",
+   "style": "filled",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.86
+  },
+  {
+   "subject": "goat",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.03
+  },
+  {
+   "subject": "goat",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.9
+  },
+  {
+   "subject": "goat",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.9
+  },
+  {
+   "subject": "horse",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.16
+  },
+  {
+   "subject": "horse",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.99
+  },
+  {
+   "subject": "horse",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.1
+  },
+  {
+   "subject": "owl",
+   "family": "legs",
+   "style": "outline",
+   "status": "NO_FACING",
+   "build_seconds": 0.46
+  },
+  {
+   "subject": "owl",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "NO_FACING",
+   "build_seconds": 0.45
+  },
+  {
+   "subject": "owl",
+   "family": "legs",
+   "style": "filled",
+   "status": "NO_FACING",
+   "build_seconds": 0.46
+  },
+  {
+   "subject": "peacock",
+   "family": "legs",
+   "style": "outline",
+   "status": "NO_FACING",
+   "build_seconds": 0.56
+  },
+  {
+   "subject": "peacock",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "NO_FACING",
+   "build_seconds": 0.56
+  },
+  {
+   "subject": "peacock",
+   "family": "legs",
+   "style": "filled",
+   "status": "NO_FACING",
+   "build_seconds": 0.5
+  },
+  {
+   "subject": "pig",
+   "family": "legs",
+   "style": "outline",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 1.13
+  },
+  {
+   "subject": "pig",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 1.16
+  },
+  {
+   "subject": "pig",
+   "family": "legs",
+   "style": "filled",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.85
+  },
+  {
+   "subject": "rabbit",
+   "family": "legs",
+   "style": "outline",
+   "status": "NO_FACING",
+   "build_seconds": 0.25
+  },
+  {
+   "subject": "rabbit",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "NO_FACING",
+   "build_seconds": 0.26
+  },
+  {
+   "subject": "rabbit",
+   "family": "legs",
+   "style": "filled",
+   "status": "NO_FACING",
+   "build_seconds": 0.24
+  },
+  {
+   "subject": "sparrow",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.26
+  },
+  {
+   "subject": "sparrow",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.29
+  },
+  {
+   "subject": "sparrow",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.3
+  },
+  {
+   "subject": "turtle",
+   "family": "legs",
+   "style": "outline",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.63
+  },
+  {
+   "subject": "turtle",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.65
+  },
+  {
+   "subject": "turtle",
+   "family": "legs",
+   "style": "filled",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.63
+  },
+  {
+   "subject": "unicorn",
+   "family": "legs",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.04
+  },
+  {
+   "subject": "unicorn",
+   "family": "legs",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.05
+  },
+  {
+   "subject": "unicorn",
+   "family": "legs",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.95
+  },
+  {
+   "subject": "dolphin",
+   "family": "swim",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.98
+  },
+  {
+   "subject": "dolphin",
+   "family": "swim",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.99
+  },
+  {
+   "subject": "dolphin",
+   "family": "swim",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.94
+  },
+  {
+   "subject": "fish",
+   "family": "swim",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.06
+  },
+  {
+   "subject": "fish",
+   "family": "swim",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.04
+  },
+  {
+   "subject": "fish",
+   "family": "swim",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 1.06
+  },
+  {
+   "subject": "seahorse",
+   "family": "swim",
+   "style": "outline",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.47
+  },
+  {
+   "subject": "seahorse",
+   "family": "swim",
+   "style": "wobbly",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.51
+  },
+  {
+   "subject": "seahorse",
+   "family": "swim",
+   "style": "filled",
+   "status": "PART_COMES_OFF",
+   "build_seconds": 0.44
+  },
+  {
+   "subject": "whale",
+   "family": "swim",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.87
+  },
+  {
+   "subject": "whale",
+   "family": "swim",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.84
+  },
+  {
+   "subject": "whale",
+   "family": "swim",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.8
+  },
+  {
+   "subject": "ambulance",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.23
+  },
+  {
+   "subject": "ambulance",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.23
+  },
+  {
+   "subject": "ambulance",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.22
+  },
+  {
+   "subject": "bicycle",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.14
+  },
+  {
+   "subject": "bicycle",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.15
+  },
+  {
+   "subject": "bicycle",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.33
+  },
+  {
+   "subject": "bus",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.2
+  },
+  {
+   "subject": "bus",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.18
+  },
+  {
+   "subject": "bus",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.18
+  },
+  {
+   "subject": "car",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.23
+  },
+  {
+   "subject": "car",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.31
+  },
+  {
+   "subject": "car",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.23
+  },
+  {
+   "subject": "carriage",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.2
+  },
+  {
+   "subject": "carriage",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.18
+  },
+  {
+   "subject": "carriage",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.21
+  },
+  {
+   "subject": "scooter",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.3
+  },
+  {
+   "subject": "scooter",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.29
+  },
+  {
+   "subject": "scooter",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.47
+  },
+  {
+   "subject": "tractor",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.27
+  },
+  {
+   "subject": "tractor",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.12
+  },
+  {
+   "subject": "tractor",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.27
+  },
+  {
+   "subject": "train",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.08
+  },
+  {
+   "subject": "train",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.08
+  },
+  {
+   "subject": "train",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.12
+  },
+  {
+   "subject": "truck",
+   "family": "wheels",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.11
+  },
+  {
+   "subject": "truck",
+   "family": "wheels",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.18
+  },
+  {
+   "subject": "truck",
+   "family": "wheels",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.15
+  },
+  {
+   "subject": "bee",
+   "family": "wings",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.1
+  },
+  {
+   "subject": "bee",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.11
+  },
+  {
+   "subject": "bee",
+   "family": "wings",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.91
+  },
+  {
+   "subject": "butterfly",
+   "family": "wings",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 1.04
+  },
+  {
+   "subject": "butterfly",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 1.12
+  },
+  {
+   "subject": "butterfly",
+   "family": "wings",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.88
+  },
+  {
+   "subject": "dragon",
+   "family": "wings",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.86
+  },
+  {
+   "subject": "dragon",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.84
+  },
+  {
+   "subject": "dragon",
+   "family": "wings",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.7
+  },
+  {
+   "subject": "dragonfly",
+   "family": "wings",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.83
+  },
+  {
+   "subject": "dragonfly",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.94
+  },
+  {
+   "subject": "dragonfly",
+   "family": "wings",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.79
+  },
+  {
+   "subject": "fairy",
+   "family": "wings",
+   "style": "outline",
+   "status": "PART_CUT_THROUGH",
+   "build_seconds": 0.68
+  },
+  {
+   "subject": "fairy",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "PART_CUT_THROUGH",
+   "build_seconds": 0.75
+  },
+  {
+   "subject": "fairy",
+   "family": "wings",
+   "style": "filled",
+   "status": "PART_CUT_THROUGH",
+   "build_seconds": 0.65
+  },
+  {
+   "subject": "firefly",
+   "family": "wings",
+   "style": "outline",
+   "status": "ok",
+   "build_seconds": 0.63
+  },
+  {
+   "subject": "firefly",
+   "family": "wings",
+   "style": "wobbly",
+   "status": "ok",
+   "build_seconds": 0.67
+  },
+  {
+   "subject": "firefly",
+   "family": "wings",
+   "style": "filled",
+   "status": "ok",
+   "build_seconds": 0.53
+  }
+ ]
+}

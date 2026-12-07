@@ -2,7 +2,7 @@
   "schema_version": "sketch2life.modal.workload-registry.v1",
   "source": "FEAT-063 SRS v2.3-draft, §§6.2–6.3, 9.3–9.5, 22, 24.3–27, 31.4–31.5",
   "deployment_environment": "dev",
-  "model_selection_status": "dev test profile only: Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a for vision/text; FLUX.3 Image Klein and LTX-2.5 are gated candidates pending owner access/license and runtime validation; no production model is approved and all workloads remain disabled",
+  "model_selection_status": "Owner-directed development pin for every active Qwen workload: Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81 for text and vision. Runtime/deployment is not verified by FEAT-083; no production model is approved and all product workloads remain disabled. Whisper, VieNeu-TTS and LTX-2.5 are separate non-Qwen workloads.",
   "workloads": [
     {
       "id": "asr.transcribe",
@@ -18,90 +18,123 @@
     {
       "id": "drawing.analyze",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed in 44.014s; candidate subject and visible features were returned from a generated drawing. Adult confirmation is required. This is worker evidence, not a production Parent API.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "Historical 2026-11-05 Rev45 Qwen3.5 worker result only; it does not verify the current Qwen3.8 candidate. FEAT-083 aligns the loader to Qwen3.8 on L40S; no Qwen3.8 inference/deployment is claimed. Adult confirmation remains required.",
       "enabled": false,
       "inputs": "one validated drawing asset and allowlisted context; adult confirms proposed subject",
       "human_gate": "adult confirms or corrects subject before story generation",
       "quota_owner": "AI Policy compute ledger; video quota admission remains backend-owned",
-      "implementation_status": "Synthetic Qwen3.5 worker inference and output checks passed; adult-confirmation gate retained; authenticated durable Parent API remains absent; disabled"
+      "implementation_status": "Source now pins the shared Qwen3.8-27B-FP8 checkpoint and L40S; historical Qwen3.5 evidence is not current-model evidence; deployment/inference remains unverified; disabled"
     },
     {
       "id": "story.generate",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed strict parsing and butterfly lifecycle checks in 113.381s with 5 scenes/30 seconds. Story and storyboard share one worker call. This is worker evidence, not a durable product API.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "Historical 2026-11-05 Rev45 Qwen3.5 inference passed its then-current parser; this does not verify Qwen3.8. Current source pin is Qwen3.8-27B-FP8; no FEAT-083 inference/deployment is claimed.",
       "enabled": false,
       "inputs": "confirmed subject, adult-confirmed transcript, and minimum approved context via manifest",
       "human_gate": "adult reviews and confirms script/story before video admission",
       "quota_owner": "backend admission and AI Policy reservation",
-      "implementation_status": "Vietnamese Unicode constrained-decoder fix verified by Modal probes and successful synthetic story/storyboard inference; strict parser and semantic checks retained; product API remains fixture-only; disabled"
+      "implementation_status": "Qwen3.8-27B-FP8 is the source pin for text/story work; prior Qwen3.5 inference remains historical. Parser, adult review and safety gates remain; current deployment/runtime is unverified; disabled."
     },
     {
       "id": "storyboard.generate",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-      "candidate_status": "2026-11-05 Rev45 shared story/storyboard inference passed in 113.381s with 5 ordered scenes/30 seconds; adult script confirmation remains the gate before video admission.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "2026-11-05 Rev45 shared story/storyboard inference passed in 113.381s with 5 ordered scenes/30 seconds; adult script confirmation remains the gate before video admission. Current dev text candidate: Qwen3.8-27B-FP8; Android UI verification pending.",
       "enabled": false,
       "inputs": "approved story direction via manifest; output target is 5–15 scenes",
       "human_gate": "same adult script-confirmation hash gates video admission",
       "quota_owner": "backend admission and AI Policy reservation",
-      "implementation_status": "Same Qwen3.5 worker as story.generate; synthetic 5-scene output passed parser and lifecycle checks; no product video dispatch; disabled"
+      "implementation_status": "Shares the Qwen3.8-27B-FP8 text worker with story generation; prior Qwen3.5 evidence remains historical; no video inference/deployment is claimed; disabled."
     },
     {
       "id": "parent.sketch-guide.generate",
       "execution_group": "l4",
-      "candidate": "black-forest-labs/flux-3-image-klein@09561231f44e41381c461caf53d5452005a60ac9 + black-forest-labs/flux-3-image-klein-pup@a57899549f8f6f64c6c4d88db30827d496ff76d0",
-      "candidate_status": "2026-11-05 Rev46A: after staging the missing Diffusers transformer/VAE components, one synthetic FLUX.3 inference passed in 65.772s (3 panels, 768x512, DRAFT). Visual/child usability still requires review; no authenticated product API exists.",
+      "candidate": "Retired; use approved SVG catalog and deterministic renderer",
+      "candidate_status": "FEAT-063 Rev66 supersedes this historical FLUX candidate. No Parent route or Modal dispatch may invoke it.",
       "enabled": false,
-      "inputs": "generic catalog topic and simple difficulty only; no child, profile, voice, photo, or drawing data",
-      "human_gate": "adult explicitly enables it in-session; skip/failure does not block drawing",
+      "inputs": "No active Modal input contract",
+      "human_gate": "Not dispatchable; curated SVG guide can be skipped",
       "quota_owner": "separate sketch compute/rate caps; never video quota",
-      "implementation_status": "Synthetic FLUX.3 worker and image contract passed once; adult review remains required; authenticated durable Parent API is absent; workload disabled"
+      "implementation_status": "Retired from the target path; the old worker source is retained as historical code but is not in the backend dispatch allowlist"
+    },
+    {
+      "id": "parent.topic-subjects.suggest",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-100 brings it back for typed topics only; catalog topics keep the rotating catalog cards. No live inference or deployment has been run for this revision.",
+      "enabled": false,
+      "inputs": "Generic adult-entered topic and previously shown generic subject labels only; no child/profile/age/photo/audio/identifier fields",
+      "human_gate": "The adult picks a card or types another subject; a card never asserts what the later drawing shows",
+      "quota_owner": "Separate Parent topic suggestion compute cap; never video quota",
+      "implementation_status": "Dispatched by the Parent API behind an off-by-default flag; remains disabled pending deployment and runtime verification."
+    },
+    {
+      "id": "parent.subject.resolve",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-100 source contract; no live inference or deployment has been run.",
+      "enabled": false,
+      "inputs": "Generic adult-entered topic and drawing subject only; no child/profile/age/photo/audio/identifier fields",
+      "human_gate": "The typed words are never replaced; the adult may go on unless the subject is unsuitable",
+      "quota_owner": "Separate Parent topic suggestion compute cap; never video quota",
+      "implementation_status": "Dispatched by the Parent API behind an off-by-default flag; remains disabled pending deployment and runtime verification."
+    },
+    {
+      "id": "parent.knowledge.build",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-101 source contract; no live inference or deployment has been run.",
+      "enabled": false,
+      "inputs": "Generic subject name and public encyclopedia page text only; no child, profile or drawing data",
+      "human_gate": "Backend rules check every quote; the adult sees the source before approving the script",
+      "quota_owner": "Separate Parent topic suggestion compute cap; never video quota",
+      "implementation_status": "Dispatched by the Parent API only with the story pipeline switched on; remains disabled pending deployment and runtime verification."
+    },
+    {
+      "id": "parent.topic-subjects.validate",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-083 source pin is Qwen3.8-27B-FP8; live inference/deployment has not been run for this revision.",
+      "enabled": false,
+      "inputs": "Generic adult-entered topic and generic intended drawing subject only; no child/profile/age/photo/audio/identifier fields",
+      "human_gate": "The adult remains responsible for the choice; OUT_OF_TOPIC and NEEDS_CLARIFICATION block continuation.",
+      "quota_owner": "Separate Parent topic-validation compute cap; never video quota",
+      "implementation_status": "Qwen3.8-27B-FP8 is the source pin; sends generic adult-entered topic/subject text only; remains disabled pending separate runtime verification."
     },
     {
       "id": "parent.activity.suggest",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-      "candidate_status": "Rev78: one zero-catalog synthetic fallback call loaded the model and entered inference but was cancelled after 976.326s without a terminal worker result; the application quality gate did not receive output. Catalog selection live behavior remains unverified.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "Historical Rev78 Qwen3.8 call entered inference but was cancelled after 976.326s without a terminal result; it did not pass the application quality gate. FEAT-083 changes prompt/schema handling; no new inference is claimed.",
       "enabled": false,
       "inputs": "Parent-readable published/shared lesson candidates plus minimized age, interest tags, selected topic, adult-confirmed drawing context, and adult-confirmed narration; no image/audio bytes or direct identifiers",
       "human_gate": "adult reviews the selected catalog activities or exactly three temporary fallback drafts; generated drafts never publish to the lesson catalog",
       "quota_owner": "separate Parent AI compute accounting; never video quota",
-      "implementation_status": "Catalog-first Parent API, worker contract, and backend quality gate are implemented; Rev78A relaxes only list-like materials/observation formatting. Keep disabled until catalog and fallback Modal inference both reach a terminal result and pass the application gate."
+      "implementation_status": "Catalog-first selection and hard age/safety/privacy gates remain. Fallback parser now accepts substantive structured Qwen3.8 drafts and checks distinct focus/complete steps; live inference and quality-gate acceptance remain unverified; disabled."
     },
     {
       "id": "teacher.sketch-deck.generate",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a (text outline; visual is a separate workload)",
-      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed in 43.464s: 5-slide 16:9 Vietnamese DRAFT, 4 drawing steps, and 2 approved activity references. Teacher API/session persistence is still absent.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81 (text outline; visual is a separate workload)",
+      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed in 43.464s: 5-slide 16:9 Vietnamese DRAFT, 4 drawing steps, and 2 approved activity references. Teacher API/session persistence is still absent. Current dev text candidate: Qwen3.8-27B-FP8; Android UI verification pending.",
       "enabled": false,
       "inputs": "approved lesson-plan revision/hash and activities only; no roster, child profile, or artwork",
       "human_gate": "Teacher explicitly enables it in-session; only a current READY deck may be presented",
       "quota_owner": "separate sketch compute/rate caps; never video quota",
-      "implementation_status": "Synthetic worker output and source refs validated; no authenticated durable Teacher occurrence/deck API; disabled"
+      "implementation_status": "Synthetic worker output and source refs validated; no authenticated durable Teacher occurrence/deck API; disabled Qwen3.8-27B-FP8 shared text model is a dev candidate; this workload remains disabled pending the scoped verification."
     },
     {
       "id": "lesson.plan.suggest",
       "execution_group": "l4",
-      "candidate": "Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
-      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed in 61.636s and validated as draft_only=true: one outdoor activity, age-band-3-6, vi-VN. Authenticated durable API/job persistence remains absent.",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "2026-11-05 Rev45 synthetic Qwen3.5 inference passed in 61.636s and validated as draft_only=true: one outdoor activity, age-band-3-6, vi-VN. Authenticated durable API/job persistence remains absent. Current dev text candidate: Qwen3.8-27B-FP8; Android UI verification pending.",
       "enabled": false,
       "inputs": "reviewed, allowlisted structured lesson fields only; never raw source document",
       "human_gate": "authorized human review and edit before publication",
       "quota_owner": "AI Policy compute ledger; commercial accounting unresolved",
-      "implementation_status": "LessonContentInputV1 draft adapter and synthetic inference passed; Admin/Teacher generation policy retained, Parent remains edit-only; durable product API remains absent; disabled"
-    },
-    {
-      "id": "lesson.visual.generate",
-      "execution_group": "l4-candidate",
-      "candidate": "black-forest-labs/flux-3-image-klein@09561231f44e41381c461caf53d5452005a60ac9 + black-forest-labs/flux-3-image-klein-pup@a57899549f8f6f64c6c4d88db30827d496ff76d0",
-      "candidate_status": "2026-11-05 Rev46A: after staging the missing Diffusers transformer/VAE components, one synthetic FLUX.3 inference passed in 47.206s (3 panels, 768x432, DRAFT) with lesson revision/content-hash lineage matched. Educator review remains required.",
-      "enabled": false,
-      "inputs": "reviewed allowlisted lesson/activity content; never replace the child's original drawing",
-      "human_gate": "private draft, provenance, safety check, and authorized review",
-      "quota_owner": "separate AI Policy compute ledger",
-      "implementation_status": "Synthetic FLUX.3 visual worker, private DRAFT status, image contract, and lesson lineage passed once; authenticated durable product API and production safety review remain absent; disabled"
+      "implementation_status": "LessonContentInputV1 draft adapter and synthetic inference passed; Admin/Teacher generation policy retained, Parent remains edit-only; durable product API remains absent; disabled Qwen3.8-27B-FP8 shared text model is a dev candidate; this workload remains disabled pending the scoped verification."
     },
     {
       "id": "drawing.segment",
@@ -126,6 +159,28 @@
       "implementation_status": "contract-only; no LTX worker/readiness or video inference in this non-video pass; disabled"
     },
     {
+      "id": "video.story.generate",
+      "execution_group": "l40s-video",
+      "candidate": "Lightricks/LTX-2.5@49b093a39c19169a8a81721dcc541e07e945232f",
+      "candidate_status": "Rev58: the pinned silent-story worker is ported into FEAT-081; Modal deployment, checkpoint readiness, and real Parent UI inference are pending.",
+      "enabled": false,
+      "inputs": "Synthetic Parent drawing plus exact adult-confirmed story and versioned visual plan through private attempt staging",
+      "human_gate": "Adult confirms the exact story revision before dispatch; candidate remains private pending safety validation",
+      "quota_owner": "Backend candidate admission; no quota policy change or bypass in this technical test",
+      "implementation_status": "Pinned LTX-2.5/L40S silent MP4 candidate path is wired in code; production workload remains disabled; product_playable=false and safety_validation=NOT_RUN"
+    },
+    {
+      "id": "video.parts.read",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-099: where the drawn parts of one subject are, as boxes from closed lists. Not deployed and not run.",
+      "enabled": false,
+      "inputs": "the crop of one validated drawing subject via manifest",
+      "human_gate": "the adult sees a still of each scene before the video is used",
+      "quota_owner": "AI Policy compute ledger under accepted video request",
+      "implementation_status": "source and offline tests only; disabled"
+    },
+    {
       "id": "video.scene.validate",
       "execution_group": "l4-or-cpu",
       "candidate": "OpenCV metrics plus versioned VLM adapter",
@@ -148,6 +203,28 @@
       "implementation_status": "outside Modal AI scaffold; no product pipeline test in this pass"
     },
     {
+      "id": "video.picture.check",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-101 source contract; no live inference or deployment has been run.",
+      "enabled": false,
+      "inputs": "One or more painted backgrounds or props with their English painting prompts; no child drawing",
+      "human_gate": "A picture that fails or cannot be checked is not used",
+      "quota_owner": "AI Policy compute ledger under accepted video request",
+      "implementation_status": "Dispatched by the video worker only with the story pipeline; remains disabled pending deployment and runtime verification."
+    },
+    {
+      "id": "video.script.review",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-101 source contract; no live inference or deployment has been run.",
+      "enabled": false,
+      "inputs": "Made-up trial scenes only (facts, story sentences, picture words); no child, profile or drawing data",
+      "human_gate": "Used to measure the review; its result changes no story",
+      "quota_owner": "AI Policy compute ledger; trial calls only",
+      "implementation_status": "Called by the FEAT-101 P0a trial only; no product route dispatches it."
+    },
+    {
       "id": "tts.narration.generate",
       "execution_group": "l4",
       "candidate": "pnnbao-ump/VieNeu-TTS-v3-Turbo@61b85e3d937fbbacb387714180e8182823512523 + OpenMOSS-Team/MOSS-Audio-Tokenizer-Nano-ONNX@ceff0d0749bfb3fa2d61149794ec6feef0d1e1ae",
@@ -168,6 +245,50 @@
       "human_gate": "automatic fail-closed gate; no playback token unless coverage and policy pass",
       "quota_owner": "AI Policy compute ledger under accepted video request",
       "implementation_status": "unimplemented and not called; playback remains fail-closed; disabled"
+    },
+    {
+      "id": "video.timeline.generate",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "FEAT-093 source only; not deployed or run for this revision.",
+      "enabled": false,
+      "inputs": "Adult-confirmed story text, subject labels and roles, the chosen activity title and objective, and age-band numbers; no child identifier, image or audio",
+      "human_gate": "the adult already confirmed the story; the finished video is reviewed before use",
+      "quota_owner": "backend admission and AI Policy reservation of the video request",
+      "implementation_status": "Prompt, schema and structural parser are unit-tested offline; backend validates timing and rules; disabled pending live verification (FEAT-093 M10)."
+    },
+    {
+      "id": "video.scene.prepare",
+      "execution_group": "l40s-video",
+      "candidate": "FLUX.3 klein background plate plus SAM 2.1 hiera-small masks and the CPU keyframe compositor",
+      "candidate_status": "FEAT-093 source only; not deployed or run for this revision.",
+      "enabled": false,
+      "inputs": "the adult-approved drawing, subject boxes and staging, and a background prompt; no child identifier",
+      "human_gate": "the finished video is reviewed by the adult before use",
+      "quota_owner": "backend admission and AI Policy reservation of the video request",
+      "implementation_status": "FEAT-094: runs as a child process of the generate-video-scene container, so preparation and rendering share one L40S; disabled pending live verification."
+    },
+    {
+      "id": "presentation.svg-draft.generate",
+      "execution_group": "l4",
+      "candidate": "Qwen/Qwen3.8-27B-FP8@c3a462cc3d38cf351f3b26cbd763469eeb74ef81",
+      "candidate_status": "Uses the dev shared text-model pin; output quality and live runtime remain unverified; the artifact stays a private human-reviewed draft.",
+      "enabled": true,
+      "inputs": "activity title and subject text only; no child, profile, voice, photo or drawing data",
+      "human_gate": "Teacher reviews and ACCEPTs or DISCARDs; draft never publishes by itself",
+      "quota_owner": "separate presentation SVG draft cap; never video quota",
+      "implementation_status": "Teacher presentation SVG flow retained with the dev language worker model identity and strict geometry gates; real Modal smoke not run here; disabled."
+    },
+    {
+      "id": "lesson.visual.generate",
+      "execution_group": "l4-candidate",
+      "candidate": "black-forest-labs/flux-3-image-klein@09561231f44e41381c461caf53d5452005a60ac9 + black-forest-labs/flux-3-image-klein-pup@a57899549f8f6f64c6c4d88db30827d496ff76d0",
+      "candidate_status": "Dev single-image FLUX candidate; historical panel-generation evidence does not verify this implementation; live runtime and quality remain unverified.",
+      "enabled": false,
+      "inputs": "reviewed allowlisted lesson/activity content; never replace the child's original drawing",
+      "human_gate": "private draft, provenance, safety check, and authorized review",
+      "quota_owner": "separate AI Policy compute ledger",
+      "implementation_status": "Teacher optional picture uses one private PNG draft with reviewed-plan lineage and adult review; retained as disabled Rev75 compatibility flow; real Modal smoke not run here."
     }
   ]
 }

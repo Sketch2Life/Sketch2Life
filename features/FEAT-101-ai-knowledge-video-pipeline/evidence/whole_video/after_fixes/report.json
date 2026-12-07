@@ -1,0 +1,54 @@
+{
+ "replay": {
+  "video_seconds": 55.0,
+  "technical_ok": true,
+  "backgrounds": {
+   "1": "AI",
+   "2": "AI",
+   "3": "AI",
+   "4": "AI",
+   "5": "SET"
+  },
+  "props": [
+   {
+    "before": [
+     "potted plant"
+    ],
+    "after": []
+   },
+   {
+    "before": [
+     "wooden fence"
+    ],
+    "after": []
+   },
+   {
+    "before": [
+     "flower"
+    ],
+    "after": [
+     "flower"
+    ]
+   },
+   {
+    "before": [
+     "flower"
+    ],
+    "after": []
+   },
+   {
+    "before": [],
+    "after": []
+   }
+  ]
+ },
+ "sweep": {
+  "drawings": 12,
+  "scenes": 288,
+  "label_moved_once": 25,
+  "label_moved_more": 0,
+  "label_frames": 13824,
+  "label_frames_over_subject": 0,
+  "subject_outside_scenes": 0
+ }
+}

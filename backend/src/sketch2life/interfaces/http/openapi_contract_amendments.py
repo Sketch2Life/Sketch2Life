@@ -6,7 +6,40 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Any
 
-BE1_EXPLICIT_ERROR_STATUSES = frozenset({"401", "403", "422"})
+BE1_EXPLICIT_ERROR_STATUSES = frozenset({"400", "401", "403", "404"})
+TEACHER_INVITATION_EXPLICIT_ERROR_OPERATIONS = frozenset(
+    {
+        ("post", "/api/be1/v1/organizations/{organization_id}/teacher-invitations"),
+        (
+            "post",
+            "/api/be1/v1/organizations/{organization_id}/teacher-invitations/{account_ref}/resend",
+        ),
+    }
+)
+# CONV-1 (§3.2 item 8): catalogued operations whose handlers can raise a kept domain 422 code.
+# Every other catalogued BE1 and Lesson Library operation publishes 400 instead of 422.
+BE1_KEPT_422_OPERATIONS = frozenset(
+    {
+        ("post", "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles"),
+        ("post", "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/consents"),
+        ("post", "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/observations"),
+        ("post", "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/artifacts"),
+        ("post", "/api/be1/v1/organizations/{organization_id}/sessions"),
+        (
+            "post",
+            "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/canvas/operations",
+        ),
+    }
+)
+LESSON_LIBRARY_KEPT_422_OPERATIONS = frozenset(
+    {
+        ("put", "/api/lesson-library/v1/upload-sessions/{upload_session_id}/parts/{part_number}"),
+        ("post", "/api/lesson-library/v1/upload-sessions/{upload_session_id}/complete"),
+    }
+)
+_CONV1_CATALOGUED_PREFIXES = ("/api/be1/v1/", "/api/lesson-library/v1/")
+_VALIDATION_400_DESCRIPTION = "The request is invalid (`INVALID_REQUEST`)"
+_BUSINESS_RULE_422_DESCRIPTION = "The request does not meet a business rule"
 PORTFOLIO_OPERATION_KEY = (
     "get",
     "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles/{child_id}/portfolio",
@@ -17,117 +50,160 @@ RESTORE_CHECKPOINT_OPERATION_KEY = (
     "/api/be1/v1/organizations/{organization_id}/sessions/{session_id}/groups/{group_id}/restore",
 )
 RESTORE_CHECKPOINT_STATUS_CODES = frozenset(
-    {"200", "401", "403", "404", "409", "410", "422", "500", "503"}
+    {"200", "400", "401", "403", "404", "409", "410", "500", "503"}
 )
 RESTORE_CHECKPOINT_RESPONSE_DESCRIPTIONS = {
     "200": "Canvas restored from the saved checkpoint.",
+    "400": "The request is invalid.",
     "401": "A valid bearer token is required.",
-    "403": "The caller lacks an active Teacher or School Admin assignment for this class.",
-    "404": "The session, group, or checkpoint was not found.",
+    "403": "The caller's role is not allowed this action for the class.",
+    "404": "The session, group, or checkpoint was not found, or is outside the caller's scope.",
     "409": "Consent is not effective or the canvas revision has changed.",
     "410": "Checkpoint bytes are unavailable or failed integrity validation.",
-    "422": "The request does not match the BE1 API contract.",
     "500": "The server could not complete the request.",
     "503": "Production checkpoint storage has not been selected.",
 }
 _RESPONSE_DESCRIPTIONS_BY_STATUS = {
     "400": "The request is invalid",
     "409": "The request conflicts with current state",
-    "422": "The request does not match the API contract",
+    "422": _BUSINESS_RULE_422_DESCRIPTION,
 }
 RESTORE_CHECKPOINT_ERROR_EXAMPLES: dict[str, dict[str, Any]] = {
+    "400": {
+        "invalidRequest":
+        {
+            "summary": "Request validation failed",
+            "value": {
+                "code": "INVALID_REQUEST",
+                "message": "Yêu cầu không hợp lệ.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
+                "request_id": "req_example_001",
+            },
+        }
+    },
     "401": {
-        "authenticationRequired": {
+        "authenticationRequired":
+        {
             "summary": "Bearer token required",
             "value": {
-                "code": "AUTHENTICATION_REQUIRED",
-                "message": "A verified bearer token is required",
+                "code": "AUTH_REQUIRED",
+                "message": "Vui lòng đăng nhập để tiếp tục.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
     "403": {
-        "classAssignmentRequired": {
-            "summary": "Teacher or school-admin assignment required",
+        "actionNotAllowed":
+        {
+            "summary": "Role not allowed for this class",
             "value": {
-                "code": "SCOPE_DENIED",
-                "message": "adult assignment does not cover this organization or class",
+                "code": "ACTION_NOT_ALLOWED",
+                "message": "Tài khoản không được phép thực hiện thao tác này.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
     "404": {
-        "checkpointNotFound": {
-            "summary": "Checkpoint not found",
+        "resourceNotFound":
+        {
+            "summary": "Checkpoint not found or out of scope",
             "value": {
-                "code": "CHECKPOINT_NOT_FOUND",
-                "message": "Checkpoint was not found",
+                "code": "RESOURCE_NOT_FOUND",
+                "message": "Không tìm thấy tài nguyên được yêu cầu.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
     "409": {
-        "staleCanvasRevision": {
+        "staleCanvasRevision":
+        {
             "summary": "Canvas revision changed",
             "value": {
                 "code": "STALE_CANVAS_REVISION",
-                "message": "Canvas changed; reload before restoring",
+                "message": "Yêu cầu xung đột với trạng thái hiện tại.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         },
-        "consentNotEffective": {
+        "consentNotEffective":
+        {
             "summary": "Consent is not effective",
             "value": {
                 "code": "CONSENT_NOT_EFFECTIVE",
-                "message": (
-                    "Consent verification and purpose approval are pending; "
-                    "child data is blocked"
-                ),
-                "request_id": "req_example_001",
-            },
-        },
-    },
-    "410": {
-        "checkpointUnavailable": {
-            "summary": "Checkpoint bytes unavailable",
-            "value": {
-                "code": "CHECKPOINT_UNAVAILABLE",
-                "message": "Checkpoint bytes are unavailable or failed integrity validation",
+                "message": "Yêu cầu xung đột với trạng thái hiện tại.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
-    "422": {
-        "invalidRequest": {
-            "summary": "Request validation failed",
+    "410": {
+        "checkpointUnavailable":
+        {
+            "summary": "Checkpoint bytes unavailable",
             "value": {
-                "code": "REQUEST_VALIDATION_FAILED",
-                "message": "The request does not match the BE1 API contract",
+                "code": "CHECKPOINT_UNAVAILABLE",
+                "message": "Tài nguyên không còn khả dụng.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
     "500": {
-        "internalServerError": {
+        "internalServerError":
+        {
             "summary": "Unexpected server error",
             "value": {
                 "code": "INTERNAL_SERVER_ERROR",
-                "message": "The server could not complete the request",
+                "message": "Máy chủ chưa thể hoàn tất yêu cầu.",
+                "correlation_id": "req_example_001",
+                "retryable": False,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
     "503": {
-        "checkpointStorageUnavailable": {
+        "checkpointStorageUnavailable":
+        {
             "summary": "Checkpoint storage is not configured",
             "value": {
                 "code": "ARTIFACT_PROVIDER_UNCONFIGURED",
-                "message": "Production checkpoint storage has not been selected",
+                "message": "Dịch vụ tạm thời chưa sẵn sàng. Vui lòng thử lại sau.",
+                "correlation_id": "req_example_001",
+                "retryable": True,
+                "retry_after_seconds": None,
+                "field_errors": None,
                 "request_id": "req_example_001",
             },
         }
     },
 }
+
 PUBLIC_TAG_RENAMES = {
     "BE1 — Organizations & Classes": "Organizations & Classes",
     "BE1 — Sessions & Devices": "Sessions & Devices",
@@ -178,6 +254,18 @@ BINARY_SUCCESS_RESPONSES: dict[tuple[str, str], tuple[str, str]] = {
 }
 
 SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
+    ("get", "/api/be1/v1/organizations/{organization_id}/unplaced-profile-refs"): {
+        "contract": "Be1UnplacedProfileRefListV1",
+        "items": [{"child_id": "synthetic-0123456789abcdef01234567"}],
+        "next_cursor": None,
+    },
+    ("post", "/api/be1/v1/classes/{class_id}/profiles/{child_id}/place"): {
+        "contract": "Be1ProfilePlacementV1",
+        "child_id": "synthetic-0123456789abcdef01234567",
+        "class_id": "class-example-001",
+        "enrollment_id": "00000000-0000-4000-8000-000000000001",
+        "class_revision": 2,
+    },
     ("get", "/api/be1/v1/organizations/{organization_id}"): {
         "contract": "Be1OrganizationV1",
         "organization_id": "org-example-001",
@@ -192,10 +280,41 @@ SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
     ("post", "/api/be1/v1/classes/{class_id}/assignments"): {
         "contract": "Be1AdultAssignmentV1",
         "assignment_id": "assignment-example-001",
-        "subject": "adult-example-002",
+        "candidate_ref": "00000000-0000-4000-8000-000000000002",
         "role": "teacher",
         "class_id": "class-example-001",
         "active": True,
+        "assignment_revision": 2,
+    },
+    ("post", "/api/be1/v1/classes/{class_id}/suspend"): {
+        "contract": "Be1ClassStateV1",
+        "class_id": "class-example-001",
+        "state": "suspended",
+        "class_revision": 2,
+    },
+    ("post", "/api/be1/v1/classes/{class_id}/archive"): {
+        "contract": "Be1ClassStateV1",
+        "class_id": "class-example-001",
+        "state": "archived",
+        "class_revision": 3,
+    },
+    ("post", "/api/be1/v1/classes/{class_id}/profiles/{child_id}/move"): {
+        "contract": "Be1ProfileMoveV1",
+        "child_id": "synthetic-0123456789abcdef01234567",
+        "from_class_id": "class-example-001",
+        "to_class_id": "class-example-002",
+        "enrollment_id": "00000000-0000-4000-8000-000000000001",
+        "from_class_revision": 2,
+        "to_class_revision": 3,
+    },
+    (
+        "get",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profile-refs",
+    ): {
+        "contract": "Be1ClassProfileRefListV1",
+        "class_id": "class-example-001",
+        "items": [{"child_id": "synthetic-0123456789abcdef01234567"}],
+        "next_cursor": None,
     },
     ("get", "/api/be1/v1/organizations/{organization_id}/classes"): {
         "contract": "Be1ClassListV1",
@@ -204,13 +323,19 @@ SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
                 "class_id": "class-example-001",
                 "display_name": "Example Class",
                 "state": "active",
+                "class_revision": 1,
+                "assignment_revision": 1,
+                "has_active_teacher": False,
             }
         ],
+        "next_cursor": None,
     },
     ("post", "/api/be1/v1/organizations/{organization_id}/classes"): {
         "contract": "Be1ClassV1",
         "class_id": "class-example-001",
         "display_name": "Example Class",
+        "state": "active",
+        "assignment_revision": 1,
     },
     (
         "get",
@@ -225,6 +350,8 @@ SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
                 "age_months": 60,
             }
         ],
+        "next_cursor": None,
+        "active_profile_count": 1,
     },
     (
         "post",
@@ -233,9 +360,11 @@ SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
         "contract": "Be1ManagedProfileV1",
         "child_id": "synthetic-aaaaaaaaaaaaaaaaaaaaaaaa",
         "class_id": "class-example-001",
+        "enrollment_id": "00000000-0000-4000-8000-000000000003",
         "display_name": "Synthetic Learner",
         "age_months": 60,
         "data_origin": "SYNTHETIC_DEV",
+        "class_revision": 1,
     },
     (
         "post",
@@ -262,6 +391,7 @@ SYNTHETIC_RESPONSE_EXAMPLES: dict[tuple[str, str], dict[str, Any]] = {
                 "effective": False,
             }
         ],
+        "next_cursor": None,
     },
     (
         "post",
@@ -1195,6 +1325,55 @@ def add_multipart_examples(openapi_schema: dict[str, Any]) -> int:
     return added
 
 
+# T-7a (D-066-75 CM-3, CM-4): one operation answers with one of several bodies by caller role.
+# The primary example above stays the Teacher body; the alternates are the School Manager bodies.
+# Each variant is published under `oneOf` with its own `contract` enum and one named example.
+ALTERNATE_RESPONSE_EXAMPLES: dict[
+    tuple[str, str], tuple[tuple[str, dict[str, Any]], ...]
+] = {
+    (
+        "get",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/profiles",
+    ): (
+        (
+            "syntheticManagerSummary",
+            {
+                "contract": "Be1ClassRosterSummaryV1",
+                "class_id": "class-example-001",
+                "active_profile_count": 12,
+            },
+        ),
+    ),
+    (
+        "get",
+        "/api/be1/v1/organizations/{organization_id}/classes/{class_id}/consents",
+    ): (
+        (
+            "syntheticManagerConsentList",
+            {
+                "contract": "Be1ConsentListManagerV1",
+                "items": [
+                    {
+                        "consent_id": "consent-example-001",
+                        "state": "pending",
+                        "effective": False,
+                    }
+                ],
+                "next_cursor": None,
+            },
+        ),
+    ),
+}
+
+
+def _variant_schema(example: dict[str, Any]) -> dict[str, Any]:
+    schema = _schema_for_example(example)
+    contract = schema.get("properties", {}).get("contract")
+    if isinstance(contract, dict):
+        contract["enum"] = [example["contract"]]
+    return schema
+
+
 def add_response_examples(openapi_schema: dict[str, Any]) -> int:
     """Publish representative examples and derive response properties from handlers."""
     added = 0
@@ -1216,6 +1395,16 @@ def add_response_examples(openapi_schema: dict[str, Any]) -> int:
             _mark_nullable(media["schema"], field_path)
         for field_path in CONDITIONALLY_OMITTED_RESPONSE_FIELDS.get(operation_key, ()):
             _mark_optional(media["schema"], field_path)
+        alternates = ALTERNATE_RESPONSE_EXAMPLES.get(operation_key, ())
+        if alternates:
+            primary = media["schema"]
+            contract = primary.get("properties", {}).get("contract")
+            if isinstance(contract, dict) and isinstance(example.get("contract"), str):
+                contract["enum"] = [example["contract"]]
+            media["schema"] = {
+                "type": "object",
+                "oneOf": [primary, *(_variant_schema(value) for _name, value in alternates)],
+            }
         _describe_open_objects(media["schema"], {})
         media["examples"] = {
             "syntheticResponse": {
@@ -1227,6 +1416,15 @@ def add_response_examples(openapi_schema: dict[str, Any]) -> int:
                 "value": deepcopy(example),
             }
         }
+        for name, value in alternates:
+            media["examples"][name] = {
+                "summary": f"Response example: {value['contract']}",
+                "description": (
+                    "Illustrative values for the School Manager body of this operation. "
+                    "Identifiers are fictional."
+                ),
+                "value": deepcopy(value),
+            }
         added += 1
     return added
 
@@ -1251,6 +1449,59 @@ def add_error_examples(openapi_schema: dict[str, Any]) -> int:
         added += len(examples)
     return added
 
+def _conv1_error_rows(
+    operation_key: tuple[str, str], responses: Sequence[Mapping[str, Any]]
+) -> list[dict[str, Any]]:
+    """Publish 400 in place of the validation 422 (CONV-1 §3.2 item 8).
+
+    An existing 400 row (the Lesson Library `INVALID_IDEMPOTENCY_KEY` rows) is merged with the
+    generic validation 400 into one row. A 422 row stays only on the named kept-422 operations.
+    """
+    kept_422 = operation_key in BE1_KEPT_422_OPERATIONS or (
+        operation_key in LESSON_LIBRARY_KEPT_422_OPERATIONS
+    )
+    rows = [dict(source) for source in responses]
+    has_422 = any(str(row["status"]) == "422" for row in rows)
+    if not has_422:
+        return rows
+    result: list[dict[str, Any]] = []
+    existing_400 = next((row for row in rows if str(row["status"]) == "400"), None)
+    for row in rows:
+        status = str(row["status"])
+        if status == "422":
+            if existing_400 is None:
+                result.append(
+                    {
+                        "status": "400",
+                        "description": _VALIDATION_400_DESCRIPTION,
+                        "media_type": "application/json",
+                        "schema_name": "Be1Error",
+                    }
+                )
+            if kept_422:
+                result.append(
+                    {
+                        "status": "422",
+                        "description": _BUSINESS_RULE_422_DESCRIPTION,
+                        "media_type": "application/json",
+                        "schema_name": "Be1Error",
+                    }
+                )
+            continue
+        if status == "400":
+            description = str(row.get("description") or "").strip()
+            row["description"] = (
+                f"{description} It is also returned when the request is invalid "
+                "(`INVALID_REQUEST`)."
+                if description
+                else _VALIDATION_400_DESCRIPTION
+            )
+            row["media_type"] = row.get("media_type") or "application/json"
+            row["schema_name"] = "Be1Error"
+        result.append(row)
+    return result
+
+
 def published_responses(
     operation_key: tuple[str, str], responses: Sequence[Mapping[str, Any]]
 ) -> tuple[dict[str, Any], ...]:
@@ -1265,6 +1516,8 @@ def published_responses(
             )
         return row
 
+    if operation_key[1].startswith(_CONV1_CATALOGUED_PREFIXES):
+        responses = _conv1_error_rows(operation_key, responses)
     binary_override = BINARY_SUCCESS_RESPONSES.get(operation_key)
     if operation_key == RESTORE_CHECKPOINT_OPERATION_KEY:
         rows: list[dict[str, Any]] = []
@@ -1297,14 +1550,13 @@ def published_responses(
             row["media_type"] = binary_override[0]
             row["schema_name"] = "binary"
             row["description"] = binary_override[1]
-        if operation_key == PORTFOLIO_OPERATION_KEY and status == "200":
-            # The mounted handler currently has no success path; it returns 409 while
-            # the approved portfolio-purpose verifier is unavailable.
-            continue
         if operation_key == PORTFOLIO_OPERATION_KEY and status == "409":
             published.append(row)
             continue
-        if status in BE1_EXPLICIT_ERROR_STATUSES:
+        if status in BE1_EXPLICIT_ERROR_STATUSES or (
+            operation_key in TEACHER_INVITATION_EXPLICIT_ERROR_OPERATIONS
+            and status in {"409", "503"}
+        ):
             published.append(row)
         elif status[:1] in {"4", "5"}:
             grouped_statuses.append(status)
@@ -1330,7 +1582,10 @@ def published_responses(
 
 
 __all__ = [
+    "ALTERNATE_RESPONSE_EXAMPLES",
     "BE1_EXPLICIT_ERROR_STATUSES",
+    "BE1_KEPT_422_OPERATIONS",
+    "LESSON_LIBRARY_KEPT_422_OPERATIONS",
     "add_error_examples",
     "add_request_examples",
     "add_multipart_examples",

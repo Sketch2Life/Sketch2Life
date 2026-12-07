@@ -1,0 +1,2959 @@
+{
+  "director": [
+    {
+      "subject": "con cá sấu",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của con cá sấu",
+        "story": {
+          "opening": "Đây là con cá sấu. Con cá sấu tỉnh dậy trong rừng. Nó nhìn xung quanh đầy tò mò.",
+          "middle": "Tranh của con có cái đuôi dài. Con cá sấu vẫy cái đuôi dài. Nó bơi nhẹ nhàng dưới nước. Tranh của con có hàm răng. Con cá sấu mở hàm răng rộng. Nó cắn chặt một khúc gỗ. Con cá sấu đang ở trong bức tranh. Con cá sấu nằm yên trong tranh. Nó nhìn ra ngoài cửa sổ.",
+          "ending": "Con cá sấu mỉm cười trong tranh. Nó chờ bạn nhỏ đến xem. Ngày mới bắt đầu thật vui."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Gặp gỡ bạn mới",
+            "action": "Đây là con cá sấu. Con cá sấu tỉnh dậy trong rừng. Nó nhìn xung quanh đầy tò mò.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là con cá sấu. Con cá sấu tỉnh dậy trong rừng. Nó nhìn xung quanh đầy tò mò.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái đuôi dài",
+              "hàm răng"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Đuôi dài linh hoạt",
+            "action": "Tranh của con có cái đuôi dài. Con cá sấu vẫy cái đuôi dài. Nó bơi nhẹ nhàng dưới nước.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có cái đuôi dài. Con cá sấu vẫy cái đuôi dài. Nó bơi nhẹ nhàng dưới nước.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái đuôi dài",
+              "hàm răng"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Hàm răng chắc khỏe",
+            "action": "Tranh của con có hàm răng. Con cá sấu mở hàm răng rộng. Nó cắn chặt một khúc gỗ.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có hàm răng. Con cá sấu mở hàm răng rộng. Nó cắn chặt một khúc gỗ.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái đuôi dài",
+              "hàm răng"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Cá sấu trong tranh",
+            "action": "Con cá sấu đang ở trong bức tranh. Con cá sấu nằm yên trong tranh. Nó nhìn ra ngoài cửa sổ.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con cá sấu đang ở trong bức tranh. Con cá sấu nằm yên trong tranh. Nó nhìn ra ngoài cửa sổ.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái đuôi dài",
+              "hàm răng"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Kết thúc vui vẻ",
+            "action": "Con cá sấu mỉm cười trong tranh. Nó chờ bạn nhỏ đến xem. Ngày mới bắt đầu thật vui.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con cá sấu mỉm cười trong tranh. Nó chờ bạn nhỏ đến xem. Ngày mới bắt đầu thật vui.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái đuôi dài",
+              "hàm răng"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "cá sấu"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con cá sấu."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cái đuôi dài"
+              ],
+              "kind": "PART",
+              "part": "cái đuôi dài",
+              "text": "Tranh của con có cái đuôi dài."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "hàm răng"
+              ],
+              "kind": "PART",
+              "part": "hàm răng",
+              "text": "Tranh của con có hàm răng."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "cá sấu"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con cá sấu đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "cá sấu",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A quiet forest clearing with tall green trees and soft morning light.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet forest clearing with tall green trees and soft morning light.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "đuôi",
+              "part": "cái đuôi dài",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A calm river bend with smooth gray stones and clear blue water.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "medium",
+                "move": "cross",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A calm river bend with smooth gray stones and clear blue water.",
+                "props": [
+                  {
+                    "name_en": "stone",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "răng",
+              "part": "hàm răng",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A muddy riverbank with scattered dry branches and wet brown earth.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "close",
+                "move": "stay",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A muddy riverbank with scattered dry branches and wet brown earth.",
+                "props": [
+                  {
+                    "name_en": "branch",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "tranh",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet room with a window and a plant.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet room with a window and a plant.",
+                "props": [
+                  {
+                    "name_en": "window",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "cá sấu",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A cozy corner with a soft rug and a warm lamp glow.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy corner with a soft rug and a warm lamp glow.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 28.7
+    },
+    {
+      "subject": "con ong",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của con ong",
+        "story": {
+          "opening": "Đây là con ong. Con ong nhỏ thức dậy trong tranh. Nó vươn vai và chuẩn bị đi chơi.",
+          "middle": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mỏng. Nó bay lượn nhẹ nhàng trong gió. Tranh của con có sọc vàng. Con ong có sọc vàng trên lưng. Nó dừng lại để nghỉ ngơi một chút. Con ong đang ở trong bức tranh. Con ong bay về phía bức tranh. Nó đậu xuống khung tranh cũ.",
+          "ending": "Con ong mỉm cười trong tranh. Nó đóng mắt lại để ngủ. Ngày mới lại bắt đầu với con ong."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Con ong thức dậy",
+            "action": "Đây là con ong. Con ong nhỏ thức dậy trong tranh. Nó vươn vai và chuẩn bị đi chơi.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là con ong. Con ong nhỏ thức dậy trong tranh. Nó vươn vai và chuẩn bị đi chơi.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "đôi cánh",
+              "sọc vàng"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Đôi cánh xinh",
+            "action": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mỏng. Nó bay lượn nhẹ nhàng trong gió.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có đôi cánh. Con ong vỗ đôi cánh mỏng. Nó bay lượn nhẹ nhàng trong gió.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "đôi cánh",
+              "sọc vàng"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Sọc vàng lấp lánh",
+            "action": "Tranh của con có sọc vàng. Con ong có sọc vàng trên lưng. Nó dừng lại để nghỉ ngơi một chút.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có sọc vàng. Con ong có sọc vàng trên lưng. Nó dừng lại để nghỉ ngơi một chút.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "đôi cánh",
+              "sọc vàng"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Về lại tranh",
+            "action": "Con ong đang ở trong bức tranh. Con ong bay về phía bức tranh. Nó đậu xuống khung tranh cũ.",
+            "visual_prompt": "The drawn subject moves gently: go to.",
+            "narration": "Con ong đang ở trong bức tranh. Con ong bay về phía bức tranh. Nó đậu xuống khung tranh cũ.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "đôi cánh",
+              "sọc vàng"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Kết thúc vui vẻ",
+            "action": "Con ong mỉm cười trong tranh. Nó đóng mắt lại để ngủ. Ngày mới lại bắt đầu với con ong.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con ong mỉm cười trong tranh. Nó đóng mắt lại để ngủ. Ngày mới lại bắt đầu với con ong.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "đôi cánh",
+              "sọc vàng"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "ong"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con ong."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "đôi cánh"
+              ],
+              "kind": "PART",
+              "part": "đôi cánh",
+              "text": "Tranh của con có đôi cánh."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "sọc vàng"
+              ],
+              "kind": "PART",
+              "part": "sọc vàng",
+              "text": "Tranh của con có sọc vàng."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "ong"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con ong đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "con ong",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A quiet room with a bright window and a soft rug.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "bush",
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet room with a bright window and a soft rug.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "đôi cánh",
+              "part": "đôi cánh",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A sunny flower garden with a wooden fence and soft green hills.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "flower",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny flower garden with a wooden fence and soft green hills.",
+                "props": [
+                  {
+                    "name_en": "flower",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "sọc vàng",
+              "part": "sọc vàng",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A calm meadow with tall grass and a small wooden bench.",
+              "stage": {
+                "place": "meadow",
+                "light": "day",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "bush",
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A calm meadow with tall grass and a small wooden bench.",
+                "props": [
+                  {
+                    "name_en": "bench",
+                    "side": "right",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "bức tranh",
+              "part": null,
+              "action_en": "The drawn subject moves gently: go to.",
+              "setting_en": "A cozy corner with a bookshelf and a warm lamp.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "medium",
+                "move": "go_to",
+                "things": [
+                  "bush",
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy corner with a bookshelf and a warm lamp.",
+                "props": [
+                  {
+                    "name_en": "picture_frame",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "con ong",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A peaceful bedroom with a soft bed and a closed window.",
+              "stage": {
+                "place": "room",
+                "light": "night",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "bush",
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A peaceful bedroom with a soft bed and a closed window.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 20.1
+    },
+    {
+      "subject": "chiếc xe cứu hỏa",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Hành trình của xe cứu hỏa",
+        "story": {
+          "opening": "Đây là chiếc xe cứu hỏa. Chiếc xe cứu hỏa thức dậy. Nó lăn bánh ra khỏi tranh.",
+          "middle": "Tranh của con có bánh xe. Bánh xe quay tròn đều. Chiếc xe cứu hỏa chạy nhanh. Tranh của con có cái thang. Cái thang vươn dài lên. Nó chạm vào ngọn cây cao. Chiếc xe cứu hỏa đang ở trong bức tranh. Chiếc xe cứu hỏa dừng lại. Nó đi vào trong bức tranh.",
+          "ending": "Chiếc xe cứu hỏa ngủ ngon. Bánh xe nằm yên lặng. Cái thang gấp gọn lại."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Ra mắt",
+            "action": "Đây là chiếc xe cứu hỏa. Chiếc xe cứu hỏa thức dậy. Nó lăn bánh ra khỏi tranh.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là chiếc xe cứu hỏa. Chiếc xe cứu hỏa thức dậy. Nó lăn bánh ra khỏi tranh.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "bánh xe",
+              "cái thang"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Bánh xe",
+            "action": "Tranh của con có bánh xe. Bánh xe quay tròn đều. Chiếc xe cứu hỏa chạy nhanh.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có bánh xe. Bánh xe quay tròn đều. Chiếc xe cứu hỏa chạy nhanh.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "bánh xe",
+              "cái thang"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Cái thang",
+            "action": "Tranh của con có cái thang. Cái thang vươn dài lên. Nó chạm vào ngọn cây cao.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Tranh của con có cái thang. Cái thang vươn dài lên. Nó chạm vào ngọn cây cao.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "bánh xe",
+              "cái thang"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Về tranh",
+            "action": "Chiếc xe cứu hỏa đang ở trong bức tranh. Chiếc xe cứu hỏa dừng lại. Nó đi vào trong bức tranh.",
+            "visual_prompt": "The drawn subject moves gently: go to.",
+            "narration": "Chiếc xe cứu hỏa đang ở trong bức tranh. Chiếc xe cứu hỏa dừng lại. Nó đi vào trong bức tranh.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "bánh xe",
+              "cái thang"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Nghỉ ngơi",
+            "action": "Chiếc xe cứu hỏa ngủ ngon. Bánh xe nằm yên lặng. Cái thang gấp gọn lại.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Chiếc xe cứu hỏa ngủ ngon. Bánh xe nằm yên lặng. Cái thang gấp gọn lại.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "bánh xe",
+              "cái thang"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "xe cứu hỏa"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là chiếc xe cứu hỏa."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "bánh xe"
+              ],
+              "kind": "PART",
+              "part": "bánh xe",
+              "text": "Tranh của con có bánh xe."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "cái thang"
+              ],
+              "kind": "PART",
+              "part": "cái thang",
+              "text": "Tranh của con có cái thang."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "xe cứu hỏa"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Chiếc xe cứu hỏa đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "xe cứu hỏa",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A bright red fire station driveway with a tall gate and blue sky.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright red fire station driveway with a tall gate and blue sky.",
+                "props": [
+                  {
+                    "name_en": "fire truck",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "bánh xe",
+              "part": "bánh xe",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A smooth gray asphalt road with white lines and green grass.",
+              "stage": {
+                "place": "road",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A smooth gray asphalt road with white lines and green grass.",
+                "props": [
+                  {
+                    "name_en": "wheel",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "cái thang",
+              "part": "cái thang",
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A tall green oak tree with thick branches and a clear sky.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A tall green oak tree with thick branches and a clear sky.",
+                "props": [
+                  {
+                    "name_en": "ladder",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "bức tranh",
+              "part": null,
+              "action_en": "The drawn subject moves gently: go to.",
+              "setting_en": "A cozy wooden desk with a warm lamp and a window.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "wide",
+                "move": "go_to",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy wooden desk with a warm lamp and a window.",
+                "props": [
+                  {
+                    "name_en": "picture frame",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "ngủ",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet dark room with a soft moonlight and a closed window.",
+              "stage": {
+                "place": "room",
+                "light": "night",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet dark room with a soft moonlight and a closed window.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 22.5
+    },
+    {
+      "subject": "con khủng long",
+      "ok": true,
+      "scenes": 6,
+      "directed": 6,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của chú khủng long cổ dài",
+        "story": {
+          "opening": "Đây là con khủng long. Đây là con khủng long. Chú thức dậy và vươn vai thật. to trong khu rừng rậm rạp.",
+          "middle": "Tranh của con có cổ dài. Tranh của con có cổ dài. Cổ chú dài như chiếc cầu. gỗ nối hai bờ sông xanh. Đó là con khủng long. Tranh của con có bốn chân. Tranh của con có bốn chân. Bốn chân chú to tròn như. những cột đá trụ vững chãi. Chú chạy nhảy trên bãi cỏ mềm mại. Chú v. ẫy cổ dài qua những tán cây cao. Chú. cười vang làm lá cây rung rinh. Con khủng long đang ở trong bức tranh. Con khủng long có cổ dài và bốn chân đang đứng. Nó mỉm cười và vẫy tay chào mọi người.",
+          "ending": "Chú nằm xuống và nhắm mắt lại. M. ặt trời lặn dần sau ngọn núi xa. Chú. ngủ say trong giấc mơ bình yên."
+        },
+        "duration_ms": 60000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Chào buổi sáng",
+            "action": "Đây là con khủng long. Đây là con khủng long. Chú thức dậy và vươn vai thật. to trong khu rừng rậm rạp.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Đây là con khủng long. Đây là con khủng long. Chú thức dậy và vươn vai thật. to trong khu rừng rậm rạp.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Cổ dài kỳ diệu",
+            "action": "Tranh của con có cổ dài. Tranh của con có cổ dài. Cổ chú dài như chiếc cầu. gỗ nối hai bờ sông xanh. Đó là con khủng long.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có cổ dài. Tranh của con có cổ dài. Cổ chú dài như chiếc cầu. gỗ nối hai bờ sông xanh. Đó là con khủng long.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Bốn chân vững chãi",
+            "action": "Tranh của con có bốn chân. Tranh của con có bốn chân. Bốn chân chú to tròn như. những cột đá trụ vững chãi.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có bốn chân. Tranh của con có bốn chân. Bốn chân chú to tròn như. những cột đá trụ vững chãi.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Chơi đùa vui vẻ",
+            "action": "Chú chạy nhảy trên bãi cỏ mềm mại. Chú v. ẫy cổ dài qua những tán cây cao. Chú. cười vang làm lá cây rung rinh.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Chú chạy nhảy trên bãi cỏ mềm mại. Chú v. ẫy cổ dài qua những tán cây cao. Chú. cười vang làm lá cây rung rinh.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Khủng long trong tranh",
+            "action": "Con khủng long đang ở trong bức tranh. Con khủng long có cổ dài và bốn chân đang đứng. Nó mỉm cười và vẫy tay chào mọi người.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con khủng long đang ở trong bức tranh. Con khủng long có cổ dài và bốn chân đang đứng. Nó mỉm cười và vẫy tay chào mọi người.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          },
+          {
+            "scene_index": 6,
+            "title": "Ngủ ngon",
+            "action": "Chú nằm xuống và nhắm mắt lại. M. ặt trời lặn dần sau ngọn núi xa. Chú. ngủ say trong giấc mơ bình yên.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Chú nằm xuống và nhắm mắt lại. M. ặt trời lặn dần sau ngọn núi xa. Chú. ngủ say trong giấc mơ bình yên.",
+            "start_ms": 50000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cổ dài",
+              "bốn chân"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "khủng long"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con khủng long."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cổ dài"
+              ],
+              "kind": "PART",
+              "part": "cổ dài",
+              "text": "Tranh của con có cổ dài."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "bốn chân"
+              ],
+              "kind": "PART",
+              "part": "bốn chân",
+              "text": "Tranh của con có bốn chân."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "khủng long"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con khủng long đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "khủng long",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A dense prehistoric forest with tall ferns and misty air.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A dense prehistoric forest with tall ferns and misty air.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "cổ dài",
+              "part": "cổ dài",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A calm river bank with green grass and a wooden bridge.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A calm river bank with green grass and a wooden bridge.",
+                "props": [
+                  {
+                    "name_en": "bridge",
+                    "side": "right",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "bốn chân",
+              "part": "bốn chân",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A rocky mountain path with large boulders and clear sky.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A rocky mountain path with large boulders and clear sky.",
+                "props": [
+                  {
+                    "name_en": "rock",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": null,
+              "key_term": ",",
+              "part": null,
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A sunny meadow with colorful wildflowers and a blue sky.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "medium",
+                "move": "cross",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny meadow with colorful wildflowers and a blue sky.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": "f4",
+              "key_term": "cổ dài: phần nối đầu với thân, giống như",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet museum room with a large glass window and wooden floor.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "flower",
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet museum room with a large glass window and wooden floor.",
+                "props": [
+                  {
+                    "name_en": "glass window",
+                    "side": "right",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 6,
+              "fact_id": null,
+              "key_term": ",",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet hillside at sunset with soft orange clouds.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet hillside at sunset with soft orange clouds.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 56.8
+    },
+    {
+      "subject": "bông hoa hướng dương",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Hành trình của bông hoa hướng dương",
+        "story": {
+          "opening": "Đây là bông hoa hướng dương. Bông hoa hướng dương thức dậy. Nó vươn cao trong nắng.",
+          "middle": "Tranh của con có cánh hoa vàng. Cánh hoa vàng xòe rộng ra. Nó lấp lánh dưới ánh nắng. Tranh của con có chiếc lá. Chiếc lá xanh đung đưa nhẹ. Nó che mát cho thân cây. Bông hoa hướng dương đang ở trong bức tranh. Bông hoa hướng dương bước ra. Nó đứng giữa vườn hoa.",
+          "ending": "Bông hoa hướng dương đi ngủ. Nó mơ về những cánh hoa vàng. Ngày mai sẽ lại nắng đẹp."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Chào buổi sáng",
+            "action": "Đây là bông hoa hướng dương. Bông hoa hướng dương thức dậy. Nó vươn cao trong nắng.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Đây là bông hoa hướng dương. Bông hoa hướng dương thức dậy. Nó vươn cao trong nắng.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh hoa vàng",
+              "chiếc lá"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Cánh hoa vàng",
+            "action": "Tranh của con có cánh hoa vàng. Cánh hoa vàng xòe rộng ra. Nó lấp lánh dưới ánh nắng.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có cánh hoa vàng. Cánh hoa vàng xòe rộng ra. Nó lấp lánh dưới ánh nắng.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh hoa vàng",
+              "chiếc lá"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Chiếc lá xanh",
+            "action": "Tranh của con có chiếc lá. Chiếc lá xanh đung đưa nhẹ. Nó che mát cho thân cây.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có chiếc lá. Chiếc lá xanh đung đưa nhẹ. Nó che mát cho thân cây.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh hoa vàng",
+              "chiếc lá"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Bông hoa hướng dương",
+            "action": "Bông hoa hướng dương đang ở trong bức tranh. Bông hoa hướng dương bước ra. Nó đứng giữa vườn hoa.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Bông hoa hướng dương đang ở trong bức tranh. Bông hoa hướng dương bước ra. Nó đứng giữa vườn hoa.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh hoa vàng",
+              "chiếc lá"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Kết thúc",
+            "action": "Bông hoa hướng dương đi ngủ. Nó mơ về những cánh hoa vàng. Ngày mai sẽ lại nắng đẹp.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Bông hoa hướng dương đi ngủ. Nó mơ về những cánh hoa vàng. Ngày mai sẽ lại nắng đẹp.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh hoa vàng",
+              "chiếc lá"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "hoa hướng dương"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là bông hoa hướng dương."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cánh hoa vàng"
+              ],
+              "kind": "PART",
+              "part": "cánh hoa vàng",
+              "text": "Tranh của con có cánh hoa vàng."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "chiếc lá"
+              ],
+              "kind": "PART",
+              "part": "chiếc lá",
+              "text": "Tranh của con có chiếc lá."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "hoa hướng dương"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Bông hoa hướng dương đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "hướng dương",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A bright sunny meadow with a clear blue sky and soft green grass.",
+              "stage": {
+                "place": "meadow",
+                "light": "day",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright sunny meadow with a clear blue sky and soft green grass.",
+                "props": [
+                  {
+                    "name_en": "sun",
+                    "side": "right",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "cánh hoa",
+              "part": "cánh hoa vàng",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A sunny garden path with a wooden fence and blooming yellow flowers.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny garden path with a wooden fence and blooming yellow flowers.",
+                "props": [
+                  {
+                    "name_en": "petal",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "chiếc lá",
+              "part": "chiếc lá",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A quiet forest edge with tall trees and dappled sunlight on the ground.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "medium",
+                "move": "cross",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet forest edge with tall trees and dappled sunlight on the ground.",
+                "props": [
+                  {
+                    "name_en": "leaf",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "vườn hoa",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A sunny flower garden with a wooden fence and soft green hills.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny flower garden with a wooden fence and soft green hills.",
+                "props": [
+                  {
+                    "name_en": "fence",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "ngủ",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A dark night sky with bright stars and a calm moon above a hill.",
+              "stage": {
+                "place": "sky",
+                "light": "night",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark night sky with bright stars and a calm moon above a hill.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 26.3
+    },
+    {
+      "subject": "con cá heo",
+      "ok": true,
+      "scenes": 6,
+      "directed": 6,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của chú cá heo",
+        "story": {
+          "opening": "Đây là con cá heo. Đây là con cá heo. Chú cá heo thức dậy dưới đáy biển. và bắt đầu chuyến đi tìm bạn bè.",
+          "middle": "Tranh của con có cái vây. Con cá heo vẫy cái vây to tròn. Nó lướt nhẹ qua dòng. nước xanh mát rượi. Nó đang đi tìm bạn bè. Tranh của con có cái đuôi. Tranh của con có cái đuôi. Cái đuôi của chú cá heo v. quạt nước mạnh mẽ để đẩy chú tiến về phía trước. Chú cá heo lượn qua những rặng san hô s. ắc màu sắc rực rỡ. Chú gặp một đàn cá bé. nhỏ đang vui đùa trong làn nước mát. Con cá heo đang ở trong bức tranh. Con cá heo đang ở trong bức tranh. Chú cá heo. ngừng lại và nhìn quanh khung cảnh yên bình.",
+          "ending": "Chú cá heo nằm xuống trên bãi cát mềm. mịn. Chú cá heo nhắm mắt lại và chìm vào. giấc ngủ say sau một ngày vui vẻ."
+        },
+        "duration_ms": 60000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Ra đời",
+            "action": "Đây là con cá heo. Đây là con cá heo. Chú cá heo thức dậy dưới đáy biển. và bắt đầu chuyến đi tìm bạn bè.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là con cá heo. Đây là con cá heo. Chú cá heo thức dậy dưới đáy biển. và bắt đầu chuyến đi tìm bạn bè.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Cá heo bơi",
+            "action": "Tranh của con có cái vây. Con cá heo vẫy cái vây to tròn. Nó lướt nhẹ qua dòng. nước xanh mát rượi. Nó đang đi tìm bạn bè.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có cái vây. Con cá heo vẫy cái vây to tròn. Nó lướt nhẹ qua dòng. nước xanh mát rượi. Nó đang đi tìm bạn bè.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Cái đuôi",
+            "action": "Tranh của con có cái đuôi. Tranh của con có cái đuôi. Cái đuôi của chú cá heo v. quạt nước mạnh mẽ để đẩy chú tiến về phía trước.",
+            "visual_prompt": "The drawn subject moves gently: go to.",
+            "narration": "Tranh của con có cái đuôi. Tranh của con có cái đuôi. Cái đuôi của chú cá heo v. quạt nước mạnh mẽ để đẩy chú tiến về phía trước.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Đi chơi",
+            "action": "Chú cá heo lượn qua những rặng san hô s. ắc màu sắc rực rỡ. Chú gặp một đàn cá bé. nhỏ đang vui đùa trong làn nước mát.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Chú cá heo lượn qua những rặng san hô s. ắc màu sắc rực rỡ. Chú gặp một đàn cá bé. nhỏ đang vui đùa trong làn nước mát.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Về tranh",
+            "action": "Con cá heo đang ở trong bức tranh. Con cá heo đang ở trong bức tranh. Chú cá heo. ngừng lại và nhìn quanh khung cảnh yên bình.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con cá heo đang ở trong bức tranh. Con cá heo đang ở trong bức tranh. Chú cá heo. ngừng lại và nhìn quanh khung cảnh yên bình.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          },
+          {
+            "scene_index": 6,
+            "title": "Ngủ ngon",
+            "action": "Chú cá heo nằm xuống trên bãi cát mềm. mịn. Chú cá heo nhắm mắt lại và chìm vào. giấc ngủ say sau một ngày vui vẻ.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Chú cá heo nằm xuống trên bãi cát mềm. mịn. Chú cá heo nhắm mắt lại và chìm vào. giấc ngủ say sau một ngày vui vẻ.",
+            "start_ms": 50000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vây",
+              "cái đuôi"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "cá heo"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con cá heo."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cái vây"
+              ],
+              "kind": "PART",
+              "part": "cái vây",
+              "text": "Tranh của con có cái vây."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "cái đuôi"
+              ],
+              "kind": "PART",
+              "part": "cái đuôi",
+              "text": "Tranh của con có cái đuôi."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "cá heo"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con cá heo đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "con cá heo",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A clear blue ocean floor with sandy patches and gentle water currents.",
+              "stage": {
+                "place": "sky",
+                "light": "day",
+                "view": "wide",
+                "move": "enter"
+              },
+              "direction": {
+                "background_en": "A clear blue ocean floor with sandy patches and gentle water currents.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "cái vây",
+              "part": "cái vây",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A clear blue ocean surface with gentle waves and bright sunlight.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "bush",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A clear blue ocean surface with gentle waves and bright sunlight.",
+                "props": [
+                  {
+                    "name_en": "water",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "đuôi: bộ phận ở cuối thân giúp cá di ch",
+              "part": "cái đuôi",
+              "action_en": "The drawn subject moves gently: go to.",
+              "setting_en": "A bright underwater path with small coral branches and clear water.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "medium",
+                "move": "go_to",
+                "things": [
+                  "rock",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright underwater path with small coral branches and clear water.",
+                "props": [
+                  {
+                    "name_en": "coral",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": null,
+              "key_term": "san hô: những cấu trúc cứng dưới biển, n",
+              "part": null,
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A vibrant coral reef with colorful branches and clear turquoise water.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "rock",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A vibrant coral reef with colorful branches and clear turquoise water.",
+                "props": [
+                  {
+                    "name_en": "coral",
+                    "side": "left",
+                    "size": "large"
+                  },
+                  {
+                    "name_en": "coral",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": "f4",
+              "key_term": "bức tranh: hình ảnh vẽ hoặc chụp lại c",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet underwater cave entrance with soft light and smooth stones.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet underwater cave entrance with soft light and smooth stones.",
+                "props": [
+                  {
+                    "name_en": "stone",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 6,
+              "fact_id": null,
+              "key_term": "bãi cát: vùng cát dưới đáy biển, nơi n",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A soft sandy seabed with gentle ripples and dim ambient light.",
+              "stage": {
+                "place": "water",
+                "light": "night",
+                "view": "medium",
+                "move": "stay",
+                "things": [
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A soft sandy seabed with gentle ripples and dim ambient light.",
+                "props": [
+                  {
+                    "name_en": "sand",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 33.8
+    },
+    {
+      "subject": "tên lửa",
+      "ok": true,
+      "scenes": 6,
+      "directed": 6,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của tên lửa",
+        "story": {
+          "opening": "Đây là tên lửa. Tên lửa thức dậy trong xưởng. Nó vươn vai và đứng thẳng.",
+          "middle": "Tranh của con có cửa sổ tròn. Tên lửa nhìn qua cửa sổ tròn. Nó thấy bầu trời xanh thẳm. Tranh của con có ngọn lửa. Tên lửa thắp sáng ngọn lửa đỏ. Nó cảm thấy sức mạnh trào dâng. Tên lửa bay vút lên cao. Nó vượt qua những đám mây trắng. Nó hướng về phía mặt trăng. Tên lửa đang ở trong bức tranh. Tên lửa dừng lại trong bức tranh. Nó nghỉ ngơi sau chuyến bay dài.",
+          "ending": "Tên lửa rời bệ phóng một cách mạnh mẽ. Nó bay cao qua những đám mây trắng. Tên lửa hướng thẳng về phía mặt trăng."
+        },
+        "duration_ms": 60000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Ra mắt",
+            "action": "Đây là tên lửa. Tên lửa thức dậy trong xưởng. Nó vươn vai và đứng thẳng.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là tên lửa. Tên lửa thức dậy trong xưởng. Nó vươn vai và đứng thẳng.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Cửa sổ tròn",
+            "action": "Tranh của con có cửa sổ tròn. Tên lửa nhìn qua cửa sổ tròn. Nó thấy bầu trời xanh thẳm.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có cửa sổ tròn. Tên lửa nhìn qua cửa sổ tròn. Nó thấy bầu trời xanh thẳm.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Ngọn lửa",
+            "action": "Tranh của con có ngọn lửa. Tên lửa thắp sáng ngọn lửa đỏ. Nó cảm thấy sức mạnh trào dâng.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Tranh của con có ngọn lửa. Tên lửa thắp sáng ngọn lửa đỏ. Nó cảm thấy sức mạnh trào dâng.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Bay lên",
+            "action": "Tên lửa bay vút lên cao. Nó vượt qua những đám mây trắng. Nó hướng về phía mặt trăng.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tên lửa bay vút lên cao. Nó vượt qua những đám mây trắng. Nó hướng về phía mặt trăng.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Trong tranh",
+            "action": "Tên lửa đang ở trong bức tranh. Tên lửa dừng lại trong bức tranh. Nó nghỉ ngơi sau chuyến bay dài.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tên lửa đang ở trong bức tranh. Tên lửa dừng lại trong bức tranh. Nó nghỉ ngơi sau chuyến bay dài.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          },
+          {
+            "scene_index": 6,
+            "title": "Tên lửa bay vào vũ trụ",
+            "action": "Tên lửa rời bệ phóng một cách mạnh mẽ. Nó bay cao qua những đám mây trắng. Tên lửa hướng thẳng về phía mặt trăng.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Tên lửa rời bệ phóng một cách mạnh mẽ. Nó bay cao qua những đám mây trắng. Tên lửa hướng thẳng về phía mặt trăng.",
+            "start_ms": 50000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cửa sổ tròn",
+              "ngọn lửa"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "tên lửa"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là tên lửa."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cửa sổ tròn"
+              ],
+              "kind": "PART",
+              "part": "cửa sổ tròn",
+              "text": "Tranh của con có cửa sổ tròn."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "ngọn lửa"
+              ],
+              "kind": "PART",
+              "part": "ngọn lửa",
+              "text": "Tranh của con có ngọn lửa."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "tên lửa"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Tên lửa đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "tên lửa",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A bright workshop with large metal doors and hanging tools.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright workshop with large metal doors and hanging tools.",
+                "props": [
+                  {
+                    "name_en": "wrench",
+                    "side": "left",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "Cửa sổ tròn: Lỗ nhìn ra ngoài, nhỏ như",
+              "part": "cửa sổ tròn",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A clear blue sky above a quiet green field.",
+              "stage": {
+                "place": "sky",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A clear blue sky above a quiet green field.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "Ngọn lửa: Phần nóng phát sáng, to như",
+              "part": "ngọn lửa",
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A dark night sky with a few bright stars.",
+              "stage": {
+                "place": "sky",
+                "light": "night",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark night sky with a few bright stars.",
+                "props": [
+                  {
+                    "name_en": "flame",
+                    "side": "right",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": null,
+              "key_term": "Bay: Di chuyển trong không trung, như",
+              "part": null,
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A vast space with swirling purple and blue nebulae.",
+              "stage": {
+                "place": "sky",
+                "light": "night",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "tree"
+                ]
+              },
+              "direction": {
+                "background_en": "A vast space with swirling purple and blue nebulae.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": "f4",
+              "key_term": "Bức tranh: Hình vẽ phẳng, to như",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A cozy room with a wooden table and a lamp.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy room with a wooden table and a lamp.",
+                "props": [
+                  {
+                    "name_en": "frame",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 6,
+              "fact_id": null,
+              "key_term": "Tên lửa là phương tiện bay vào vũ trụ,",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A dark starry sky with a bright moon and swirling clouds.",
+              "stage": {
+                "place": "sky",
+                "light": "night",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark starry sky with a bright moon and swirling clouds.",
+                "props": [
+                  {
+                    "name_en": "rocket",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 30.5
+    },
+    {
+      "subject": "con bướm",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến phiêu lưu của con bướm",
+        "story": {
+          "opening": "Đây là con bướm. Đây là con bướm. Con bướm mở mắt ra. Nó vươn vai thật dài.",
+          "middle": "Tranh của con có hai cái râu. Con bướm có hai cái râu dài. Nó rung rung hai cái râu đó. Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó bay lượn bằng đôi cánh to ấy. Con bướm đang ở trong bức tranh. Con bướm đáp xuống một bông hoa. Nó nằm yên trong bức tranh.",
+          "ending": "Con bướm bay về nhà. Nó vẫy cánh. Con bướm ngủ ngon lành. Chúc bé. Hẹn gặp lại con bướm."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Con bướm thức dậy",
+            "action": "Đây là con bướm. Đây là con bướm. Con bướm mở mắt ra. Nó vươn vai thật dài.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Đây là con bướm. Đây là con bướm. Con bướm mở mắt ra. Nó vươn vai thật dài.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "hai cái râu",
+              "đôi cánh to"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Bướm thức dậy",
+            "action": "Tranh của con có hai cái râu. Con bướm có hai cái râu dài. Nó rung rung hai cái râu đó.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Tranh của con có hai cái râu. Con bướm có hai cái râu dài. Nó rung rung hai cái râu đó.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "hai cái râu",
+              "đôi cánh to"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Bướm bay",
+            "action": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó bay lượn bằng đôi cánh to ấy.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có đôi cánh to. Con bướm mở đôi cánh to ra. Nó bay lượn bằng đôi cánh to ấy.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "hai cái râu",
+              "đôi cánh to"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Bướm nghỉ",
+            "action": "Con bướm đang ở trong bức tranh. Con bướm đáp xuống một bông hoa. Nó nằm yên trong bức tranh.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con bướm đang ở trong bức tranh. Con bướm đáp xuống một bông hoa. Nó nằm yên trong bức tranh.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "hai cái râu",
+              "đôi cánh to"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Chào tạm biệt",
+            "action": "Con bướm bay về nhà. Nó vẫy cánh. Con bướm ngủ ngon lành. Chúc bé. Hẹn gặp lại con bướm.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Con bướm bay về nhà. Nó vẫy cánh. Con bướm ngủ ngon lành. Chúc bé. Hẹn gặp lại con bướm.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "hai cái râu",
+              "đôi cánh to"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "bướm"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con bướm."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "hai cái râu"
+              ],
+              "kind": "PART",
+              "part": "hai cái râu",
+              "text": "Tranh của con có hai cái râu."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "đôi cánh to"
+              ],
+              "kind": "PART",
+              "part": "đôi cánh to",
+              "text": "Tranh của con có đôi cánh to."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "bướm"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con bướm đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "bướm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A bright sunny window sill with a potted plant and soft light.",
+              "stage": {
+                "place": "sky",
+                "light": "day",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright sunny window sill with a potted plant and soft light.",
+                "props": [
+                  {
+                    "name_en": "flower pot",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "râu",
+              "part": "hai cái râu",
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A quiet garden corner with a wooden fence and soft green grass.",
+              "stage": {
+                "place": "garden",
+                "light": "day",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet garden corner with a wooden fence and soft green grass.",
+                "props": [
+                  {
+                    "name_en": "wooden fence",
+                    "side": "left",
+                    "size": "medium"
+                  },
+                  {
+                    "name_en": "green grass",
+                    "side": "right",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "cánh",
+              "part": "đôi cánh to",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A sunny meadow with tall wildflowers and a blue sky.",
+              "stage": {
+                "place": "meadow",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny meadow with tall wildflowers and a blue sky.",
+                "props": [
+                  {
+                    "name_en": "wildflower",
+                    "side": "left",
+                    "size": "small"
+                  },
+                  {
+                    "name_en": "wildflower",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "tranh",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A cozy window sill with a potted plant and soft sunlight.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "close",
+                "move": "stay",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy window sill with a potted plant and soft sunlight.",
+                "props": [
+                  {
+                    "name_en": "potted plant",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "bướm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A dark night sky with a full moon and soft clouds.",
+              "stage": {
+                "place": "sky",
+                "light": "night",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "flower"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark night sky with a full moon and soft clouds.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 31.4
+    },
+    {
+      "subject": "con voi",
+      "ok": true,
+      "scenes": 5,
+      "directed": 5,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Chuyến đi của con voi",
+        "story": {
+          "opening": "Đây là con voi. Con voi đi dạo trong rừng. Nó dùng cái v. Nó vẫy đôi tai to. Con voi rất vui.",
+          "middle": "Tranh của con có cái vòi. Con voi dùng cái vòi dài. Nó hút một. chút nước mát từ suối. Tranh của con có đôi tai to. Đôi tai to của con voi. Nó vẫy tai. để đuổi con ruồi nhỏ. Con voi đang ở trong bức tranh. Con voi đứng yên trong tranh. Nó mỉm. cười nhìn mọi người xem.",
+          "ending": "Con voi vẫy cái vòi dài. Nó chào. tạm biệt bạn nhỏ. Con voi đi ngủ. trong giấc mơ xanh mát."
+        },
+        "duration_ms": 50000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Con voi đi dạo",
+            "action": "Đây là con voi. Con voi đi dạo trong rừng. Nó dùng cái v. Nó vẫy đôi tai to. Con voi rất vui.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Đây là con voi. Con voi đi dạo trong rừng. Nó dùng cái v. Nó vẫy đôi tai to. Con voi rất vui.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vòi",
+              "đôi tai to"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Vòi dài",
+            "action": "Tranh của con có cái vòi. Con voi dùng cái vòi dài. Nó hút một. chút nước mát từ suối.",
+            "visual_prompt": "The drawn subject moves gently: go to.",
+            "narration": "Tranh của con có cái vòi. Con voi dùng cái vòi dài. Nó hút một. chút nước mát từ suối.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vòi",
+              "đôi tai to"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Tai to",
+            "action": "Tranh của con có đôi tai to. Đôi tai to của con voi. Nó vẫy tai. để đuổi con ruồi nhỏ.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Tranh của con có đôi tai to. Đôi tai to của con voi. Nó vẫy tai. để đuổi con ruồi nhỏ.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vòi",
+              "đôi tai to"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Trong tranh",
+            "action": "Con voi đang ở trong bức tranh. Con voi đứng yên trong tranh. Nó mỉm. cười nhìn mọi người xem.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Con voi đang ở trong bức tranh. Con voi đứng yên trong tranh. Nó mỉm. cười nhìn mọi người xem.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vòi",
+              "đôi tai to"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Tạm biệt",
+            "action": "Con voi vẫy cái vòi dài. Nó chào. tạm biệt bạn nhỏ. Con voi đi ngủ. trong giấc mơ xanh mát.",
+            "visual_prompt": "The drawn subject moves gently: rise.",
+            "narration": "Con voi vẫy cái vòi dài. Nó chào. tạm biệt bạn nhỏ. Con voi đi ngủ. trong giấc mơ xanh mát.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cái vòi",
+              "đôi tai to"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "voi"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là con voi."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cái vòi"
+              ],
+              "kind": "PART",
+              "part": "cái vòi",
+              "text": "Tranh của con có cái vòi."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "đôi tai to"
+              ],
+              "kind": "PART",
+              "part": "đôi tai to",
+              "text": "Tranh của con có đôi tai to."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "voi"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Con voi đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "cái vòi",
+              "part": null,
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A quiet forest path with tall green trees and soft sunlight.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "tree",
+                  "rock"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet forest path with tall green trees and soft sunlight.",
+                "props": [
+                  {
+                    "name_en": "tree",
+                    "side": "left",
+                    "size": "large"
+                  },
+                  {
+                    "name_en": "rock",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "cái vòi",
+              "part": "cái vòi",
+              "action_en": "The drawn subject moves gently: go to.",
+              "setting_en": "A small clear stream with smooth stones and green grass.",
+              "stage": {
+                "place": "forest",
+                "light": "day",
+                "view": "medium",
+                "move": "go_to",
+                "things": [
+                  "tree",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A small clear stream with smooth stones and green grass.",
+                "props": [
+                  {
+                    "name_en": "stream",
+                    "side": "middle",
+                    "size": "medium"
+                  },
+                  {
+                    "name_en": "stone",
+                    "side": "left",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "đôi tai to",
+              "part": "đôi tai to",
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A sunny meadow with tall grass and a few white clouds.",
+              "stage": {
+                "place": "meadow",
+                "light": "day",
+                "view": "wide",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A sunny meadow with tall grass and a few white clouds.",
+                "props": [
+                  {
+                    "name_en": "grass",
+                    "side": "middle",
+                    "size": "medium"
+                  },
+                  {
+                    "name_en": "flower",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": "f4",
+              "key_term": "con voi",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A cozy room with a wooden table and a bright window.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "close",
+                "move": "stay",
+                "things": [
+                  "tree",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A cozy room with a wooden table and a bright window.",
+                "props": [
+                  {
+                    "name_en": "table",
+                    "side": "left",
+                    "size": "medium"
+                  },
+                  {
+                    "name_en": "frame",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "con voi",
+              "part": null,
+              "action_en": "The drawn subject moves gently: rise.",
+              "setting_en": "A dark blue night sky with bright stars and a full moon.",
+              "stage": {
+                "place": "forest",
+                "light": "night",
+                "view": "wide",
+                "move": "rise",
+                "things": [
+                  "tree",
+                  "bush"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark blue night sky with bright stars and a full moon.",
+                "props": [
+                  {
+                    "name_en": "moon",
+                    "side": "right",
+                    "size": "large"
+                  },
+                  {
+                    "name_en": "star",
+                    "side": "left",
+                    "size": "small"
+                  }
+                ]
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 28.5
+    },
+    {
+      "subject": "chiếc thuyền buồm",
+      "ok": true,
+      "scenes": 7,
+      "directed": 7,
+      "doubts": 0,
+      "story": {
+        "schema_version": "sketch2life.story-revision.v1",
+        "language": "vi",
+        "title": "Hành trình của chiếc thuyền buồm",
+        "story": {
+          "opening": "Đây là chiếc thuyền buồm. Đây là chiếc thuyền buồm. Chiếc thuyền buồm trườn ra. khởi hành trên mặt nước xanh.",
+          "middle": "Tranh của con có cánh buồm. Tranh của con có cánh buồm. Cánh buồm phồng lên. mạnh mẽ đón gió biển. Tranh của con có lá cờ. Tranh của con có lá cờ. Lá cờ tung bay. phía sau mũi thuyền. Gió thổi mạnh khiến con thuyền. lao về phía trước nhanh hơn. Nước biển vỗ nhẹ vào mạn thuyền. Chiếc thuyền buồm tiến gần. vào một bến cảng nhỏ. Nó dừng lại dưới bóng cây. Chiếc thuyền buồm đang ở trong bức tranh. Chiếc thuyền buồm đang ở trong bức tranh. Nó nằm. yên tĩnh trên mặt giấy phẳng.",
+          "ending": "Chiếc thuyền buồm nhắm mắt lại. sau một ngày dài lênh đênh. Nó mơ về những chuyến hải trình mới."
+        },
+        "duration_ms": 70000,
+        "scenes": [
+          {
+            "scene_index": 1,
+            "title": "Khởi hành",
+            "action": "Đây là chiếc thuyền buồm. Đây là chiếc thuyền buồm. Chiếc thuyền buồm trườn ra. khởi hành trên mặt nước xanh.",
+            "visual_prompt": "The drawn subject moves gently: enter.",
+            "narration": "Đây là chiếc thuyền buồm. Đây là chiếc thuyền buồm. Chiếc thuyền buồm trườn ra. khởi hành trên mặt nước xanh.",
+            "start_ms": 0,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 2,
+            "title": "Cánh buồm",
+            "action": "Tranh của con có cánh buồm. Tranh của con có cánh buồm. Cánh buồm phồng lên. mạnh mẽ đón gió biển.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có cánh buồm. Tranh của con có cánh buồm. Cánh buồm phồng lên. mạnh mẽ đón gió biển.",
+            "start_ms": 10000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 3,
+            "title": "Lá cờ",
+            "action": "Tranh của con có lá cờ. Tranh của con có lá cờ. Lá cờ tung bay. phía sau mũi thuyền.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Tranh của con có lá cờ. Tranh của con có lá cờ. Lá cờ tung bay. phía sau mũi thuyền.",
+            "start_ms": 20000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 4,
+            "title": "Gió và nước",
+            "action": "Gió thổi mạnh khiến con thuyền. lao về phía trước nhanh hơn. Nước biển vỗ nhẹ vào mạn thuyền.",
+            "visual_prompt": "The drawn subject moves gently: cross.",
+            "narration": "Gió thổi mạnh khiến con thuyền. lao về phía trước nhanh hơn. Nước biển vỗ nhẹ vào mạn thuyền.",
+            "start_ms": 30000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 5,
+            "title": "Đến bờ",
+            "action": "Chiếc thuyền buồm tiến gần. vào một bến cảng nhỏ. Nó dừng lại dưới bóng cây.",
+            "visual_prompt": "The drawn subject moves gently: go to.",
+            "narration": "Chiếc thuyền buồm tiến gần. vào một bến cảng nhỏ. Nó dừng lại dưới bóng cây.",
+            "start_ms": 40000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 6,
+            "title": "Trong tranh",
+            "action": "Chiếc thuyền buồm đang ở trong bức tranh. Chiếc thuyền buồm đang ở trong bức tranh. Nó nằm. yên tĩnh trên mặt giấy phẳng.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Chiếc thuyền buồm đang ở trong bức tranh. Chiếc thuyền buồm đang ở trong bức tranh. Nó nằm. yên tĩnh trên mặt giấy phẳng.",
+            "start_ms": 50000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          },
+          {
+            "scene_index": 7,
+            "title": "Giấc ngủ",
+            "action": "Chiếc thuyền buồm nhắm mắt lại. sau một ngày dài lênh đênh. Nó mơ về những chuyến hải trình mới.",
+            "visual_prompt": "The drawn subject moves gently: stay.",
+            "narration": "Chiếc thuyền buồm nhắm mắt lại. sau một ngày dài lênh đênh. Nó mơ về những chuyến hải trình mới.",
+            "start_ms": 60000,
+            "duration_ms": 10000,
+            "character_anchors": [
+              "cánh buồm",
+              "lá cờ"
+            ]
+          }
+        ],
+        "_staging": null,
+        "_staging_issue": "STAGING_NOT_USED",
+        "_learning": {
+          "fact_source": "OBSERVATION",
+          "facts": [
+            {
+              "id": "f1",
+              "key_terms": [
+                "thuyền buồm"
+              ],
+              "kind": "WHAT_IT_IS",
+              "part": null,
+              "text": "Đây là chiếc thuyền buồm."
+            },
+            {
+              "id": "f2",
+              "key_terms": [
+                "cánh buồm"
+              ],
+              "kind": "PART",
+              "part": "cánh buồm",
+              "text": "Tranh của con có cánh buồm."
+            },
+            {
+              "id": "f3",
+              "key_terms": [
+                "lá cờ"
+              ],
+              "kind": "PART",
+              "part": "lá cờ",
+              "text": "Tranh của con có lá cờ."
+            },
+            {
+              "id": "f4",
+              "key_terms": [
+                "thuyền buồm"
+              ],
+              "kind": "USE",
+              "part": null,
+              "text": "Chiếc thuyền buồm đang ở trong bức tranh."
+            }
+          ],
+          "scenes": [
+            {
+              "scene_index": 1,
+              "fact_id": "f1",
+              "key_term": "thuyền buồm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: enter.",
+              "setting_en": "A calm blue sea with gentle waves and a clear sky.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "wide",
+                "move": "enter",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A calm blue sea with gentle waves and a clear sky.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 2,
+              "fact_id": "f2",
+              "key_term": "cánh buồm",
+              "part": "cánh buồm",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A bright ocean horizon with white clouds and sparkling water.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "medium",
+                "move": "cross",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A bright ocean horizon with white clouds and sparkling water.",
+                "props": [
+                  {
+                    "name_en": "sail",
+                    "side": "left",
+                    "size": "large"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 3,
+              "fact_id": "f3",
+              "key_term": "lá cờ",
+              "part": "lá cờ",
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A windy sea with rolling waves and distant islands.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "close",
+                "move": "cross",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A windy sea with rolling waves and distant islands.",
+                "props": [
+                  {
+                    "name_en": "flag",
+                    "side": "right",
+                    "size": "small"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 4,
+              "fact_id": null,
+              "key_term": "thuyền buồm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: cross.",
+              "setting_en": "A stormy sea with dark clouds and strong winds.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "wide",
+                "move": "cross",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A stormy sea with dark clouds and strong winds.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 5,
+              "fact_id": null,
+              "key_term": "thuyền buồm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: go to.",
+              "setting_en": "A small harbor with wooden docks and tall palm trees.",
+              "stage": {
+                "place": "water",
+                "light": "day",
+                "view": "medium",
+                "move": "go_to",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A small harbor with wooden docks and tall palm trees.",
+                "props": [
+                  {
+                    "name_en": "dock",
+                    "side": "left",
+                    "size": "medium"
+                  }
+                ]
+              }
+            },
+            {
+              "scene_index": 6,
+              "fact_id": "f4",
+              "key_term": "thuyền buồm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A quiet room with a large window and soft light.",
+              "stage": {
+                "place": "room",
+                "light": "day",
+                "view": "close",
+                "move": "stay",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A quiet room with a large window and soft light.",
+                "props": []
+              }
+            },
+            {
+              "scene_index": 7,
+              "fact_id": null,
+              "key_term": "thuyền buồm",
+              "part": null,
+              "action_en": "The drawn subject moves gently: stay.",
+              "setting_en": "A dark room with a moonlit window and soft shadows.",
+              "stage": {
+                "place": "room",
+                "light": "night",
+                "view": "close",
+                "move": "stay",
+                "things": [
+                  "house"
+                ]
+              },
+              "direction": {
+                "background_en": "A dark room with a moonlit window and soft shadows.",
+                "props": []
+              }
+            }
+          ],
+          "review": {
+            "scenes": []
+          }
+        }
+      },
+      "seconds": 27.4
+    }
+  ],
+  "review": {
+    "planted": 50,
+    "caught": 47,
+    "clean": 50,
+    "false_new_claim": 0,
+    "other_doubts_on_clean": 5,
+    "unanswered": 0,
+    "missed": [
+      "Thuyền buồm chạy trên đường nhựa.",
+      "Thuyền buồm bay nhờ cánh chim.",
+      "Thuyền buồm đào được đường hầm."
+    ],
+    "false_alarms": []
+  },
+  "painting": {
+    "pictures": 20,
+    "seconds": 229.4
+  },
+  "check": {
+    "clean": 20,
+    "false_alarms": 2,
+    "planted": 60,
+    "caught": 57,
+    "unanswered": 0,
+    "by_code": {
+      "TEXT": [
+        20,
+        20
+      ],
+      "MIDDLE": [
+        12,
+        12
+      ],
+      "OFF_REQUEST": [
+        17,
+        20
+      ],
+      "EXTRA": [
+        8,
+        8
+      ]
+    },
+    "alarms": [
+      {
+        "asked": "A peaceful bedroom with a soft bed and a closed window.",
+        "problems": [
+          "OFF_REQUEST"
+        ]
+      },
+      {
+        "asked": "A bright red fire station driveway with a tall gate and blue sky.",
+        "problems": [
+          "TEXT"
+        ]
+      }
+    ]
+  },
+  "cut": {
+    "props": 8,
+    "named_found": 6,
+    "paper_found": 8,
+    "cuts": [
+      {
+        "asked": "stone",
+        "named_found": false,
+        "paper_found": true
+      },
+      {
+        "asked": "branch",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.827
+      },
+      {
+        "asked": "window",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.969
+      },
+      {
+        "asked": "flower",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.707
+      },
+      {
+        "asked": "bench",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.968
+      },
+      {
+        "asked": "picture_frame",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.988
+      },
+      {
+        "asked": "fire truck",
+        "named_found": true,
+        "paper_found": true,
+        "overlap": 0.981
+      },
+      {
+        "asked": "wheel",
+        "named_found": false,
+        "paper_found": true
+      }
+    ],
+    "seconds": 201.5
+  }
+}

@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { ArrowLeft, ChevronRight } from "lucide-react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   BackendApiError,
   BackendModeNotice,
@@ -13,47 +14,79 @@ import {
   type LessonContent,
   type LessonSummary,
   type TeacherLessonDetail,
-} from "../../../shared/backendApi";
-import { usePortalSession } from "../../../shared/PortalSessionContext";
+} from "../../../shared/api/backendApi";
+import { usePortalSession } from "../../../shared/auth/PortalSessionContext";
 import { Icon } from "../components/Icon";
-import { PageHeading } from "../../../shared/FeatureAvailability";
+import { FormActionBar } from "../components/FormActionBar";
+import { PageHeading } from "../../../shared/components/FeatureAvailability";
+import { Alert, EmptyState, Button, DataTable, ConfirmDialog, FormField, Select, StatusBadge, Tabs, type TabItem } from "../../../shared/ui";
+import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
+import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
+import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";
+import { teacherStatusMeta } from "../services/teacherStatus";
+import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandLabel } from "../services/ageBands";
+import { AutoGrowTextarea } from "../components/AutoGrowTextarea";
+import { LessonAiAssist } from "../components/LessonAiAssist";
+import { clearAiWorkflowDraft, useAiWorkflowState } from "../services/aiWorkflowSession";
+import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../services/lessonAiDraft";
+import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
+import { TeacherApiImportPage } from "./TeacherApiImportPage";
+import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
+import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
+import { TeacherDeckPresentation } from "../components/TeacherDeckPresentation";
+import { splitPreviewNotes, useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
+import type { PublicLessonHit, RemixLessonResult } from "../../../shared/api/teacherLessonLibraryApi";
 
-const blankActivity = (): LessonActivity => ({
-  title: "",
-  objective: "",
-  materials_text: "",
-  preparation_text: "",
-  instructions_text: "",
-  observation_notes: "",
-  safety_notes: "",
-  activity_kind: "outdoor",
-});
+type LessonTab = "content" | "share" | "versions";
 
-const blankContent = (): LessonContent => ({
-  locale: "vi-VN",
-  title: "",
-  topic: "",
-  target_age_band_ref: "",
-  target_age_band_version: 0,
-  objectives: [""],
-  drawing_subject: "",
-  drawing_steps_text: "",
-  subject_learning_notes: "",
-  script_direction: null,
-  script_following_allowed: false,
-  activities: [blankActivity()],
-});
+const LESSON_TABS: readonly TabItem[] = [
+  { value: "content", label: "Nội dung" },
+  { value: "share", label: "Chia sẻ" },
+  { value: "versions", label: "Phiên bản" },
+];
 
-const fieldStyle: React.CSSProperties = { display: "grid", gap: 6, fontWeight: 700, fontSize: 13.5 };
-const inputStyle: React.CSSProperties = { width: "100%", boxSizing: "border-box" };
+function activityHasDetails(activity: LessonActivity): boolean {
+  return Boolean(
+    activity.materials_text.trim() ||
+    activity.preparation_text.trim() ||
+    activity.observation_notes.trim(),
+  );
+}
+
+const blankContent = (): LessonContent => ({ ...BLANK_LESSON, objectives: [""], activities: [blankActivityDraft()] });
+
+type LessonSummaryWithState = LessonSummary & { state?: string };
+
+function withoutArchivedLessons(items: LessonSummary[], hiddenIds: ReadonlySet<string>): LessonSummary[] {
+  return items.filter((item) => {
+    const state = (item as LessonSummaryWithState).state?.toUpperCase();
+    return state !== "ARCHIVED" && !hiddenIds.has(item.lesson_id);
+  });
+}
+
+import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
+import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 
 export function TeacherApiLessonPage() {
+  const touchedFields = useTouchedFields();
   const navigate = useNavigate();
+  const location = useLocation();
   const { showToast } = usePortalSession();
+  const [query, setQuery] = useState("");
+  const [reviewFilter, setReviewFilter] = useState("");
+  const [showEditor, setShowEditor] = useState<boolean | null>(() => new URLSearchParams(location.search).get("new") === "1" ? true : null);
   const [items, setItems] = useState<LessonSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<TeacherLessonDetail | null>(null);
-  const [content, setContent] = useState<LessonContent>(blankContent);
+  // A saved lesson is edited locally; a new one lives in the session draft, so an AI request and
+  // what the Teacher typed survive moving to another screen.
+  const [editContent, setContent] = useState<LessonContent>(blankContent);
+  const [draft, setDraft] = useAiWorkflowState<LessonContent>("lessonDraft", BLANK_LESSON);
+  const [aiReview, setAiReview] = useAiWorkflowState<LessonAiReview>("aiReview", "none");
+  const [aiBusy] = useAiWorkflowState("busy", "");
+  const [createCommand, setCreateCommand] = useAiWorkflowState<{ signature: string; key: string } | null>("createCommand", null);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -61,19 +94,64 @@ export function TeacherApiLessonPage() {
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
+  // FEAT-066 C4: set after a 409 STALE_REVISION; the Teacher chooses when to load the current version.
+  const [staleRevision, setStaleRevision] = useState(false);
+  const [pendingArchive, setPendingArchive] = useState<{ organizationId: string; detail: TeacherLessonDetail } | null>(null);
+  const [remixProvenance, setRemixProvenance] = useState<{ title: string; lessonId: string; versionId: string } | null>(null);
+  const [activeTab, setActiveTab] = useState<LessonTab>("content");
+  const [searchDisclosureOpen, setSearchDisclosureOpen] = useState(false);
+  const [activityDetailsOverrides, setActivityDetailsOverrides] = useState<Record<number, boolean>>({});
   const [reload, setReload] = useState(0);
+  const tabIdBase = useId();
+  const detailErrorRef = useRef<HTMLDivElement | null>(null);
   const mutationKeys = useRef(new Map<string, string>());
+  const skipNextDetailLoad = useRef<string | null>(null);
+  const pendingRemixSummary = useRef<LessonSummary | null>(null);
+  const hiddenArchivedLessonIds = useRef(new Set<string>());
   const organizationId = configuredOrganizationId();
+  const hasAuthBridge = hasFirebaseAuthBridge();
+  const content = selectedId ? editContent : draft;
+  const hasUnsavedContent = Boolean(selectedId) && JSON.stringify(editContent) !== JSON.stringify(detail?.current_version.content ?? blankContent());
+  const hasNewDraft = JSON.stringify(draft) !== JSON.stringify(BLANK_LESSON);
+  const editorOpen = showEditor ?? (hasNewDraft || Boolean(aiBusy));
+  const suggesting = !selectedId && aiBusy === "suggestion";
+  const needsReview = !selectedId && aiReview === "pending";
+  const ageBand = TEACHER_AGE_BANDS.find((band) => band.ref === content.target_age_band_ref && band.version === content.target_age_band_version);
+  const drawingLines = splitPreviewNotes(content.drawing_steps_text).map(parseLessonDrawingStep);
+  const preview = useTeacherLessonPreview({
+    topic: content.topic,
+    ageMonths: ageBand ? Number(ageBand.ref.match(/^age-(\d+)-/)?.[1]) || 0 : 0,
+    title: content.title,
+    drawingSubject: content.drawing_subject,
+    showDrawingSubject: true,
+    objectives: content.objectives,
+    actions: drawingLines.map((step) => step.action),
+    placements: drawingLines.map((step) => step.placement),
+    knowledge: content.subject_learning_notes,
+    activities: content.activities.map((activity) => ({
+      activity_ref: null,
+      title: activity.title,
+      goal: activity.objective,
+      materials: activity.materials_text,
+      preparation: activity.preparation_text,
+      instructions: activity.instructions_text,
+      safety_notes: activity.safety_notes,
+      observation_notes: activity.observation_notes,
+      activity_kind_label: { outdoor: "Ngoài trời", indoor: "Trong lớp", mixed: "Kết hợp" }[activity.activity_kind],
+    })),
+  });
+
+  const leave = useUnsavedDraftGuard(hasUnsavedContent);
 
   useEffect(() => {
     let active = true;
     if (!hasFirebaseAuthBridge()) {
-      setPageError("Chưa có Firebase ID token để tải giáo án.");
+      setPageError("Chưa có phiên đăng nhập để tải giáo án.");
       setLoading(false);
       return () => { active = false; };
     }
     if (!organizationId) {
-      setPageError("Chưa cấu hình organization_id cho API Lesson Library.");
+      setPageError("Chưa cấu hình tổ chức cho thư viện giáo án.");
       setLoading(false);
       return () => { active = false; };
     }
@@ -84,11 +162,20 @@ export function TeacherApiLessonPage() {
     backendApi.assignments(organizationId)
       .then((identity) => {
         if (!identity.assignments.some((assignment) => assignment.role === "teacher")) {
-          throw new BackendApiError("Tài khoản không có assignment teacher trong tổ chức này.", "ROLE_MISMATCH", 403);
+          throw new BackendApiError("Tài khoản chưa được phân công vai trò giáo viên trong tổ chức này.", "ROLE_MISMATCH", 403);
         }
-        return backendApi.lessons(organizationId);
+        return backendApi.lessons(organizationId, { state: "ACTIVE" });
       })
-      .then((page) => { if (active) { setItems(page.items); setNextCursor(page.next_cursor); } })
+      .then((page) => {
+        if (!active) return;
+        const visibleItems = withoutArchivedLessons(page.items, hiddenArchivedLessonIds.current);
+        const pinned = pendingRemixSummary.current;
+        const includesPinned = pinned && visibleItems.some((item) => item.lesson_id === pinned.lesson_id);
+        if (includesPinned) pendingRemixSummary.current = null;
+        const visiblePinned = pinned && !hiddenArchivedLessonIds.current.has(pinned.lesson_id) ? pinned : null;
+        setItems(visiblePinned && !includesPinned ? [visiblePinned, ...visibleItems] : visibleItems);
+        setNextCursor(page.next_cursor);
+      })
       .catch((cause: unknown) => { if (active) setPageError(backendMessage(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -101,20 +188,34 @@ export function TeacherApiLessonPage() {
       setDetailError(null);
       return () => { active = false; };
     }
+    if (skipNextDetailLoad.current === selectedId) {
+      skipNextDetailLoad.current = null;
+      return;
+    }
     setDetail(null);
     setContent(blankContent());
+    touchedFields.reset();
+    setActivityDetailsOverrides({});
     setDetailError(null);
+    setStaleRevision(false);
     backendApi.teacherLesson(organizationId, selectedId)
       .then((result) => {
         if (!active) return;
         setDetail(result);
+        setActivityDetailsOverrides({});
         if (result.current_version.content) setContent(result.current_version.content);
-        else setDetailError("Phiên bản hiện tại không có structured content để sửa.");
+        else setDetailError("Phiên bản hiện tại chưa có nội dung giáo án để chỉnh sửa.");
       })
       .catch((cause: unknown) => { if (active) setDetailError(backendMessage(cause)); })
       .finally(() => { if (active) setSaving(false); });
     return () => { active = false; };
   }, [organizationId, selectedId]);
+
+  useEffect(() => {
+    if (detailError) {
+      detailErrorRef.current?.scrollIntoView?.({ block: "nearest" });
+    }
+  }, [detailError]);
 
   const loadMoreLessons = async () => {
     const cursor = nextCursor;
@@ -122,10 +223,11 @@ export function TeacherApiLessonPage() {
     setLoadingMore(true);
     setMoreError(null);
     try {
-      const page = await backendApi.lessons(organizationId, { cursor });
+      const page = await backendApi.lessons(organizationId, { state: "ACTIVE", cursor });
+      const visibleItems = withoutArchivedLessons(page.items, hiddenArchivedLessonIds.current);
       setItems((current) => {
         const byId = new Map<string, LessonSummary>(current.map((item) => [item.lesson_id, item] as const));
-        page.items.forEach((item) => byId.set(item.lesson_id, item));
+        visibleItems.forEach((item) => byId.set(item.lesson_id, item));
         return Array.from(byId.values());
       });
       setNextCursor(page.next_cursor);
@@ -136,7 +238,18 @@ export function TeacherApiLessonPage() {
     }
   };
 
-  const updateContent = (change: Partial<LessonContent>) => setContent((current) => ({ ...current, ...change }));
+  const resetTouched = touchedFields.reset;
+  useEffect(() => { resetTouched(); }, [selectedId, resetTouched]);
+
+  const updateContent = (change: Partial<LessonContent>) => {
+    if (selectedId) {
+      setContent((current) => ({ ...current, ...change }));
+      return;
+    }
+    setDraft((current) => ({ ...current, ...change }));
+    // An edit after the confirmation asks for it again.
+    setAiReview((current) => (current === "confirmed" ? "pending" : current));
+  };
   const updateActivity = (index: number, change: Partial<LessonActivity>) => updateContent({
     activities: content.activities.map((activity, i) => i === index ? { ...activity, ...change } : activity),
   });
@@ -145,14 +258,72 @@ export function TeacherApiLessonPage() {
     setSelectedId(null);
     setDetail(null);
     setContent(blankContent());
+    touchedFields.reset();
+    setActivityDetailsOverrides({});
     setDetailError(null);
+    setStaleRevision(false);
+    setRemixProvenance(null);
+    setActiveTab("content");
+    setSearchDisclosureOpen(false);
+  };
+
+  const startNewDraft = () => {
+    clearAiWorkflowDraft();
+    newLesson();
+    setShowEditor(true);
+  };
+
+  const requestNewLesson = () => {
+    if (hasUnsavedContent || (!selectedId && hasNewDraft)) setConfirmReset(true);
+    else { newLesson(); setShowEditor(true); }
+  };
+
+  const openLesson = (id: string) => {
+    const open = () => {
+      setRemixProvenance(null);
+      setActiveTab("content");
+      setSelectedId(id);
+      setShowEditor(true);
+    };
+    if (id === selectedId) open();
+    else leave.ask(open);
+  };
+
+  const openRemixedLesson = (result: RemixLessonResult, hit: PublicLessonHit) => {
+    const remixed = result.lesson;
+    setShowEditor(true);
+    skipNextDetailLoad.current = remixed.lesson_id;
+    setSelectedId(remixed.lesson_id);
+    setDetail(remixed);
+    setActivityDetailsOverrides({});
+    if (remixed.current_version.content) setContent(remixed.current_version.content);
+    setDetailError(null);
+    setStaleRevision(false);
+    setActiveTab("content");
+    setRemixProvenance({ title: hit.title, lessonId: result.source.lesson_id, versionId: result.source.version_id });
+    const summary: LessonSummary = {
+      contract: "LessonSummaryV1",
+      lesson_id: remixed.lesson_id,
+      title: remixed.current_version.content?.title ?? hit.title,
+      topic: remixed.current_version.content?.topic ?? hit.topic,
+      target_age_band_ref: remixed.current_version.content?.target_age_band_ref ?? null,
+      target_age_band_version: remixed.current_version.content?.target_age_band_version ?? null,
+      current_version_no: remixed.current_version.version_no,
+      review_state: remixed.current_version.review_state,
+      visibility: remixed.visibility,
+      activity_count: remixed.current_version.content?.activities.length ?? hit.activity_count,
+      updated_at: remixed.updated_at,
+    };
+    pendingRemixSummary.current = summary;
+    setItems((current) => [summary, ...current.filter((item) => item.lesson_id !== remixed.lesson_id)]);
+    setReload((value) => value + 1);
   };
 
   const normalizedContent = (): LessonContent => ({
     ...content,
     title: content.title.trim(),
     topic: content.topic.trim(),
-    target_age_band_ref: content.target_age_band_ref.trim(),
+    target_age_band_ref: content.target_age_band_ref,
     objectives: content.objectives.map((objective) => objective.trim()).filter(Boolean),
     drawing_subject: content.drawing_subject.trim(),
     drawing_steps_text: content.drawing_steps_text.trim(),
@@ -172,42 +343,51 @@ export function TeacherApiLessonPage() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (needsReview || suggesting) return;
     const payload = normalizedContent();
-    if (!payload.title || !payload.topic || !payload.target_age_band_ref || !payload.drawing_subject || !payload.drawing_steps_text || !payload.subject_learning_notes || payload.objectives.length === 0 || payload.activities.length === 0 || payload.activities.some((activity) => !activity.title || !activity.objective || !activity.instructions_text)) {
+    if (!isTeacherAgeBand(payload.target_age_band_ref, payload.target_age_band_version)) {
+      setDetailError("Hãy chọn nhóm tuổi.");
+      return;
+    }
+    if (!payload.title || !payload.topic || !payload.drawing_subject || !payload.drawing_steps_text || !payload.subject_learning_notes || payload.objectives.length === 0 || payload.activities.length === 0 || payload.activities.some((activity) => !activity.title || !activity.objective || !activity.instructions_text)) {
       setDetailError("Điền tiêu đề, chủ đề, nhóm tuổi, mục tiêu, nội dung vẽ và các trường bắt buộc của ít nhất một hoạt động.");
       return;
     }
-    if (!/^[A-Za-z0-9._:-]{1,256}$/.test(payload.target_age_band_ref) || payload.objectives.length > 12 || payload.objectives.some((objective) => objective.length > 1000)) {
-      setDetailError("Nhóm tuổi phải là mã API hợp lệ; số mục tiêu tối đa 12 và mỗi mục tiêu tối đa 1.000 ký tự.");
+    if (payload.objectives.length > 12 || payload.objectives.some((objective) => objective.length > 1000)) {
+      setDetailError("Số mục tiêu tối đa 12 và mỗi mục tiêu tối đa 1.000 ký tự.");
       return;
     }
-    if (!Number.isInteger(payload.target_age_band_version) || payload.target_age_band_version < 1) {
-      setDetailError("target_age_band_version phải là số nguyên từ 1 trở lên.");
+    if (payload.drawing_steps_text.length > 4000 || payload.subject_learning_notes.length > 5000) {
+      setDetailError("Các bước vẽ tối đa 4.000 ký tự và ghi chú kiến thức tối đa 5.000 ký tự.");
       return;
     }
     setSaving(true);
     setDetailError(null);
+    // The create key is kept with the draft: a retry after leaving the screen reuses it.
     const createSignature = JSON.stringify(["create-lesson", organizationId, payload]);
-    let createKey = mutationKeys.current.get(createSignature);
-    if (!detail && !createKey) {
-      createKey = createIdempotencyKey();
-      mutationKeys.current.set(createSignature, createKey);
-    }
+    const createKey = createCommand?.signature === createSignature ? createCommand.key : createIdempotencyKey();
+    if (!detail) setCreateCommand({ signature: createSignature, key: createKey });
+    // FEAT-066 C4: the update key belongs to this lesson, revision and payload (retry reuses it).
+    const updateSignature = detail
+      ? commandSignature("update-lesson", organizationId, detail.lesson_id, detail.revision, payload)
+      : null;
     try {
-      const result = detail
-        ? await backendApi.updateLesson(organizationId, detail, payload)
+      const result = detail && updateSignature
+        ? await backendApi.updateLesson(organizationId, detail, payload, keyForCommand(mutationKeys.current, updateSignature))
         : await backendApi.createLesson(organizationId, payload, createKey);
       setSelectedId(result.lesson_id);
       setDetail(result);
       if (result.current_version.content) setContent(result.current_version.content);
       setItems((current) => [
-        { contract: "LessonSummaryV1", lesson_id: result.lesson_id, title: payload.title, topic: payload.topic, current_version_no: result.current_version.version_no, review_state: result.current_version.review_state, visibility: result.visibility, activity_count: payload.activities.length, updated_at: result.updated_at },
+        { contract: "LessonSummaryV1", lesson_id: result.lesson_id, title: payload.title, topic: payload.topic, target_age_band_ref: payload.target_age_band_ref, target_age_band_version: payload.target_age_band_version, current_version_no: result.current_version.version_no, review_state: result.current_version.review_state, visibility: result.visibility, activity_count: payload.activities.length, updated_at: result.updated_at },
         ...current.filter((item) => item.lesson_id !== result.lesson_id),
       ]);
-      if (!detail) mutationKeys.current.delete(createSignature);
-      showToast(detail ? "Đã cập nhật giáo án qua API." : "Đã tạo giáo án riêng tư qua API.", "ok");
+      if (!detail) clearAiWorkflowDraft();
+      if (updateSignature) mutationKeys.current.delete(updateSignature);
+      showToast(detail ? "Đã cập nhật giáo án." : "Đã tạo giáo án riêng tư.", "ok");
     } catch (cause) {
       setDetailError(backendMessage(cause));
+      setStaleRevision(isStaleRevision(cause));
     } finally {
       setSaving(false);
     }
@@ -229,25 +409,70 @@ export function TeacherApiLessonPage() {
       const updated = await backendApi.teacherLesson(organizationId, detail.lesson_id);
       setDetail(updated);
       if (updated.current_version.content) setContent(updated.current_version.content);
-      showToast("Đã gửi grant PUBLIC để School Manager duyệt.", "ok");
+      showToast("Đã gửi yêu cầu duyệt công khai tới quản lý nhà trường.", "ok");
       setReload((value) => value + 1);
     } catch (cause) {
       setDetailError(backendMessage(cause));
+      setStaleRevision(isStaleRevision(cause));
     } finally {
       setSaving(false);
     }
   };
 
-  const archive = async () => {
-    if (!detail || !window.confirm(`Lưu trữ “${detail.current_version.content?.title ?? detail.lesson_id}”?`)) return;
+  const activePendingArchive = pendingArchive &&
+    detail &&
+    selectedId === pendingArchive.detail.lesson_id &&
+    detail.lesson_id === pendingArchive.detail.lesson_id &&
+    detail.revision === pendingArchive.detail.revision &&
+    organizationId === pendingArchive.organizationId
+    ? pendingArchive
+    : null;
+
+  if (pendingArchive && !activePendingArchive) {
+    setPendingArchive(null);
+  }
+
+  const requestArchive = () => {
+    if (!detail || saving || activePendingArchive) return;
+    setPendingArchive({ organizationId, detail });
+  };
+
+  const confirmArchive = async () => {
+    const target = activePendingArchive;
+    if (!target || saving) return;
+    setPendingArchive(null);
     setSaving(true);
     setDetailError(null);
+    const archiveSignature = commandSignature("archive-lesson", target.organizationId, target.detail.lesson_id, target.detail.revision);
     try {
-      await backendApi.archiveLesson(organizationId, detail);
+      await backendApi.archiveLesson(target.organizationId, target.detail, keyForCommand(mutationKeys.current, archiveSignature));
+      mutationKeys.current.delete(archiveSignature);
       showToast("Đã lưu trữ giáo án.", "ok");
-      setItems((current) => current.filter((item) => item.lesson_id !== detail.lesson_id));
+      hiddenArchivedLessonIds.current.add(target.detail.lesson_id);
+      setItems((current) => current.filter((item) => item.lesson_id !== target.detail.lesson_id));
       newLesson();
+      setShowEditor(false);
       setReload((value) => value + 1);
+    } catch (cause) {
+      setDetailError(backendMessage(cause));
+      setStaleRevision(isStaleRevision(cause));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // FEAT-066 C4 (review C4-IMPL-R1-01): load the current version on request only. The form text is
+  // replaced only by this click, so a stale save never overwrites another change (SRS 21.4).
+  const reloadCurrentVersion = async () => {
+    if (!detail) return;
+    setSaving(true);
+    try {
+      const current = await backendApi.teacherLesson(organizationId, detail.lesson_id);
+      setDetail(current);
+      setActivityDetailsOverrides({});
+      if (current.current_version.content) setContent(current.current_version.content);
+      setDetailError(null);
+      setStaleRevision(false);
     } catch (cause) {
       setDetailError(backendMessage(cause));
     } finally {
@@ -255,88 +480,402 @@ export function TeacherApiLessonPage() {
     }
   };
 
+  const detailReviewMeta = detail ? teacherStatusMeta(detail.current_version.review_state, "lesson") : null;
+  const detailVisibilityMeta = detail ? teacherStatusMeta(detail.visibility, "visibility") : null;
+  const canRequestPublic = Boolean(detail && detail.current_version.review_state !== "PENDING_REVIEW" && detail.visibility !== "PUBLIC");
+  const actionHint = !saving && selectedId && !detail
+    ? "Đang tải dữ liệu giáo án để bật nút lưu."
+    : canRequestPublic
+      ? "Giáo án mặc định ở chế độ riêng tư. Gửi duyệt công khai để quản lý nhà trường xem xét."
+      : detail?.current_version.review_state === "PENDING_REVIEW"
+        ? "Giáo án đang chờ quản lý nhà trường duyệt công khai."
+        : undefined;
+
+  const filteredLessons = items.filter((item) => (!reviewFilter || item.review_state === reviewFilter) &&
+    matchesTeacherSearch(query, item.title, item.topic));
+  const reviewStates = [...new Set(items.map((item) => item.review_state))];
+  const showList = () => leave.ask(() => {
+    if (selectedId) newLesson();
+    setShowEditor(false);
+  });
+
   return (
-    <div className="tw-page">
-      <PageHeading eyebrow="Teacher · Học liệu" title="Giáo án" description="Giáo án, mục tiêu học tập và hoạt động trong phạm vi tổ chức." action={<div className="teacher-page-actions"><button type="button" className="tw-btn is-ghost" onClick={() => navigate("/teacher/t03-document-import-review")}><Icon name="upload" size={16} /> Nhập tài liệu</button><button type="button" className="tw-btn" onClick={newLesson}><Icon name="plus" size={16} /> Giáo án mới</button></div>} />
-      <BackendModeNotice roleLabel="Giáo viên" />
+    <div className="s2l-page teacher-workspace">
+      <PageHeading
+        eyebrow="Giáo viên · Học liệu"
+        title="Giáo án"
+        description="Soạn thảo giáo án, mục tiêu học tập và các hoạt động thực hành cho lớp học."
+        action={
+          <div className="teacher-page-actions">
+            <Button type="button" variant="ghost" className="is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t03-document-import-review"))}>
+              <Icon name="upload" size={16} /> Nhập tài liệu
+            </Button>
+            <Button type="button" variant="ghost" className="is-ghost" onClick={() => leave.ask(() => navigate("/teacher/t12-activities"))}>
+              <Icon name="palette" size={16} /> Hoạt động
+            </Button>
+            <Button type="button" variant="primary" onClick={requestNewLesson}>
+              <Icon name="plus" size={16} /> Giáo án mới
+            </Button>
+          </div>
+        }
+      />
+      {!hasAuthBridge && <BackendModeNotice roleLabel="Giáo viên" />}
       {pageError && <BackendNotice title="Không tải được danh sách giáo án" tone="error">{pageError}</BackendNotice>}
-      <div className="tw-grid-2" style={{ alignItems: "start", gap: 18 }}>
-        <section className="tw-card">
-          <div className="tw-row tw-between"><h2 className="tw-h2">Giáo án</h2><button type="button" className="tw-btn is-ghost is-sm" disabled={loading} onClick={() => setReload((value) => value + 1)}>Tải lại</button></div>
-          {loading && <p className="tw-sub">Đang tải danh sách…</p>}
-          {!loading && items.length === 0 && <p className="tw-sub">Chưa có giáo án trong phạm vi tài khoản.</p>}
-          <div style={{ display: "grid", gap: 8 }}>{items.map((item) => <button key={item.lesson_id} type="button" className={`tw-item tw-row tw-between${item.lesson_id === selectedId ? " is-selected" : ""}`} style={{ width: "100%", textAlign: "left" }} onClick={() => setSelectedId(item.lesson_id)} aria-pressed={selectedId === item.lesson_id}>
-            <span style={{ minWidth: 0 }}><strong style={{ display: "block" }}>{item.title}</strong><span className="tw-meta">{item.topic} · bản {item.current_version_no} · {item.review_state}</span></span><span className="tw-chip is-gray">{item.visibility}</span>
-          </button>)}</div>
-          {moreError && <BackendNotice title="Không tải được giáo án tiếp theo" tone="error">{moreError}</BackendNotice>}
-          {nextCursor && <button type="button" className="tw-btn is-ghost is-sm" style={{ width: "100%", marginTop: 10 }} disabled={loadingMore} onClick={() => void loadMoreLessons()}>{loadingMore ? "Đang tải…" : "Tải thêm giáo án"}</button>}
-          <BackendNotice title="Trạng thái quyền công khai" tone="info">Gửi grant PUBLIC sẽ tạo PENDING_REVIEW. Chỉ Manager mới duyệt được; thao tác này không tự phát hành bài học.</BackendNotice>
-        </section>
+      {!editorOpen && <section className="teacher-directory" aria-labelledby="teacher-lesson-list-title">
+        <TeacherPanelHeading id="teacher-lesson-list-title" title="Giáo án của tôi">
+          <Button type="button" variant="secondary" size="sm" disabled={loading} onClick={() => setReload((value) => value + 1)}>Tải lại</Button>
+        </TeacherPanelHeading>
+        <div className="teacher-toolbar">
+          <TeacherSearch label="Tìm giáo án theo tên hoặc chủ đề" value={query} onChange={setQuery} />
+          <TeacherFilter label="Trạng thái duyệt" value={reviewFilter} onChange={setReviewFilter}>
+            <option value="">Tất cả trạng thái duyệt</option>
+            {reviewStates.map((state) => <option key={state} value={state}>{teacherStatusMeta(state, "lesson").label}</option>)}
+          </TeacherFilter>
+          {hasNewDraft && <Button type="button" onClick={() => setShowEditor(true)}>Tiếp tục bản nháp</Button>}
+        </div>
+        {loading && <div className="teacher-directory-status"><Alert>Đang tải danh sách…</Alert></div>}
+        <DataTable className="teacher-table teacher-clickable-rows" caption="Giáo án của tôi" density="dense" rows={filteredLessons} getRowKey={(item) => item.lesson_id} loading={loading && items.length === 0}
+          columns={[
+            { key: "title", header: "Giáo án", render: (item) => <strong className="teacher-row-title">{item.title}</strong> },
+            { key: "topic", header: "Chủ đề", render: (item) => item.topic },
+            { key: "age", header: "Nhóm tuổi", render: (item) => item.target_age_band_ref ? teacherAgeBandLabel(item.target_age_band_ref) : "—" },
+            { key: "version", header: "Phiên bản", render: (item) => item.current_version_no },
+            { key: "review", header: "Trạng thái duyệt", render: (item) => {
+              const review = teacherStatusMeta(item.review_state, "lesson");
+              return <StatusBadge tone={review.tone} size="sm" dot>{review.label}</StatusBadge>;
+            } },
+            { key: "visibility", header: "Phạm vi", render: (item) => {
+              const visibility = teacherStatusMeta(item.visibility, "visibility");
+              return <StatusBadge tone={visibility.tone} size="sm">{visibility.label}</StatusBadge>;
+            } },
+            { key: "open", header: <span className="sr-only">Thao tác</span>, className: "teacher-row-chevron-cell", render: (item) => <button type="button" className="teacher-row-action teacher-row-chevron" aria-label={"Mở " + item.title}
+              aria-pressed={item.lesson_id === selectedId} onClick={() => openLesson(item.lesson_id)}><ChevronRight size={18} aria-hidden="true" /></button> },
+          ]}
+          emptyState={<EmptyState title={items.length ? "Không có giáo án phù hợp." : "Chưa có giáo án trong tài khoản."} />}
+        />
+        {moreError && <div className="teacher-directory-status"><BackendNotice title="Không tải được giáo án tiếp theo" tone="error">{moreError}</BackendNotice></div>}
+        {nextCursor && <div className="teacher-directory-footer">
+          <Button type="button" variant="secondary" size="sm" disabled={loadingMore} onClick={() => void loadMoreLessons()}>{loadingMore ? "Đang tải…" : "Tải thêm giáo án"}</Button>
+        </div>}
+      </section>}
 
-        <form className="tw-card" onSubmit={(event) => void save(event)}>
-          <div className="tw-row tw-between tw-wrap"><h2 className="tw-h2" style={{ margin: 0 }}>{detail ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>{detail && <span className="tw-chip is-gray">Revision {detail.revision} · {detail.current_version.review_state}</span>}</div>
-          {detailError && <BackendNotice title="Không thể lưu hoặc tải phiên bản" tone="error">{detailError}</BackendNotice>}
-          {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung có revision hiện tại…</p>}
-
-          <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
-            <label className="tw-label" style={fieldStyle}>Tiêu đề
-              <input className="tw-input" style={inputStyle} maxLength={160} required value={content.title} onChange={(event) => updateContent({ title: event.target.value })} />
-            </label>
-            <label className="tw-label" style={fieldStyle}>Chủ đề
-              <input className="tw-input" style={inputStyle} maxLength={120} required value={content.topic} onChange={(event) => updateContent({ topic: event.target.value })} />
-            </label>
-            <div className="tw-grid-2">
-              <label className="tw-label" style={fieldStyle}>Mã nhóm tuổi theo hợp đồng
-                <input className="tw-input" style={inputStyle} maxLength={256} required value={content.target_age_band_ref} onChange={(event) => updateContent({ target_age_band_ref: event.target.value })} />
-              </label>
-              <label className="tw-label" style={fieldStyle}>Phiên bản nhóm tuổi
-                <input className="tw-input" style={inputStyle} type="number" min={1} step={1} required value={content.target_age_band_version || ""} onChange={(event) => updateContent({ target_age_band_version: event.target.value ? Number(event.target.value) : 0 })} />
-              </label>
+      <section className="teacher-lesson-editor" hidden={!editorOpen} aria-label="Soạn giáo án">
+        <div className="teacher-lesson-editor-nav">
+          <Button type="button" variant="secondary" onClick={showList} iconLeft={<ArrowLeft size={16} aria-hidden="true" />}>Quay lại danh sách</Button>
+          {items.length > 0 && <details className="teacher-lesson-switcher">
+            <summary>Giáo án của tôi</summary>
+            <div className="teacher-lesson-switcher-items">
+              {items.map((item) => <button key={item.lesson_id} type="button" className="teacher-row-action" aria-pressed={item.lesson_id === selectedId} onClick={(event) => {
+                event.currentTarget.closest("details")?.removeAttribute("open");
+                openLesson(item.lesson_id);
+              }}>{item.title}</button>)}
             </div>
-            <label className="tw-label" style={fieldStyle}>Mục tiêu học tập (mỗi dòng một mục)
-              <textarea className="tw-input" style={inputStyle} rows={3} maxLength={12000} value={content.objectives.join("\n")} onChange={(event) => updateContent({ objectives: event.target.value.split("\n") })} />
-            </label>
-            <label className="tw-label" style={fieldStyle}>Đối tượng cần vẽ
-              <input className="tw-input" style={inputStyle} maxLength={160} required value={content.drawing_subject} onChange={(event) => updateContent({ drawing_subject: event.target.value })} />
-            </label>
-            <label className="tw-label" style={fieldStyle}>Các bước hướng dẫn vẽ
-              <textarea className="tw-input" style={inputStyle} rows={4} maxLength={4000} required value={content.drawing_steps_text} onChange={(event) => updateContent({ drawing_steps_text: event.target.value })} />
-            </label>
-            <label className="tw-label" style={fieldStyle}>Ghi chú kiến thức
-              <textarea className="tw-input" style={inputStyle} rows={3} maxLength={5000} required value={content.subject_learning_notes} onChange={(event) => updateContent({ subject_learning_notes: event.target.value })} />
-            </label>
-            <label className="tw-label" style={fieldStyle}>Định hướng kịch bản (tùy chọn)
-              <textarea className="tw-input" style={inputStyle} rows={2} maxLength={2000} value={content.script_direction ?? ""} onChange={(event) => updateContent({ script_direction: event.target.value || null })} />
-            </label>
-            <label className="tw-row" style={{ gap: 8, fontWeight: 650 }}><input type="checkbox" checked={content.script_following_allowed} onChange={(event) => updateContent({ script_following_allowed: event.target.checked })} /> Cho phép bám theo định hướng kịch bản</label>
-          </div>
+          </details>}
+        </div>
+          <div className="teacher-panel teacher-lesson-editor-body">
+            <div className="teacher-panel-heading teacher-lesson-editor-title">
+              <h2>{selectedId ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>
+              {detail && detailReviewMeta && detailVisibilityMeta && (
+                <div className="tp-chip-row">
+                  <span className="tp-value-chip">Phiên bản {detail.revision}</span>
+                  <StatusBadge tone={detailReviewMeta.tone} dot>{detailReviewMeta.label}</StatusBadge>
+                  <StatusBadge tone={detailVisibilityMeta.tone}>{detailVisibilityMeta.label}</StatusBadge>
+                </div>
+              )}
+            </div>
+            {remixProvenance && detail?.lesson_id === selectedId && (
+              <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
+            )}
+            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} onClose={preview.closePreview} />}
+            {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
 
-          <div className="tw-card" style={{ marginTop: 18, padding: 16, background: "#F6F7F9" }}>
-            <div className="tw-row tw-between"><h3 className="tw-h2" style={{ fontSize: 17 }}>Hoạt động thực hành</h3><button type="button" className="tw-btn is-ghost is-sm" disabled={content.activities.length >= 24} onClick={() => updateContent({ activities: [...content.activities, blankActivity()] })}><Icon name="plus" size={15} /> Thêm hoạt động</button></div>
-            {content.activities.map((activity, index) => <fieldset key={index} style={{ border: "1px solid #B9C0CC", borderRadius: 14, padding: 14, margin: "12px 0" }}>
-              <legend style={{ padding: "0 6px", fontWeight: 750 }}>Hoạt động {index + 1}</legend>
-              <div style={{ display: "grid", gap: 10 }}>
-                <label className="tw-label" style={fieldStyle}>Tên hoạt động<input className="tw-input" style={inputStyle} maxLength={160} required value={activity.title} onChange={(event) => updateActivity(index, { title: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Mục tiêu<input className="tw-input" style={inputStyle} maxLength={1000} required value={activity.objective} onChange={(event) => updateActivity(index, { objective: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Hướng dẫn<textarea className="tw-input" style={inputStyle} rows={3} maxLength={5000} required value={activity.instructions_text} onChange={(event) => updateActivity(index, { instructions_text: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Vật liệu<textarea className="tw-input" style={inputStyle} rows={2} maxLength={2000} value={activity.materials_text} onChange={(event) => updateActivity(index, { materials_text: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Chuẩn bị<textarea className="tw-input" style={inputStyle} rows={2} maxLength={2000} value={activity.preparation_text} onChange={(event) => updateActivity(index, { preparation_text: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Lưu ý quan sát<textarea className="tw-input" style={inputStyle} rows={2} maxLength={3000} value={activity.observation_notes} onChange={(event) => updateActivity(index, { observation_notes: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>An toàn<textarea className="tw-input" style={inputStyle} rows={2} maxLength={3000} value={activity.safety_notes} onChange={(event) => updateActivity(index, { safety_notes: event.target.value })} /></label>
-                <label className="tw-label" style={fieldStyle}>Loại hoạt động<select className="tw-input" style={inputStyle} value={activity.activity_kind} onChange={(event) => updateActivity(index, { activity_kind: event.target.value as LessonActivity["activity_kind"] })}><option value="outdoor">Ngoài trời</option><option value="indoor">Trong lớp</option><option value="mixed">Kết hợp</option></select></label>
-                {content.activities.length > 1 && <button type="button" className="tw-btn is-ghost is-sm" onClick={() => updateContent({ activities: content.activities.filter((_, i) => i !== index) })}>Xóa hoạt động này</button>}
+            {detail && (
+              <Tabs
+                items={LESSON_TABS}
+                value={activeTab}
+                onValueChange={(value) => setActiveTab(value as LessonTab)}
+                label="Mục quản lý giáo án"
+                idPrefix={tabIdBase}
+              />
+            )}
+
+            {detailError && (
+              <div ref={detailErrorRef}>
+                <BackendNotice title="Không thể lưu hoặc tải phiên bản" tone="error">
+                  {detailError}
+                  {staleRevision && detail && (
+                    <>
+                      {" "}
+                      <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void reloadCurrentVersion()}>
+                        Tải lại bản hiện tại (bỏ chỉnh sửa chưa lưu)
+                      </Button>
+                    </>
+                  )}
+                </BackendNotice>
               </div>
-            </fieldset>)}
-          </div>
+            )}
 
-          <div className="tw-row tw-wrap" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-            {detail && <button type="button" className="tw-btn is-ghost" disabled={saving} onClick={() => void archive()}>Lưu trữ</button>}
-            {detail && detail.current_version.review_state !== "PENDING_REVIEW" && detail.visibility !== "PUBLIC" && <button type="button" className="tw-btn is-ghost" disabled={saving} onClick={() => void requestPublic()}><Icon name="share" size={16} /> Gửi duyệt công khai</button>}
-            <button type="submit" className="tw-btn" disabled={saving || Boolean(selectedId && !detail)}><Icon name="check" size={16} />{saving ? "Đang lưu…" : detail ? "Lưu cập nhật" : "Tạo giáo án"}</button>
+            {!selectedId && (
+              <details className="tp-collapsible teacher-lesson-search-disclosure" open={searchDisclosureOpen}>
+                <summary
+                  className="tp-collapsible-summary"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    setSearchDisclosureOpen((open) => !open);
+                  }}
+                >
+                  <span className="tp-collapsible-title">
+                    <Icon name="search" size={16} />
+                    <span>Sao chép từ bài học công khai</span>
+                  </span>
+                  <Icon name="chevron-down" size={16} />
+                </summary>
+                <div className="tp-collapsible-body">
+                  <PublicLessonSearchPanel organizationId={organizationId} onRemixed={openRemixedLesson} />
+                </div>
+              </details>
+            )}
+
+            <div
+              role={detail ? "tabpanel" : undefined}
+              id={detail ? `${tabIdBase}-panel-content` : undefined}
+              aria-labelledby={detail ? `${tabIdBase}-tab-content` : undefined}
+              hidden={Boolean(detail) && activeTab !== "content"}
+              className="teacher-lesson-tabpanel"
+            >
+              <form id={`${tabIdBase}-form`} className="teacher-lesson-form" onSubmit={(event) => void save(event)}>
+                <fieldset className="tp-form-column lesson-ai-lock" disabled={suggesting}>
+                  <section className="cozy-form-section" aria-labelledby="lesson-sec-general">
+                    <div className="tp-form-section-intro">
+                      <h3 id="lesson-sec-general">Thông tin chung</h3>
+                      <p>Tên giáo án, chủ đề, nhóm tuổi, đối tượng trẻ sẽ vẽ và mục tiêu học tập.</p>
+                    </div>
+                    <div className="cozy-form-grid">
+                      <FormField error={touchedFields.errorFor("title", !content.title.trim(), "Nhập tiêu đề.")} className="cozy-span-3" label="Tiêu đề" htmlFor="lesson-title" required>
+                        <input onBlur={() => touchedFields.touch("title")} id="lesson-title" className="cozy-input" maxLength={160} required value={content.title} onChange={(event) => updateContent({ title: event.target.value })} />
+                      </FormField>
+                      <FormField error={touchedFields.errorFor("topic", !content.topic.trim(), "Nhập chủ đề.")} className="cozy-span-3" label="Chủ đề" htmlFor="lesson-topic" required>
+                        <input onBlur={() => touchedFields.touch("topic")} id="lesson-topic" className="cozy-input" maxLength={120} required value={content.topic} onChange={(event) => updateContent({ topic: event.target.value })} />
+                      </FormField>
+                      <FormField className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
+                        <Select
+                          id="lesson-age-band"
+                          value={isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
+                          required
+                          aria-describedby={detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? "lesson-age-band-hint" : undefined}
+                          onChange={(event) => {
+                            const band = TEACHER_AGE_BANDS.find((item) => item.ref === event.target.value);
+                            if (band) updateContent({ target_age_band_ref: band.ref, target_age_band_version: band.version });
+                          }}
+                        >
+                          <option value="" disabled>Chọn nhóm tuổi</option>
+                          {TEACHER_AGE_BANDS.map((band) => <option key={band.ref} value={band.ref}>{band.label}</option>)}
+                        </Select>
+                      </FormField>
+                      {detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) && (
+                        <p id="lesson-age-band-hint" className="cozy-form-hint cozy-span-6">Nhóm tuổi cũ không còn được dùng, hãy chọn lại.</p>
+                      )}
+                      <FormField error={touchedFields.errorFor("subject", !content.drawing_subject.trim(), "Nhập đối tượng cần vẽ.")} className="cozy-span-3" label="Đối tượng cần vẽ" htmlFor="lesson-drawing-subject" required>
+                        <input onBlur={() => touchedFields.touch("subject")} id="lesson-drawing-subject" className="cozy-input" maxLength={160} required value={content.drawing_subject} onChange={(event) => updateContent({ drawing_subject: event.target.value })} />
+                      </FormField>
+                      <FormField error={touchedFields.errorFor("objectives", !content.objectives.join("").trim(), "Nhập ít nhất một mục tiêu.")} className="cozy-span-6" label="Mục tiêu học tập" htmlFor="lesson-objectives" required help="Mỗi dòng một mục tiêu. Tối đa 12 mục, mỗi mục tối đa 1.000 ký tự.">
+                        <AutoGrowTextarea onBlur={() => touchedFields.touch("objectives")} id="lesson-objectives"className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={12000} value={content.objectives.join("\n")} onValueChange={(next) => updateContent({ objectives: next.split("\n") })} />
+                      </FormField>
+                    </div>
+                  </section>
+
+                  {!selectedId && <LessonAiAssist content={draft} />}
+
+                  <section className="cozy-form-section" aria-labelledby="lesson-sec-script">
+                    <div className="tp-form-section-intro">
+                      <h3 id="lesson-sec-script">Vẽ và kịch bản</h3>
+                      <p>Các bước trẻ thực hiện nét vẽ, ghi chú kiến thức và định hướng lời kể.</p>
+                    </div>
+                    <div className="cozy-form-grid">
+                      <FormField error={touchedFields.errorFor("steps", !content.drawing_steps_text.trim(), "Nhập các bước hướng dẫn vẽ.")} className="cozy-span-6" label="Các bước hướng dẫn vẽ" htmlFor="lesson-drawing-steps" required>
+                        <AutoGrowTextarea onBlur={() => touchedFields.touch("steps")} id="lesson-drawing-steps" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={4000} required value={content.drawing_steps_text} onValueChange={(next) => updateContent({ drawing_steps_text: next })} />
+                      </FormField>
+                      <FormField error={touchedFields.errorFor("notes", !content.subject_learning_notes.trim(), "Nhập ghi chú kiến thức.")} className="cozy-span-3" label="Ghi chú kiến thức" htmlFor="lesson-learning-notes" required>
+                        <AutoGrowTextarea onBlur={() => touchedFields.touch("notes")} id="lesson-learning-notes" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={5000} required value={content.subject_learning_notes} onValueChange={(next) => updateContent({ subject_learning_notes: next })} />
+                      </FormField>
+                      <FormField className="cozy-span-3" label="Định hướng kịch bản" htmlFor="lesson-script-direction" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
+                        <AutoGrowTextarea id="lesson-script-direction" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={2000} value={content.script_direction ?? ""} onValueChange={(next) => updateContent({ script_direction: next || null })} />
+                      </FormField>
+                      <label className="cozy-form-checkbox-card cozy-span-6">
+                        <input type="checkbox" checked={content.script_following_allowed} onChange={(event) => updateContent({ script_following_allowed: event.target.checked })} />
+                        <span>Cho phép bám theo định hướng kịch bản</span>
+                      </label>
+                    </div>
+                  </section>
+
+                  <section className="cozy-form-section" aria-labelledby="lesson-sec-activities">
+                    <div className="cozy-form-section-head">
+                      <div className="tp-form-section-intro" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                        <h3 id="lesson-sec-activities">Hoạt động thực hành</h3>
+                        <p>Các hoạt động gợi mở, chuẩn bị vật liệu và lưu ý an toàn cho trẻ.</p>
+                      </div>
+                      <Button type="button" variant="secondary" size="sm" disabled={content.activities.length >= 24} iconLeft={<Icon name="plus" size={15} />} onClick={() => updateContent({ activities: [...content.activities, blankActivityDraft()] })}>
+                        Thêm hoạt động
+                      </Button>
+                    </div>
+                    <div className="teacher-lesson-activities">
+                      {content.activities.map((activity, index) => {
+                        const isDetailsOpen = activityDetailsOverrides[index] ?? activityHasDetails(activity);
+                        return (
+                          <section key={index} className="cozy-form-section cozy-form-grid teacher-lesson-activity-item">
+                            <div className="cozy-form-section-head cozy-span-6">
+                              <h4>Hoạt động {index + 1}</h4>
+                              {content.activities.length > 1 && (
+                                <Button
+                                  type="button"
+                                  variant="danger"
+                                  size="sm"
+                                  className="tp-quiet-danger"
+                                  onClick={() => {
+                                    setActivityDetailsOverrides((current) => {
+                                      const next: Record<number, boolean> = {};
+                                      Object.entries(current).forEach(([key, value]) => {
+                                        const idx = Number(key);
+                                        if (idx < index) next[idx] = value;
+                                        else if (idx > index) next[idx - 1] = value;
+                                      });
+                                      return next;
+                                    });
+                                    updateContent({ activities: content.activities.filter((_, i) => i !== index) });
+                                  }}
+                                >
+                                  Xóa hoạt động này
+                                </Button>
+                              )}
+                            </div>
+                            <FormField error={touchedFields.errorFor(`activity-title-${index}`, !activity.title.trim(), "Nhập tên hoạt động.")} className="cozy-span-4" label="Tên hoạt động" htmlFor={`lesson-activity-title-${index}`} required>
+                              <input onBlur={() => touchedFields.touch(`activity-title-${index}`)} id={`lesson-activity-title-${index}`} className="cozy-input" maxLength={160} required value={activity.title} onChange={(event) => updateActivity(index, { title: event.target.value })} />
+                            </FormField>
+                            <FormField className="cozy-span-2" label="Loại hoạt động" htmlFor={`lesson-activity-kind-${index}`} required>
+                              <Select id={`lesson-activity-kind-${index}`} aria-label="Loại hoạt động" value={activity.activity_kind} onChange={(event) => updateActivity(index, { activity_kind: event.target.value as LessonActivity["activity_kind"] })}>
+                                <option value="outdoor">Ngoài trời</option><option value="indoor">Trong lớp</option><option value="mixed">Kết hợp</option>
+                              </Select>
+                            </FormField>
+                            <FormField error={touchedFields.errorFor(`activity-objective-${index}`, !activity.objective.trim(), "Nhập mục tiêu.")} className="cozy-span-3" label="Mục tiêu" htmlFor={`lesson-activity-objective-${index}`} required>
+                              <AutoGrowTextarea onBlur={() => touchedFields.touch(`activity-objective-${index}`)} id={`lesson-activity-objective-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={1000} required value={activity.objective} onValueChange={(next) => updateActivity(index, { objective: next })} />
+                            </FormField>
+                            <FormField error={touchedFields.errorFor(`activity-instructions-${index}`, !activity.instructions_text.trim(), "Nhập hướng dẫn.")} className="cozy-span-3" label="Hướng dẫn" htmlFor={`lesson-activity-instructions-${index}`} required>
+                              <AutoGrowTextarea onBlur={() => touchedFields.touch(`activity-instructions-${index}`)} id={`lesson-activity-instructions-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={5000} required value={activity.instructions_text} onValueChange={(next) => updateActivity(index, { instructions_text: next })} />
+                            </FormField>
+                            <FormField className="cozy-span-6" label="An toàn" htmlFor={`lesson-activity-safety-${index}`} labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
+                              <AutoGrowTextarea id={`lesson-activity-safety-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={3000} value={activity.safety_notes} onValueChange={(next) => updateActivity(index, { safety_notes: next })} />
+                            </FormField>
+                            <details className="teacher-activity-details cozy-span-6" open={isDetailsOpen}>
+                              <summary
+                                className="teacher-activity-details-summary"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  setActivityDetailsOverrides((current) => ({ ...current, [index]: !isDetailsOpen }));
+                                }}
+                              >
+                                <span>Thêm chi tiết</span>
+                                <Icon name="chevron-down" size={15} />
+                              </summary>
+                              <div className="cozy-form-grid teacher-activity-details-body">
+                                <FormField className="cozy-span-3" label="Vật liệu" htmlFor={`lesson-activity-materials-${index}`} labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
+                                  <AutoGrowTextarea id={`lesson-activity-materials-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={2000} value={activity.materials_text} onValueChange={(next) => updateActivity(index, { materials_text: next })} />
+                                </FormField>
+                                <FormField className="cozy-span-3" label="Chuẩn bị" htmlFor={`lesson-activity-prep-${index}`} labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
+                                  <AutoGrowTextarea id={`lesson-activity-prep-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={2000} value={activity.preparation_text} onValueChange={(next) => updateActivity(index, { preparation_text: next })} />
+                                </FormField>
+                                <FormField className="cozy-span-6" label="Lưu ý quan sát" htmlFor={`lesson-activity-observation-${index}`} labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
+                                  <AutoGrowTextarea id={`lesson-activity-observation-${index}`} className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={3000} value={activity.observation_notes} onValueChange={(next) => updateActivity(index, { observation_notes: next })} />
+                                </FormField>
+                              </div>
+                            </details>
+                          </section>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  {!selectedId && aiReview !== "none" && (
+                    <label className="cozy-form-checkbox-card">
+                      <input type="checkbox" checked={aiReview === "confirmed"} onChange={(event) => setAiReview(event.target.checked ? "confirmed" : "pending")} />
+                      <span>Tôi đã đọc và rà soát các trường giáo án, hoạt động và lưu ý an toàn ở trên.</span>
+                    </label>
+                  )}
+                </fieldset>
+              </form>
+              {detail && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
+                <h3 id="lesson-source-documents">Tài liệu nguồn</h3>
+                <TeacherApiImportPage key={detail.lesson_id} embedded lessonId={detail.lesson_id} />
+              </section>}
+            </div>
+
+            {detail && (
+              <div
+                role="tabpanel"
+                id={`${tabIdBase}-panel-share`}
+                aria-labelledby={`${tabIdBase}-tab-share`}
+                hidden={activeTab !== "share"}
+                className="teacher-lesson-tabpanel"
+              >
+                <TeacherPrivateSharePanel key={detail.lesson_id} organizationId={organizationId} lesson={detail} />
+              </div>
+            )}
+
+            {detail && (
+              <div
+                role="tabpanel"
+                id={`${tabIdBase}-panel-versions`}
+                aria-labelledby={`${tabIdBase}-tab-versions`}
+                hidden={activeTab !== "versions"}
+                className="teacher-lesson-tabpanel"
+              >
+                <LessonVersionsPanel key={detail.lesson_id} organizationId={organizationId} lessonId={detail.lesson_id} refreshToken={detail.revision} />
+              </div>
+            )}
           </div>
-        </form>
-      </div>
-      <BackendNotice title="API không tự phát hành bài học" tone="info">Giáo án mới được tạo với visibility PRIVATE. Chỉ khi gửi grant PUBLIC, lesson sẽ vào trạng thái PENDING_REVIEW để School Manager quyết định.</BackendNotice>
+              {(!detail || activeTab === "content") && (
+                  <FormActionBar
+                    className="teacher-lesson-sticky-bar"
+                    hint={needsReview ? "Rà soát bản nháp AI rồi đánh dấu xác nhận ở cuối form để tạo giáo án." : actionHint}
+                    danger={detail && (
+                      <Button type="button" variant="danger" className="tp-quiet-danger" disabled={saving || Boolean(activePendingArchive)} onClick={requestArchive}>
+                        Lưu trữ giáo án
+                      </Button>
+                    )}
+                  >
+                    {canRequestPublic && (
+                      <Button type="button" variant="secondary" disabled={saving} iconLeft={<Icon name="share" size={16} />} onClick={() => void requestPublic()}>
+                        Gửi duyệt công khai
+                      </Button>
+                    )}
+                    <Button ref={preview.buttonRef} type="button" variant="secondary" disabled={!preview.deck.slides.length} onClick={preview.openPreview}>Xem thử slide</Button>
+                    <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
+                      {saving ? "Đang lưu…" : detail ? "Lưu cập nhật" : "Tạo giáo án"}
+                    </Button>
+                  </FormActionBar>
+              )}
+      </section>
+      <ConfirmDialog
+        open={Boolean(activePendingArchive)}
+        onOpenChange={(open) => {
+          if (!open) setPendingArchive(null);
+        }}
+        title={activePendingArchive ? `Lưu trữ giáo án “${activePendingArchive.detail.current_version.content?.title ?? "đang chọn"}”?` : ""}
+        description="Giáo án sẽ được gỡ khỏi danh sách giáo án."
+        confirmLabel="Lưu trữ giáo án"
+        tone="danger"
+        onConfirm={() => { void confirmArchive(); }}
+      />
+      <ConfirmDialog
+        open={confirmReset}
+        onOpenChange={setConfirmReset}
+        title="Bỏ bản nháp chưa lưu?"
+        description="Nội dung đang soạn chưa được lưu và sẽ mất nếu bạn tạo giáo án mới."
+        confirmLabel="Bỏ bản nháp"
+        cancelLabel="Ở lại soạn tiếp"
+        tone="danger"
+        onConfirm={() => { setConfirmReset(false); startNewDraft(); }}
+      />
+      {leave.dialog}
     </div>
   );
 }

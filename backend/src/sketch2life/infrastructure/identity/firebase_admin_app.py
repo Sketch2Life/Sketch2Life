@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import re
 from threading import Lock
 from typing import Any
 
@@ -16,6 +17,13 @@ class FirebaseAdminUnavailable(RuntimeError):
 
 
 _APP_LOCK = Lock()
+_ERROR_CODE = re.compile(r"[A-Z][A-Z_]{0,63}")
+
+
+def provider_error_code(error: BaseException) -> str:
+    """The provider's error code, safe to log: a constant name, never a message or identifier."""
+    code = getattr(error, "code", None)
+    return code if isinstance(code, str) and _ERROR_CODE.fullmatch(code) else "NONE"
 
 
 def decode_firebase_admin_json(encoded: str, project_id: str) -> dict[str, Any]:

@@ -1,0 +1,51 @@
+stories 12, story sentences 169
+about the picture or viewer, dropped by the rule: 24; left although they name a picture, frame, paper or looking: 2
+  left: ngừng lại và nhìn quanh khung cảnh yên bình.
+  left: Con ong bay vào khung cảnh xanh.
+  dropped: Con cá sấu nằm yên trong tranh.
+  dropped: Con cá sấu mỉm cười trong tranh.
+  dropped: Nó chờ bạn nhỏ đến xem.
+  dropped: Con ong nhỏ thức dậy trong tranh.
+  dropped: Con ong bay về phía bức tranh.
+  dropped: Nó đậu xuống khung tranh cũ.
+  dropped: Con ong mỉm cười trong tranh.
+  dropped: Nó lăn bánh ra khỏi tranh.
+  dropped: Nó đi vào trong bức tranh.
+  dropped: Nó mỉm cười và vẫy tay chào mọi người.
+  dropped: Tên lửa dừng lại trong bức tranh.
+  dropped: Nó nằm yên trong bức tranh.
+  dropped: Chúc bé.
+  dropped: Hẹn gặp lại con bướm.
+  dropped: Con voi đứng yên trong tranh.
+  dropped: cười nhìn mọi người xem.
+  dropped: tạm biệt bạn nhỏ.
+  dropped: yên tĩnh trên mặt giấy phẳng.
+  dropped: Con ong thức dậy trong tranh.
+  dropped: Con ong ngủ ngon trong tranh.
+  dropped: Con bướm bay ra khỏi bức tranh.
+  dropped: Con bướm bay về phía bức tranh.
+  dropped: Nó dừng lại trước khung tranh.
+  dropped: Con bướm bay vào trong bức tranh.
+props stored 51: kept 14, dropped 37
+  kept: fire truck, wheel, ladder, rock, petal, leaf, wrench, flame, rocket, flower pot, rock, flower, sail, flag
+  dropped, scenery (10): window, glass window, sun, water, sand, green grass, stream, grass, moon, star
+  dropped, other (background, frame, twice) (27): stone, branch, flower, bench, picture_frame, picture frame, bridge, fence, coral, coral, coral, stone, frame, wooden fence, wildflower, wildflower, potted plant, tree, stone, table, frame, dock, potted plant, wooden fence, flower, flower, table
+'Con ong bay về phía bức tranh.' -> movement enter, goal None
+'quạt nước mạnh mẽ để đẩy chú tiến về phía trước.' -> movement enter, goal None
+'Nó hướng về phía mặt trăng.' -> movement enter, goal None
+'Tên lửa hướng thẳng về phía mặt trăng.' -> movement enter, goal None
+'lao về phía trước nhanh hơn.' -> movement enter, goal None
+'Con bướm bay về phía bức tranh.' -> movement enter, goal None
+
+first_bee_hive: solid pixels 142583 before, 146496 now (+2.7%)
+first_green_leaf: solid pixels 120857 before, 130930 now (+8.3%)
+first_honey_jar: solid pixels 181640 before, 185952 now (+2.4%)
+first_red_flower: solid pixels 137164 before, 150569 now (+9.8%)
+first_wooden_fence: solid pixels 154659 before, 123316 now (-20.3%)
+first_yellow_watering_can: solid pixels 132026 before, 136460 now (+3.4%)
+second_blue_umbrella: solid pixels 120167 before, 124469 now (+3.6%)
+second_brown_basket: solid pixels 176764 before, 186966 now (+5.8%)
+second_paper_kite: solid pixels 99923 before, 102650 now (+2.7%)
+second_red_apple: solid pixels 202119 before, 207883 now (+2.9%)
+second_round_stone: solid pixels 142125 before, 146640 now (+3.2%)
+second_tall_tree: solid pixels 214921 before, 227609 now (+5.9%)

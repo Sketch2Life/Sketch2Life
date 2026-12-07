@@ -1,0 +1,23 @@
+{
+ "scene_number": 4,
+ "cells": [
+  {
+   "cell_pixels": 8,
+   "frames": 166,
+   "draw_seconds": 10.33,
+   "worst_frame_share_of_pixels_changed": 0.0
+  },
+  {
+   "cell_pixels": 16,
+   "frames": 166,
+   "draw_seconds": 6.52,
+   "worst_frame_share_of_pixels_changed": 0.0
+  },
+  {
+   "cell_pixels": 24,
+   "frames": 166,
+   "draw_seconds": 5.75,
+   "worst_frame_share_of_pixels_changed": 1e-05
+  }
+ ]
+}

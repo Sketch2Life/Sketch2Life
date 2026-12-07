@@ -1,0 +1,81 @@
+{
+ "script_seconds": 0.03,
+ "adult_view": {
+  "fact_source": "CHECKED",
+  "verified": false,
+  "points": [
+   "Ong là một loài côn trùng.",
+   "Ong có đôi cánh mỏng.",
+   "Ong có sáu cái chân.",
+   "Ong hút mật hoa.",
+   "Ong giúp cây thụ phấn."
+  ],
+  "sources": [
+   {
+    "point": "Ong là một loài côn trùng.",
+    "title": "Ong",
+    "url": "https://vi.wikipedia.org/wiki/Ong"
+   },
+   {
+    "point": "Ong có đôi cánh mỏng.",
+    "title": "Ong",
+    "url": "https://vi.wikipedia.org/wiki/Ong"
+   },
+   {
+    "point": "Ong có sáu cái chân.",
+    "title": "Ong",
+    "url": "https://vi.wikipedia.org/wiki/Ong"
+   },
+   {
+    "point": "Ong hút mật hoa.",
+    "title": "Ong",
+    "url": "https://vi.wikipedia.org/wiki/Ong"
+   },
+   {
+    "point": "Ong giúp cây thụ phấn.",
+    "title": "Ong",
+    "url": "https://vi.wikipedia.org/wiki/Ong"
+   }
+  ],
+  "review": [
+   {
+    "scene_index": 4,
+    "flags": [
+     "PICTURE"
+    ]
+   }
+  ]
+ },
+ "fact_source": "CHECKED",
+ "narration": [
+  "Ong là một loài côn trùng. Bạn ong bay vào vườn. Bạn ong ghé bông hoa.",
+  "Ong có đôi cánh mỏng. Ong có sáu cái chân. Bạn ong ghé bông hoa.",
+  "Ong hút mật hoa. Bạn ong bay qua bụi cây. Bạn ong đậu nhẹ trên hoa.",
+  "Ong giúp cây thụ phấn. Bạn ong đậu nhẹ trên hoa. Bạn ong vui trong nắng.",
+  "Bạn ong vui trong nắng. Bạn ong bay về tổ. Bạn ong bay vào vườn."
+ ],
+ "scenes_asked_ahead": 5,
+ "video_run_seconds": 9.7,
+ "video_seconds": 41.62,
+ "technical_ok": true,
+ "findings": [
+  "VIDEO_VISION_CHECKS_PENDING"
+ ],
+ "backgrounds": {
+  "1": "AI",
+  "2": "AI",
+  "3": "AI",
+  "4": "AI",
+  "5": "AI"
+ },
+ "paint_calls": 8,
+ "pictures_painted": 14,
+ "voice_clauses": 15,
+ "stages": [
+  "ASSEMBLING",
+  "CHECKING",
+  "PLANNING",
+  "PREPARING_SCENES",
+  "RENDERING"
+ ]
+}

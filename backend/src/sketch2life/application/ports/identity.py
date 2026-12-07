@@ -73,6 +73,10 @@ class IdentityAccountProvisioner(Protocol):
         """Synchronize account availability with the identity provider."""
         ...
 
+    def set_display_name(self, *, subject: str, display_name: str) -> None:
+        """Update the account display name at the identity provider."""
+        ...
+
     def get_account_profiles(self, subjects: list[str]) -> dict[str, IdentityAccountProfile]:
         """Read minimal provider profile fields for a bounded account-list page."""
         ...

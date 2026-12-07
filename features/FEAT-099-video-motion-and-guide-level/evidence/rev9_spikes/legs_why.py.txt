@@ -1,0 +1,60 @@
+"""Throwaway: why painted legs are refused. Shows leg masks (colours), unclaimed ink that stops them (magenta)."""
+
+import base64
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageDraw
+
+sys.path.insert(0, "<repo>/backend/src")
+
+from sketch2life.benchmark.part_masks.report import painted_case, route_found
+from sketch2life.benchmark.part_masks.scoring_set import PAINTED_PROMPTS
+from sketch2life.infrastructure.story_video.layers import bend
+from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.cutout import clean_masks, ink_of, pieces_of
+from sketch2life.infrastructure.story_video.layers.parts import PartMask, cropped
+
+bench = Path("<repo>/features/FEAT-099-video-motion-and-guide-level/evidence/parts_bench")
+answers = json.loads((bench / "answers.json").read_text(encoding="utf-8"))["answers"]
+for answer in answers:
+    for part in answer["parts"]:
+        part["png"] = base64.b64decode(part["png"])
+route = sys.argv[2]
+threshold = 0.2 if route == "sam3_text" else 0.0
+page = Image.new("RGB", (1600, 1300), "white")
+for number, subject in enumerate(("dog", "cat", "horse", "rabbit")):
+    case = painted_case(subject, "legs", (bench / "painted" / f"{subject}.png").read_bytes())
+    ink_all = paper_mask(case.drawing.image)
+    art = cut_subject(case.drawing.image, ink_all)
+    found = cropped(route_found(case, answers, route, threshold), ink_all.getbbox())
+    found = [PartMask(p.concept, p.mask.resize(art.image.size)) for p in found]
+    cleaned = clean_masks(art.image, found, art.paper)
+    legs = [p for p in cleaned if p.concept == "leg"]
+    ink = ink_of(art.image, art.paper)
+    claimed = Image.new("L", art.image.size, 0)
+    for part in cleaned:
+        claimed = ImageChops.lighter(claimed, part.mask)
+    for part in legs:
+        fringe = ImageChops.darker(bend._wider(part.mask, bend._GROW), art.image.getchannel("A").point([0] + [255] * 255))
+        claimed = ImageChops.lighter(claimed, ImageChops.subtract(fringe, claimed))
+    loose = pieces_of(ImageChops.subtract(ink, claimed), 0.0)
+    shown = art.image.convert("RGB")
+    tints = [(230, 30, 30), (30, 90, 230), (20, 170, 60), (240, 140, 0), (150, 40, 190), (0, 170, 180)]
+    lines = []
+    for index, part in enumerate(legs):
+        shown.paste(Image.new("RGB", shown.size, tints[index % 6]), (0, 0), part.mask.point([0] * 128 + [140] * 128))
+        edge = bend._wider(part.mask, bend._GROW + 2)
+        stopping = [o for o in loose if o.histogram()[255] >= bend._THROUGH * part.mask.histogram()[255]
+                    and ImageChops.darker(o, edge).getbbox() is not None]
+        for other in stopping:
+            shown.paste((255, 0, 255), (0, 0), other)
+        lines.append((part.mask.histogram()[255], [o.histogram()[255] for o in stopping]))
+    reason = bend.build_bending_rig(art.image, "legs", found, art.paper)[1]
+    shown.thumbnail((780, 610))
+    x, y = 800 * (number % 2), 650 * (number // 2)
+    page.paste(shown, (x + 10, y + 30))
+    ImageDraw.Draw(page).text((x + 10, y + 10), f"{subject}: {len(legs)} legs, {reason}", fill="black")
+    print(subject, len(legs), reason, "leg area / stopping ink:", lines, flush=True)
+page.save(sys.argv[1])
