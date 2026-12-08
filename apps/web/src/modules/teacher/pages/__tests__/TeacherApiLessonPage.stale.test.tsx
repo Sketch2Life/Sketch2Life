@@ -93,7 +93,8 @@ describe("Teacher lesson stale save (FEAT-066 C4)", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: /Bản cũ/ }));
     expect(await screen.findByText(/Phiên bản 2/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Lưu cập nhật/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
     const reload = await screen.findByRole("button", { name: /Tải lại bản hiện tại/ });
     // The form text is not replaced automatically after the stale answer.
@@ -104,7 +105,7 @@ describe("Teacher lesson stale save (FEAT-066 C4)", () => {
     expect(await screen.findByText(/Phiên bản 3/)).toBeTruthy();
     expect(screen.getByDisplayValue("Bản của người khác")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: /Lưu cập nhật/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
     const [first, second] = update.mock.calls;
     expect(first[1].revision).toBe(2);

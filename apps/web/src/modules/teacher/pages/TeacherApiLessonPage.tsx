@@ -30,6 +30,9 @@ import { LessonAiAssist } from "../components/LessonAiAssist";
 import { clearAiWorkflowDraft, useAiWorkflowState } from "../services/aiWorkflowSession";
 import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../services/lessonAiDraft";
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
+import { LessonIllustrationPanel } from "../components/LessonIllustrationPanel";
+import { LessonReadView } from "../components/LessonReadView";
+import { lessonContentSignature, withIllustration } from "../services/lessonIllustration";
 import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
@@ -99,6 +102,9 @@ export function TeacherApiLessonPage() {
   const [pendingArchive, setPendingArchive] = useState<{ organizationId: string; detail: TeacherLessonDetail } | null>(null);
   const [remixProvenance, setRemixProvenance] = useState<{ title: string; lessonId: string; versionId: string } | null>(null);
   const [activeTab, setActiveTab] = useState<LessonTab>("content");
+  // FEAT-114 revision 6: a saved lesson opens as a read-only page; "Chỉnh sửa" shows the form.
+  const [editing, setEditing] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [searchDisclosureOpen, setSearchDisclosureOpen] = useState(false);
   const [activityDetailsOverrides, setActivityDetailsOverrides] = useState<Record<number, boolean>>({});
   const [reload, setReload] = useState(0);
@@ -111,7 +117,8 @@ export function TeacherApiLessonPage() {
   const organizationId = configuredOrganizationId();
   const hasAuthBridge = hasFirebaseAuthBridge();
   const content = selectedId ? editContent : draft;
-  const hasUnsavedContent = Boolean(selectedId) && JSON.stringify(editContent) !== JSON.stringify(detail?.current_version.content ?? blankContent());
+  const hasUnsavedContent = Boolean(selectedId) && lessonContentSignature(editContent) !== lessonContentSignature(detail?.current_version.content ?? blankContent());
+  const viewing = Boolean(selectedId) && !editing;
   const hasNewDraft = JSON.stringify(draft) !== JSON.stringify(BLANK_LESSON);
   const editorOpen = showEditor ?? (hasNewDraft || Boolean(aiBusy));
   const suggesting = !selectedId && aiBusy === "suggestion";
@@ -265,6 +272,7 @@ export function TeacherApiLessonPage() {
     setRemixProvenance(null);
     setActiveTab("content");
     setSearchDisclosureOpen(false);
+    setEditing(false);
   };
 
   const startNewDraft = () => {
@@ -284,6 +292,7 @@ export function TeacherApiLessonPage() {
       setActiveTab("content");
       setSelectedId(id);
       setShowEditor(true);
+      setEditing(false);
     };
     if (id === selectedId) open();
     else leave.ask(open);
@@ -292,6 +301,8 @@ export function TeacherApiLessonPage() {
   const openRemixedLesson = (result: RemixLessonResult, hit: PublicLessonHit) => {
     const remixed = result.lesson;
     setShowEditor(true);
+    // A fresh copy is there to be adapted, so it opens in the form.
+    setEditing(true);
     skipNextDetailLoad.current = remixed.lesson_id;
     setSelectedId(remixed.lesson_id);
     setDetail(remixed);
@@ -319,7 +330,7 @@ export function TeacherApiLessonPage() {
     setReload((value) => value + 1);
   };
 
-  const normalizedContent = (): LessonContent => ({
+  const normalizedContent = (): LessonContent => withIllustration({
     ...content,
     title: content.title.trim(),
     topic: content.topic.trim(),
@@ -339,7 +350,7 @@ export function TeacherApiLessonPage() {
       observation_notes: activity.observation_notes.trim(),
       safety_notes: activity.safety_notes.trim(),
     })),
-  });
+  }, content.illustration);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -384,6 +395,7 @@ export function TeacherApiLessonPage() {
       ]);
       if (!detail) clearAiWorkflowDraft();
       if (updateSignature) mutationKeys.current.delete(updateSignature);
+      setEditing(false);
       showToast(detail ? "Đã cập nhật giáo án." : "Đã tạo giáo án riêng tư.", "ok");
     } catch (cause) {
       setDetailError(backendMessage(cause));
@@ -480,6 +492,28 @@ export function TeacherApiLessonPage() {
     }
   };
 
+  const startEditing = () => {
+    touchedFields.reset();
+    setActiveTab("content");
+    setEditing(true);
+  };
+
+  const discardEdits = () => {
+    setConfirmDiscard(false);
+    setContent(detail?.current_version.content ?? blankContent());
+    setActivityDetailsOverrides({});
+    setDetailError(null);
+    setStaleRevision(false);
+    touchedFields.reset();
+    setEditing(false);
+  };
+
+  const cancelEditing = () => {
+    if (!selectedId) { showList(); return; }
+    if (hasUnsavedContent) setConfirmDiscard(true);
+    else discardEdits();
+  };
+
   const detailReviewMeta = detail ? teacherStatusMeta(detail.current_version.review_state, "lesson") : null;
   const detailVisibilityMeta = detail ? teacherStatusMeta(detail.visibility, "visibility") : null;
   const canRequestPublic = Boolean(detail && detail.current_version.review_state !== "PENDING_REVIEW" && detail.visibility !== "PUBLIC");
@@ -574,7 +608,7 @@ export function TeacherApiLessonPage() {
         </div>
           <div className="teacher-panel teacher-lesson-editor-body">
             <div className="teacher-panel-heading teacher-lesson-editor-title">
-              <h2>{selectedId ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>
+              <h2>{viewing ? (detail?.current_version.content?.title || "Giáo án") : selectedId ? "Cập nhật giáo án" : "Tạo giáo án"}</h2>
               {detail && detailReviewMeta && detailVisibilityMeta && (
                 <div className="tp-chip-row">
                   <span className="tp-value-chip">Phiên bản {detail.revision}</span>
@@ -643,7 +677,21 @@ export function TeacherApiLessonPage() {
               hidden={Boolean(detail) && activeTab !== "content"}
               className="teacher-lesson-tabpanel"
             >
-              <form id={`${tabIdBase}-form`} className="teacher-lesson-form" onSubmit={(event) => void save(event)}>
+              {viewing && detail?.current_version.content && (
+                <div className="teacher-lesson-view">
+                  <LessonIllustrationPanel
+                    key={detail.lesson_id}
+                    organizationId={organizationId}
+                    lessonId={detail.lesson_id}
+                    subject={detail.current_version.content.drawing_subject}
+                    topic={detail.current_version.content.topic}
+                    illustration={detail.current_version.content.illustration}
+                    editing={false}
+                  />
+                  <LessonReadView content={detail.current_version.content} />
+                </div>
+              )}
+              {!viewing && <form id={`${tabIdBase}-form`} className="teacher-lesson-form" onSubmit={(event) => void save(event)}>
                 <fieldset className="tp-form-column lesson-ai-lock" disabled={suggesting}>
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-general">
                     <div className="tp-form-section-intro">
@@ -685,6 +733,18 @@ export function TeacherApiLessonPage() {
                   </section>
 
                   {!selectedId && <LessonAiAssist content={draft} />}
+
+                  <LessonIllustrationPanel
+                    key={selectedId ?? "new"}
+                    organizationId={organizationId}
+                    lessonId={detail?.lesson_id ?? null}
+                    subject={content.drawing_subject}
+                    topic={content.topic}
+                    illustration={content.illustration}
+                    editing
+                    disabled={saving}
+                    onChange={(illustration) => updateContent({ illustration })}
+                  />
 
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-script">
                     <div className="tp-form-section-intro">
@@ -801,8 +861,8 @@ export function TeacherApiLessonPage() {
                     </label>
                   )}
                 </fieldset>
-              </form>
-              {detail && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
+              </form>}
+              {detail && !viewing && <section className="teacher-lesson-source-documents" aria-labelledby="lesson-source-documents">
                 <h3 id="lesson-source-documents">Tài liệu nguồn</h3>
                 <TeacherApiImportPage key={detail.lesson_id} embedded lessonId={detail.lesson_id} />
               </section>}
@@ -836,21 +896,30 @@ export function TeacherApiLessonPage() {
                   <FormActionBar
                     className="teacher-lesson-sticky-bar"
                     hint={needsReview ? "Rà soát bản nháp AI rồi đánh dấu xác nhận ở cuối form để tạo giáo án." : actionHint}
-                    danger={detail && (
+                    danger={detail && viewing && (
                       <Button type="button" variant="danger" className="tp-quiet-danger" disabled={saving || Boolean(activePendingArchive)} onClick={requestArchive}>
                         Lưu trữ giáo án
                       </Button>
                     )}
                   >
-                    {canRequestPublic && (
+                    {viewing && canRequestPublic && (
                       <Button type="button" variant="secondary" disabled={saving} iconLeft={<Icon name="share" size={16} />} onClick={() => void requestPublic()}>
                         Gửi duyệt công khai
                       </Button>
                     )}
+                    {!viewing && (
+                      <Button type="button" variant="secondary" disabled={saving} onClick={cancelEditing}>Hủy</Button>
+                    )}
                     <Button ref={preview.buttonRef} type="button" variant="secondary" disabled={!preview.deck.slides.length} onClick={preview.openPreview}>Xem thử slide</Button>
-                    <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
-                      {saving ? "Đang lưu…" : detail ? "Lưu cập nhật" : "Tạo giáo án"}
-                    </Button>
+                    {viewing ? (
+                      <Button type="button" variant="primary" disabled={saving || !detail} iconLeft={<Icon name="edit" size={16} />} onClick={startEditing}>
+                        Chỉnh sửa
+                      </Button>
+                    ) : (
+                      <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
+                        {saving ? "Đang lưu…" : detail ? "Lưu" : "Tạo giáo án"}
+                      </Button>
+                    )}
                   </FormActionBar>
               )}
       </section>
@@ -874,6 +943,16 @@ export function TeacherApiLessonPage() {
         cancelLabel="Ở lại soạn tiếp"
         tone="danger"
         onConfirm={() => { setConfirmReset(false); startNewDraft(); }}
+      />
+      <ConfirmDialog
+        open={confirmDiscard}
+        onOpenChange={setConfirmDiscard}
+        title="Bỏ thay đổi chưa lưu?"
+        description="Các chỉnh sửa chưa lưu của giáo án này sẽ mất."
+        confirmLabel="Bỏ thay đổi"
+        cancelLabel="Ở lại chỉnh sửa"
+        tone="danger"
+        onConfirm={discardEdits}
       />
       {leave.dialog}
     </div>

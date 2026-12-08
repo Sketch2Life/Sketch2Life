@@ -228,6 +228,43 @@ async function writeWithRetryAfter(path: string, key: string, body: unknown): Pr
   return result;
 }
 
+/**
+ * Uploads one picture through the generic upload sessions (purpose PRESENTATION_IMAGE). The target
+ * is a lesson occurrence id, or `lesson:<lesson_id>` for the picture of a lesson.
+ */
+export async function uploadPresentationImage(file: File, targetRef: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void): Promise<string> {
+  const mediaType = imageType(file);
+  if (!mediaType || (file.type && file.type.toLowerCase() !== mediaType) || file.size < 1 || file.size > MAX_IMAGE_BYTES) {
+    throw new BackendApiError("Chọn ảnh JPEG, PNG hoặc WebP có kích thước tối đa 20 MiB.", "INVALID_REQUEST", 400);
+  }
+  const bytes = await file.arrayBuffer();
+  const fullHash = await sha256Hex(bytes);
+  const created = await write<unknown>("/v1/upload-sessions", "POST", keys.create, {
+    purpose: "PRESENTATION_IMAGE", target_ref: targetRef, media_type: mediaType,
+    expected_size_bytes: file.size, expected_sha256: fullHash,
+  });
+  if (!uploadSession(created) || created.purpose !== "PRESENTATION_IMAGE" || created.target_ref !== targetRef || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
+  const session = await loadUpload(created.upload_id, targetRef);
+  if (session.state === "COMPLETED" && session.asset_ref) return session.asset_ref;
+  if (session.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh không còn mở. Hãy chọn ảnh khác.", "UPLOAD_SESSION_NOT_OPEN", 409);
+  const accepted = new Set(session.accepted_parts.map((part) => part.part_no));
+  for (let offset = 0, partNo = 1; offset < file.size; offset += session.part_size_bytes, partNo += 1) {
+    const chunk = bytes.slice(offset, Math.min(offset + session.part_size_bytes, file.size));
+    if (!accepted.has(partNo)) {
+      const digest = await sha256Hex(chunk);
+      const receipt = await uploadRequest<unknown>(`${uploadPath(session.upload_id)}/parts/${partNo}`, {
+        method: "PUT", headers: { "Content-Type": "application/octet-stream", "X-Part-SHA256": digest },
+        body: new Blob([chunk], { type: "application/octet-stream" }),
+      });
+      if (!record(receipt) || receipt.accepted !== true || receipt.part_no !== partNo) throw new BackendApiError("Một phần ảnh chưa được xác nhận. Hãy thử lại.", "UPLOAD_INCOMPLETE", 422);
+    }
+    onProgress?.(Math.min(offset + chunk.byteLength, file.size), file.size);
+  }
+  const complete = await write<unknown>(`${uploadPath(session.upload_id)}/complete`, "POST", keys.complete, { expected_size_bytes: file.size, expected_sha256: fullHash });
+  if (!uploadSession(complete) || complete.purpose !== "PRESENTATION_IMAGE" || complete.target_ref !== targetRef || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
+  return complete.asset_ref;
+}
+
 export const teacherPresentationApi = {
   get: async (occurrenceId: string): Promise<LessonPresentation> =>
     requirePresentation(data(await request<unknown>(occurrencePath(occurrenceId)))),
@@ -280,36 +317,5 @@ export const teacherPresentationApi = {
     return response.blob();
   },
 
-  async uploadImage(file: File, occurrenceId: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void): Promise<string> {
-    const mediaType = imageType(file);
-    if (!mediaType || (file.type && file.type.toLowerCase() !== mediaType) || file.size < 1 || file.size > MAX_IMAGE_BYTES) {
-      throw new BackendApiError("Chọn ảnh JPEG, PNG hoặc WebP có kích thước tối đa 20 MiB.", "INVALID_REQUEST", 400);
-    }
-    const bytes = await file.arrayBuffer();
-    const fullHash = await sha256Hex(bytes);
-    const created = await write<unknown>("/v1/upload-sessions", "POST", keys.create, {
-      purpose: "PRESENTATION_IMAGE", target_ref: occurrenceId, media_type: mediaType,
-      expected_size_bytes: file.size, expected_sha256: fullHash,
-    });
-    if (!uploadSession(created) || created.purpose !== "PRESENTATION_IMAGE" || created.target_ref !== occurrenceId || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
-    const session = await loadUpload(created.upload_id, occurrenceId);
-    if (session.state === "COMPLETED" && session.asset_ref) return session.asset_ref;
-    if (session.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh không còn mở. Hãy chọn ảnh khác.", "UPLOAD_SESSION_NOT_OPEN", 409);
-    const accepted = new Set(session.accepted_parts.map((part) => part.part_no));
-    for (let offset = 0, partNo = 1; offset < file.size; offset += session.part_size_bytes, partNo += 1) {
-      const chunk = bytes.slice(offset, Math.min(offset + session.part_size_bytes, file.size));
-      if (!accepted.has(partNo)) {
-        const digest = await sha256Hex(chunk);
-        const receipt = await uploadRequest<unknown>(`${uploadPath(session.upload_id)}/parts/${partNo}`, {
-          method: "PUT", headers: { "Content-Type": "application/octet-stream", "X-Part-SHA256": digest },
-          body: new Blob([chunk], { type: "application/octet-stream" }),
-        });
-        if (!record(receipt) || receipt.accepted !== true || receipt.part_no !== partNo) throw new BackendApiError("Một phần ảnh chưa được xác nhận. Hãy thử lại.", "UPLOAD_INCOMPLETE", 422);
-      }
-      onProgress?.(Math.min(offset + chunk.byteLength, file.size), file.size);
-    }
-    const complete = await write<unknown>(`${uploadPath(session.upload_id)}/complete`, "POST", keys.complete, { expected_size_bytes: file.size, expected_sha256: fullHash });
-    if (!uploadSession(complete) || complete.purpose !== "PRESENTATION_IMAGE" || complete.target_ref !== occurrenceId || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
-    return complete.asset_ref;
-  },
+  uploadImage: uploadPresentationImage,
 };

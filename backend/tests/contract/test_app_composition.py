@@ -135,6 +135,7 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
         lesson: ["DELETE", "GET", "PATCH"],
         f"{lesson}/access-grants": ["POST"],
         f"{lesson}/access-grants/{{access_grant_id}}": ["DELETE"],
+        f"{lesson}/illustration-images/{{asset_ref}}": ["GET"],
         f"{lesson}/source-documents/{{source_document_id}}": ["GET"],
         f"{lesson}/source-documents/{{source_document_id}}/revisions/{{revision_id}}": ["GET"],
         f"{lesson}/upload-sessions": ["POST"],

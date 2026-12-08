@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
@@ -28,6 +28,21 @@ class LessonActivityInputV1(StrictLessonModel):
     activity_kind: Literal["outdoor", "indoor", "mixed"] = "outdoor"
 
 
+class LessonIllustrationV1(StrictLessonModel):
+    """Pictures a Teacher puts on a lesson (FEAT-114 revision 6); no AI output.
+
+    ``svg_catalog_entry_id`` is the catalog drawing the Teacher picked; ``svg_hidden`` records
+    that the Teacher removed the drawing matched by topic. ``image_asset_ref`` is the handle of
+    one completed ``PRESENTATION_IMAGE`` upload whose target is this lesson.
+    """
+
+    svg_catalog_entry_id: OpaqueId | None = None
+    svg_hidden: bool = False
+    image_asset_ref: (
+        Annotated[str, Field(pattern=r"^upl_[A-Za-z0-9._:-]{1,60}$")] | None
+    ) = None
+
+
 class LessonContentInputV1(StrictLessonModel):
     locale: Literal["vi-VN"] = "vi-VN"
     title: Annotated[str, Field(min_length=1, max_length=160)]
@@ -43,6 +58,19 @@ class LessonContentInputV1(StrictLessonModel):
     script_direction: Annotated[str, Field(max_length=2000)] | None = None
     script_following_allowed: bool = False
     activities: list[LessonActivityInputV1] = Field(min_length=1, max_length=24)
+    illustration: LessonIllustrationV1 | None = None
+
+    def stored_dict(self) -> dict[str, Any]:
+        """JSON content as stored and hashed: no ``illustration`` key when there is none.
+
+        Content without pictures keeps the exact shape, and so the hash, it had before the field
+        existed.
+        """
+        data = self.model_dump(mode="json")
+        illustration = data.get("illustration")
+        if illustration is None or illustration == LessonIllustrationV1().model_dump(mode="json"):
+            data.pop("illustration", None)
+        return data
 
     @model_validator(mode="after")
     def no_blank_items(self) -> LessonContentInputV1:

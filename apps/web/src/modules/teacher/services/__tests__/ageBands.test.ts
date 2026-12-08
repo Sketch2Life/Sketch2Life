@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandForMonths, teacherAgeBandLabel } from "../ageBands";
+import { ageMonthsInBand, isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandRange, teacherAgeBandForMonths, teacherAgeBandLabel } from "../ageBands";
 
 describe("teacher age bands", () => {
   it("defines the three supported refs and Vietnamese labels", () => {
@@ -31,5 +31,15 @@ describe("teacher age bands", () => {
   it("returns a safe label for unknown refs", () => {
     expect(teacherAgeBandLabel("age-72-107-months-v1")).toBe("72–107 tháng");
     expect(teacherAgeBandLabel("age-band-old")).toBe("Nhóm tuổi khác");
+  });
+
+  it("reads the month range of a band and checks a class age against it", () => {
+    expect(teacherAgeBandRange("age-72-107-months-v1")).toEqual({ min: 72, max: 107 });
+    expect(teacherAgeBandRange("age-band-old")).toBeNull();
+    expect(ageMonthsInBand(72, "age-72-107-months-v1")).toBe(true);
+    expect(ageMonthsInBand(107, "age-72-107-months-v1")).toBe(true);
+    expect(ageMonthsInBand(60, "age-72-107-months-v1")).toBe(false);
+    expect(ageMonthsInBand(108, "age-72-107-months-v1")).toBe(false);
+    expect(ageMonthsInBand(60, "age-band-old")).toBeNull();
   });
 });

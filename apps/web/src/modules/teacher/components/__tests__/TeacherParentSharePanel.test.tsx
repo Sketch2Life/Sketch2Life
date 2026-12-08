@@ -50,4 +50,20 @@ describe("Teacher parent share panel", () => {
     expect((screen.getByLabelText("Mã do phụ huynh cung cấp") as HTMLInputElement).value).toBe("invite_code_123456");
     expect(teacherProfileShareApi.getSharedProfile).toHaveBeenCalledTimes(1);
   });
+
+  it("shows the class age next to the shared band and says when it is outside the band", async () => {
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue(shared);
+    const view = render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept classAgeMonths={60} />);
+    expect((await screen.findByText("Tuổi ghi trong lớp:")).parentElement?.textContent).toBe("Tuổi ghi trong lớp: 60 tháng · nằm ngoài nhóm tuổi phụ huynh chia sẻ");
+    view.unmount();
+    render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept classAgeMonths={80} />);
+    expect((await screen.findByText("Tuổi ghi trong lớp:")).parentElement?.textContent).toBe("Tuổi ghi trong lớp: 80 tháng");
+  });
+
+  it("shows no class age line when the caller gives none", async () => {
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue(shared);
+    render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept />);
+    expect(await screen.findByText("Nhóm tuổi:")).toBeTruthy();
+    expect(screen.queryByText("Tuổi ghi trong lớp:")).toBeNull();
+  });
 });

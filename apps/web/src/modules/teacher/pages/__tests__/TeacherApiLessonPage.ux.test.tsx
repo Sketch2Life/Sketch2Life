@@ -193,6 +193,13 @@ afterEach(() => {
   delete window.sketch2lifeAuth;
 });
 
+/** A saved lesson opens read-only (FEAT-114 revision 6); the form appears after "Chỉnh sửa". */
+async function startEditing() {
+  const button = await screen.findByRole("button", { name: "Chỉnh sửa" }) as HTMLButtonElement;
+  await waitFor(() => expect(button.disabled).toBe(false));
+  fireEvent.click(button);
+}
+
 describe("TeacherApiLessonPage UX restructure", () => {
   it("previews unsaved lesson edits without saving or changing the form", async () => {
     vi.spyOn(backendApi, "teacherLesson").mockResolvedValueOnce(makeDetail("lesson-1", "Giáo án một"));
@@ -201,6 +208,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     render(<MemoryRouter><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
     const title = await screen.findByDisplayValue("Giáo án một");
     fireEvent.change(title, { target: { value: "Giáo án đã sửa" } });
     fireEvent.change(screen.getByLabelText(/Mục tiêu học tập/), { target: { value: "Mục tiêu đã sửa" } });
@@ -249,22 +257,25 @@ describe("TeacherApiLessonPage UX restructure", () => {
     expect(warning.defaultPrevented).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /Giáo án một/ }));
-    expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
+    await startEditing();
+    const savedTitleInput = await screen.findByDisplayValue("Giáo án một");
 
-    fireEvent.change(titleInput, { target: { value: "Bản nháp" } });
+    fireEvent.change(savedTitleInput, { target: { value: "Bản nháp" } });
     warning = beforeUnloadEvent();
     window.dispatchEvent(warning);
     expect(warning.defaultPrevented).toBe(true);
 
-    fireEvent.change(titleInput, { target: { value: "Giáo án một" } });
+    fireEvent.change(savedTitleInput, { target: { value: "Giáo án một" } });
     warning = beforeUnloadEvent();
     window.dispatchEvent(warning);
     expect(warning.defaultPrevented).toBe(false);
 
-    fireEvent.change(titleInput, { target: { value: "Giáo án đã lưu" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu cập nhật" }));
+    fireEvent.change(savedTitleInput, { target: { value: "Giáo án đã lưu" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(updateLesson).toHaveBeenCalledOnce());
-    await waitFor(() => expect((titleInput as HTMLInputElement).value).toBe("Giáo án đã lưu"));
+    // A saved lesson returns to the read-only page.
+    expect(await screen.findByRole("heading", { name: "Giáo án đã lưu" })).toBeTruthy();
+    expect(screen.queryByLabelText(/Tiêu đề/)).toBeNull();
 
     warning = beforeUnloadEvent();
     window.dispatchEvent(warning);
@@ -296,6 +307,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
 
     // Select first lesson -> tabs appear with Nội dung active
     fireEvent.click(screen.getByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
     expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
 
     const tablist = screen.getByRole("tablist");
@@ -311,13 +323,13 @@ describe("TeacherApiLessonPage UX restructure", () => {
     fireEvent.change(titleInput, { target: { value: "Giáo án một đã chỉnh" } });
 
     // Save actions live in the persistent action bar while Nội dung is active.
-    const saveButton = screen.getByRole("button", { name: "Lưu cập nhật" });
+    const saveButton = screen.getByRole("button", { name: "Lưu" });
     expect(saveButton.closest(".teacher-lesson-sticky-bar")).toBeTruthy();
 
     // Switch to Chia sẻ -> Nội dung panel and save bar are hidden, start in-flight share request
     fireEvent.click(shareTab);
     expect(shareTab.getAttribute("aria-selected")).toBe("true");
-    expect(screen.queryByRole("button", { name: "Lưu cập nhật" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Lưu" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tạo chia sẻ" }));
 
     // Switch to Phiên bản while share request is still in flight
@@ -347,7 +359,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     // Selecting another lesson asks before dropping the unsaved edit, then returns to Nội dung
     fireEvent.click(screen.getByRole("button", { name: /Giáo án hai/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Bỏ bản nháp" }));
-    expect(await screen.findByDisplayValue("Giáo án hai")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Giáo án hai" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Nội dung" }).getAttribute("aria-selected")).toBe("true");
 
     // Switching to Phiên bản then clicking "Giáo án mới" returns to Nội dung and removes tabs
@@ -373,8 +385,9 @@ describe("TeacherApiLessonPage UX restructure", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
     expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Lưu cập nhật" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
     expect(await screen.findByText("Không thể lưu hoặc tải phiên bản")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Tải lại bản hiện tại/ })).toBeTruthy();
@@ -429,6 +442,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
 
     // Selecting a lesson hides the public search disclosure
     fireEvent.click(screen.getByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
     expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
     const sourceSection = screen.getByRole("region", { name: "Tài liệu nguồn" });
     expect(within(sourceSection).getByRole("link", { name: "Tải mẫu giáo án (.docx)" })).toBeTruthy();
@@ -470,6 +484,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     );
 
     fireEvent.click(await screen.findByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
     expect(await screen.findByDisplayValue("Giáo án một")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Phiên bản" }));
     const versionsPanel = screen.getByRole("tabpanel", { name: "Phiên bản" });
@@ -478,7 +493,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Nội dung" }));
     fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Giáo án đã cập nhật" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu cập nhật" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
     await waitFor(() => expect(updateLesson).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mocks.listLessonVersions).toHaveBeenCalledTimes(2));
@@ -540,13 +555,14 @@ describe("TeacherApiLessonPage UX restructure", () => {
 
     // Loaded created lesson has materials_text -> "Thêm chi tiết" is open automatically
     await waitFor(() => expect(teacherLesson).toHaveBeenCalledWith("org-test", "lesson-created"));
-    expect(await screen.findByRole("button", { name: "Lưu cập nhật" })).toBeTruthy();
+    await startEditing();
+    expect(await screen.findByRole("button", { name: "Lưu" })).toBeTruthy();
     const populatedDetails = container.querySelector("details.teacher-activity-details") as HTMLDetailsElement;
     expect(populatedDetails.open).toBe(true);
 
     // Edit title and submit update via sticky save bar
-    fireEvent.change(formQueries.getByLabelText(/Tiêu đề/), { target: { value: "Giáo án vừa cập nhật" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu cập nhật" }));
+    fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Giáo án vừa cập nhật" } });
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
     await waitFor(() => expect(updateLesson).toHaveBeenCalledTimes(1));
     expect(updateLesson).toHaveBeenCalledWith(
@@ -575,6 +591,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
       </MemoryRouter>,
     );
     fireEvent.click(await screen.findByRole("button", { name: /Giáo án một/ }));
+    await startEditing();
 
     const form = container.querySelector("form.teacher-lesson-form") as HTMLFormElement;
     const ageBand = within(form).getByRole("combobox", { name: /Nhóm tuổi/ });

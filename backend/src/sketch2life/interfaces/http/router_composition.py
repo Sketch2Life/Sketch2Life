@@ -6,6 +6,9 @@ from fastapi import APIRouter, FastAPI
 from sqlalchemy.orm import Session
 
 from sketch2life.application.services.teacher_invitations import TeacherInvitationService
+from sketch2life.infrastructure.lesson_library.upload_target import (
+    PresentationImageUploadTargetResolver,
+)
 from sketch2life.infrastructure.lesson_occurrences.presentation_svg_modal import (
     build_presentation_svg_drafter,
 )
@@ -105,6 +108,10 @@ def story_demo_replaced_routers() -> tuple[APIRouter, ...]:
         story_run_video_router,
         upload_sessions_router,
     )
+
+
+def _presentation_image_target_resolver(db: Session) -> PresentationImageUploadTargetResolver:
+    return PresentationImageUploadTargetResolver(db, OccurrenceUploadTargetResolver(db))
 
 
 def _teacher_invitation_service_factory(
@@ -212,5 +219,6 @@ def mount_all_routers(
     # factory a caller put on app.state first (a test double) is kept.
     factories = dict(getattr(application.state, "upload_target_resolver_factories", None) or {})
     factories.setdefault(OCCURRENCE_DOCUMENT, OccurrenceUploadTargetResolver)
-    factories.setdefault(PRESENTATION_IMAGE, OccurrenceUploadTargetResolver)
+    # FEAT-114 revision 6: the same purpose also takes a lesson picture (``lesson:<id>``).
+    factories.setdefault(PRESENTATION_IMAGE, _presentation_image_target_resolver)
     application.state.upload_target_resolver_factories = factories
