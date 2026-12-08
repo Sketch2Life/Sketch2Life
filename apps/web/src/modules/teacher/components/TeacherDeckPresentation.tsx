@@ -54,6 +54,7 @@ export type TeacherSketchDeck = Readonly<{
 type Props = Readonly<{
   deck: TeacherSketchDeck
   onClose: () => void
+  status?: { label: string; note?: string | null }
 }>
 
 const ALLOWED_KINDS = new Set<SlideKind>([
@@ -266,6 +267,7 @@ function TextList({ items, emptyLabel }: { items: string[]; emptyLabel?: string 
 export function TeacherDeckPresentation({
   deck,
   onClose,
+  status = { label: "Bản nháp", note: "cần giáo viên rà soát trước khi sử dụng" },
 }: Props) {
   const [slideIndex, setSlideIndex] = useState(0)
   const [stepIndex, setStepIndex] = useState(0)
@@ -320,7 +322,7 @@ export function TeacherDeckPresentation({
       <header className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 pb-3">
         <div className="min-w-0">
           <p className="truncate text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">Sketch Deck · {deck.topic}</p>
-          <p className="mt-1 text-xs text-amber-200">Bản nháp · cần giáo viên rà soát trước khi sử dụng</p>
+          <p className="mt-1 text-xs text-amber-200">{status.label}{status.note ? ` · ${status.note}` : null}</p>
         </div>
         <button type="button" onClick={onClose} className="shrink-0 rounded-lg border border-slate-500 px-4 py-2 text-sm font-semibold hover:bg-slate-800" aria-label="Đóng trình chiếu">Đóng <span aria-hidden="true">×</span></button>
       </header>
@@ -335,7 +337,7 @@ export function TeacherDeckPresentation({
           <div className="flex h-full flex-col p-[clamp(1rem,3.2vw,3.5rem)]">
             <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
               <p className="text-[clamp(0.7rem,1.2vw,0.95rem)] font-bold uppercase tracking-[0.14em] text-blue-700">{deck.topic} · {deck.ageLabel ?? `${deck.ageMonths} tháng`}</p>
-              <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">Bản nháp</span>
+              <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900">{status.label}</span>
             </div>
             <h1 className="shrink-0 text-[clamp(1.5rem,3.1vw,3rem)] font-extrabold leading-tight tracking-tight">{slide.title}</h1>
 

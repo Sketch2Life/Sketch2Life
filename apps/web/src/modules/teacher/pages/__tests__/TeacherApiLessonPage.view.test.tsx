@@ -126,6 +126,54 @@ afterEach(() => {
 });
 
 describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
+  it("shows approved status in the saved lesson slide preview", async () => {
+    const detail = makeDetail("Bài con mèo");
+    detail.current_version.review_state = "APPROVED";
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(detail);
+    renderPage();
+    await openLesson();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getAllByText("Đã duyệt")).toHaveLength(2);
+    expect(within(dialog).queryByText(/Bản nháp/)).toBeNull();
+  });
+
+  it("labels unsaved edits in the slide preview", async () => {
+    const detail = makeDetail("Bài con mèo");
+    detail.current_version.review_state = "APPROVED";
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(detail);
+    renderPage();
+    fireEvent.click(await openLesson());
+    fireEvent.change(screen.getByLabelText(/Tiêu đề/), { target: { value: "Tên khác" } });
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Bản xem trước")).toBeTruthy();
+    expect(within(dialog).getByText("Bản xem trước · nội dung chưa lưu")).toBeTruthy();
+  });
+
+  it("does not save when Enter is pressed in the illustration search", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
+    const updateLesson = vi.spyOn(backendApi, "updateLesson");
+    const { container } = renderPage();
+    fireEvent.click(await openLesson());
+    fireEvent.click(screen.getByRole("button", { name: "Chọn hình vẽ" }));
+    const search = screen.getByLabelText("Tìm trong kho hình vẽ");
+    fireEvent.change(search, { target: { value: "cá" } });
+    expect(fireEvent.keyDown(search, { key: "Enter", code: "Enter" })).toBe(false);
+    expect(updateLesson).not.toHaveBeenCalled();
+    expect(container.querySelector("form.teacher-lesson-form")).toBeTruthy();
+  });
+
+  it("shows the full age band in the slide preview", async () => {
+    const detail = makeDetail("Bài con mèo");
+    detail.current_version.content!.target_age_band_ref = "age-72-107-months-v1";
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(detail);
+    renderPage();
+    fireEvent.click(await openLesson());
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    expect(screen.getByText(/Động vật · 72–107 tháng/i)).toBeTruthy();
+  });
+
   it("opens a saved lesson as a read-only page and shows the form only after Chỉnh sửa", async () => {
     vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
     const { container } = renderPage();
@@ -152,6 +200,20 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     expect(screen.getByRole("button", { name: "Lưu" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Chỉnh sửa" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Lưu trữ giáo án" })).toBeNull();
+  });
+
+  it("enters edit mode without saving the lesson", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
+    const updateLesson = vi.spyOn(backendApi, "updateLesson");
+    const { container } = renderPage();
+
+    fireEvent.click(await openLesson());
+
+    expect(updateLesson).not.toHaveBeenCalled();
+    expect(container.querySelector("form.teacher-lesson-form")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Lưu" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Cập nhật giáo án" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Chỉnh sửa" })).toBeNull();
   });
 
   it("asks before Hủy drops unsaved edits and leaves at once when nothing changed", async () => {

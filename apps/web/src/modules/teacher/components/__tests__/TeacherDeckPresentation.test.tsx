@@ -95,6 +95,18 @@ describe("parseTeacherSketchDeck", () => {
 });
 
 describe("TeacherDeckPresentation", () => {
+  it("shows the default draft status", () => {
+    render(<TeacherDeckPresentation deck={deckWithDrawing()} onClose={() => undefined} />);
+    expect(screen.getByText("Bản nháp")).toBeTruthy();
+    expect(screen.getByText("Bản nháp · cần giáo viên rà soát trước khi sử dụng")).toBeTruthy();
+  });
+
+  it("shows an approved status without the review note", () => {
+    render(<TeacherDeckPresentation deck={deckWithDrawing()} onClose={() => undefined} status={{ label: "Đã duyệt" }} />);
+    expect(screen.getAllByText("Đã duyệt")).toHaveLength(2);
+    expect(screen.queryByText(/cần giáo viên rà soát trước khi sử dụng/)).toBeNull();
+  });
+
   it("shows and navigates the drawing steps", () => {
     const deck = parseTeacherSketchDeck(serverDeckWithSteps(8));
     expect(deck).not.toBeNull();
