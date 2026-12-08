@@ -5,7 +5,6 @@ import { teacherProfileApi } from "../../../shared/api/teacherProfileApi";
 import type {
   Be1ProfileRevisionV1,
   ProfileEditRequestV1,
-  SupportNeedsPutRequestV1,
 } from "../../../shared/api/teacherProfileApi";
 import {
   CLASS_READ_ONLY,
@@ -17,18 +16,14 @@ import {
 import { Button, FormField, formatDateTimeDdMmYyyy } from "../../../shared/ui";
 import { FormActionBar } from "./FormActionBar";
 
-const SUPPORT_UNAVAILABLE = "Mục này chưa khả dụng.";
 const RETRY_LATER = "Chưa thể hoàn tất thao tác lúc này. Hãy thử lại sau.";
 const PROFILE_EDIT_UNAVAILABLE = "Hồ sơ hiện chưa khả dụng để chỉnh sửa.";
 const PROFILE_HISTORY_ERROR = "Không thể tải lịch sử hồ sơ lúc này.";
-const SUPPORT_GENERIC_ERROR = "Không thể hoàn tất thao tác với mục này lúc này.";
 const STALE_REVIEW = "Thông tin đã thay đổi. Đã tải bản mới nhất; hãy kiểm tra lại trước khi lưu.";
 const DIAGNOSIS_INTEREST = "Sở thích không nên nêu chẩn đoán.";
-const DIAGNOSIS_SUPPORT = "Thông tin hỗ trợ không nên nêu chẩn đoán.";
-function hasControlCharacters(value: string, allowNewlineAndTab = false): boolean {
+function hasControlCharacters(value: string): boolean {
   return Array.from(value).some((character) => {
     const codePoint = character.codePointAt(0)!;
-    if (allowNewlineAndTab && (codePoint === 0x09 || codePoint === 0x0a)) return false;
     return codePoint <= 0x1f || (codePoint >= 0x7f && codePoint <= 0x9f);
   });
 }
@@ -63,31 +58,6 @@ function profileFailureMessage(cause: unknown, editing = false): string {
   if (failure.status === 403) return "Tài khoản chưa được cấp quyền cho dữ liệu này.";
   if (failure.status === 400) return "Hãy kiểm tra các trường rồi thử lại.";
   return editing ? RETRY_LATER : PROFILE_HISTORY_ERROR;
-}
-
-function supportFailure(cause: unknown): { unavailable: boolean; retry: boolean; clear: boolean } {
-  const failure = apiFailure(cause);
-  const unavailable = Boolean(failure && (
-    failure.status === 404
-    || failure.status === 503
-    || failure.code === "SUPPORT_NEEDS_UNAVAILABLE"
-    || failure.code === "CONSENT_NOT_EFFECTIVE"
-  ));
-  return {
-    unavailable,
-    retry: unavailable,
-    clear: Boolean(failure && (failure.status === 404 || failure.code === "CONSENT_NOT_EFFECTIVE")),
-  };
-}
-
-function supportErrorMessage(cause: unknown): string {
-  const failure = apiFailure(cause);
-  if (!failure) return SUPPORT_GENERIC_ERROR;
-  if (failure.code === "STALE_REVISION") return STALE_REVIEW;
-  if (failure.code === "INVALID_STATE_TRANSITION") return CLASS_READ_ONLY;
-  if (failure.status === 400) return "Hãy kiểm tra nội dung rồi thử lại.";
-  if (failure.status === 403) return "Không thể truy cập mục này.";
-  return SUPPORT_GENERIC_ERROR;
 }
 
 function utf8Length(value: string): number {
@@ -419,232 +389,7 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
   );
 }
 
-type SupportView = "loading" | "value" | "empty" | "unavailable" | "error";
-
-function supportNeedsProblem(category: string, note: string): { category?: string; note?: string; form?: string } {
-  const issues: { category?: string; note?: string; form?: string } = {};
-  if (characterLength(category) > 80 || utf8Length(category) > 320) issues.category = "Danh mục không được vượt quá giới hạn cho phép.";
-  else if (hasControlCharacters(category, true)) issues.category = "Danh mục có ký tự không được hỗ trợ.";
-  if (characterLength(note) > 2000 || utf8Length(note) > 8000) issues.note = "Ghi chú không được vượt quá giới hạn cho phép.";
-  else if (hasControlCharacters(note, true)) issues.note = "Ghi chú có ký tự không được hỗ trợ.";
-  if (!category.trim() && !note.trim()) issues.form = "Hãy nhập danh mục hoặc ghi chú trước khi lưu.";
-  return issues;
-}
-
-function SupportNeedsPanel({ organizationId, classId, childId, canEdit, onClose }: PanelProps) {
-  const [view, setView] = useState<SupportView>("loading");
-  const [revision, setRevision] = useState(0);
-  const [savedCategory, setSavedCategory] = useState<string | null>(null);
-  const [savedNote, setSavedNote] = useState<string | null>(null);
-  const [category, setCategory] = useState("");
-  const [note, setNote] = useState("");
-  const [editOpen, setEditOpen] = useState(false);
-  const [categoryIssue, setCategoryIssue] = useState<string | undefined>();
-  const [noteIssue, setNoteIssue] = useState<string | undefined>();
-  const [formIssue, setFormIssue] = useState<string | undefined>();
-  const [message, setMessage] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [retryAvailable, setRetryAvailable] = useState(false);
-  const pendingPut = useRef<{ signature: string; key: string; body: SupportNeedsPutRequestV1 } | null>(null);
-  const alive = useRef(true);
-
-  const applySupportNeeds = useCallback((value: { revision: number; category: string | null; note: string | null }) => {
-    setRevision(value.revision);
-    setSavedCategory(value.category);
-    setSavedNote(value.note);
-    setCategory(value.category ?? "");
-    setNote(value.note ?? "");
-    setView(value.revision === 0 ? "empty" : "value");
-    setMessage(null);
-    setRetryAvailable(false);
-  }, []);
-
-  const loadSupportNeeds = useCallback(async () => {
-    try {
-      const value = await teacherProfileApi.getSupportNeeds(organizationId, classId, childId);
-      if (alive.current) applySupportNeeds(value);
-      return value;
-    } catch (cause) {
-      if (!alive.current) return null;
-      const failure = supportFailure(cause);
-      if (failure.unavailable) {
-        setView("unavailable");
-        setSavedCategory(null);
-        setSavedNote(null);
-        setRevision(0);
-        if (failure.clear || !pendingPut.current) {
-          setCategory("");
-          setNote("");
-          setEditOpen(false);
-          if (failure.clear) pendingPut.current = null;
-        }
-        setRetryAvailable(failure.retry);
-        setMessage(null);
-      } else {
-        setView("error");
-        setMessage(supportErrorMessage(cause));
-        setRetryAvailable(false);
-      }
-      return null;
-    }
-  }, [applySupportNeeds, childId, classId, organizationId]);
-
-  useEffect(() => {
-    alive.current = true;
-    void loadSupportNeeds();
-    return () => { alive.current = false; };
-  }, [loadSupportNeeds]);
-
-  const sendPendingPut = async () => {
-    const pending = pendingPut.current;
-    if (!pending || busy) return;
-    setBusy(true);
-    setMessage(null);
-    try {
-      await teacherProfileApi.putSupportNeeds(organizationId, classId, childId, pending.body, pending.key);
-      if (!alive.current) return;
-      pendingPut.current = null;
-      setRetryAvailable(false);
-      setEditOpen(false);
-      setView("loading");
-      const updated = await loadSupportNeeds();
-      if (updated && alive.current) setMessage("Đã lưu nhu cầu hỗ trợ.");
-    } catch (cause) {
-      if (!alive.current) return;
-      const failure = supportFailure(cause);
-      if (failure.unavailable) {
-        setView("unavailable");
-        setSavedCategory(null);
-        setSavedNote(null);
-        setRevision(0);
-        if (failure.clear) {
-          pendingPut.current = null;
-          setCategory("");
-          setNote("");
-          setEditOpen(false);
-        }
-        setRetryAvailable(failure.retry);
-        setMessage(null);
-      } else if (apiFailure(cause)?.code === "STALE_REVISION") {
-        pendingPut.current = null;
-        setView("loading");
-        const latest = await loadSupportNeeds();
-        if (latest && alive.current) {
-          setEditOpen(true);
-          setMessage(STALE_REVIEW);
-        }
-      } else {
-        const categoryDiagnosis = issueFor(cause, ["category"])?.code === "DIAGNOSIS_LIKE";
-        const noteDiagnosis = issueFor(cause, ["note"])?.code === "DIAGNOSIS_LIKE";
-        if (categoryDiagnosis) setCategoryIssue(DIAGNOSIS_SUPPORT);
-        if (noteDiagnosis) setNoteIssue(DIAGNOSIS_SUPPORT);
-        if (!isRetryableOutcome(cause)) pendingPut.current = null;
-        setRetryAvailable(isRetryableOutcome(cause));
-        setMessage(supportErrorMessage(cause));
-      }
-    } finally {
-      if (alive.current) setBusy(false);
-    }
-  };
-
-  const saveSupportNeeds = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!canEdit || busy || (view !== "value" && view !== "empty")) return;
-    const issues = supportNeedsProblem(category, note);
-    setCategoryIssue(issues.category);
-    setNoteIssue(issues.note);
-    setFormIssue(issues.form);
-    setMessage(null);
-    if (issues.category || issues.note || issues.form) return;
-    const body: SupportNeedsPutRequestV1 = {
-      expected_revision: revision,
-      category,
-      note,
-    };
-    const signature = JSON.stringify(body);
-    const pending = pendingPut.current;
-    const key = pending?.signature === signature ? pending.key : createIdempotencyKey();
-    pendingPut.current = { signature, key, body };
-    await sendPendingPut();
-  };
-
-  const onDraftChange = (update: () => void) => {
-    pendingPut.current = null;
-    setRetryAvailable(false);
-    setMessage(null);
-    update();
-  };
-
-  const openEditor = () => {
-    setCategory(savedCategory ?? "");
-    setNote(savedNote ?? "");
-    setCategoryIssue(undefined);
-    setNoteIssue(undefined);
-    setFormIssue(undefined);
-    setMessage(null);
-    setEditOpen(true);
-  };
-
-  return (
-    <section className="s2l-data-card teacher-support-needs-panel" aria-label="Nhu cầu hỗ trợ">
-      <div className="s2l-section-heading">
-        <div><h3>Nhu cầu hỗ trợ</h3><p>Thông tin chỉ hiển thị trong khi mục này đang mở.</p></div>
-        <button type="button" className="s2l-button" onClick={onClose}>Đóng</button>
-      </div>
-      {view === "loading" && <p role="status">Đang tải mục này…</p>}
-      {view === "unavailable" && <p role="status">{SUPPORT_UNAVAILABLE}</p>}
-      {view === "error" && <p role="alert">{message ?? SUPPORT_GENERIC_ERROR}</p>}
-      {(view === "empty" || view === "value") && <>
-        <p>Phiên bản {revision}</p>
-        {view === "empty"
-          ? <p>Chưa có thông tin nhu cầu hỗ trợ.</p>
-          : <div className="teacher-support-needs-value">
-            <p><strong>Danh mục:</strong> {savedCategory ?? "—"}</p>
-            <p><strong>Ghi chú:</strong> {savedNote ?? "—"}</p>
-          </div>}
-      </>}
-      {message && view !== "error" && !editOpen && <p role="status">{message}</p>}
-      {view === "unavailable" && retryAvailable && <button type="button" className="s2l-button" disabled={busy} onClick={() => {
-        if (pendingPut.current) void sendPendingPut();
-        else { setView("loading"); void loadSupportNeeds(); }
-      }}>{busy ? "Đang thử lại…" : "Thử lại"}</button>}
-      {(view === "empty" || view === "value") && !editOpen && <button type="button" className="s2l-button" disabled={!canEdit} onClick={openEditor}>Sửa nhu cầu hỗ trợ</button>}
-      {editOpen && (view === "empty" || view === "value") && <form className="teacher-support-needs-edit" autoComplete="off" onSubmit={(event) => void saveSupportNeeds(event)}>
-        <FormField label="Danh mục" htmlFor={`support-category-${childId}`} error={categoryIssue}>
-          <input
-            id={`support-category-${childId}`}
-            className="cozy-input"
-            value={category}
-            disabled={busy}
-            autoComplete="off"
-            onChange={(event) => onDraftChange(() => { setCategory(event.target.value); setCategoryIssue(undefined); setFormIssue(undefined); })}
-          />
-        </FormField>
-        <FormField label="Ghi chú" htmlFor={`support-note-${childId}`} error={noteIssue}>
-          <textarea
-            id={`support-note-${childId}`}
-            className="cozy-textarea"
-            rows={3}
-            value={note}
-            disabled={busy}
-            autoComplete="off"
-            onChange={(event) => onDraftChange(() => { setNote(event.target.value); setNoteIssue(undefined); setFormIssue(undefined); })}
-          />
-        </FormField>
-        {formIssue && <p role="alert">{formIssue}</p>}
-        {message && <p role="alert">{message}</p>}
-        <FormActionBar>
-          <Button type="button" variant="secondary" disabled={busy} onClick={() => { pendingPut.current = null; setEditOpen(false); setCategory(savedCategory ?? ""); setNote(savedNote ?? ""); }}>Hủy</Button>
-          <Button type="submit" variant="primary" loading={busy} disabled={busy || !canEdit}>
-            {busy ? "Đang lưu…" : retryAvailable ? "Thử lại cùng yêu cầu" : "Lưu nhu cầu hỗ trợ"}
-          </Button>
-        </FormActionBar>
-      </form>}
-    </section>
-  );
-}
-
-/** Overview fact card: interests and age band from the newest profile revision. Support needs stay behind their own panel. */
+/** Overview fact card: interests and age band from the newest profile revision. */
 export function TeacherProfileInterestsFact({ organizationId, classId, childId, reloadKey = 0 }: { organizationId: string; classId: string; childId: string; reloadKey?: number }) {
   const [head, setHead] = useState<Be1ProfileRevisionV1 | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -666,24 +411,14 @@ export function TeacherProfileInterestsFact({ organizationId, classId, childId, 
 }
 
 export function TeacherProfilePanels({ organizationId, classId, childId, canEdit, onProfileSaved }: Omit<PanelProps, "onClose">) {
-  const [open, setOpen] = useState<"revisions" | "support" | null>(null);
+  const [open, setOpen] = useState<"revisions" | null>(null);
   return (
     <div className="teacher-profile-panels">
       <div className="teacher-profile-panel-actions">
         <button type="button" className="s2l-button" aria-expanded={open === "revisions"} onClick={() => setOpen((current) => current === "revisions" ? null : "revisions")}>Lịch sử hồ sơ</button>
-        <button type="button" className="s2l-button" aria-expanded={open === "support"} onClick={() => setOpen((current) => current === "support" ? null : "support")}>Nhu cầu hỗ trợ</button>
       </div>
       {open === "revisions" && <ProfileRevisionsPanel
         key={`${childId}-revisions`}
-        organizationId={organizationId}
-        classId={classId}
-        childId={childId}
-        canEdit={canEdit}
-        onProfileSaved={onProfileSaved}
-        onClose={() => setOpen(null)}
-      />}
-      {open === "support" && <SupportNeedsPanel
-        key={`${childId}-support`}
         organizationId={organizationId}
         classId={classId}
         childId={childId}

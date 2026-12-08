@@ -10,8 +10,6 @@ vi.mock("../../../../shared/api/teacherProfileApi", () => ({
     listProfileRevisions: vi.fn(),
     getProfileRevision: vi.fn(),
     editProfile: vi.fn(),
-    getSupportNeeds: vi.fn(),
-    putSupportNeeds: vi.fn(),
   },
 }));
 
@@ -38,15 +36,7 @@ const revisionPage = (item = revision(), nextCursor: string | null = null) => ({
   items: [item],
   next_cursor: nextCursor,
 });
-const supportValue = (revisionNo = 1, category: string | null = "fixture category", note: string | null = "fixture note") => ({
-  contract: "Be1SupportNeedsV1" as const,
-  child_id: "child-1",
-  revision: revisionNo,
-  category,
-  note,
-});
 const editResult = { contract: "Be1ProfileEditResultV1" as const, child_id: "child-1", profile_revision_id: "rev-3", revision_no: 3, revision_hash: "hash-3" };
-const supportWrite = { contract: "Be1SupportNeedsWriteV1" as const, child_id: "child-1", revision: 1 };
 
 function renderPanels(onProfileSaved = vi.fn()) {
   return {
@@ -59,13 +49,9 @@ beforeEach(() => {
   api.listProfileRevisions.mockReset();
   api.getProfileRevision.mockReset();
   api.editProfile.mockReset();
-  api.getSupportNeeds.mockReset();
-  api.putSupportNeeds.mockReset();
   api.listProfileRevisions.mockResolvedValue(revisionPage());
   api.getProfileRevision.mockResolvedValue(revision());
   api.editProfile.mockResolvedValue(editResult);
-  api.getSupportNeeds.mockResolvedValue(supportValue());
-  api.putSupportNeeds.mockResolvedValue(supportWrite);
 });
 
 afterEach(() => {
@@ -184,141 +170,9 @@ describe("Teacher profile revision panel", () => {
   });
 });
 
-describe("Teacher support-needs panel", () => {
-  it.each([
-    [404, "RESOURCE_NOT_FOUND"],
-    [503, "SUPPORT_NEEDS_UNAVAILABLE"],
-    [409, "CONSENT_NOT_EFFECTIVE"],
-  ])("uses the same neutral unavailable copy for status %s", async (status, code) => {
-    api.getSupportNeeds.mockRejectedValueOnce(new BackendApiError("private server message", code, status));
+describe("Teacher profile panel actions", () => {
+  it("offers the profile history only (FEAT-116)", () => {
     renderPanels();
-    expect(api.getSupportNeeds).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Mục này chưa khả dụng.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Thử lại" })).toBeTruthy();
-    expect(screen.queryByText("private server message")).toBeNull();
-  });
-
-  it("writes both fields with expected_revision and does not fetch until open", async () => {
-    api.getSupportNeeds
-      .mockResolvedValueOnce(supportValue(0, null, null))
-      .mockResolvedValueOnce(supportValue(1, "fixture category", "fixture note"));
-    renderPanels();
-    expect(api.getSupportNeeds).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Phiên bản 0")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sửa nhu cầu hỗ trợ" }));
-    fireEvent.change(screen.getByLabelText("Danh mục"), { target: { value: "  fixture category  " } });
-    fireEvent.change(screen.getByLabelText("Ghi chú"), { target: { value: "\nfixture note\t" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    await waitFor(() => expect(api.putSupportNeeds).toHaveBeenCalledTimes(1));
-    expect(api.putSupportNeeds).toHaveBeenCalledWith(
-      "org-1", "class-1", "child-1",
-      { expected_revision: 0, category: "  fixture category  ", note: "\nfixture note\t" },
-      expect.stringMatching(/^[\x21-\x7E]{1,128}$/),
-    );
-    expect(await screen.findByText("Đã lưu nhu cầu hỗ trợ.")).toBeTruthy();
-  });
-
-  it("reuses the same support-needs key after a 503 retry", async () => {
-    api.getSupportNeeds.mockResolvedValueOnce(supportValue(0, null, null)).mockResolvedValueOnce(supportValue(1, "fixture category", null));
-    api.putSupportNeeds
-      .mockRejectedValueOnce(new BackendApiError("private server message", "SUPPORT_NEEDS_UNAVAILABLE", 503))
-      .mockResolvedValueOnce(supportWrite);
-    renderPanels();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    await screen.findByText("Phiên bản 0");
-    fireEvent.click(screen.getByRole("button", { name: "Sửa nhu cầu hỗ trợ" }));
-    fireEvent.change(screen.getByLabelText("Danh mục"), { target: { value: "fixture category" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Mục này chưa khả dụng.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Thử lại" }));
-    await waitFor(() => expect(api.putSupportNeeds).toHaveBeenCalledTimes(2));
-    expect(api.putSupportNeeds.mock.calls[1][4]).toBe(api.putSupportNeeds.mock.calls[0][4]);
-    expect(await screen.findByText("fixture category")).toBeTruthy();
-  });
-
-  it("clears displayed support values on close and never writes them to logs or storage", async () => {
-    let resolveSecond!: (value: ReturnType<typeof supportValue>) => void;
-    const secondRead = new Promise<ReturnType<typeof supportValue>>((resolve) => { resolveSecond = resolve; });
-    api.getSupportNeeds.mockResolvedValueOnce(supportValue()).mockReturnValueOnce(secondRead);
-    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const debug = vi.spyOn(console, "debug").mockImplementation(() => undefined);
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const trace = vi.spyOn(console, "trace").mockImplementation(() => undefined);
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
-    renderPanels();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("fixture note")).toBeTruthy();
-    expect(log).not.toHaveBeenCalled();
-    expect(info).not.toHaveBeenCalled();
-    expect(debug).not.toHaveBeenCalled();
-    expect(warn).not.toHaveBeenCalled();
-    expect(error).not.toHaveBeenCalled();
-    expect(trace).not.toHaveBeenCalled();
-    expect(setItem).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
-    expect(screen.queryByText("fixture note")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Đang tải mục này…")).toBeTruthy();
-    expect(screen.queryByText("fixture note")).toBeNull();
-    resolveSecond(supportValue(2, "new fixture category", "new fixture note"));
-    expect(await screen.findByText("new fixture note")).toBeTruthy();
-    expect(api.getSupportNeeds).toHaveBeenCalledTimes(2);
-  });
-
-  it("maps diagnosis field errors and rejects control characters without echoing values", async () => {
-    api.putSupportNeeds.mockRejectedValueOnce(new OccurrenceApiError(
-      "private server message",
-      "INVALID_REQUEST",
-      400,
-      "request-2",
-      [{ field: "category", code: "DIAGNOSIS_LIKE" }],
-    ));
-    api.getSupportNeeds.mockResolvedValue(supportValue(0, null, null));
-    renderPanels();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    await screen.findByText("Phiên bản 0");
-    fireEvent.click(screen.getByRole("button", { name: "Sửa nhu cầu hỗ trợ" }));
-    fireEvent.change(screen.getByLabelText("Danh mục"), { target: { value: "fixture category" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Thông tin hỗ trợ không nên nêu chẩn đoán.")).toBeTruthy();
-    expect(screen.queryByText("private server message")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Ghi chú"), { target: { value: "bad\u0001input" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Ghi chú có ký tự không được hỗ trợ.")).toBeTruthy();
-    expect(api.putSupportNeeds).toHaveBeenCalledTimes(1);
-  });
-
-  it("reloads the support revision after a stale write and requires another review", async () => {
-    api.getSupportNeeds
-      .mockResolvedValueOnce(supportValue(1, "old category", "old note"))
-      .mockResolvedValueOnce(supportValue(2, "new category", "new note"));
-    api.putSupportNeeds.mockRejectedValueOnce(new BackendApiError("private server message", "STALE_REVISION", 409));
-    renderPanels();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Phiên bản 1")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sửa nhu cầu hỗ trợ" }));
-    fireEvent.change(screen.getByLabelText("Ghi chú"), { target: { value: "changed note" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Thông tin đã thay đổi. Đã tải bản mới nhất; hãy kiểm tra lại trước khi lưu.")).toBeTruthy();
-    expect(screen.getByText("Phiên bản 2")).toBeTruthy();
-    expect((screen.getByLabelText("Ghi chú") as HTMLTextAreaElement).value).toBe("new note");
-    expect(screen.queryByText("private server message")).toBeNull();
-  });
-
-  it("maps a class-state refusal to the shared read-only copy", async () => {
-    api.getSupportNeeds.mockResolvedValue(supportValue(0, null, null));
-    api.putSupportNeeds.mockRejectedValueOnce(new BackendApiError("private server message", "INVALID_STATE_TRANSITION", 409));
-    renderPanels();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    await screen.findByText("Phiên bản 0");
-    fireEvent.click(screen.getByRole("button", { name: "Sửa nhu cầu hỗ trợ" }));
-    fireEvent.change(screen.getByLabelText("Danh mục"), { target: { value: "fixture category" } });
-    fireEvent.click(screen.getByRole("button", { name: "Lưu nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Lớp tạm ngưng chỉ đọc, mọi dữ liệu vẫn được giữ.")).toBeTruthy();
-    expect(screen.queryByText("private server message")).toBeNull();
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Lịch sử hồ sơ"]);
   });
 });

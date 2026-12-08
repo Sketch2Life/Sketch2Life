@@ -63,3 +63,13 @@ html[data-portal="school-be1"][data-theme="dark"] :is(.video-quota-sources .mana
 html[data-portal="school-be1"][data-theme="dark"] .video-quota-no-teachers { background: var(--s2l-ui-paper-muted); border-color: var(--s2l-ui-rule); }
 html[data-portal="school-be1"][data-theme="dark"] .video-quota-no-teachers h3 { color: var(--s2l-ui-ink); }
 html[data-portal="school-be1"][data-theme="dark"] .video-quota-empty-icon { background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-ink); }
+
+/* School overview shortcut cards: the light hover wash in manager-content-polish.css would sit
+   under the light title, text and icon. Hover and keyboard focus keep a dark surface. */
+html[data-portal="school-be1"][data-theme="dark"] .school-manager-overview-card:is(:hover, :focus-visible) {
+  border-color: var(--s2l-ui-input-focus);
+  background: var(--s2l-ui-row-hover);
+}
+
+/* Quota products: the "monthly" badge keeps a fixed dark label on a token background. */
+html[data-portal="school-be1"][data-theme="dark"] .manager-quota-product-top > span.is-monthly { color: var(--s2l-ui-butter-ink); }

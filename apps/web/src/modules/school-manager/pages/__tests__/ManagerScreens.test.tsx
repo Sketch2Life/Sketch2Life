@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { M01PublicationReviewPage } from "../ManagerScreens";
 import {
   backendApi,
@@ -7,6 +7,34 @@ import {
   type AccessGrantPage,
   type TeacherLessonDetail,
 } from "../../../../shared/api/backendApi";
+import { teacherLessonIllustrationApi } from "../../../../shared/api/teacherLessonIllustrationApi";
+import { aiWorkflowService } from "../../../teacher/services/aiWorkflowService";
+
+const mocks = vi.hoisted(() => ({
+  listSvgCatalogAssets: vi.fn(),
+  getSvgCatalogAsset: vi.fn(),
+}));
+
+vi.mock("../../../../shared/api/teacherSvgCatalogApi", async () => ({
+  ...(await vi.importActual("../../../../shared/api/teacherSvgCatalogApi")),
+  listSvgCatalogAssets: mocks.listSvgCatalogAssets,
+  getSvgCatalogAsset: mocks.getSvgCatalogAsset,
+}));
+
+const nestAsset = {
+  catalog_entry_id: "svg-1",
+  title_vi: "Tổ chim",
+  topic_key: "to-chim",
+  readiness: "STROKE_READY",
+  review_state: "APPROVED",
+  document: { schema_version: "1", view_box: "0 0 10 10", paths: [{ path_id: "p1", d: "M0 0L5 5", fill: null, stroke: null, stroke_width: 1 }] },
+};
+const nestStrokes = {
+  viewbox: [0, 0, 100, 100],
+  strokes: [{ kind: "circle", cx: 50, cy: 50, r: 20, stroke: "#203228", stroke_width: 2 }],
+  source: "catalog",
+  sha256: "a".repeat(64),
+};
 
 const grant = (id: string): AccessGrant => ({
   contract: "LessonAccessGrantV1",
@@ -85,6 +113,8 @@ beforeEach(() => {
   vi.spyOn(backendApi, "teacherLesson").mockImplementation(async (_organizationId, lessonId) =>
     lessonFor(lessonId.replace("lesson-", "")),
   );
+  mocks.listSvgCatalogAssets.mockReset().mockResolvedValue({ items: [], total: 0 });
+  mocks.getSvgCatalogAsset.mockReset().mockResolvedValue(nestAsset);
 });
 
 afterEach(() => {
@@ -206,5 +236,118 @@ describe("School Manager public review queue", () => {
     expect(decide.mock.calls[0][2]).toBe("APPROVE");
     expect(decide.mock.calls[0][4]).toBeTruthy();
     expect(decide.mock.calls[1][4]).toBe(decide.mock.calls[0][4]);
+  });
+
+  it("shows the whole lesson read-only like the Teacher view, with the drawing, the picture and the slide preview (FEAT-116 items 18 and 18b)", async () => {
+    vi.spyOn(backendApi, "accessGrants").mockResolvedValue(grantPage([{ ...grant("1"), version_no: 1 }], null));
+    const base = lessonFor("1");
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue({
+      ...base,
+      current_version: {
+        ...base.current_version,
+        content: {
+          ...base.current_version.content!,
+          target_age_band_ref: "age-36-71-months-v1",
+          script_direction: "Chim mẹ tìm cành khô",
+          drawing_steps_text: ["Vẽ thân tổ", "Vẽ ba quả trứng", "Vẽ cành cây", "Vẽ chim mẹ"].join("\n"),
+          illustration: { svg_catalog_entry_id: "svg-1", svg_hidden: false, image_asset_ref: "upl_picture-1" },
+          activities: [{
+            title: "Khám phá vật liệu",
+            objective: "Gọi tên vật liệu",
+            materials_text: "Cành nhỏ",
+            preparation_text: "Xếp khay",
+            instructions_text: "Cho trẻ sờ",
+            observation_notes: "Trẻ gọi đúng tên",
+            safety_notes: "Không bỏ vào miệng",
+            activity_kind: "outdoor",
+          }],
+        },
+      },
+    });
+    const image = vi.spyOn(teacherLessonIllustrationApi, "image").mockResolvedValue(new Blob(["x"], { type: "image/png" }));
+    const previewDrawing = vi.spyOn(aiWorkflowService, "previewDrawing").mockResolvedValue({ drawings: [nestStrokes, nestStrokes, nestStrokes, nestStrokes] });
+    const createUrl = vi.fn(() => "blob:lesson-picture");
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
+
+    render(<M01PublicationReviewPage showToast={vi.fn()} />);
+
+    expect(await screen.findByText("36–71 tháng")).toBeTruthy();
+    expect(screen.getByText("Chim mẹ tìm cành khô")).toBeTruthy();
+    expect(screen.getByText("Ngoài trời")).toBeTruthy();
+    expect(screen.getByText("Trẻ gọi đúng tên")).toBeTruthy();
+    expect(screen.getByText("Xếp khay")).toBeTruthy();
+    expect(await screen.findByRole("img", { name: "Tranh minh họa của giáo án" })).toBeTruthy();
+    expect(image).toHaveBeenCalledWith("org-test", "lesson-1", "upl_picture-1", expect.anything());
+    // The privacy note stays: the picture is the Teacher's lesson picture, read from the lesson route, not child media.
+    expect(screen.getByText(/không tải ảnh, video hay câu chuyện của trẻ/)).toBeTruthy();
+    // Item 18b: the drawing the Teacher picked is read by its id; the Manager page never lists the catalog for it.
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Tổ chim" })).toBeTruthy();
+    expect(mocks.getSvgCatalogAsset).toHaveBeenCalledWith("org-test", "svg-1", expect.anything());
+    expect(mocks.listSvgCatalogAssets).not.toHaveBeenCalled();
+    // Edit tools of the Teacher view stay hidden: no picker, no search, no upload, no delete.
+    expect(screen.queryByRole("button", { name: /Đổi hình vẽ|Chọn hình vẽ|Ẩn hình vẽ|Tải ảnh|Xóa/ })).toBeNull();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Xem trình chiếu/ }));
+    const deck = await screen.findByRole("dialog", { name: "Trình chiếu Sketch Deck" });
+    expect(within(deck).getByText(/Chờ duyệt công khai · Quản lý trường xem/)).toBeTruthy();
+    // The drawing slide shows the step text and the same strokes the Teacher sees.
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(await within(deck).findByRole("heading", { name: "Các bước vẽ" })).toBeTruthy();
+    expect(within(deck).getByText("Vẽ thân tổ")).toBeTruthy();
+    expect(await within(deck).findByRole("img", { name: /Minh họa nét vẽ cho .*bước 1 trên 4/ })).toBeTruthy();
+    expect(previewDrawing).toHaveBeenCalledWith("Con mèo", 4);
+    expect(within(deck).queryByText(/Bài này chưa có hình vẽ mẫu/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Đóng trình chiếu" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Trình chiếu Sketch Deck" })).toBeNull());
+  });
+
+  it("keeps the review usable when the drawing cannot be read (FEAT-116 item 18b)", async () => {
+    vi.spyOn(backendApi, "accessGrants").mockResolvedValue(grantPage([{ ...grant("1"), version_no: 1 }], null));
+    const base = lessonFor("1");
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue({
+      ...base,
+      current_version: {
+        ...base.current_version,
+        content: { ...base.current_version.content!, drawing_steps_text: ["Vẽ đầu", "Vẽ tai", "Vẽ thân", "Vẽ đuôi"].join("\n") },
+      },
+    });
+    mocks.listSvgCatalogAssets.mockRejectedValue(new Error("not found"));
+    mocks.getSvgCatalogAsset.mockRejectedValue(new Error("not found"));
+    vi.spyOn(aiWorkflowService, "previewDrawing").mockRejectedValue(new Error("not found"));
+
+    render(<M01PublicationReviewPage showToast={vi.fn()} />);
+
+    expect(await screen.findByText("Vẽ đuôi")).toBeTruthy();
+    // No picked drawing: the page asks for the approved drawing that matches the lesson, as the Teacher view does.
+    await waitFor(() => expect(mocks.listSvgCatalogAssets).toHaveBeenCalledWith("org-test", expect.objectContaining({ reviewState: "APPROVED" })));
+    for (const [, options] of mocks.listSvgCatalogAssets.mock.calls) expect(options.reviewState).toBe("APPROVED");
+    expect(screen.queryByRole("img", { name: /Hình vẽ mẫu/ })).toBeNull();
+    expect(document.querySelector(".teacher-lesson-illustration-svg")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Xem trình chiếu/ }));
+    const deck = await screen.findByRole("dialog", { name: "Trình chiếu Sketch Deck" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(await within(deck).findByText(/Bài này chưa có hình vẽ mẫu/)).toBeTruthy();
+    expect(deck.querySelector("svg, figure")).toBeNull();
+    expect(screen.getByRole("button", { name: /Duyệt công khai/, hidden: true })).toBeTruthy();
+  });
+
+  it("gives the deck its layout, scrolling and theme on the Manager portal (FEAT-116 item 18)", async () => {
+    // Vitest blanks imported CSS, so the files are read from disk. The Teacher stylesheet is not
+    // loaded on /school routes; the deck imports its own stylesheet, scoped to both portals.
+    const fsModule = "node:fs";
+    const fs = (await import(/* @vite-ignore */ fsModule)) as { readFileSync(path: string, encoding: string): string };
+    const component = fs.readFileSync("src/modules/teacher/components/TeacherDeckPresentation.tsx", "utf8");
+    expect(component).toContain('import "../styles/teacher-deck.css"');
+    const css = fs.readFileSync("src/modules/teacher/styles/teacher-deck.css", "utf8");
+    const deckLines = css.split(String.fromCharCode(10)).filter((line: string) => line.includes(".teacher-deck-presentation"));
+    expect(deckLines.length).toBeGreaterThan(40);
+    for (const line of deckLines) expect(line).toContain(':is([data-portal="teacher"], [data-portal="school-be1"])');
+    expect(deckLines.some((line: string) => line.includes("> div > div:nth-child(3) {") && /overflow-y:\s*auto/.test(line))).toBe(true);
+    expect(css).toMatch(/position:\s*fixed/);
+    expect(css).toMatch(/\[data-theme="dark"\] \.teacher-deck-presentation/);
+    // No deck rule is left behind in the Teacher-only stylesheet.
+    expect(fs.readFileSync("src/modules/teacher/styles/teacher-cozy.css", "utf8")).not.toContain(".teacher-deck-presentation");
   });
 });

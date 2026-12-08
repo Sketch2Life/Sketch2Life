@@ -1,10 +1,11 @@
 import { PageHeading } from "../components/FeatureAvailability";
 import { NOTIFICATION_NOT_FOUND_MESSAGE } from "../api/notificationsApi";
-import { resolveNotificationText } from "./notificationTemplates";
+import { resolveNotificationLink, resolveNotificationText } from "./notificationTemplates";
 import { useInbox } from "./useInbox";
 import { Button, formatDateTimeDdMmYyyy } from "../ui";
 import "./InboxPage.css";
 import { Bell } from "lucide-react";
+import { Link, useInRouterContext } from "react-router-dom";
 
 function unreadLabel(count: number): string {
   return count === 100 ? "99+" : String(count);
@@ -12,6 +13,8 @@ function unreadLabel(count: number): string {
 
 export function InboxPage() {
   const inbox = useInbox();
+  // The page also renders without a router (for example in a unit test); a plain link works there.
+  const inRouter = useInRouterContext();
   const hasItems = inbox.items.length > 0;
 
   return (
@@ -74,12 +77,26 @@ export function InboxPage() {
             {inbox.items.map((item) => {
               const text = resolveNotificationText(item.notification_type, item.template_version);
               const unread = item.read_at === null;
+              const link = resolveNotificationLink(item.notification_type, item.template_version, item.safe_parameters);
+              // Opening the notice counts as reading it.
+              const openProps = link && {
+                className: "s2l-inbox-open",
+                "aria-label": `${text.title}: ${link.label}`,
+                onClick: () => { if (unread) void inbox.markRead(item.inbox_item_id); },
+              };
               return (
                 <li key={item.inbox_item_id}>
                   <article className="s2l-inbox-row" data-unread={unread ? "true" : undefined}>
                     <div className="s2l-inbox-content">
                       <h3>{text.title}</h3>
                       {text.body && <p>{text.body}</p>}
+                      {link && openProps && (
+                        <p>
+                          {inRouter
+                            ? <Link to={link.href} {...openProps}>{link.label}</Link>
+                            : <a href={link.href} {...openProps}>{link.label}</a>}
+                        </p>
+                      )}
                       <p className="s2l-inbox-meta">
                         {unread ? <span>Chưa đọc</span> : <span>Đã đọc <time dateTime={item.read_at!}>{formatDateTimeDdMmYyyy(item.read_at!, "—")}</time></span>}
                         <span aria-hidden="true">·</span>

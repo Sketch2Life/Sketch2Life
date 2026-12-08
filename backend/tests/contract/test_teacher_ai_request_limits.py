@@ -310,7 +310,7 @@ def test_preview_drawing_unknown_subject_is_text_only(monkeypatch: pytest.Monkey
     assert response.json() == {"drawings": [None] * 4}
 
 
-def test_preview_drawing_checks_teacher_assignment_before_resolution(
+def test_preview_drawing_checks_staff_assignment_before_resolution(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from fastapi import HTTPException
@@ -319,7 +319,7 @@ def test_preview_drawing_checks_teacher_assignment_before_resolution(
 
     def reject(_db: object, _principal: object, organization_id: str, *, roles: set[str]) -> None:
         assert organization_id == "org-1"
-        assert roles == {"teacher"}
+        assert roles == {"teacher", "school_admin"}
         raise HTTPException(status_code=403)
 
     monkeypatch.setattr(teacher_ai, "require_assignment", reject)

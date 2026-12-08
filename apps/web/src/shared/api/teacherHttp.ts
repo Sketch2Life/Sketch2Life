@@ -27,7 +27,6 @@ export const visibleAscii = /^[\x21-\x7E]{1,128}$/;
 
 // Vietnamese copy for codes the shared table does not cover. Everything else uses the shared envelope message.
 const CODE_MESSAGES: Record<string, string> = {
-  SUPPORT_NEEDS_UNAVAILABLE: "Mục này chưa khả dụng.",
   TEACHER_ASSIGNMENT_REQUIRED: "Bạn cần được phân công vào lớp trước khi tạo buổi dạy.",
   INDEPENDENT_REVIEW_REQUIRED: "Người tạo nội dung không thể tự duyệt. Hãy nhờ một giáo viên khác.",
   SVG_GUIDE_SOURCE_MISMATCH: "Guide cần gắn với đúng phiên bản và mã nguồn của SVG.",

@@ -74,7 +74,7 @@ html[data-theme="dark"][data-theme="dark"] .s2l-login-remember input { color-sch
 html[data-theme="dark"][data-theme="dark"][data-cozy="1"] .s2l-account-popover .s2l-session-status :is(strong, span, div) { color: var(--s2l-ui-ink-soft); }
 
 /* ---------- School Manager ---------- */
-html[data-theme="dark"][data-theme="dark"][data-portal="school-be1"] .s2l-manager-inbox {
+html[data-theme="dark"][data-theme="dark"]:is([data-portal="school-be1"], [data-portal="teacher"]) .s2l-manager-inbox {
   border-color: var(--s2l-ui-rule);
   background: var(--s2l-ui-paper);
   color: var(--s2l-ui-primary-hover);
@@ -124,3 +124,36 @@ html[data-theme="dark"][data-theme="dark"][data-cozy="1"][data-portal="teacher"]
 }
 html[data-theme="dark"][data-theme="dark"] .teacher-clickable-rows tbody tr:has([aria-current="true"], [aria-pressed="true"]) { background: var(--s2l-ui-row-selected); }
 html[data-theme="dark"][data-theme="dark"] .s2l-login-v9 .s2l-login-role { color: var(--s2l-ui-primary-hover); }
+
+/* ---------- Filled buttons: every state keeps a readable label ----------
+   In dark mode --s2l-ui-primary-hover and the upper coral steps are light colours, because they
+   are text colours first. A hover that uses one as a fill under a white label is unreadable.
+   The primary hover takes the dark hover gradient; a danger fill takes a dark label. */
+html[data-theme="dark"][data-theme="dark"] .s2l-ui-button.bg-primary:hover:not(:disabled),
+html[data-theme="dark"][data-theme="dark"] .s2l-button.is-primary:hover:not(:disabled),
+html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-button.is-primary:hover:not(:disabled),
+html[data-theme="dark"][data-theme="dark"] .s2l-session-limit-dialog .s2l-session-limit-actions .s2l-session-limit-continue:hover,
+html[data-theme="dark"][data-theme="dark"] .s2l-route-not-found-action:hover,
+html[data-theme="dark"][data-theme="dark"] .s2l-access-action:hover {
+  background: var(--s2l-ui-primary-hover-gradient);
+}
+/* The shared .tw-btn hover is !important in components.css, so this one has to be as well. */
+html[data-theme="dark"][data-theme="dark"]:is([data-portal="teacher"], [data-portal="school-be1"]) .tw-btn:not(.is-ghost):not(.is-amber):not(.is-danger):hover:not(:disabled) {
+  background: var(--s2l-ui-primary-hover-gradient) !important;
+}
+/* [data-portal] lifts the hover above the Platform admin danger hover in admin-cozy.css. */
+html[data-theme="dark"][data-theme="dark"] .s2l-ui-button.bg-danger-base:not(:disabled),
+html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-ui-button.bg-danger-base:hover:not(:disabled) {
+  color: var(--s2l-ui-coral-50);
+}
+
+/* Icons that take the primary fill colour as a text colour on a dark surface. */
+html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-record-list a:hover > svg,
+html[data-theme="dark"][data-theme="dark"] .s2l-nav-ai-status.is-pending { color: var(--s2l-ui-primary-hover); }
+
+/* Platform admin dashboard: the selected chart range. */
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .pa-dashboard-v3 .pa-dashboard-range-picker button[aria-pressed="true"] { color: var(--s2l-ui-primary-ink); }
+
+/* Platform admin: the primary fill used as a text colour, and the page surface used as a label on it. */
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .pa-email-environment-item dd.is-neutral { color: var(--s2l-ui-primary-hover); }
+html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .platform-accounts [data-account-role="platform_admin"] .accounts-avatar { color: var(--s2l-ui-on-primary); }

@@ -13,9 +13,7 @@ import { createHost } from './support/hookHost';
 
 function setup(overrides: Record<string, unknown> = {}) {
   const family = {
-    getSupportNeeds: vi.fn(async () => ({ revision: 0, category: null, note: null })),
     listContextEntries: vi.fn(async () => ({ context_entries: [] })),
-    saveSupportNeeds: vi.fn(async () => ({ revision: 1 })),
     addContextEntry: vi.fn(async () => ({ context_entry_id: 'synthetic-entry', short_text: 'Synthetic note' })),
     ...overrides,
   };
@@ -28,33 +26,35 @@ function setup(overrides: Record<string, unknown> = {}) {
   return { family, host, state: () => state!, changeProfile: (id: string) => { profile = id; host.render(); } };
 }
 
-describe('Parent notes with partially available APIs', () => {
-  it('keeps ordinary notes usable when encrypted support needs is unavailable, and blocks support writes', async () => {
-    const check = setup({ getSupportNeeds: vi.fn(async () => { throw { status: 503, code: 'SUPPORT_NEEDS_UNAVAILABLE' }; }) });
+describe('Parent notes about a child', () => {
+  it('loads the notes, adds one, and holds no support-needs field (FEAT-116)', async () => {
+    const check = setup();
     await check.host.settle();
-    expect(check.state()).toMatchObject({ loaded: true, supportLoaded: false, entriesLoaded: true, error: '' });
-    expect(check.state().supportError).not.toBe('');
-    check.state().setCategory('Synthetic support');
+    expect(check.state()).toMatchObject({ loaded: true, entriesLoaded: true, entriesError: '', error: '' });
+    expect(Object.keys(check.state()).filter((key) => /support|category/i.test(key))).toEqual([]);
     check.state().setEntryText('Synthetic note');
     check.host.render();
-    check.state().saveSupport();
     check.state().addEntry();
     await check.host.settle();
-    expect(check.family.saveSupportNeeds).not.toHaveBeenCalled();
     expect(check.family.addContextEntry).toHaveBeenCalledWith('synthetic-profile', 'OBSERVATION', 'Synthetic note');
     expect(check.state().entries).toHaveLength(1);
   });
 
-  it('keeps support editing available when ordinary notes cannot load', async () => {
-    const check = setup({ listContextEntries: vi.fn(async () => { throw { status: 503 }; }) });
+  it('blocks adding while the notes cannot load, and recovers on reload', async () => {
+    const check = setup({ listContextEntries: vi.fn()
+      .mockRejectedValueOnce({ status: 503 })
+      .mockResolvedValue({ context_entries: [] }) });
     await check.host.settle();
-    expect(check.state()).toMatchObject({ supportLoaded: true, entriesLoaded: false, canAddEntry: false });
+    expect(check.state()).toMatchObject({ loaded: true, entriesLoaded: false, canAddEntry: false });
     expect(check.state().entriesError).not.toBe('');
-    check.state().setCategory('Synthetic support');
+    check.state().setEntryText('Synthetic note');
     check.host.render();
-    check.state().saveSupport();
+    check.state().addEntry();
     await check.host.settle();
-    expect(check.family.saveSupportNeeds).toHaveBeenCalled();
+    expect(check.family.addContextEntry).not.toHaveBeenCalled();
+    check.state().reload();
+    await check.host.settle();
+    expect(check.state()).toMatchObject({ entriesLoaded: true, entriesError: '', canAddEntry: true });
   });
 
   it('discards a late response for the previous child', async () => {

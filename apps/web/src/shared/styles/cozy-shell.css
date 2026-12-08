@@ -1162,5 +1162,13 @@ html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-counter-bo
   align-items: center;
   justify-content: center;
   position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #e4d8f5;
+  border-radius: 14px;
+  background: white;
+  color: #6024bc;
+  text-decoration: none;
 }
+.s2l-topbar-tools .s2l-manager-inbox .s2l-nav-unread { position: absolute; top: -6px; right: -6px; }
 .s2l-topbar-tools .s2l-manager-inbox svg { display: block; }

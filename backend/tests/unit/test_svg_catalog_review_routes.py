@@ -39,6 +39,7 @@ from sketch2life.infrastructure.persistence.svg_catalog_tables import (
 )
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.svg_catalog import router
+from sketch2life.interfaces.http.routers.teacher_ai import router as teacher_ai_router
 
 BACKEND = Path(__file__).resolve().parents[2]
 ORG_ID = "review-org"
@@ -1086,3 +1087,180 @@ def test_the_audience_migration_extends_the_deployed_submission_revision() -> No
     revision = scripts.get_revision("20261204_sv_0002")
     assert revision.down_revision == "20261204_sv_0001"
     assert "20261204_sv_0002" in scripts.get_heads()
+
+
+# FEAT-116 item 18b: the School Manager who reviews a lesson reads the drawing that lesson uses.
+MANAGER = "school-manager"
+
+
+def _add_manager(engine: Any) -> None:
+    with Session(engine) as db:
+        db.add_all(
+            [
+                AdultIdentityModel(
+                    subject=MANAGER,
+                    account_id="manager-account",
+                    issuer=ISSUER,
+                    state="active",
+                    account_role="school_manager",
+                ),
+                OrganizationAssignmentModel(
+                    assignment_id="manager-assignment",
+                    organization_id=ORG_ID,
+                    subject=MANAGER,
+                    role="school_admin",
+                    active=True,
+                ),
+            ]
+        )
+        db.commit()
+
+
+def test_a_school_manager_reads_approved_drawings_of_the_school(svg_review_api: Any) -> None:
+    client, engine, principal = svg_review_api
+    _add_manager(engine)
+    approved = _school_drawing(client, principal, "ORGANIZATION")
+    pending = _school_drawing(client, principal, "ORGANIZATION", approve=False)
+    draft = _create(client, principal, "ORGANIZATION")
+
+    page = _list(client, principal, MANAGER)
+    assert _listed(page) == {approved["catalog_entry_id"]}
+    assert page["total"] == 1
+    # A Manager cannot ask for the review queue of the school: the filter is fixed.
+    assert _listed(_list(client, principal, MANAGER, review_state="PENDING_REVIEW")) == {
+        approved["catalog_entry_id"]
+    }
+    read = client.get(_teacher_path(approved))
+    assert read.status_code == 200, read.text
+    assert read.json()["review_state"] == "APPROVED"
+    assert read.json()["owned_by_viewer"] is False
+    assert len(read.json()["document"]["paths"]) == 4
+    for hidden in (pending, draft):
+        response = client.get(_teacher_path(hidden))
+        assert response.status_code == 404
+        assert response.json()["detail"]["code"] == "SVG_CATALOG_ITEM_NOT_FOUND"
+
+
+def test_a_school_manager_never_writes_to_the_catalog(svg_review_api: Any) -> None:
+    client, engine, principal = svg_review_api
+    _add_manager(engine)
+    asset = _school_drawing(client, principal, "ORGANIZATION")
+    _as(principal, MANAGER)
+    path = _teacher_path(asset)
+
+    responses = (
+        client.post(
+            f"{BASE}/organizations/{ORG_ID}/assets",
+            json={
+                "title_vi": "Four paths",
+                "topic_key": "shapes",
+                "alt_text_vi": "Four independent paths",
+                "source_uri": "https://example.test/source.svg",
+                "license_id": "CC0",
+                "license_uri": "https://example.test/license",
+                "source_svg": FOUR_PATHS,
+            },
+        ),
+        client.post(f"{path}/submissions", json=_hashes(asset)),
+        client.post(f"{path}/guide-revisions", json={"guide": _guide(asset)}),
+        client.get(f"{path}/guide-revisions"),
+        client.post(f"{BASE}/platform/assets/{asset['catalog_entry_id']}/decision", json={
+            **_hashes(asset), "decision": "REJECT", "reason": "No",
+        }),
+    )
+
+    assert [response.status_code for response in responses] == [403, 403, 403, 403, 403]
+    _as(principal, AUTHOR)
+    assert client.get(path).json()["review_state"] == "APPROVED"
+
+
+@pytest.mark.parametrize(
+    ("subject", "organization_id"),
+    [(MANAGER, OTHER_ORG_ID), (PARENT, ORG_ID), ("unknown-adult", ORG_ID)],
+)
+def test_catalog_reads_stay_closed_outside_the_school_staff(
+    svg_review_api: Any, subject: str, organization_id: str
+) -> None:
+    client, engine, principal = svg_review_api
+    _add_manager(engine)
+    asset = _school_drawing(client, principal, "PUBLIC")
+    _as(principal, subject)
+
+    listed = client.get(f"{BASE}/organizations/{organization_id}/assets")
+    read = client.get(_teacher_path(asset, organization_id))
+
+    assert [listed.status_code, read.status_code] == [404, 404]
+    assert listed.json()["detail"]["code"] == "RESOURCE_NOT_FOUND"
+
+
+def _preview_client(svg_review_api: Any) -> TestClient:
+    client, engine, principal = svg_review_api
+    app = FastAPI()
+    app.state.lesson_library_storage = client.app.state.lesson_library_storage
+    app.include_router(teacher_ai_router)
+
+    def database():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = database
+    app.dependency_overrides[get_verified_adult] = lambda: principal["value"]
+    return TestClient(app)
+
+
+def _preview(client: TestClient, organization_id: str = ORG_ID):
+    return client.post(
+        f"/api/teacher/v1/organizations/{organization_id}/ai/preview-drawing",
+        json={"drawing_subject": "tree", "step_count": 4},
+    )
+
+
+def test_a_school_manager_reads_the_drawing_steps_of_a_lesson(svg_review_api: Any) -> None:
+    _client, engine, principal = svg_review_api
+    _add_manager(engine)
+    with _preview_client(svg_review_api) as client:
+        _as(principal, MANAGER)
+        manager = _preview(client)
+        _as(principal, TEACHER)
+        teacher = _preview(client)
+
+    assert manager.status_code == 200, manager.text
+    assert len(manager.json()["drawings"]) == 4
+    assert manager.json() == teacher.json()
+
+
+@pytest.mark.parametrize(
+    ("subject", "organization_id"),
+    [(MANAGER, OTHER_ORG_ID), (PARENT, ORG_ID), ("unknown-adult", ORG_ID)],
+)
+def test_drawing_steps_stay_closed_outside_the_school_staff(
+    svg_review_api: Any, subject: str, organization_id: str
+) -> None:
+    _client, engine, principal = svg_review_api
+    _add_manager(engine)
+    with _preview_client(svg_review_api) as client:
+        _as(principal, subject)
+        response = _preview(client, organization_id)
+
+    assert response.status_code == 404
+
+
+def test_the_manager_keeps_out_of_the_teacher_ai_routes(svg_review_api: Any) -> None:
+    _client, engine, principal = svg_review_api
+    _add_manager(engine)
+    with _preview_client(svg_review_api) as client:
+        _as(principal, MANAGER)
+        response = client.post(
+            f"/api/teacher/v1/organizations/{ORG_ID}/ai/lesson-plan-suggestions",
+            json={
+                "topic": "Tree",
+                "target_age_months": 60,
+                "objectives": ["Notice parts of a tree."],
+                "drawing_subject": "tree",
+                "activity_count": 1,
+                "activity_kind": "indoor",
+            },
+        )
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "ACTION_NOT_ALLOWED"

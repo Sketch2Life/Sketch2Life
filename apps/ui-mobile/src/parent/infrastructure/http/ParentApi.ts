@@ -78,7 +78,6 @@ import {
   readLessonFeedbackState,
   readParentGroupMembership,
   readParentGroupMembershipPage,
-  readSupportNeeds,
   CONTEXT_SOURCE_KIND,
   type ContextEntry,
   type ContextEntryKind,
@@ -87,7 +86,6 @@ import {
   type LessonFeedbackReplyPage,
   type ParentGroupMembership,
   type ParentGroupMembershipPage,
-  type SupportNeeds,
 } from '../../application/parentFamily';
 import {
   readShareDeliveryPage,
@@ -713,10 +711,6 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
-  getSupportNeeds(profileId: string): Promise<SupportNeeds> {
-    return this.readChecked(`/v1/parent/profiles/${encodeURIComponent(profileId)}/support-needs`, readSupportNeeds);
-  }
-
   listShareGrants(profileId: string, cursor?: string | null): Promise<ShareGrantPage> {
     const query = new URLSearchParams({ profile_id: profileId, limit: '25' });
     if (cursor) query.set('cursor', cursor);
@@ -749,24 +743,6 @@ export class ParentApi implements ParentApiPort {
     return this.readChecked(
       `/v1/parent/share-grants/${encodeURIComponent(grantId)}/deliveries?${query.toString()}`,
       readShareDeliveryPage,
-    );
-  }
-
-  putSupportNeeds(
-    profileId: string,
-    input: { expectedRevision: number; category: string | null; note: string | null },
-  ): Promise<{ profile_id: string; revision: number }> {
-    return this.readChecked(
-      `/v1/parent/profiles/${encodeURIComponent(profileId)}/support-needs`,
-      (value) => {
-        const record = value as { profile_id?: unknown; revision?: unknown } | null;
-        return record && typeof record.profile_id === 'string' && typeof record.revision === 'number'
-          ? { profile_id: record.profile_id, revision: record.revision }
-          : null;
-      },
-      'PUT',
-      { expected_revision: input.expectedRevision, category: input.category, note: input.note },
-      { 'Idempotency-Key': createIdempotencyKey() },
     );
   }
 

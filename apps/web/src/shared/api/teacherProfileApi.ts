@@ -34,31 +34,11 @@ export interface Be1ProfileEditResultV1 {
   revision_hash: string;
 }
 
-export interface Be1SupportNeedsV1 {
-  contract: "Be1SupportNeedsV1";
-  child_id: string;
-  revision: number;
-  category: string | null;
-  note: string | null;
-}
-
-export interface Be1SupportNeedsWriteV1 {
-  contract: "Be1SupportNeedsWriteV1";
-  child_id: string;
-  revision: number;
-}
-
 export interface ProfileEditRequestV1 {
   expected_revision: number;
   display_name?: string;
   age_months?: number;
   structured_interests?: string[];
-}
-
-export interface SupportNeedsPutRequestV1 {
-  expected_revision: number;
-  category: string | null;
-  note: string | null;
 }
 
 const enc = encodeURIComponent;
@@ -93,23 +73,6 @@ function profileEditBody(input: ProfileEditRequestV1): ProfileEditRequestV1 {
   }
   if (changedFields === 0) throw invalidRequest("Hãy thay đổi ít nhất một trường của hồ sơ.");
   return body;
-}
-
-function supportNeedsBody(input: SupportNeedsPutRequestV1): SupportNeedsPutRequestV1 {
-  if (
-    !Number.isInteger(input.expected_revision)
-    || input.expected_revision < 0
-    || input.expected_revision > 2_147_483_647
-    || !Object.prototype.hasOwnProperty.call(input, "category")
-    || !Object.prototype.hasOwnProperty.call(input, "note")
-    || (input.category !== null && typeof input.category !== "string")
-    || (input.note !== null && typeof input.note !== "string")
-  ) throw invalidRequest("Thông tin nhu cầu hỗ trợ không hợp lệ.");
-  return {
-    expected_revision: input.expected_revision,
-    category: input.category,
-    note: input.note,
-  };
 }
 
 async function responseData<T>(path: string, init: RequestInit): Promise<T> {
@@ -152,31 +115,6 @@ export const teacherProfileApi = {
       method: "PATCH",
       headers: idempotencyHeaders(key),
       body: JSON.stringify(profileEditBody(input)),
-      cache: "no-store",
-    },
-  ),
-
-  getSupportNeeds: (
-    organizationId: string,
-    classId: string,
-    childId: string,
-  ): Promise<Be1SupportNeedsV1> => responseData(
-    `${profilePrefix(organizationId, classId, childId)}/support-needs`,
-    { method: "GET", cache: "no-store" },
-  ),
-
-  putSupportNeeds: async (
-    organizationId: string,
-    classId: string,
-    childId: string,
-    input: SupportNeedsPutRequestV1,
-    key: string,
-  ): Promise<Be1SupportNeedsWriteV1> => responseData(
-    `${profilePrefix(organizationId, classId, childId)}/support-needs`,
-    {
-      method: "PUT",
-      headers: idempotencyHeaders(key),
-      body: JSON.stringify(supportNeedsBody(input)),
       cache: "no-store",
     },
   ),

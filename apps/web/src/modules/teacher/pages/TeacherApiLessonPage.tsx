@@ -37,9 +37,9 @@ import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
 import { TeacherDeckPresentation } from "../components/TeacherDeckPresentation";
-import { splitPreviewNotes, useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { lessonPreviewValues } from "../services/lessonPreviewValues";
 import { useLessonPicture } from "../services/useLessonPicture";
-import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
 import type { PublicLessonHit, RemixLessonResult } from "../../../shared/api/teacherLessonLibraryApi";
 
 type LessonTab = "content" | "share" | "versions";
@@ -100,6 +100,12 @@ function withoutArchivedLessons(items: LessonSummary[], hiddenIds: ReadonlySet<s
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 
+/** The lesson id of a `?lesson=` link, or `null` when it is absent or not an opaque reference. */
+function linkedLessonIdFrom(search: string): string | null {
+  const value = new URLSearchParams(search).get("lesson");
+  return value && /^[A-Za-z0-9_.:-]{1,64}$/.test(value) ? value : null;
+}
+
 export function TeacherApiLessonPage() {
   const touchedFields = useTouchedFields();
   const navigate = useNavigate();
@@ -107,9 +113,11 @@ export function TeacherApiLessonPage() {
   const { showToast } = usePortalSession();
   const [query, setQuery] = useState("");
   const [reviewFilter, setReviewFilter] = useState("");
-  const [showEditor, setShowEditor] = useState<boolean | null>(() => new URLSearchParams(location.search).get("new") === "1" ? true : null);
+  // `?lesson=<id>` opens one saved lesson (an inbox notice links here); `?new=1` opens the blank form.
+  const [linkedLessonId] = useState(() => linkedLessonIdFrom(location.search));
+  const [showEditor, setShowEditor] = useState<boolean | null>(() => linkedLessonId || new URLSearchParams(location.search).get("new") === "1" ? true : null);
   const [items, setItems] = useState<LessonSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(linkedLessonId);
   const [detail, setDetail] = useState<TeacherLessonDetail | null>(null);
   // A saved lesson is edited locally; a new one lives in the session draft, so an AI request and
   // what the Teacher typed survive moving to another screen.
@@ -152,31 +160,7 @@ export function TeacherApiLessonPage() {
   const editorOpen = showEditor ?? (hasNewDraft || Boolean(aiBusy));
   const suggesting = !selectedId && aiBusy === "suggestion";
   const needsReview = !selectedId && aiReview === "pending";
-  const ageBand = TEACHER_AGE_BANDS.find((band) => band.ref === content.target_age_band_ref && band.version === content.target_age_band_version);
-  const drawingLines = splitPreviewNotes(content.drawing_steps_text).map(parseLessonDrawingStep);
-  const preview = useTeacherLessonPreview({
-    topic: content.topic,
-    ageMonths: ageBand ? Number(ageBand.ref.match(/^age-(\d+)-/)?.[1]) || 0 : 0,
-    ageLabel: ageBand ? teacherAgeBandLabel(ageBand.ref) : undefined,
-    title: content.title,
-    drawingSubject: content.drawing_subject,
-    showDrawingSubject: true,
-    objectives: content.objectives,
-    actions: drawingLines.map((step) => step.action),
-    placements: drawingLines.map((step) => step.placement),
-    knowledge: content.subject_learning_notes,
-    activities: content.activities.map((activity) => ({
-      activity_ref: null,
-      title: activity.title,
-      goal: activity.objective,
-      materials: activity.materials_text,
-      preparation: activity.preparation_text,
-      instructions: activity.instructions_text,
-      safety_notes: activity.safety_notes,
-      observation_notes: activity.observation_notes,
-      activity_kind_label: { outdoor: "Ngoài trời", indoor: "Trong lớp", mixed: "Kết hợp" }[activity.activity_kind],
-    })),
-  });
+  const preview = useTeacherLessonPreview(lessonPreviewValues(content));
   // The lesson picture on the opening slide of the preview: the saved one when viewing, the form's one when editing.
   const [localPictures, setLocalPictures] = useState<ReadonlyMap<string, File>>(() => new Map());
   const previewImageRef = (viewing ? detail?.current_version.content?.illustration : content.illustration)?.image_asset_ref ?? null;
