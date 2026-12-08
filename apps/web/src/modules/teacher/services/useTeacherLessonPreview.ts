@@ -26,6 +26,7 @@ type PreviewActivity = {
 type PreviewValues = {
   topic: string
   ageMonths: number
+  ageLabel?: string
   title: string
   drawingSubject: string
   objectives: string[]
@@ -43,7 +44,7 @@ export function useTeacherLessonPreview(values: PreviewValues) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   useEffect(() => () => { request.current += 1 }, [])
 
-  const deck: TeacherSketchDeck = { topic: values.topic.trim(), ageMonths: values.ageMonths, slides: [] }
+  const deck: TeacherSketchDeck = { topic: values.topic.trim(), ageMonths: values.ageMonths, ageLabel: values.ageLabel, slides: [] }
   const addSlide = (slide: Omit<TeacherSketchDeck['slides'][number], 'slideIndex'>) => {
     deck.slides.push({ ...slide, slideIndex: deck.slides.length + 1 })
   }

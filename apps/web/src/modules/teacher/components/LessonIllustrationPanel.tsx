@@ -166,7 +166,7 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
             {editing && choosing && (
               <div className="teacher-lesson-illustration-picker">
                 <label htmlFor={searchId}>Tìm trong kho hình vẽ</label>
-                <input id={searchId} className="cozy-input" type="search" maxLength={100} value={searchText} placeholder="Ví dụ: con cá" onChange={(event) => setSearchText(event.target.value)} />
+                <input id={searchId} className="cozy-input" type="search" maxLength={100} value={searchText} placeholder="Ví dụ: con cá" onChange={(event) => setSearchText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
                 {results?.failed && <p className="tw-sub" role="status">Chưa tải được kho hình vẽ. Hãy thử lại.</p>}
                 {results && !results.failed && results.items.length === 0 && <p className="tw-sub" role="status">Không có hình vẽ phù hợp.</p>}
                 {results && results.items.length > 0 && (

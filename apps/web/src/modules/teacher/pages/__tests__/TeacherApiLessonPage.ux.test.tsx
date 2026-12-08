@@ -216,7 +216,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     const dialog = screen.getByRole("dialog", { name: "Trình chiếu Sketch Deck" });
     expect(within(dialog).getByRole("heading", { name: "Giáo án đã sửa" })).toBeTruthy();
     expect(within(dialog).getByText("Mục tiêu đã sửa")).toBeTruthy();
-    expect(within(dialog).getByText(/36 tháng/)).toBeTruthy();
+    expect(within(dialog).getByText(/36–71 tháng/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Đóng trình chiếu" }));
     expect(screen.queryByRole("dialog", { name: "Trình chiếu Sketch Deck" })).toBeNull();
     expect((title as HTMLInputElement).value).toBe("Giáo án đã sửa");

@@ -128,6 +128,7 @@ export function TeacherApiLessonPage() {
   const preview = useTeacherLessonPreview({
     topic: content.topic,
     ageMonths: ageBand ? Number(ageBand.ref.match(/^age-(\d+)-/)?.[1]) || 0 : 0,
+    ageLabel: ageBand ? teacherAgeBandLabel(ageBand.ref) : undefined,
     title: content.title,
     drawingSubject: content.drawing_subject,
     showDrawingSubject: true,
@@ -620,7 +621,7 @@ export function TeacherApiLessonPage() {
             {remixProvenance && detail?.lesson_id === selectedId && (
               <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
             )}
-            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} onClose={preview.closePreview} />}
+            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
             {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
 
             {detail && (
@@ -912,11 +913,11 @@ export function TeacherApiLessonPage() {
                     )}
                     <Button ref={preview.buttonRef} type="button" variant="secondary" disabled={!preview.deck.slides.length} onClick={preview.openPreview}>Xem thử slide</Button>
                     {viewing ? (
-                      <Button type="button" variant="primary" disabled={saving || !detail} iconLeft={<Icon name="edit" size={16} />} onClick={startEditing}>
+                      <Button key="lesson-edit" type="button" variant="primary" disabled={saving || !detail} iconLeft={<Icon name="edit" size={16} />} onClick={startEditing}>
                         Chỉnh sửa
                       </Button>
                     ) : (
-                      <Button type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
+                      <Button key="lesson-save" type="submit" form={`${tabIdBase}-form`} variant="primary" loading={saving} disabled={saving || suggesting || needsReview || Boolean(selectedId && !detail)} iconLeft={<Icon name="check" size={16} />}>
                         {saving ? "Đang lưu…" : detail ? "Lưu" : "Tạo giáo án"}
                       </Button>
                     )}
