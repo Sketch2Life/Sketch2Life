@@ -495,4 +495,33 @@ describe("Class age next to the Parent's shared age band (FEAT-114 revision 6)",
     expect(await screen.findByText(/Chỉ giáo viên của lớp đang hoạt động mới sửa được tuổi này\./)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sửa tuổi trong lớp" })).toBeNull();
   });
+
+  it("shows the Parent's exact age instead of the band and offers it when the class age differs (FEAT-116)", async () => {
+    const { profiles } = mockApis();
+    const exact = { contract: "Be1ParentSharedProfileV1" as const, share_grant_id: "grant", child_id: "a", granted_fields: ["AGE_BAND" as const, "AGE_MONTHS" as const], expires_at: "2027-03-06T00:00:00Z", fields: { age_band: { band_ref: "age-36-71-months-v1", band_version: "1" }, age_months: 48 } };
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue(exact);
+    vi.spyOn(teacherProfileApi, "listProfileRevisions").mockResolvedValue({ contract: "Be1ProfileRevisionPageV1", items: [head], next_cursor: null });
+    const edit = vi.spyOn(teacherProfileApi, "editProfile").mockResolvedValue({ contract: "Be1ProfileEditResultV1", child_id: "a", profile_revision_id: "rev-5", revision_no: 5, revision_hash: "h2" });
+    renderDetail();
+    expect((await screen.findAllByText("Theo phụ huynh: 48 tháng")).length).toBe(2);
+    expect(screen.queryByText(/Theo phụ huynh: 36–71 tháng/)).toBeNull();
+    expect(screen.getByRole("heading", { name: "Synthetic a" }).parentElement?.textContent).toContain("60 tháng · Theo phụ huynh: 48 tháng");
+    // 60 months is inside the shared band, but the exact age wins.
+    expect(screen.getByText(/Tuổi ghi trong lớp của Synthetic a là 60 tháng, khác tuổi phụ huynh chia sẻ \(48 tháng\)/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Sửa tuổi trong lớp" })).toBeNull();
+    profiles.mockResolvedValue({ items: [{ ...profile("a"), age_months: 48 }], activeProfileCount: 1 } as never);
+    fireEvent.click(screen.getByRole("button", { name: "Dùng tuổi phụ huynh chia sẻ (48 tháng)" }));
+    await waitFor(() => expect(edit).toHaveBeenCalledWith("org-test", "k1", "a", { expected_revision: 4, age_months: 48 }, expect.any(String)));
+    expect(await screen.findByRole("button", { name: /Synthetic a.*48 tháng/ })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/khác tuổi phụ huynh chia sẻ/)).toBeNull());
+  });
+
+  it("shows no warning when the class age equals the Parent's exact age (FEAT-116)", async () => {
+    mockApis();
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue({ contract: "Be1ParentSharedProfileV1" as const, share_grant_id: "grant", child_id: "a", granted_fields: ["AGE_MONTHS" as const], expires_at: "2027-03-06T00:00:00Z", fields: { age_months: 60 } });
+    renderDetail();
+    expect((await screen.findAllByText("Theo phụ huynh: 60 tháng")).length).toBe(2);
+    expect(screen.queryByText(/khác tuổi phụ huynh chia sẻ/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Dùng tuổi phụ huynh chia sẻ/ })).toBeNull();
+  });
 });

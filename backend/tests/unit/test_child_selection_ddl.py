@@ -135,7 +135,8 @@ def test_revision_is_the_only_child_of_nt_0001_before_the_remix_lineage_head() -
     }
     assert children["20261126_sl_0001"] == {"20261126_sh_0001"}
     assert children["20261126_sh_0001"] == {"20261126_dc_0001"}
-    assert "20261126_dc_0001" not in children
+    assert children["20261126_dc_0001"] == {"20261208_sh_0002"}
+    assert "20261208_sh_0002" not in children
     node, chain = _LIBRARY_ROOT, [_LIBRARY_ROOT]
     while children.get(node):
         # FEAT-072: the Platform Admin chain (20261119_admin_foundation onward) branches from
@@ -153,7 +154,7 @@ def test_revision_is_the_only_child_of_nt_0001_before_the_remix_lineage_head() -
         assert len(next_nodes) == 1, node
         (node,) = next_nodes
         chain.append(node)
-    assert chain[-9:] == [
+    assert chain[-10:] == [
         _PARENT,
         "20261120_sel_0001",
         "20261121_ll_0001",
@@ -163,6 +164,7 @@ def test_revision_is_the_only_child_of_nt_0001_before_the_remix_lineage_head() -
         "20261126_sl_0001",
         "20261126_sh_0001",
         "20261126_dc_0001",
+        "20261208_sh_0002",
     ]
 
 
@@ -179,7 +181,8 @@ def test_the_graph_has_91_revisions_and_fourteen_raw_heads() -> None:
     # FEAT-066 goal v4 T-12c adds 20261121_psn_0001 (Parent root) and 20261121_psn_0002 (bpr).
     # FEAT-066 goal v4 T-12b-fix adds 20261123_ppg_0001 on the BE1 branch (squash: 55 + 5).
     # Phase D adds three revisions and the t6b_0001/t6c_0001 down-only leaves.
-    assert len(graph) == 91
+    # FEAT-116 adds 20261208_sh_0002 after 20261126_dc_0001 (92 revisions, heads unchanged).
+    assert len(graph) == 92
     down_targets = {target for downs in graph.values() for target in downs}
     down_heads = {revision for revision in graph if revision not in down_targets}
     assert len(down_heads) == 14

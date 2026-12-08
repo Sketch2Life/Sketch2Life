@@ -92,7 +92,8 @@ def test_revision_graph_has_fourteen_raw_and_ten_effective_heads() -> None:
     # Pinned from a fresh PostgreSQL upgrade (2026-12-05): 91 revisions, 14 down-only heads and
     # 10 rows in alembic_version (the SVG submission branch adds the 20261204_sv_0002 leaf).
     graph = _graph()
-    assert len(graph) == 91
+    # FEAT-116 adds 20261208_sh_0002 after 20261126_dc_0001 (92 revisions, heads unchanged).
+    assert len(graph) == 92
     down_targets = {target for downs, _ in graph.values() for target in downs}
     dependency_targets = down_targets | {target for _, dep in graph.values() for target in dep}
     heads_down_only = {rev for rev in graph if rev not in down_targets}

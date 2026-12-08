@@ -32,10 +32,14 @@ from sketch2life.infrastructure.persistence.parent_models import (
     ParentProfileContextEntryModel,
     ParentProfileRevisionModel,
 )
+from sketch2life.infrastructure.profile_sharing.age_sync import (
+    sync_shared_age_for_parent_profile,
+)
 
 
 class SqlParentProfileRepository:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, *, real_profile_data_enabled: bool = False) -> None:
+        self._real_profile_data_enabled = real_profile_data_enabled
         self._session = session
 
     def create_profile(
@@ -243,6 +247,7 @@ class SqlParentProfileRepository:
                 )
                 return ParentCommandResult(409, request_body)
 
+            previous_age = self._current_revision(profile).age_months
             revision_no = expected_revision + 1
             revision_hash = snapshot.revision_hash()
             revision = self._revision(
@@ -253,9 +258,21 @@ class SqlParentProfileRepository:
                 revision_hash=revision_hash,
             )
             self._session.add(revision)
+            saved_at = datetime.now(UTC)
             profile.current_revision_no = revision_no
-            profile.updated_at = datetime.now(UTC)
+            profile.updated_at = saved_at
             self._session.flush()
+            if snapshot.age_months != previous_age:
+                # FEAT-116: class profiles linked by an AGE_MONTHS grant follow the new age,
+                # in this transaction.
+                sync_shared_age_for_parent_profile(
+                    self._session,
+                    parent_profile_id=profile_id,
+                    data_origin=profile.data_origin,
+                    age_months=snapshot.age_months,
+                    now=saved_at,
+                    real_data_enabled=self._real_profile_data_enabled,
+                )
             body = self._view(profile, revision)
             self._store_receipt(
                 principal,

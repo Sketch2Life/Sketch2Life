@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../src/parent/infrastructure/config', () => ({ parentConfig: { apiBaseUrl: 'https://api.test' } }));
@@ -6,6 +8,8 @@ import {
   readShareDeliveryPage,
   readShareGrant,
   readShareGrantPage,
+  SHARE_FIELDS,
+  shareFieldLabel,
   shareStateLabel,
 } from '../src/parent/application/parentShares';
 
@@ -44,5 +48,18 @@ describe('parent share readers', () => {
 
   it('labels every state', () => {
     expect(['INVITED', 'ACTIVE', 'REVOKED', 'EXPIRED'].map((s) => shareStateLabel(s as never))).toHaveLength(4);
+  });
+
+  it('offers the exact age as its own opt-in field and reads a grant that carries it (FEAT-116)', () => {
+    expect(SHARE_FIELDS).toEqual(['DISPLAY_NAME', 'AGE_BAND', 'AGE_MONTHS', 'INTERESTS_SUMMARY']);
+    expect(shareFieldLabel.AGE_MONTHS).toBe('Tuổi chính xác (tháng)');
+    expect(shareFieldLabel.AGE_BAND).toBe('Độ tuổi');
+    expect(readShareGrant({ ...grant, granted_fields: ['DISPLAY_NAME', 'AGE_MONTHS'] })?.granted_fields).toEqual(['DISPLAY_NAME', 'AGE_MONTHS']);
+  });
+
+  it('keeps the exact age off until the Parent picks it (FEAT-116)', () => {
+    const hook = readFileSync(new URL('../src/parent/presentation/navigation/useProfileShares.ts', import.meta.url), 'utf8');
+    expect(hook.match(/setFields\(\['DISPLAY_NAME'\]\)|useState<ShareField\[\]>\(\['DISPLAY_NAME'\]\)/g)).toHaveLength(2);
+    expect(hook).not.toContain("'AGE_MONTHS'");
   });
 });

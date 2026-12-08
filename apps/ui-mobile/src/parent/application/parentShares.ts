@@ -4,10 +4,11 @@
  * Each reader returns null for an answer that does not match the contract, so a screen never shows half a record.
  */
 
-export type ShareField = 'DISPLAY_NAME' | 'AGE_BAND' | 'INTERESTS_SUMMARY';
+/** AGE_MONTHS (FEAT-116) is the exact age: opt-in, never preselected; the class age then follows the Parent's. */
+export type ShareField = 'DISPLAY_NAME' | 'AGE_BAND' | 'AGE_MONTHS' | 'INTERESTS_SUMMARY';
 export type ShareState = 'INVITED' | 'ACTIVE' | 'REVOKED' | 'EXPIRED';
 
-export const SHARE_FIELDS: readonly ShareField[] = ['DISPLAY_NAME', 'AGE_BAND', 'INTERESTS_SUMMARY'];
+export const SHARE_FIELDS: readonly ShareField[] = ['DISPLAY_NAME', 'AGE_BAND', 'AGE_MONTHS', 'INTERESTS_SUMMARY'];
 
 export type ShareGrant = {
   share_grant_id: string;
@@ -89,6 +90,7 @@ export function readShareDeliveryPage(value: unknown): ShareDeliveryPage | null 
 export const shareFieldLabel: Record<ShareField, string> = {
   DISPLAY_NAME: 'Tên của bé',
   AGE_BAND: 'Độ tuổi',
+  AGE_MONTHS: 'Tuổi chính xác (tháng)',
   INTERESTS_SUMMARY: 'Sở thích của bé',
 };
 

@@ -66,11 +66,11 @@ def application(monkeypatch: pytest.MonkeyPatch) -> Iterator[FastAPI]:
         get_core_database_settings.cache_clear()
 
 
-@pytest.mark.parametrize("refused_field", ["SUPPORT_NEEDS", "CONTEXT_ENTRIES", "AGE_MONTHS"])
+@pytest.mark.parametrize("refused_field", ["SUPPORT_NEEDS", "CONTEXT_ENTRIES"])
 def test_refused_share_fields_return_400_not_supported(
     application: FastAPI, refused_field: str
 ) -> None:
-    """covers: IMPL_REVIEW_E_E3_R1_20261125.md Checks-Least-privilege (all 3 refused fields -> 400 NOT_SUPPORTED)"""
+    """covers: IMPL_REVIEW_E_E3_R1_20261125.md Checks-Least-privilege (refused fields -> 400 NOT_SUPPORTED; AGE_MONTHS is opt-in since FEAT-116)"""
     with TestClient(application) as client:
         res = client.post(
             "/v1/parent/share-grants",

@@ -24,7 +24,7 @@ function shareError(cause: unknown, reading = false): string {
 
 export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, classAgeMonths, onShared }: {
   organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean;
-  /** Age on the class roster; when given, the panel says whether it fits the shared band. */
+  /** Age on the class roster; when given, the panel says whether it fits the shared age or band. */
   classAgeMonths?: number;
   onShared?: () => void;
 }) {
@@ -81,6 +81,8 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
     }
   };
 
+  // FEAT-116: the exact age, when the Parent chose to share it, replaces the band comparison.
+  const sharedAgeMonths = typeof shared?.fields.age_months === "number" ? shared.fields.age_months : null;
   const content = (
       <div className="tp-collapsible-body" role="region" aria-label="Chia sẻ từ phụ huynh">
         <p className="s2l-muted-copy" role="status">{status}</p>
@@ -89,7 +91,9 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
           <div className="tp-field-grid">
             {"display_name" in shared.fields && <p className="tp-field"><strong>Tên hiển thị:</strong> <span>{shared.fields.display_name ?? "Chưa có thông tin"}</span></p>}
             {"age_band" in shared.fields && <p className="tp-field"><strong>Nhóm tuổi:</strong> <span>{shared.fields.age_band ? teacherAgeBandLabel(shared.fields.age_band.band_ref) : "Chưa có thông tin"}</span></p>}
-            {shared.fields.age_band && classAgeMonths !== undefined && <p className="tp-field"><strong>Tuổi ghi trong lớp:</strong> <span>{classAgeMonths} tháng{ageMonthsInBand(classAgeMonths, shared.fields.age_band.band_ref) === false ? " · nằm ngoài nhóm tuổi phụ huynh chia sẻ" : ""}</span></p>}
+            {"age_months" in shared.fields && <p className="tp-field"><strong>Tuổi:</strong> <span>{typeof shared.fields.age_months === "number" ? `${shared.fields.age_months} tháng` : "Chưa có thông tin"}</span></p>}
+            {sharedAgeMonths !== null && classAgeMonths !== undefined && <p className="tp-field"><strong>Tuổi ghi trong lớp:</strong> <span>{classAgeMonths} tháng{classAgeMonths !== sharedAgeMonths ? " · khác tuổi phụ huynh chia sẻ" : ""}</span></p>}
+            {sharedAgeMonths === null && shared.fields.age_band && classAgeMonths !== undefined && <p className="tp-field"><strong>Tuổi ghi trong lớp:</strong> <span>{classAgeMonths} tháng{ageMonthsInBand(classAgeMonths, shared.fields.age_band.band_ref) === false ? " · nằm ngoài nhóm tuổi phụ huynh chia sẻ" : ""}</span></p>}
             {"interests_summary" in shared.fields && <p className="tp-field"><strong>Sở thích:</strong> <span>{shared.fields.interests_summary ?? "Chưa có thông tin"}</span></p>}
           </div>
         </div>}

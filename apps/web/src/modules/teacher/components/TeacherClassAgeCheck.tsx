@@ -17,10 +17,11 @@ function failureMessage(cause: unknown): string {
 }
 
 /**
- * Compares the class age of one child with the age band the Parent shares (FEAT-114 revision 6).
- * The Parent shares only the band, never the exact months, so the Teacher types the months.
+ * Compares the class age of one child with what the Parent shares. With the exact age (FEAT-116,
+ * an opt-in share field) the Teacher takes that age in one click; with only the age band
+ * (FEAT-114 revision 6) the Teacher types the months.
  */
-export function TeacherClassAgeCheck({ organizationId, classId, childId, childName, ageMonths, parentBandRef, canEdit, onSaved }: {
+export function TeacherClassAgeCheck({ organizationId, classId, childId, childName, ageMonths, parentBandRef, parentAgeMonths = null, canEdit, onSaved }: {
   organizationId: string;
   classId: string;
   childId: string;
@@ -28,6 +29,8 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
   ageMonths: number;
   /** Band of the active Parent share; null when the share has no band value. */
   parentBandRef: string | null;
+  /** Exact age of the active Parent share; null when the Parent did not share it. */
+  parentAgeMonths?: number | null;
   canEdit: boolean;
   onSaved: () => void;
 }) {
@@ -38,17 +41,18 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
   const [error, setError] = useState<string | null>(null);
   const pending = useRef<{ signature: string; key: string } | null>(null);
 
-  if (!parentBandRef) return null;
-  const range = teacherAgeBandRange(parentBandRef);
-  const matches = ageMonthsInBand(ageMonths, parentBandRef);
-  const label = teacherAgeBandLabel(parentBandRef);
-  if (matches !== false || !range) return null;
+  const exact = typeof parentAgeMonths === "number";
+  if (exact && parentAgeMonths === ageMonths) return null;
+  if (!exact && !parentBandRef) return null;
+  const range = !exact && parentBandRef ? teacherAgeBandRange(parentBandRef) : null;
+  if (!exact && (!parentBandRef || !range || ageMonthsInBand(ageMonths, parentBandRef) !== false)) return null;
+  const label = parentBandRef ? teacherAgeBandLabel(parentBandRef) : "";
 
-  const value = Number(text);
-  const valid = /^\d{1,3}$/.test(text.trim()) && value >= range.min && value <= range.max;
+  const typed = Number(text);
+  const valid = range !== null && /^\d{1,3}$/.test(text.trim()) && typed >= range.min && typed <= range.max;
 
-  const save = async () => {
-    if (!valid || saving || !canEdit) return;
+  const save = async (value: number) => {
+    if (saving || !canEdit) return;
     setSaving(true);
     setError(null);
     try {
@@ -70,6 +74,24 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
     }
   };
 
+  if (exact) {
+    return (
+      <div className="teacher-class-age-check">
+        <Alert tone="warning" role="status">
+          Tuổi ghi trong lớp của {childName} là {ageMonths} tháng, khác tuổi phụ huynh chia sẻ ({parentAgeMonths} tháng).
+          {!canEdit && " Chỉ giáo viên của lớp đang hoạt động mới sửa được tuổi này."}
+        </Alert>
+        {error && <Alert role="alert" tone="danger">{error}</Alert>}
+        {canEdit && (
+          <Button type="button" variant="secondary" size="sm" loading={saving} disabled={saving} onClick={() => void save(parentAgeMonths)}>
+            {saving ? "Đang lưu…" : `Dùng tuổi phụ huynh chia sẻ (${parentAgeMonths} tháng)`}
+          </Button>
+        )}
+      </div>
+    );
+  }
+  if (!range) return null;
+
   return (
     <div className="teacher-class-age-check">
       <Alert tone="warning" role="status">
@@ -83,7 +105,7 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
         </Button>
       )}
       {canEdit && open && (
-        <form className="teacher-class-age-form" aria-label={`Sửa tuổi trong lớp của ${childName}`} onSubmit={(event) => { event.preventDefault(); void save(); }}>
+        <form className="teacher-class-age-form" aria-label={`Sửa tuổi trong lớp của ${childName}`} onSubmit={(event) => { event.preventDefault(); if (valid) void save(typed); }}>
           <FormField label="Tuổi trong lớp (tháng)" htmlFor={inputId} required
             help={`Nhập số tháng trong khoảng ${range.min}–${range.max} theo nhóm tuổi phụ huynh chia sẻ. Hãy hỏi phụ huynh nếu chưa rõ số tháng.`}
             error={text.trim() && !valid ? `Tuổi phải là số nguyên từ ${range.min} đến ${range.max} tháng.` : undefined}>

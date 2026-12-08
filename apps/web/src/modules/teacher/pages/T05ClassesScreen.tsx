@@ -286,7 +286,13 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
   const parentBandRef = isClassTeacher && selected && shareSummary?.childId === selected.child_id
     ? shareSummary.profile?.fields.age_band?.band_ref ?? null
     : null;
-  const parentBandText = parentBandRef ? `Theo phụ huynh: ${teacherAgeBandLabel(parentBandRef)}` : null;
+  // FEAT-116: when the Parent shares the exact age, it is shown instead of the band.
+  const parentAgeMonths = isClassTeacher && selected && shareSummary?.childId === selected.child_id && typeof shareSummary.profile?.fields.age_months === "number"
+    ? shareSummary.profile.fields.age_months
+    : null;
+  const parentBandText = parentAgeMonths !== null
+    ? `Theo phụ huynh: ${parentAgeMonths} tháng`
+    : parentBandRef ? `Theo phụ huynh: ${teacherAgeBandLabel(parentBandRef)}` : null;
   const otherConsents = consents.filter((consent) => !visibleProfiles.some((profile) => profile.child_id === consent.child_id));
   const tabs: ("profile" | "portfolio" | "parent")[] = isClassTeacher ? ["profile", "portfolio", "parent"] : ["profile"];
   const classRevision = classItem?.class_revision;
@@ -582,7 +588,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
                       </div>
                     )}
 
-            <TeacherClassAgeCheck key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} childName={selected.display_name} ageMonths={selected.age_months} parentBandRef={parentBandRef} canEdit={writable && !busy} onSaved={() => { setNotice("Đã cập nhật tuổi trong lớp."); setReload((value) => value + 1); }} />
+            <TeacherClassAgeCheck key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} childName={selected.display_name} ageMonths={selected.age_months} parentBandRef={parentBandRef} parentAgeMonths={parentAgeMonths} canEdit={writable && !busy} onSaved={() => { setNotice("Đã cập nhật tuổi trong lớp."); setReload((value) => value + 1); }} />
             <div className="teacher-class-tabs" role="tablist" aria-label="Thông tin học sinh" onKeyDown={(event) => { if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return; event.preventDefault(); const index = tabs.indexOf(tab); const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length]; setTab(next); document.getElementById(`teacher-class-tab-${next}`)?.focus(); }}>{tabs.map((item) => <button key={item} id={`teacher-class-tab-${item}`} type="button" role="tab" aria-selected={tab === item} aria-controls={`teacher-class-panel-${item}`} tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)}>{item === "profile" ? "Tổng quan" : item === "portfolio" ? "Ghi nhận nổi bật" : "Phụ huynh"}</button>)}</div>
             <div role="tabpanel" id={`teacher-class-panel-${tab}`} aria-labelledby={`teacher-class-tab-${tab}`}>
               {tab === "profile" && <><div className="teacher-class-facts"><div><small>Tuổi</small><strong>{selected.age_months} tháng</strong><p>{Math.floor(selected.age_months / 12)} tuổi</p>{parentBandText && <p>{parentBandText}</p>}</div><div><small>Đồng ý</small><strong>{consentError ? "Chưa tải được" : consents.some((consent) => consent.child_id === selected.child_id && consent.effective) ? "Còn hiệu lực" : "Chưa có hiệu lực"}</strong><p>{consents.filter((consent) => consent.child_id === selected.child_id && consent.effective).map((consent) => purposeLabel(consent.purpose_ref)).join(", ")}</p></div><div><small>Chia sẻ từ phụ huynh</small><strong>{isClassTeacher ? shareSummary?.childId === selected.child_id ? shareSummary.status : "Đang tải…" : "Chưa tải được"}</strong>{isClassTeacher && shareSummary?.childId === selected.child_id && shareSummary.profile && <p>Đến {formatDateDdMmYyyy(shareSummary.profile.expires_at)}</p>}</div><TeacherProfileInterestsFact key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} reloadKey={reload} /></div><p className="teacher-class-note">Mở tab <b>Ghi nhận nổi bật</b> để xem quan sát của lớp, hoặc <b>Phụ huynh</b> để quản lý chia sẻ và đồng ý.</p></>}

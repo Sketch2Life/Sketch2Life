@@ -66,4 +66,24 @@ describe("Teacher parent share panel", () => {
     expect(await screen.findByText("Nhóm tuổi:")).toBeTruthy();
     expect(screen.queryByText("Tuổi ghi trong lớp:")).toBeNull();
   });
+
+  it("shows the shared exact age and compares the class age with it (FEAT-116)", async () => {
+    const exact: ParentSharedProfile = { ...shared, granted_fields: ["AGE_BAND", "AGE_MONTHS"], fields: { age_band: { band_ref: "age-36-71-months-v1", band_version: "1" }, age_months: 48 } };
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue(exact);
+    const view = render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept classAgeMonths={60} />);
+    expect((await screen.findByText("Tuổi:")).parentElement?.textContent).toBe("Tuổi: 48 tháng");
+    expect(screen.getByText("Nhóm tuổi:").parentElement?.textContent).toBe("Nhóm tuổi: 36–71 tháng");
+    // 60 months is inside the band, yet differs from the exact shared age.
+    expect(screen.getByText("Tuổi ghi trong lớp:").parentElement?.textContent).toBe("Tuổi ghi trong lớp: 60 tháng · khác tuổi phụ huynh chia sẻ");
+    view.unmount();
+    render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept classAgeMonths={48} />);
+    expect((await screen.findByText("Tuổi ghi trong lớp:")).parentElement?.textContent).toBe("Tuổi ghi trong lớp: 48 tháng");
+  });
+
+  it("shows no exact age line for a share without the exact age field (FEAT-116)", async () => {
+    vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue(shared);
+    render(<TeacherParentSharePanel expanded organizationId="org-1" classId="class-1" childId="child-1" canAccept classAgeMonths={80} />);
+    expect(await screen.findByText("Nhóm tuổi:")).toBeTruthy();
+    expect(screen.queryByText("Tuổi:")).toBeNull();
+  });
 });

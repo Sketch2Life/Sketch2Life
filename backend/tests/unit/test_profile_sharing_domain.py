@@ -24,7 +24,7 @@ def test_granted_fields_are_sorted_unique_and_least_privilege() -> None:
     assert normalize_granted_fields(
         ["INTERESTS_SUMMARY", "DISPLAY_NAME", "DISPLAY_NAME"]
     ) == ("DISPLAY_NAME", "INTERESTS_SUMMARY")
-    for refused in ("SUPPORT_NEEDS", "CONTEXT_ENTRIES", "AGE_MONTHS"):
+    for refused in ("SUPPORT_NEEDS", "CONTEXT_ENTRIES"):
         with pytest.raises(ShareFieldError) as error:
             normalize_granted_fields([refused])
         assert error.value.field == "granted_fields"
