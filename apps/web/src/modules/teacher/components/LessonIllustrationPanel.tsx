@@ -4,7 +4,7 @@ import { teacherLessonIllustrationApi } from "../../../shared/api/teacherLessonI
 import { getSvgCatalogAsset, listSvgCatalogAssets, type SvgCatalogAssetResponseV1 } from "../../../shared/api/teacherSvgCatalogApi";
 import { SvgDrawing, SvgThumbnail } from "../../../shared/components/SvgDrawing";
 import { Button } from "../../../shared/ui";
-import { NO_ILLUSTRATION } from "../services/lessonIllustration";
+import { lessonPictureProblem, NO_ILLUSTRATION } from "../services/lessonIllustration";
 import { findLessonSvg } from "../services/lessonSvgMatch";
 
 interface Props {
@@ -17,6 +17,8 @@ interface Props {
   editing: boolean;
   disabled?: boolean;
   onChange?: (next: LessonIllustration) => void;
+  /** Told the file behind a new upload reference, so the slide preview can show it before the lesson is saved. */
+  onLocalPicture?: (assetRef: string, file: File) => void;
 }
 
 type SvgState = { key: string; asset: SvgCatalogAssetResponseV1 | null };
@@ -25,7 +27,7 @@ type SvgState = { key: string; asset: SvgCatalogAssetResponseV1 | null };
  * Illustrations of one lesson (FEAT-114 revision 6): the catalog drawing that fits the topic, and
  * one picture the Teacher uploads. Nothing here calls an AI model.
  */
-export function LessonIllustrationPanel({ organizationId, lessonId, subject, topic, illustration, editing, disabled = false, onChange }: Props) {
+export function LessonIllustrationPanel({ organizationId, lessonId, subject, topic, illustration, editing, disabled = false, onChange, onLocalPicture }: Props) {
   const current = illustration ?? NO_ILLUSTRATION;
   const pickedId = current.svg_hidden ? null : current.svg_catalog_entry_id;
   const headingId = useId();
@@ -76,7 +78,10 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
   // The uploaded picture, shown from the file the Teacher chose or read back from the backend.
   const imageRef = current.image_asset_ref;
   const [picture, setPicture] = useState<{ ref: string; url: string | null } | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // "sending": bytes go to the backend; "checking": the backend verifies and scans the file, which
+  // can take about half a minute when the scanner has to start.
+  const [uploadStage, setUploadStage] = useState<"idle" | "sending" | "checking">("idle");
+  const uploading = uploadStage !== "idle";
   const [uploadError, setUploadError] = useState<string | null>(null);
   const localUrls = useRef(new Map<string, string>());
   useEffect(() => {
@@ -104,16 +109,25 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
 
   const upload = async (file: File | undefined) => {
     if (!file || !lessonId) return;
-    setUploading(true);
+    const problem = lessonPictureProblem(file);
+    if (problem) {
+      setUploadError(problem);
+      if (fileInput.current) fileInput.current.value = "";
+      return;
+    }
+    setUploadStage("sending");
     setUploadError(null);
     try {
-      const ref = await teacherLessonIllustrationApi.upload(file, lessonId);
+      const ref = await teacherLessonIllustrationApi.upload(file, lessonId, undefined, (done, total) => {
+        if (done >= total) setUploadStage("checking");
+      });
       localUrls.current.set(ref, URL.createObjectURL(file));
+      onLocalPicture?.(ref, file);
       change({ image_asset_ref: ref });
     } catch (cause) {
       setUploadError(backendMessage(cause));
     } finally {
-      setUploading(false);
+      setUploadStage("idle");
       if (fileInput.current) fileInput.current.value = "";
     }
   };
@@ -205,7 +219,7 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
                 <input ref={fileInput} type="file" hidden accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-label="Chọn tệp tranh minh họa"
                   onChange={(event) => void upload(event.target.files?.[0])} />
                 <Button type="button" variant="secondary" size="sm" disabled={disabled || uploading} loading={uploading} onClick={() => fileInput.current?.click()}>
-                  {uploading ? "Đang tải lên…" : imageRef ? "Đổi tranh" : "Tải tranh lên"}
+                  {uploadStage === "checking" ? "Đang kiểm tra tệp…" : uploading ? "Đang tải lên…" : imageRef ? "Đổi tranh" : "Tải tranh lên"}
                 </Button>
                 {imageRef && (
                   <Button type="button" variant="ghost" size="sm" disabled={disabled || uploading} onClick={() => change({ image_asset_ref: null })}>
@@ -214,6 +228,7 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
                 )}
               </div>
             )}
+            {uploadStage === "checking" && <p className="tw-sub" role="status">Ảnh đã tải lên. Hệ thống đang kiểm tra an toàn tệp, có thể mất khoảng nửa phút.</p>}
             {uploadError && <p className="cozy-form-error" role="alert">{uploadError}</p>}
           </div>
         )}

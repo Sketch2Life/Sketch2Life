@@ -32,7 +32,12 @@ export function scoreSvgAsset(asset: Pick<SvgCatalogAssetResponseV1, "title_vi" 
   return score;
 }
 
-/** Search phrases for a lesson, most specific first: the drawing subject, then the topic. */
+const MAX_SUBJECT_QUERIES = 5;
+
+/**
+ * Search phrases for a lesson, most specific first: the drawing subject, the subject without its
+ * first word, shorter forms of both (extra words dropped from the end), then the topic.
+ */
 export function lessonSvgQueries(subject: string, topic: string): string[] {
   const seen = new Set<string>();
   const queries: string[] = [];
@@ -45,8 +50,13 @@ export function lessonSvgQueries(subject: string, topic: string): string[] {
   };
   add(subject);
   // "Con cá vàng" also tries "cá vàng": the catalog often names the thing without its classifier.
-  const subjectWords = subject.trim().split(/\s+/);
-  if (subjectWords.length > 1) add(subjectWords.slice(1).join(" "));
+  const subjectWords = subject.trim().split(/\s+/).filter(Boolean);
+  const tailWords = subjectWords.slice(1);
+  if (tailWords.length) add(tailWords.join(" "));
+  // "Con bướm vàng" also tries "con bướm", then "bướm": a describing word at the end is dropped.
+  for (let count = subjectWords.length - 1; count >= 2; count -= 1) add(subjectWords.slice(0, count).join(" "));
+  for (let count = tailWords.length - 1; count >= 1; count -= 1) add(tailWords.slice(0, count).join(" "));
+  queries.length = Math.min(queries.length, MAX_SUBJECT_QUERIES);
   add(topic);
   return queries;
 }

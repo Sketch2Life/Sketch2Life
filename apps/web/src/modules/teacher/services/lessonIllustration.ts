@@ -26,3 +26,19 @@ export function lessonContentSignature(content: LessonContent): string {
   const { illustration, ...rest } = content;
   return JSON.stringify([rest, normalizeIllustration(illustration)]);
 }
+
+const PICTURE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+export const LESSON_PICTURE_MAX_BYTES = 20 * 1024 * 1024;
+export const LESSON_PICTURE_WRONG_TYPE = "Tệp này không phải ảnh JPEG, PNG hoặc WebP. Hãy chọn một tệp ảnh khác.";
+export const LESSON_PICTURE_TOO_LARGE = "Ảnh lớn hơn 20 MiB. Hãy chọn ảnh nhỏ hơn hoặc giảm kích thước ảnh.";
+export const LESSON_PICTURE_EMPTY = "Tệp ảnh trống. Hãy chọn một tệp ảnh khác.";
+
+/** Why a chosen file cannot be the lesson picture, or null when it can be uploaded. */
+export function lessonPictureProblem(file: Pick<File, "name" | "type" | "size">): string | null {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const expected = PICTURE_TYPES[extension];
+  if (!expected || (file.type && file.type.toLowerCase() !== expected)) return LESSON_PICTURE_WRONG_TYPE;
+  if (file.size > LESSON_PICTURE_MAX_BYTES) return LESSON_PICTURE_TOO_LARGE;
+  if (file.size < 1) return LESSON_PICTURE_EMPTY;
+  return null;
+}

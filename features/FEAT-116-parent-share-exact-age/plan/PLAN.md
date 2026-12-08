@@ -1,7 +1,7 @@
 # Feature plan
 
 - Status: APPROVED
-- Plan revision: 1
+- Plan revision: 3
 - Implementation status: NOT_STARTED
 
 ## Goal
@@ -30,3 +30,35 @@ Backend pytest (unit) and, if available, the profile sharing Postgres integratio
 ## Evidence plan
 
 `evidence/RESULTS.md` with commands and results.
+
+## Revision 2: SVG bulk approve all
+
+1. New button "Duyệt tất cả mục chờ duyệt" on the Platform Admin SVG list (`apps/web/src/modules/platform-admin/pages/AdminSvgCatalogPage.tsx`).
+2. Page through `GET /platform/assets?review_state=PENDING_REVIEW` (current source filter) to collect all pending items; one confirm dialog with the total.
+3. Send `bulkApproveSvgCatalogAssets` in chunks of 25 in order; show "Đang duyệt x/y"; keep going after per-item failures; stop on a request error with a message.
+4. One summed receipt and failure list; refresh the list.
+
+Acceptance: 60 pending items give 25/25/10 requests; failures summed; a request error stops; the button is disabled while busy; platform-admin vitest, tsc -b, lint and validators pass.
+
+## Revision 3: Teacher lesson page fixes from the deep staging test
+
+Source: `tmp/web-test-rev6/lesson-deep/REPORT.md` (deploy 94443af5).
+
+1. Slide guide captions follow the lesson's drawing steps in order (step text and figure agree).
+2. Saving without an age band shows a clear Vietnamese error on the field.
+3. A small illustration upload finishes promptly; find why the completion call arrives 25-35 s late and fix it.
+4. Required fields show Vietnamese inline errors, not native browser bubbles.
+5. Activities can be reordered.
+6. The catalog SVG auto-match also finds a drawing when the subject has extra words ("con bướm vàng" finds "Vẽ con bướm").
+7. Different messages for a wrong file type and a file that is too large.
+8. Disabled buttons in light edit mode are readable.
+9. The page writes to the OS clipboard only on an explicit copy action.
+
+Added on 2026-12-08 from the staging test of the lesson "Tổ chim để làm gì?"
+(`tmp/web-test-rev6/lesson-nest/REPORT.md`, bugs 1 and 3); web only, no migration:
+
+10. The slide preview never loses text: a long "Kiến thức" slide starts at the top and scrolls, in the in-page preview and in the deck (light and dark), instead of being centred and cut at both ends.
+11. An activity slide shows no filler text: the "Vật liệu" and "Chuẩn bị" parts are hidden when the lesson gives none.
+12. The picture a Teacher uploads to a lesson shows in the slide preview and the deck (light and dark), on the opening slide: fitted inside the slide, with Vietnamese alt text; a loading state; no broken image on failure; gone when the picture is removed; no layout change for a lesson without a picture. Web only.
+
+Acceptance: a unit test per item; teacher vitest, tsc -b, lint, validators pass; backend tests if the backend changes.

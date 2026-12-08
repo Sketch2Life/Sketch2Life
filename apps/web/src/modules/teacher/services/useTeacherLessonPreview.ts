@@ -11,6 +11,26 @@ export function splitPreviewNotes(value: string): string[] {
     .filter(Boolean)
 }
 
+const sameWords = (left: string, right: string) => {
+  const fold = (value: string) => value.normalize('NFC').toLowerCase().replace(/[\s.,;:!?]+/g, ' ').trim()
+  return fold(left) === fold(right)
+}
+
+/**
+ * A recipe drawing brings its own words for each stage. In a lesson the Teacher's step text is
+ * what the slide shows, so the recipe words stay only when they say the same as the lesson steps;
+ * otherwise they are dropped and the figure is marked as a reference picture.
+ */
+export function lessonStepDrawings(drawings: ProgressiveDrawing[], instructions: string[]): ProgressiveDrawing[] {
+  const agree = drawings.every((drawing, index) => !drawing.caption || sameWords(drawing.caption, instructions[index] ?? ''))
+  if (agree) return drawings
+  return drawings.map((drawing) => {
+    const withoutCaption = { ...drawing }
+    delete withoutCaption.caption
+    return withoutCaption
+  })
+}
+
 type PreviewActivity = {
   activity_ref: string | null
   title: string
@@ -81,7 +101,7 @@ export function useTeacherLessonPreview(values: PreviewValues) {
         const parsed = response.drawings.map(parseProgressiveDrawing)
         const first = parsed[0]
         if (first && parsed.every((item) => item && item.sha256 === first.sha256 && item.source === first.source && item.viewbox.every ( (value, index) => value === first.viewbox[index])) && parsed.some((item) => item && item.strokes.length > 0)) {
-          setDrawings(parsed as ProgressiveDrawing[])
+          setDrawings(lessonStepDrawings(parsed as ProgressiveDrawing[], steps.map((step) => step.instruction)))
         }
       }).catch(() => {})
     }

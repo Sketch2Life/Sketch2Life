@@ -38,6 +38,7 @@ import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
 import { TeacherDeckPresentation } from "../components/TeacherDeckPresentation";
 import { splitPreviewNotes, useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { useLessonPicture } from "../services/useLessonPicture";
 import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
 import type { PublicLessonHit, RemixLessonResult } from "../../../shared/api/teacherLessonLibraryApi";
 
@@ -55,6 +56,34 @@ function activityHasDetails(activity: LessonActivity): boolean {
     activity.preparation_text.trim() ||
     activity.observation_notes.trim(),
   );
+}
+
+/** Required fields that are still empty, in the order they appear in the form. */
+export function missingRequiredFields(content: LessonContent): Array<{ key: string; controlId: string }> {
+  const missing: Array<{ key: string; controlId: string }> = [];
+  const check = (empty: boolean, key: string, controlId: string) => { if (empty) missing.push({ key, controlId }); };
+  check(!content.title.trim(), "title", "lesson-title");
+  check(!content.topic.trim(), "topic", "lesson-topic");
+  check(!isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "ageBand", "lesson-age-band");
+  check(!content.drawing_subject.trim(), "subject", "lesson-drawing-subject");
+  check(!content.objectives.join("").trim(), "objectives", "lesson-objectives");
+  check(!content.drawing_steps_text.trim(), "steps", "lesson-drawing-steps");
+  check(!content.subject_learning_notes.trim(), "notes", "lesson-learning-notes");
+  content.activities.forEach((activity, index) => {
+    check(!activity.title.trim(), `activity-title-${index}`, `lesson-activity-title-${index}`);
+    check(!activity.objective.trim(), `activity-objective-${index}`, `lesson-activity-objective-${index}`);
+    check(!activity.instructions_text.trim(), `activity-instructions-${index}`, `lesson-activity-instructions-${index}`);
+  });
+  return missing;
+}
+
+/** The list with the item at `index` moved one place up (-1) or down (1); unchanged at an end. */
+export function moveListItem<T>(items: readonly T[], index: number, direction: -1 | 1): T[] {
+  const target = index + direction;
+  const next = [...items];
+  if (index < 0 || index >= next.length || target < 0 || target >= next.length) return next;
+  [next[index], next[target]] = [next[target], next[index]];
+  return next;
 }
 
 const blankContent = (): LessonContent => ({ ...BLANK_LESSON, objectives: [""], activities: [blankActivityDraft()] });
@@ -147,6 +176,16 @@ export function TeacherApiLessonPage() {
       observation_notes: activity.observation_notes,
       activity_kind_label: { outdoor: "Ngoài trời", indoor: "Trong lớp", mixed: "Kết hợp" }[activity.activity_kind],
     })),
+  });
+  // The lesson picture on the opening slide of the preview: the saved one when viewing, the form's one when editing.
+  const [localPictures, setLocalPictures] = useState<ReadonlyMap<string, File>>(() => new Map());
+  const previewImageRef = (viewing ? detail?.current_version.content?.illustration : content.illustration)?.image_asset_ref ?? null;
+  const previewPicture = useLessonPicture({
+    organizationId,
+    lessonId: detail?.lesson_id ?? null,
+    imageRef: previewImageRef,
+    localFile: previewImageRef ? localPictures.get(previewImageRef) : undefined,
+    enabled: preview.open,
   });
 
   const leave = useUnsavedDraftGuard(hasUnsavedContent);
@@ -262,6 +301,21 @@ export function TeacherApiLessonPage() {
     activities: content.activities.map((activity, i) => i === index ? { ...activity, ...change } : activity),
   });
 
+  const moveActivity = (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= content.activities.length) return;
+    // The open or closed "Thêm chi tiết" block travels with its activity.
+    setActivityDetailsOverrides((current) => {
+      const next = { ...current };
+      const fromOpen = current[index];
+      const toOpen = current[target];
+      if (toOpen === undefined) delete next[index]; else next[index] = toOpen;
+      if (fromOpen === undefined) delete next[target]; else next[target] = fromOpen;
+      return next;
+    });
+    updateContent({ activities: moveListItem(content.activities, index, direction) });
+  };
+
   const newLesson = () => {
     setSelectedId(null);
     setDetail(null);
@@ -357,12 +411,18 @@ export function TeacherApiLessonPage() {
     event.preventDefault();
     if (needsReview || suggesting) return;
     const payload = normalizedContent();
-    if (!isTeacherAgeBand(payload.target_age_band_ref, payload.target_age_band_version)) {
-      setDetailError("Hãy chọn nhóm tuổi.");
+    // The form has `noValidate`: the browser shows no bubble of its own, so every missing field
+    // gets its Vietnamese message under the field and the first one takes the focus.
+    const missing = missingRequiredFields(payload);
+    if (missing.length > 0) {
+      missing.forEach((field) => touchedFields.touch(field.key));
+      setDetailError(null);
+      setStaleRevision(false);
+      document.getElementById(missing[0].controlId)?.focus();
       return;
     }
-    if (!payload.title || !payload.topic || !payload.drawing_subject || !payload.drawing_steps_text || !payload.subject_learning_notes || payload.objectives.length === 0 || payload.activities.length === 0 || payload.activities.some((activity) => !activity.title || !activity.objective || !activity.instructions_text)) {
-      setDetailError("Điền tiêu đề, chủ đề, nhóm tuổi, mục tiêu, nội dung vẽ và các trường bắt buộc của ít nhất một hoạt động.");
+    if (payload.activities.length === 0) {
+      setDetailError("Giáo án cần ít nhất một hoạt động.");
       return;
     }
     if (payload.objectives.length > 12 || payload.objectives.some((objective) => objective.length > 1000)) {
@@ -621,7 +681,7 @@ export function TeacherApiLessonPage() {
             {remixProvenance && detail?.lesson_id === selectedId && (
               <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
             )}
-            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
+            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} picture={previewPicture} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
             {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
 
             {detail && (
@@ -692,7 +752,7 @@ export function TeacherApiLessonPage() {
                   <LessonReadView content={detail.current_version.content} />
                 </div>
               )}
-              {!viewing && <form id={`${tabIdBase}-form`} className="teacher-lesson-form" onSubmit={(event) => void save(event)}>
+              {!viewing && <form id={`${tabIdBase}-form`} className="teacher-lesson-form" noValidate onSubmit={(event) => void save(event)}>
                 <fieldset className="tp-form-column lesson-ai-lock" disabled={suggesting}>
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-general">
                     <div className="tp-form-section-intro">
@@ -706,7 +766,7 @@ export function TeacherApiLessonPage() {
                       <FormField error={touchedFields.errorFor("topic", !content.topic.trim(), "Nhập chủ đề.")} className="cozy-span-3" label="Chủ đề" htmlFor="lesson-topic" required>
                         <input onBlur={() => touchedFields.touch("topic")} id="lesson-topic" className="cozy-input" maxLength={120} required value={content.topic} onChange={(event) => updateContent({ topic: event.target.value })} />
                       </FormField>
-                      <FormField className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
+                      <FormField error={touchedFields.errorFor("ageBand", !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "Hãy chọn nhóm tuổi.")} className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
                         <Select
                           id="lesson-age-band"
                           value={isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
@@ -745,6 +805,7 @@ export function TeacherApiLessonPage() {
                     editing
                     disabled={saving}
                     onChange={(illustration) => updateContent({ illustration })}
+                    onLocalPicture={(assetRef, file) => setLocalPictures((current) => new Map(current).set(assetRef, file))}
                   />
 
                   <section className="cozy-form-section" aria-labelledby="lesson-sec-script">
@@ -787,6 +848,13 @@ export function TeacherApiLessonPage() {
                             <div className="cozy-form-section-head cozy-span-6">
                               <h4>Hoạt động {index + 1}</h4>
                               {content.activities.length > 1 && (
+                                <div className="teacher-lesson-activity-tools">
+                                <Button type="button" variant="secondary" size="sm" disabled={index === 0} aria-label={`Chuyển hoạt động ${index + 1} lên trên`} onClick={() => moveActivity(index, -1)}>
+                                  ↑ Lên
+                                </Button>
+                                <Button type="button" variant="secondary" size="sm" disabled={index === content.activities.length - 1} aria-label={`Chuyển hoạt động ${index + 1} xuống dưới`} onClick={() => moveActivity(index, 1)}>
+                                  ↓ Xuống
+                                </Button>
                                 <Button
                                   type="button"
                                   variant="danger"
@@ -807,6 +875,7 @@ export function TeacherApiLessonPage() {
                                 >
                                   Xóa hoạt động này
                                 </Button>
+                                </div>
                               )}
                             </div>
                             <FormField error={touchedFields.errorFor(`activity-title-${index}`, !activity.title.trim(), "Nhập tên hoạt động.")} className="cozy-span-4" label="Tên hoạt động" htmlFor={`lesson-activity-title-${index}`} required>

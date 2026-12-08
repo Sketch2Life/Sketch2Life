@@ -333,6 +333,33 @@ export async function listSvgCatalogAssets(
   return backendRequest<SvgPlatformCatalogPageV1>(`${ASSETS_PATH}?${search.toString()}`);
 }
 
+/** The backend list endpoint accepts at most this many items per page. */
+const PENDING_LIST_PAGE_SIZE = 100;
+/** Safety bound so a misbehaving total can never loop forever (100 pages = 10,000 items). */
+const PENDING_LIST_MAX_PAGES = 100;
+
+/** Reads every item that waits for review, across all list pages, keeping the source filter. */
+export async function listPendingSvgCatalogAssets(
+  options: { source?: SvgVisibilityScope | "" } = {},
+): Promise<SvgCatalogAssetResponseV1[]> {
+  const found = new Map<string, SvgCatalogAssetResponseV1>();
+  let offset = 0;
+  for (let pageIndex = 0; pageIndex < PENDING_LIST_MAX_PAGES; pageIndex += 1) {
+    const page = await listSvgCatalogAssets({
+      limit: PENDING_LIST_PAGE_SIZE,
+      offset,
+      reviewState: "PENDING_REVIEW",
+      source: options.source ?? "",
+    });
+    page.items
+      .filter((item) => item.review_state === "PENDING_REVIEW")
+      .forEach((item) => found.set(item.catalog_entry_id, item));
+    offset += page.items.length;
+    if (page.items.length === 0 || offset >= page.total) break;
+  }
+  return [...found.values()];
+}
+
 export async function getSvgCatalogAsset(catalogEntryId: string): Promise<SvgCatalogAssetResponseV1> {
   requiredText(catalogEntryId, "Mã mục SVG", 1, Number.MAX_SAFE_INTEGER);
   return backendRequest<SvgCatalogAssetResponseV1>(`${ASSETS_PATH}/${encodeURIComponent(catalogEntryId)}`);

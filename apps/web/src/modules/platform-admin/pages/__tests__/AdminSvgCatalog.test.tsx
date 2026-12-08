@@ -4,8 +4,9 @@ import pageSource from "../AdminSvgCatalogPage.tsx?raw";
 import panelSource from "../../components/AdminSvgPanels.tsx?raw";
 import { MemoryRouter } from "react-router-dom";
 
-const { createAssetMock, createGuideMock, decideMock, bulkMock, listMock, getMock, importMock, readMock } = vi.hoisted(() => ({
+const { createAssetMock, createGuideMock, decideMock, bulkMock, listMock, pendingMock, getMock, importMock, readMock } = vi.hoisted(() => ({
   listMock: vi.fn(),
+  pendingMock: vi.fn(),
   getMock: vi.fn(),
   importMock: vi.fn(),
   createAssetMock: vi.fn(),
@@ -22,6 +23,7 @@ vi.mock("../../services/svgCatalogAdminService", () => ({
   bulkApproveSvgCatalogAssets: bulkMock,
   SVG_BULK_APPROVAL_LIMIT: 25,
   listSvgCatalogAssets: listMock,
+  listPendingSvgCatalogAssets: pendingMock,
   getSvgCatalogAsset: getMock,
   importSvgSampleAssets: importMock,
   svgCatalogAdminErrorMessage: (error: { code?: string }) => error.code === "SVG_GUIDE_SOURCE_MISMATCH" ? "Hướng dẫn phải dùng đúng phiên bản và mã nguồn của SVG đã chọn." : "Thao tác chưa hoàn tất.",
@@ -70,6 +72,7 @@ beforeEach(() => {
   readMock.mockReset().mockResolvedValue(session(true));
   listMock.mockReset().mockResolvedValue({ contract: "SvgPlatformCatalogPageV1", items: [{ ...asset, document: null }], total: 1 });
   getMock.mockReset().mockResolvedValue(asset);
+  pendingMock.mockReset().mockResolvedValue([]);
   importMock.mockReset();
   createAssetMock.mockReset().mockResolvedValue(asset);
   createGuideMock.mockReset().mockResolvedValue({ guide_revision_id: "guide-revision-1", guide_revision: 1, review_state: "PENDING", guide_sha256: "c".repeat(64) });
@@ -152,6 +155,83 @@ describe("AdminSvgCatalogPage", () => {
       { catalog_entry_id: "svg-entry-1", source_sha256: asset.source_sha256, guide_sha256: null },
       { catalog_entry_id: "svg-entry-2", source_sha256: asset.source_sha256, guide_sha256: null },
     ]);
+  });
+
+  describe("approve all pending items", () => {
+    const sixty = Array.from({ length: 60 }, (_, index) => ({ ...asset, catalog_entry_id: `svg-${index}`, title_vi: `Hình ${index}`, document: null }));
+    const approvedReceipt = (ids: string[], failedIds: string[] = []) => ({
+      contract: "SvgBulkApprovalReceiptV1",
+      approved: ids.length - failedIds.length,
+      failed: failedIds.length,
+      results: ids.map((id) => failedIds.includes(id)
+        ? { catalog_entry_id: id, outcome: "FAILED", code: "INDEPENDENT_REVIEW_REQUIRED" }
+        : { catalog_entry_id: id, outcome: "APPROVED", code: null }),
+    });
+    const requestIds = (call: number) => (bulkMock.mock.calls[call][0] as { catalog_entry_id: string }[]).map((item) => item.catalog_entry_id);
+
+    async function askAll() {
+      fireEvent.click(await screen.findByRole("button", { name: "Duyệt tất cả mục chờ duyệt" }));
+      return screen.findByRole("button", { name: "Duyệt tất cả" });
+    }
+
+    it("sends 60 pending items as 25, 25 and 10 in order and sums the receipts", async () => {
+      pendingMock.mockResolvedValue(sixty);
+      bulkMock.mockImplementation(async (items: { catalog_entry_id: string }[]) => {
+        const ids = items.map((item) => item.catalog_entry_id);
+        return approvedReceipt(ids, ids.filter((id) => id === "svg-3" || id === "svg-55"));
+      });
+      mount();
+      const confirmButton = await askAll();
+      expect(screen.getByText("Duyệt tất cả 60 mục chờ duyệt?")).toBeTruthy();
+      const listCalls = listMock.mock.calls.length;
+      fireEvent.click(confirmButton);
+      expect(await screen.findByText("Đã duyệt 58 mục, 2 mục chưa duyệt được.")).toBeTruthy();
+      expect(bulkMock).toHaveBeenCalledTimes(3);
+      expect(bulkMock.mock.calls.map((call) => (call[0] as unknown[]).length)).toEqual([25, 25, 10]);
+      expect(requestIds(0)[0]).toBe("svg-0");
+      expect(requestIds(1)[0]).toBe("svg-25");
+      expect(requestIds(2)).toEqual(sixty.slice(50).map((item) => item.catalog_entry_id));
+      expect(screen.getByText(/Hình 3: Thao tác chưa hoàn tất/)).toBeTruthy();
+      expect(screen.getByText(/Hình 55: Thao tác chưa hoàn tất/)).toBeTruthy();
+      await waitFor(() => expect(listMock.mock.calls.length).toBeGreaterThan(listCalls));
+    });
+
+    it("stops on a request error and says how many were done", async () => {
+      pendingMock.mockResolvedValue(sixty);
+      bulkMock
+        .mockImplementationOnce(async (items: { catalog_entry_id: string }[]) => approvedReceipt(items.map((item) => item.catalog_entry_id)))
+        .mockRejectedValueOnce(new Error("Dịch vụ lưu trữ chưa sẵn sàng."));
+      mount();
+      fireEvent.click(await askAll());
+      expect(await screen.findByText("Đã dừng sau 25/60 mục vì yêu cầu duyệt bị lỗi: Dịch vụ lưu trữ chưa sẵn sàng.")).toBeTruthy();
+      expect(bulkMock).toHaveBeenCalledTimes(2);
+      expect(screen.getByText("Đã duyệt 25 mục, 0 mục chưa duyệt được.")).toBeTruthy();
+    });
+
+    it("keeps the buttons disabled and shows progress while a batch is running", async () => {
+      pendingMock.mockResolvedValue(sixty);
+      bulkMock.mockReturnValue(new Promise(() => undefined));
+      mount();
+      fireEvent.click(await askAll());
+      expect(await screen.findByText("Đang duyệt 0/60")).toBeTruthy();
+      expect((screen.getByRole("button", { name: "Duyệt tất cả mục chờ duyệt" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "Chọn mục chờ duyệt trên trang" }) as HTMLButtonElement).disabled).toBe(true);
+      fireEvent.click(screen.getByRole("button", { name: "Duyệt tất cả mục chờ duyệt" }));
+      expect(pendingMock).toHaveBeenCalledTimes(1);
+      expect(bulkMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the source filter and reports when nothing waits for review", async () => {
+      mount();
+      await screen.findByRole("button", { name: "Hoa sen" });
+      fireEvent.click(screen.getByRole("combobox", { name: "Lọc theo nguồn" }));
+      fireEvent.click(screen.getByRole("option", { name: "Trường học" }));
+      await waitFor(() => expect(listMock).toHaveBeenLastCalledWith({ ...unfiltered, source: "ORGANIZATION" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Duyệt tất cả mục chờ duyệt" }));
+      expect(await screen.findByText("Không có mục nào chờ duyệt.")).toBeTruthy();
+      expect(pendingMock).toHaveBeenCalledWith({ source: "ORGANIZATION" });
+      expect(bulkMock).not.toHaveBeenCalled();
+    });
   });
 
   it("shows the requested audience and counts public drawings before bulk approval", async () => {

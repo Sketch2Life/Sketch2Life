@@ -274,3 +274,102 @@ it("renders the presentation outside the shell and retains keyboard controls", (
   view.unmount();
   shell.remove();
 });
+
+describe("TeacherDeckPresentation long text and empty activity parts", () => {
+  function deckWithSlide(slide: Record<string, unknown>): TeacherSketchDeck {
+    const server = serverDeckWithSteps(4);
+    const base = { activity_ref: null, bullets: [], steps: [], goal: [], materials: [], preparation: [], instructions: [], safety_notes: [] };
+    const parsed = parseTeacherSketchDeck({ ...server, slides: [...server.slides, { ...base, slide_index: 2, ...slide }] });
+    if (!parsed) throw new Error("The deck should parse");
+    return parsed;
+  }
+
+  it("shows every long knowledge note in a body that starts at the top and scrolls", () => {
+    const notes = Array.from({ length: 14 }, (_, index) => `Ghi chú kiến thức dài số ${index + 1}: tổ là nơi chim đẻ trứng và nuôi con, trẻ quan sát rồi kể lại.`);
+    render(<TeacherDeckPresentation deck={deckWithSlide({ kind: "subject_exploration", title: "Kiến thức", bullets: notes })} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    const body = screen.getByTestId("deck-slide-body");
+    for (const note of notes) expect(body.textContent).toContain(note);
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.className).not.toContain("overflow-hidden");
+    expect(body.getAttribute("tabindex")).toBe("0");
+    const inner = body.firstElementChild as HTMLElement;
+    // min-h-full keeps short text centred and lets long text grow from the top instead of being cut at both ends.
+    expect(inner.className).toContain("min-h-full");
+    expect(inner.className.split(" ")).not.toContain("h-full");
+  });
+
+  it("lets a long opening slide scroll too", () => {
+    const bullets = Array.from({ length: 12 }, (_, index) => `Mục tiêu dài số ${index + 1}`);
+    render(<TeacherDeckPresentation deck={deckWithSlide({ kind: "orientation", title: "Mở đầu", bullets })} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    const body = screen.getByTestId("deck-slide-body");
+    expect(body.className).toContain("overflow-y-auto");
+    expect((body.firstElementChild as HTMLElement).className).toContain("min-h-full");
+  });
+
+  it("hides materials and preparation when the activity has none, with no filler text", () => {
+    render(<TeacherDeckPresentation deck={deckWithSlide({ kind: "approved_activity", title: "Làm tổ", activity_ref: "activity-1", goal: ["Tự làm một chiếc tổ"], instructions: ["Xếp rơm thành vòng tròn"] })} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("Tự làm một chiếc tổ")).toBeTruthy();
+    expect(screen.getByText("Xếp rơm thành vòng tròn")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Vật liệu" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Chuẩn bị" })).toBeNull();
+    expect(screen.queryByText("Theo phần chuẩn bị trong giáo án.")).toBeNull();
+    expect(screen.queryByText("Giáo viên chuẩn bị trước hoạt động.")).toBeNull();
+  });
+
+  it("still shows materials and preparation that the lesson gives", () => {
+    render(<TeacherDeckPresentation deck={deckWithSlide({ kind: "approved_activity", title: "Làm tổ", activity_ref: "activity-1", goal: ["Tự làm một chiếc tổ"], materials: ["Rơm khô"], preparation: ["Bày khay vật liệu"], instructions: ["Xếp rơm thành vòng tròn"] })} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByRole("heading", { name: "Vật liệu" })).toBeTruthy();
+    expect(screen.getByText("Rơm khô")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Chuẩn bị" })).toBeTruthy();
+    expect(screen.getByText("Bày khay vật liệu")).toBeTruthy();
+  });
+});
+
+describe("TeacherDeckPresentation lesson picture", () => {
+  // Slide 1 is the drawing guide, slide 2 the opening slide "Opening".
+  const deck = () => parseTeacherSketchDeck(serverDeckWithSteps(4, true))!;
+  const openOpening = () => fireEvent.keyDown(window, { key: "ArrowRight" });
+
+  it("shows the lesson picture on the opening slide, fitted inside it, with Vietnamese alt text", () => {
+    render(<TeacherDeckPresentation deck={deck()} picture={{ status: "ready", url: "blob:lesson-picture" }} onClose={() => {}} />);
+    expect(screen.queryByTestId("deck-lesson-picture")).toBeNull();
+    openOpening();
+    const image = screen.getByRole("img", { name: "Tranh minh họa của giáo án: Opening" }) as HTMLImageElement;
+    expect(image.getAttribute("src")).toBe("blob:lesson-picture");
+    expect(image.className).toContain("object-contain");
+    expect(image.className).toContain("max-w-full");
+    expect(image.className).toMatch(/max-h-\[/);
+    expect(screen.getByTestId("deck-slide-body").contains(image)).toBe(true);
+  });
+
+  it("says that the picture is loading and shows no image yet", () => {
+    render(<TeacherDeckPresentation deck={deck()} picture={{ status: "loading" }} onClose={() => {}} />);
+    openOpening();
+    expect(screen.getByText("Đang tải tranh minh họa…")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /Tranh minh họa/ })).toBeNull();
+  });
+
+  it("hides a picture that the browser cannot draw", () => {
+    render(<TeacherDeckPresentation deck={deck()} picture={{ status: "ready", url: "blob:broken" }} onClose={() => {}} />);
+    openOpening();
+    fireEvent.error(screen.getByRole("img", { name: /Tranh minh họa/ }));
+    expect(screen.queryByRole("img", { name: /Tranh minh họa/ })).toBeNull();
+    expect(screen.queryByTestId("deck-lesson-picture")).toBeNull();
+  });
+
+  it("keeps the opening slide layout unchanged when the lesson has no picture", () => {
+    const withoutProp = render(<TeacherDeckPresentation deck={deck()} onClose={() => {}} />);
+    openOpening();
+    const plain = screen.getByTestId("deck-slide-body").innerHTML;
+    expect(screen.queryByTestId("deck-lesson-picture")).toBeNull();
+    withoutProp.unmount();
+    render(<TeacherDeckPresentation deck={deck()} picture={null} onClose={() => {}} />);
+    openOpening();
+    expect(screen.getByTestId("deck-slide-body").innerHTML).toBe(plain);
+    expect((screen.getByTestId("deck-slide-body").firstElementChild as HTMLElement).className).toBe("flex min-h-full items-center");
+  });
+});
