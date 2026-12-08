@@ -75,6 +75,20 @@ sa.Index(
     PARENT_GROUP_MEMBERS.c.membership_id.desc(),
 )
 
+# FEAT-117: which of the Parent's own children a group is for. The Parent sets it; the school never sees it.
+PARENT_GROUP_MEMBER_CHILDREN = sa.Table(
+    "be1_parent_group_member_children",
+    CORE_METADATA,
+    sa.Column(
+        "membership_id",
+        sa.String(36),
+        sa.ForeignKey("be1_parent_group_members.membership_id", ondelete="CASCADE"),
+        primary_key=True,
+    ),
+    sa.Column("parent_profile_id", sa.String(36), primary_key=True),
+    sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.func.now(), nullable=False),
+)
+
 UPLOAD_SESSIONS = sa.Table(
     "core_upload_sessions",
     CORE_METADATA,

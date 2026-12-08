@@ -17,6 +17,9 @@ export class ParentFamilyUseCases {
   }
   listGroupLessons(parentGroupId: string) { return this.api.listParentGroupLessons(parentGroupId); }
   leaveGroup(membership: ParentGroupMembership) { return this.api.leaveParentGroup(membership); }
+  setGroupChildren(membershipId: string, profileIds: string[]) {
+    return this.api.setParentGroupChildren(membershipId, [...new Set(profileIds)]);
+  }
   declineGroupInvitation(membershipId: string) { return this.api.declineParentGroupInvitation(membershipId); }
   acceptGroupInvitation(membershipId: string) { return this.api.acceptParentGroupInvitation(membershipId); }
 

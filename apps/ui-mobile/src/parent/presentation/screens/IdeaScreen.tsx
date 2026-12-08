@@ -126,7 +126,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
       title="Ý tưởng buổi vẽ"
       onBack={props.onBack}
       footer={<PrimaryButton
-        label={openPathGuide ? 'Mở gợi ý nét vẽ' : props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
+        label={props.lesson ? 'Xem slide giáo án' : props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
         disabled={!props.canContinue || props.guideBusy}
         onPress={openPathGuide ? props.onGenerateGuide : props.onContinue}
       />}
@@ -178,8 +178,14 @@ export function IdeaScreen(props: Props): React.JSX.Element {
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={palette.muted} accessible={false} />
-        </TouchableOpacity> : null}
-        <Pressable
+        </TouchableOpacity>
+        {props.lesson ? <View style={[styles.optionRow, styles.divided]}>
+          <Ionicons name="color-wand-outline" size={22} color={palette.violet} accessible={false} />
+          <View style={styles.headingCopy}>
+            <Text style={styles.optionTitle}>Nét vẽ mẫu</Text>
+            <Text style={styles.mutedText}>Có trong slide giáo án ở bước tiếp theo</Text>
+          </View>
+        </View> : <Pressable
           accessibilityRole="switch"
           accessibilityLabel="Gợi ý nét vẽ"
           accessibilityHint="Bật hoặc tắt gợi ý nét vẽ cho buổi này"
@@ -193,27 +199,8 @@ export function IdeaScreen(props: Props): React.JSX.Element {
             <Text style={styles.mutedText}>Tùy chọn</Text>
           </View>
           <SwitchIndicator checked={props.guideEnabled} />
-        </Pressable>
-        {props.guideEnabled && !openPathGuide ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
-        {props.guideEnabled && !props.pathLesson && (props.sharedGuides?.length ?? 0) > 0 ? <View style={styles.shared}>
-          <Text style={styles.optionTitle}>Hướng dẫn thầy cô chia sẻ</Text>
-          {props.sharedGuides?.map((item) => <TouchableOpacity
-            key={`${item.kind}-${item.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={`Mở hướng dẫn vẽ ${item.name_vi}, ${item.step_count} bước`}
-            activeOpacity={0.84}
-            disabled={props.guideBusy}
-            onPress={() => props.onOpenSharedGuide?.(item)}
-            style={[styles.optionRow, styles.divided]}
-          >
-            <Ionicons name={item.kind === 'subject' ? 'sparkles-outline' : 'people-outline'} size={22} color={palette.violet} accessible={false} />
-            <View style={styles.headingCopy}>
-              <Text style={styles.optionTitle} numberOfLines={1}>{item.name_vi}</Text>
-              <Text style={styles.mutedText}>{item.step_count} bước vẽ</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={palette.muted} accessible={false} />
-          </TouchableOpacity>)}
-        </View> : null}
+        </Pressable>}
+        {props.guideEnabled && !props.lesson ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
         {props.guideError ? <Notice text={props.guideError} tone="warning" /> : null}
       </Card>
     </ScreenFrame>

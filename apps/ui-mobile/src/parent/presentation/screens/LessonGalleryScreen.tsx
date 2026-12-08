@@ -20,6 +20,8 @@ type Props = {
   error: string;
   onOpenLesson: (lessonId: string) => void;
   onUseLesson: (lesson: LessonDetail) => void;
+  /** FEAT-117: open the lesson as slides, with the strokes of each drawing step. */
+  onOpenSlides?: (lesson: LessonDetail) => void;
   onAcceptLessonInvitation: (invitationId: string) => void;
   onDeclineLessonInvitation: (invitationId: string) => void;
   onAcceptGroupInvitation: (membershipId: string) => void;
@@ -251,9 +253,12 @@ export function LessonGalleryScreen(props: Props): React.JSX.Element {
         </DetailSection>
       ) : null}
 
+      {props.onOpenSlides ? (
+        <SecondaryButton icon="albums-outline" label="Xem dạng slide" onPress={() => props.onOpenSlides?.(props.selectedLesson!)} />
+      ) : null}
       <PrimaryLessonButton
-        label={selectedVersion ? 'Bài học đã được chọn' : isPicker ? 'Chọn bài học này' : 'Dùng bài học này'}
-        disabled={selectedVersion}
+        label={isPicker ? (selectedVersion ? 'Bài học đã được chọn' : 'Chọn bài học này') : 'Dùng bài học này'}
+        disabled={isPicker && selectedVersion}
         onPress={() => props.onUseLesson(props.selectedLesson!)}
       />
       {props.feedback && !isPicker ? <LessonFeedbackSection state={props.feedback} /> : null}
