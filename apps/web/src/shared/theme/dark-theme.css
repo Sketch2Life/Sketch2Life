@@ -151,6 +151,9 @@ html[data-theme="dark"][data-theme="dark"][data-portal] .s2l-ui-button.bg-danger
 html[data-theme="dark"][data-theme="dark"] .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-record-list a:hover > svg,
 html[data-theme="dark"][data-theme="dark"] .s2l-nav-ai-status.is-pending { color: var(--s2l-ui-primary-hover); }
 
+/* Inbox: the link that opens a notice takes the primary fill as its text colour (InboxPage.css). */
+html[data-theme="dark"][data-theme="dark"] .s2l-inbox .s2l-inbox-open { color: var(--s2l-ui-link); }
+
 /* Platform admin dashboard: the selected chart range. */
 html[data-theme="dark"][data-theme="dark"][data-portal="platform"] .pa-dashboard-v3 .pa-dashboard-range-picker button[aria-pressed="true"] { color: var(--s2l-ui-primary-ink); }
 

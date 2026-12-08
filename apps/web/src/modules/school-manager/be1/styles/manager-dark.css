@@ -73,3 +73,13 @@ html[data-portal="school-be1"][data-theme="dark"] .school-manager-overview-card:
 
 /* Quota products: the "monthly" badge keeps a fixed dark label on a token background. */
 html[data-portal="school-be1"][data-theme="dark"] .manager-quota-product-top > span.is-monthly { color: var(--s2l-ui-butter-ink); }
+
+/* Class archive action: it keeps a soft danger fill (manager-business.css), so it takes the light
+   danger ink. The dark label that shared/theme/dark-theme.css gives a filled danger button is
+   unreadable on the soft fill, and each selector here outranks its rest or hover rule there. */
+html[data-portal="school-be1"][data-theme="dark"] .manager-business-lifecycle .s2l-ui-button.bg-danger-base.cozy-form-action-danger:not(:disabled),
+html[data-portal="school-be1"][data-theme="dark"] .manager-business-lifecycle .s2l-ui-button.bg-danger-base.cozy-form-action-danger:hover:not(:disabled) { color: var(--s2l-ui-danger-ink); }
+
+/* Helper lines with a fixed light-theme grey: the review count and the empty class detail. */
+html[data-portal="school-be1"][data-theme="dark"] .manager-review-summary,
+html[data-portal="school-be1"][data-theme="dark"] .manager-class-detail-empty p { color: var(--s2l-ui-ink-soft); }
