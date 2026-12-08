@@ -359,6 +359,27 @@ class ParentGroupMembershipV1(StrictLessonModel):
     organization_display_name: str | None = None
     member_count: int | None = Field(default=None, ge=0)
     shared_lesson_count: int | None = Field(default=None, ge=0)
+    # FEAT-117: the Parent's own children this group is for. Optional for older clients; [] = not set yet.
+    child_profile_ids: list[str] | None = None
+
+
+ParentProfileId = Annotated[
+    str,
+    Field(pattern=r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"),
+]
+
+
+class SetParentGroupChildrenRequestV1(StrictLessonModel):
+    """FEAT-117: replaces the set of the Parent's children a group membership is for."""
+
+    contract: Literal["SetParentGroupChildrenRequestV1"] = "SetParentGroupChildrenRequestV1"
+    profile_ids: list[ParentProfileId] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def unique_profiles(self) -> SetParentGroupChildrenRequestV1:
+        if len({value.lower() for value in self.profile_ids}) != len(self.profile_ids):
+            raise ValueError("profile_ids must be unique")
+        return self
 
 
 class ParentGroupInvitationPageV1(StrictLessonModel):

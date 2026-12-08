@@ -14184,6 +14184,30 @@ MOUNTED_OPERATIONS[(
     ),
 }
 MOUNTED_OPERATIONS[(
+    "put",
+    "/api/lesson-library/v1/me/parent-group-memberships/{membership_id}/children",
+)] = {
+    "purpose": "FEAT-117: Parent chọn nhóm phụ huynh này dành cho bé nào trong các hồ sơ bé của mình.",
+    "request_inputs": (
+        "path `membership_id*`: string; "
+        "application/json (required): SetParentGroupChildrenRequestV1 "
+        "(`profile_ids`: up to 20 unique child profile UUIDs; [] clears the set)"
+    ),
+    "surface": "Lesson Library",
+    "tag": "Parent — Invitations & Lesson Library",
+    "handler": "lesson_library.py::set_parent_group_children",
+    "authentication": "HTTPBearer (bearer)",
+    "verification": (
+        "Only the authenticated Parent's own INVITED or ACTIVE membership and the Parent's own ACTIVE child "
+        "profiles are accepted; anything else answers 404. The call replaces the set, so a repeat gives the "
+        "same result. Unit-tested in test_lesson_library_parent_group_identity.py."
+    ),
+    "responses": (
+        {"status": "200", "description": "Successful Response; Cache-Control: private, no-store; child_profile_ids is the stored set", "media_type": "application/json", "schema_name": "ParentGroupMembershipV1"},
+        {"status": "422", "description": "Validation Error", "media_type": "application/json", "schema_name": "HTTPValidationError"},
+    ),
+}
+MOUNTED_OPERATIONS[(
     "get",
     "/api/lesson-library/v1/organizations/{organization_id}/parent-groups/{parent_group_id}/members",
 )] = {

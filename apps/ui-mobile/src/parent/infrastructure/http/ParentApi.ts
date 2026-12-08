@@ -676,6 +676,16 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
+  /** FEAT-117: which of the parent's own children a group is for. */
+  setParentGroupChildren(membershipId: string, profileIds: string[]): Promise<ParentGroupMembership> {
+    return this.readChecked(
+      `/api/lesson-library/v1/me/parent-group-memberships/${encodeURIComponent(membershipId)}/children`,
+      readParentGroupMembership,
+      'PUT',
+      { contract: 'SetParentGroupChildrenRequestV1', profile_ids: profileIds },
+    );
+  }
+
   /** FEAT-115: the Parent's own leave, through the membership route the server already offers. */
   leaveParentGroup(membership: ParentGroupMembership): Promise<ParentGroupMembership> {
     const path = [

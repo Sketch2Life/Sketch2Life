@@ -1,24 +1,27 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
+import { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } from '@react-native-google-signin/google-signin';
 import { authTokens } from './AuthVisuals';
 import { Notice, palette } from './ui';
-
-WebBrowser.maybeCompleteAuthSession();
 
 type Props = {
   variant?: 'default' | 'auth';
   busy: boolean;
+  /** Kept for configuration compatibility; the native sign-in identifies the Android app by package and SHA-1. */
   googleAndroidClientId: string;
   googleWebClientId: string;
   onIdToken: (idToken: string) => Promise<void>;
   onError: (message: string) => void;
 };
 
-export function GoogleSignInButton({ variant = 'default', busy, googleAndroidClientId, googleWebClientId, onIdToken, onError }: Props): React.JSX.Element {
-  const configured = Boolean(googleAndroidClientId && googleWebClientId);
+/**
+ * FEAT-117 rev 2: Google sign-in uses the native Google account chooser. The ID token is issued for the Firebase web
+ * client and goes to Firebase `accounts:signInWithIdp` unchanged. The browser flow it replaces needed a custom-scheme
+ * redirect that Google no longer allows for Android OAuth clients.
+ */
+export function GoogleSignInButton({ variant = 'default', busy, googleWebClientId, onIdToken, onError }: Props): React.JSX.Element {
+  const configured = Boolean(googleWebClientId) && Platform.OS === 'android';
   if (!configured) {
     return (
       <View style={styles.unavailableGroup}>
@@ -31,7 +34,6 @@ export function GoogleSignInButton({ variant = 'default', busy, googleAndroidCli
   return (
     <ConfiguredGoogleSignInButton
       busy={busy}
-      googleAndroidClientId={googleAndroidClientId}
       googleWebClientId={googleWebClientId}
       onIdToken={onIdToken}
       onError={onError}
@@ -40,37 +42,42 @@ export function GoogleSignInButton({ variant = 'default', busy, googleAndroidCli
   );
 }
 
-function ConfiguredGoogleSignInButton({ variant = 'default', busy, googleAndroidClientId, googleWebClientId, onIdToken, onError }: Props): React.JSX.Element {
-  const handledResponse = useRef<string>('');
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    androidClientId: googleAndroidClientId,
-    webClientId: googleWebClientId,
-    selectAccount: true,
-  });
+function ConfiguredGoogleSignInButton({ variant = 'default', busy, googleWebClientId, onIdToken, onError }: Omit<Props, 'googleAndroidClientId'>): React.JSX.Element {
+  const [signingIn, setSigningIn] = useState(false);
 
-  useEffect(() => {
-    if (!response || response.type !== 'success') return;
-    const idToken = response.params.id_token ?? response.authentication?.idToken ?? '';
-    const fingerprint = `${response.type}:${idToken.slice(-12)}`;
-    if (handledResponse.current === fingerprint) return;
-    handledResponse.current = fingerprint;
-    if (!idToken) {
-      onError('Chưa thể xác thực bằng Google. Hãy thử lại hoặc dùng email.');
-      return;
+  async function signIn(): Promise<void> {
+    setSigningIn(true);
+    try {
+      GoogleSignin.configure({ webClientId: googleWebClientId, offlineAccess: false });
+      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+      // Clear the last Google choice so the parent always picks the account.
+      await GoogleSignin.signOut().catch(() => null);
+      const response = await GoogleSignin.signIn();
+      if (!isSuccessResponse(response)) return;
+      const idToken = response.data.idToken ?? '';
+      if (!idToken) {
+        onError('Chưa thể xác thực bằng Google. Hãy thử lại hoặc dùng email.');
+        return;
+      }
+      await onIdToken(idToken);
+    } catch (cause) {
+      const code = isErrorWithCode(cause) ? String(cause.code) : 'UNKNOWN';
+      console.warn('parent_google_sign_in_failed', { code });
+      if (code === statusCodes.SIGN_IN_CANCELLED || code === statusCodes.IN_PROGRESS) return;
+      if (code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+        onError('Máy chưa có Google Play services. Hãy cập nhật Google Play hoặc dùng email.');
+        return;
+      }
+      onError('Chưa thể hoàn tất đăng nhập bằng Google. Hãy thử lại hoặc dùng email.');
+    } finally {
+      setSigningIn(false);
     }
-    void onIdToken(idToken);
-  }, [onError, onIdToken, response]);
-
-  useEffect(() => {
-    if (response?.type !== 'error') return;
-    onError('Chưa thể hoàn tất đăng nhập bằng Google. Hãy thử lại hoặc dùng email.');
-  }, [onError, response]);
+  }
 
   return <GoogleActionButton
     variant={variant}
-    busy={busy}
-    disabled={!request}
-    onPress={() => { void promptAsync().catch(() => onError('Chưa thể mở đăng nhập Google. Hãy thử lại hoặc dùng email.')); }}
+    busy={busy || signingIn}
+    onPress={() => { void signIn(); }}
   />;
 }
 

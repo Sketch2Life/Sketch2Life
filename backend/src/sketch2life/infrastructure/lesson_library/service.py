@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from tempfile import SpooledTemporaryFile
 from typing import Any, Callable, NoReturn
-from uuid import NAMESPACE_URL, uuid4, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -51,6 +51,7 @@ from sketch2life.infrastructure.lesson_library.tables import (
     LIBRARY_ITEMS,
     LIBRARY_VERSION_LINEAGE,
     LIBRARY_VERSIONS,
+    PARENT_GROUP_MEMBER_CHILDREN,
     PARENT_GROUP_MEMBERS,
     PARENT_GROUPS,
     SOURCE_DOCUMENTS,
@@ -67,6 +68,7 @@ from sketch2life.infrastructure.persistence.be1_models import (
     OrganizationAssignmentModel,
     OrganizationModel,
 )
+from sketch2life.infrastructure.persistence.parent_models import ParentChildProfileModel
 from sketch2life.infrastructure.persistence.core_models import (
     CoreAggregateRevisionModel,
     CoreAssetMetadataModel,
@@ -2667,7 +2669,7 @@ class LessonLibraryService:
             next_cursor = self._encode_cursor(rows[-1]["invited_at"], rows[-1]["membership_id"])
         return {
             "contract": "ParentGroupInvitationPageV1",
-            "items": [self._membership_response(row) for row in rows],
+            "items": self._with_child_profile_ids([self._membership_response(row) for row in rows]),
             "next_cursor": next_cursor,
         }
 
@@ -2709,7 +2711,7 @@ class LessonLibraryService:
             )
         return {
             "contract": "ParentGroupMembershipPageV1",
-            "items": [self._membership_response(row) for row in rows],
+            "items": self._with_child_profile_ids([self._membership_response(row) for row in rows]),
             "next_cursor": next_cursor,
         }
 
@@ -3628,6 +3630,91 @@ class LessonLibraryService:
                 }
             )
         return {"contract": "ParentLessonPageV1", "items": items, "next_cursor": next_cursor}
+
+    def _child_profile_ids(self, membership_ids: list[str]) -> dict[str, list[str]]:
+        """FEAT-117: the Parent's children each membership is for, in a stable order."""
+
+        found: dict[str, list[str]] = {membership_id: [] for membership_id in membership_ids}
+        if not membership_ids:
+            return found
+        rows = self.db.execute(
+            select(
+                PARENT_GROUP_MEMBER_CHILDREN.c.membership_id,
+                PARENT_GROUP_MEMBER_CHILDREN.c.parent_profile_id,
+            )
+            .where(PARENT_GROUP_MEMBER_CHILDREN.c.membership_id.in_(membership_ids))
+            .order_by(PARENT_GROUP_MEMBER_CHILDREN.c.parent_profile_id)
+        ).all()
+        for membership_id, profile_id in rows:
+            found.setdefault(membership_id, []).append(profile_id)
+        return found
+
+    def _with_child_profile_ids(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        children = self._child_profile_ids([item["membership_id"] for item in items])
+        for item in items:
+            item["child_profile_ids"] = children.get(item["membership_id"], [])
+        return items
+
+    def set_parent_group_children(
+        self,
+        *,
+        membership_id: str,
+        parent_principal_ref: str,
+        owner_issuer: str,
+        profile_ids: list[str],
+    ) -> dict[str, Any]:
+        """FEAT-117: replace the set of the Parent's own children a group is for.
+
+        Only the Parent's own INVITED or ACTIVE membership, and only the Parent's own ACTIVE child profiles, are
+        accepted; anything else reads as absent (404), so no other Parent's records are revealed.
+        """
+
+        audience_refs = self._parent_audience_refs(parent_principal_ref)
+        membership = self.db.execute(
+            select(PARENT_GROUP_MEMBERS)
+            .where(
+                PARENT_GROUP_MEMBERS.c.membership_id == membership_id,
+                PARENT_GROUP_MEMBERS.c.parent_principal_ref.in_(audience_refs),
+                PARENT_GROUP_MEMBERS.c.state.in_(("invited", "active")),
+            )
+            .with_for_update()
+        ).mappings().one_or_none()
+        if membership is None:
+            fail(404, "RESOURCE_NOT_FOUND", "Parent group membership was not found")
+        wanted = sorted({value.lower() for value in profile_ids})
+        if wanted:
+            owned = set(
+                str(value).lower()
+                for value in self.db.scalars(
+                    select(ParentChildProfileModel.parent_profile_id).where(
+                        ParentChildProfileModel.parent_profile_id.in_([UUID(value) for value in wanted]),
+                        ParentChildProfileModel.owner_issuer == owner_issuer,
+                        ParentChildProfileModel.owner_subject == parent_principal_ref,
+                        ParentChildProfileModel.state == "ACTIVE",
+                    )
+                )
+            )
+            if owned != set(wanted):
+                fail(404, "PROFILE_NOT_FOUND", "Child profile was not found")
+        self.db.execute(
+            PARENT_GROUP_MEMBER_CHILDREN.delete().where(
+                PARENT_GROUP_MEMBER_CHILDREN.c.membership_id == membership_id
+            )
+        )
+        if wanted:
+            self.db.execute(
+                PARENT_GROUP_MEMBER_CHILDREN.insert(),
+                [{"membership_id": membership_id, "parent_profile_id": value} for value in wanted],
+            )
+        self._commit()
+        row = self.db.execute(
+            self._membership_with_organization_stmt().where(
+                PARENT_GROUP_MEMBERS.c.membership_id == membership_id
+            )
+        ).mappings().one()
+        response = self._membership_response(row)
+        response["child_profile_ids"] = wanted
+        return response
 
     def list_parent_group_lessons(
         self, *, parent_principal_ref: str, parent_group_id: str, limit: int,

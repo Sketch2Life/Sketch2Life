@@ -21,6 +21,7 @@
     "@babel/runtime": "^8.0.5",
     "@expo/metro-runtime": "~4.0.1",
     "@expo/vector-icons": "^14.0.4",
+    "@react-native-google-signin/google-signin": "13.3.1",
     "@sketch2life/art-renderer": "workspace:*",
     "expo": "~52.0.32",
     "expo-application": "~6.0.2",

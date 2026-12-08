@@ -135,6 +135,8 @@ export interface ParentApiPort {
   listParentGroupInvitationPage(): Promise<ParentGroupMembershipPage>;
   listParentGroupLessons(parentGroupId: string): Promise<{ contract: string; items: LessonSummary[]; next_cursor: string | null }>;
   leaveParentGroup(membership: ParentGroupMembership): Promise<ParentGroupMembership>;
+  /** FEAT-117: which of the parent's children a group is for (replaces the set). */
+  setParentGroupChildren(membershipId: string, profileIds: string[]): Promise<ParentGroupMembership>;
   getLessonFeedbackState(lessonId: string): Promise<{ feedback: LessonFeedback | null }>;
   sendLessonFeedback(lessonId: string, feedbackText: string): Promise<LessonFeedback>;
   listLessonFeedbackReplies(lessonId: string): Promise<LessonFeedbackReplyPage>;

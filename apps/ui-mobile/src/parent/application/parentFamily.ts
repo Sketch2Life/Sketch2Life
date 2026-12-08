@@ -20,6 +20,8 @@ export type ParentGroupMembership = {
   organization_display_name?: string | null;
   member_count?: number | null;
   shared_lesson_count?: number | null;
+  /** FEAT-117: the parent's own children this group is for; absent from older answers, [] when not set yet. */
+  child_profile_ids?: string[] | null;
 };
 
 export type ParentGroupMembershipPage = { items: ParentGroupMembership[]; next_cursor: string | null };
@@ -96,7 +98,24 @@ export function readParentGroupMembership(value: unknown): ParentGroupMembership
     organization_display_name: isText(value.organization_display_name) ? value.organization_display_name : null,
     member_count: isCount(value.member_count) ? value.member_count : null,
     shared_lesson_count: isCount(value.shared_lesson_count) ? value.shared_lesson_count : null,
+    child_profile_ids: Array.isArray(value.child_profile_ids) && value.child_profile_ids.every(isText)
+      ? [...value.child_profile_ids as string[]]
+      : null,
   };
+}
+
+/**
+ * FEAT-117: does this group belong under this child? A group the parent has not linked to any child (or an answer
+ * from an older server) shows under every child, so nothing is hidden by mistake.
+ */
+export function groupIsForChild(item: ParentGroupMembership, profileId: string | null): boolean {
+  const children = item.child_profile_ids ?? [];
+  if (!profileId || children.length === 0) return true;
+  return children.some((id) => id.toLowerCase() === profileId.toLowerCase());
+}
+
+export function groupHasNoChild(item: ParentGroupMembership): boolean {
+  return (item.child_profile_ids ?? []).length === 0;
 }
 
 export function readParentGroupMembershipPage(value: unknown): ParentGroupMembershipPage | null {

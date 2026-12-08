@@ -17,6 +17,10 @@ type Props = {
   onRefreshPendingDeletion: (profileId: string) => void;
   onOpenNotes: () => void;
   onOpenTeacher: () => void;
+  /** FEAT-117: the parent groups this child is in. */
+  onOpenGroups: () => void;
+  /** How many groups the parent linked to this child, when known. */
+  groupCount?: number | null;
   onBack: () => void;
 };
 
@@ -33,6 +37,8 @@ export function ChildProfileScreen({
   onRefreshPendingDeletion,
   onOpenNotes,
   onOpenTeacher,
+  onOpenGroups,
+  groupCount = null,
   onBack,
 }: Props): React.JSX.Element {
   const eligibility = parentProfileAgeEligibility(profile);
@@ -67,6 +73,13 @@ export function ChildProfileScreen({
         <ListRow icon="create-outline" label="Sửa hồ sơ" disabled={Boolean(busy) || eligibility !== 'supported'} onPress={() => onEdit(profile)} />
         <ListRow icon="document-text-outline" label="Ghi chú về bé" onPress={onOpenNotes} />
         <ListRow icon="school-outline" label="Giáo viên" spoken="Chia sẻ với giáo viên và bài giáo viên đã dạy" onPress={onOpenTeacher} />
+        <ListRow
+          icon="people-outline"
+          label="Nhóm phụ huynh"
+          spoken={`Nhóm phụ huynh của ${profile.display_name}`}
+          value={typeof groupCount === 'number' ? `${groupCount} nhóm` : null}
+          onPress={onOpenGroups}
+        />
       </SettingsSection>
 
       {!deletionPending ? (

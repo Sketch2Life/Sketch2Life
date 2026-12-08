@@ -123,8 +123,9 @@ const previewGroups: ParentGroupsState = {
     { membership_id: 'm2', parent_group_id: 'g2', organization_id: 'o1', state: 'ACTIVE', invited_at: '2026-10-02T08:00:00Z', expires_at: null, accepted_at: '2026-10-03T08:00:00Z', revision: 2, group_display_name: 'Lớp Chồi 1', organization_display_name: 'Trường Mầm non Hoa Sen', member_count: 22, shared_lesson_count: 7 },
     { membership_id: 'm3', parent_group_id: 'g3', organization_id: 'o2', state: 'DECLINED', invited_at: '2026-09-01T08:00:00Z', expires_at: null, accepted_at: null, revision: 2 },
   ],
-  loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop, leave: noop,
+  loading: false, loaded: true, error: '', busyId: '', reload: noop, accept: noop, decline: noop, leave: noop, acceptFor: noop, setChildren: noop,
 };
+const previewChildren = [{ profile_id: 'p1', display_name: 'Mai' }, { profile_id: 'p2', display_name: 'Bin' }];
 const previewNotes: ChildNotesState = {
   supportLoaded: true, entriesLoaded: true, supportError: '', entriesError: '',
   loading: false, loaded: true, error: '', category: 'Cần thêm thời gian', note: 'Bé vẽ chậm hơn khi có nhiều tiếng ồn; nhắc từng bước sẽ giúp bé.',
@@ -682,8 +683,8 @@ export function ParentVisualPreviewHarness(): React.JSX.Element {
     'share-grants': <ShareGrantsScreen childName="Bé Mai" shares={previewShares} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
     'share-code': <ShareGrantsScreen childName="Bé Mai" shares={{ ...previewShares, code: { grantId: 's2', value: 'k3Jf9xQmV2pLzR8aT5wY' } }} onOpenLessons={ignoreAction} onBack={ignoreAction} />,
     'share-lessons': <ShareDeliveriesScreen childName="Bé Mai" deliveries={previewShareLessons} onBack={ignoreAction} />,
-    groups: <ParentGroupsScreen groups={previewGroups} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
-    'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
+    groups: <ParentGroupsScreen groups={previewGroups} childProfiles={previewChildren} childId="p1" onChildChange={ignoreAction} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
+    'groups-empty': <ParentGroupsScreen groups={{ ...previewGroups, items: [] }} childProfiles={previewChildren} childId="p1" onChildChange={ignoreAction} onBack={ignoreAction} loadLessons={async () => []} onOpenLesson={ignoreAction} onOpenLibrary={ignoreAction} />,
     notes: <ChildNotesScreen childName="Bé Mai" notes={previewNotes} onBack={ignoreAction} />,
     picker: <LessonPickerScreen
       lessons={previewLessons}

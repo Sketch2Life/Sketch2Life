@@ -15,6 +15,10 @@ export type ParentGroupsState = {
   decline: (membershipId: string) => void;
   /** FEAT-115: the parent leaves a group they joined. */
   leave: (membership: ParentGroupMembership) => void;
+  /** FEAT-117: join and say which children the group is for, in one step for the parent. */
+  acceptFor: (membershipId: string, profileIds: string[]) => void;
+  /** FEAT-117: change which children a group is for. */
+  setChildren: (membershipId: string, profileIds: string[]) => void;
 };
 
 /** The groups a parent was invited to or joined. Reads on arrival and again after every answer the parent gives. */
@@ -78,6 +82,17 @@ export function useParentGroups(application: ParentApplicationModule, active: bo
     busyId,
     reload: () => { setError(''); void read(); },
     accept: (id) => answer(id, () => application.family.acceptGroupInvitation(id)),
+    acceptFor: (id, profileIds) => answer(id, async () => {
+      // Joining comes first, so a server without the children route still lets the parent join.
+      await application.family.acceptGroupInvitation(id);
+      if (!profileIds.length) return;
+      try {
+        await application.family.setGroupChildren(id, profileIds);
+      } catch {
+        throw { code: 'PARENT_GROUP_CHILDREN_NOT_SAVED' };
+      }
+    }),
+    setChildren: (id, profileIds) => answer(id, () => application.family.setGroupChildren(id, profileIds)),
     decline: (id) => answer(id, () => application.family.declineGroupInvitation(id)),
     leave: (membership) => answer(membership.membership_id, () => application.family.leaveGroup(membership)),
   };

@@ -578,6 +578,7 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
     assert spec["tags"] == public_tags(TAG_DESCRIPTIONS)
     assert len(operations) == (
         280  # FEAT-115 adds the Parent group lesson list.
+        + 1  # FEAT-117 adds the PUT that links a Parent group membership to children.
         + 1  # Platform Admin lesson suggestion is also in the runtime-only set.
         + len(RECENT_RUNTIME_OPERATIONS)
         + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS)
@@ -626,7 +627,8 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
     # Teacher profile feature: PATCH is already in MOUNTED_OPERATIONS.
     assert ("patch", "/api/teacher/v1/me/profile") in catalog_operations
     # FEAT-115 adds the Parent group lesson list (one path, one operation).
-    assert len(catalog_paths) == 223
+    # FEAT-117 adds the membership children PUT (one path, one operation).
+    assert len(catalog_paths) == 224
     assert MOUNTED_OPERATION_COUNT == 136
     assert (
         len(catalog_operations)
@@ -672,7 +674,8 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
         + 2
         + 1  # Teacher profile display name update.
         + 1  # FEAT-115 Parent group lesson list.
-        == 256
+        + 1  # FEAT-117 Parent group membership children PUT.
+        == 257
     )
     assert set(operations) - catalog_operations == (
         PILOT_ONLY_OPERATIONS
@@ -1184,9 +1187,11 @@ def test_parent_group_membership_openapi_schema_adds_organization_id(
         "organization_display_name",
         "member_count",
         "shared_lesson_count",
+        # FEAT-117: the Parent's own children the group is for; optional for older clients.
+        "child_profile_ids",
     }
     assert "organization_id" in membership["required"]
-    for optional in ("group_display_name", "organization_display_name", "member_count", "shared_lesson_count"):
+    for optional in ("group_display_name", "organization_display_name", "member_count", "shared_lesson_count", "child_profile_ids"):
         assert optional not in membership.get("required", [])
 
     assert membership["properties"]["organization_id"]["type"] == "string"
@@ -1349,6 +1354,7 @@ def test_runtime_openapi_operation_ids_are_non_empty_and_unique(
     ]
     assert len(operation_ids) == (
         280  # FEAT-115 adds the Parent group lesson list.
+        + 1  # FEAT-117 adds the PUT that links a Parent group membership to children.
         + 1  # Platform Admin lesson suggestion is also in the runtime-only set.
         + len(RECENT_RUNTIME_OPERATIONS)
         + len(ADMIN_OPERATIONS - PR22_UNCATALOGUED_OPERATIONS)

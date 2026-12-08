@@ -149,6 +149,9 @@ export function useParentController(application: ParentApplicationModule) {
   const lastTopicSuggestionSetId = useRef('');
   const topicSuggestionRequestId = useRef('');
   const subjectSuggestionRequestId = useRef('');
+  /** FEAT-117 rev 2: a library lesson waiting for the parent to pick a child, then started as a session. */
+  const pendingSessionLesson = useRef<LessonDetail | null>(null);
+  const sessionStartBlockedMessage = useRef('');
   const [subjectSuggestionSets, setSubjectSuggestionSets] = useState<ParentDrawingSubjectSuggestionSetV1[]>([]);
   const [subjectSuggestions, setSubjectSuggestions] = useState<ParentDrawingSubjectCardV1[]>([]);
   const [subjectSuggestionBusy, setSubjectSuggestionBusy] = useState(false);
@@ -523,22 +526,53 @@ export function useParentController(application: ParentApplicationModule) {
     }
   }
 
-  async function continueWithProfile(target: ParentProfileViewV1): Promise<void> {
+  async function continueWithProfile(target: ParentProfileViewV1): Promise<boolean> {
     setError('');
     const preflight = await inspectActiveRun();
+    sessionStartBlockedMessage.current = '';
     if (preflight.state === 'unavailable') {
       setError(PARENT_RUN_PREFLIGHT_UNAVAILABLE_MESSAGE);
-      return;
+      sessionStartBlockedMessage.current = PARENT_RUN_PREFLIGHT_UNAVAILABLE_MESSAGE;
+      return false;
     }
     if (preflight.activeRun) {
-      setError(safeParentFlowErrorMessage({ code: 'ACTIVE_RUN_EXISTS' }));
-      return;
+      const message = safeParentFlowErrorMessage({ code: 'ACTIVE_RUN_EXISTS' });
+      setError(message);
+      sessionStartBlockedMessage.current = message;
+      return false;
     }
-    if (!ensureLearningProfileAllowed(target)) return;
+    if (!ensureLearningProfileAllowed(target)) {
+      sessionStartBlockedMessage.current = 'Hồ sơ của bé chưa thể bắt đầu phiên vẽ. Mở trang hồ sơ của bé để xem lý do.';
+      return false;
+    }
+    const lessonForSession = pendingSessionLesson.current;
+    pendingSessionLesson.current = null;
     resetWorkflow();
     setProfile(target);
     setSelectedProfileId(target.profile_id);
     setStep('entry');
+    // FEAT-117 rev 2: a lesson chosen in the library before a child was picked starts the session straight away.
+    if (lessonForSession) adoptLessonForSession(lessonForSession);
+    return true;
+  }
+
+  /**
+   * FEAT-117 rev 2: "Dùng bài học này" in the library starts a session with that lesson. With a child selected the
+   * parent lands on the idea step; otherwise the lesson waits until a child is chosen on the child list.
+   */
+  async function startSessionWithLesson(detail: LessonDetail, target: ParentProfileViewV1 | null): Promise<void> {
+    setLessonError('');
+    if (!target) {
+      pendingSessionLesson.current = detail;
+      setStep(profiles.length ? 'profile' : 'profile-create');
+      return;
+    }
+    pendingSessionLesson.current = detail;
+    const started = await continueWithProfile(target);
+    if (!started) {
+      pendingSessionLesson.current = null;
+      setLessonError(sessionStartBlockedMessage.current || 'Chưa mở được phiên vẽ với bài học này. Hãy thử lại.');
+    }
   }
 
   async function beginTopicPath(): Promise<void> {
@@ -865,8 +899,7 @@ export function useParentController(application: ParentApplicationModule) {
         return;
       }
       if (galleryMode === 'picker') {
-        setLesson(detail);
-        setStep('topic');
+        adoptLessonForSession(detail);
       } else {
         setGalleryLesson(detail);
       }
@@ -875,6 +908,30 @@ export function useParentController(application: ParentApplicationModule) {
     } finally {
       setLessonLoadingId('');
     }
+  }
+
+  /**
+   * FEAT-117: a lesson picked for a session sets the session's topic and drawing subject from the lesson, so the topic
+   * and subject screens are skipped. The parent goes to the idea screen (prefilled), then the lesson's slides.
+   */
+  function adoptLessonForSession(detail: LessonDetail): void {
+    const lessonTopic = detail.topic.trim() || detail.title.trim();
+    const lessonSubject = detail.drawing_subject.trim();
+    subjectSuggestionRequestId.current = '';
+    setLesson(detail);
+    setTopic(lessonTopic);
+    setSelectedTopicId('');
+    setSubjectSuggestions([]);
+    setSubjectSuggestionSets([]);
+    setIntendedDrawingSubject(lessonSubject);
+    setCustomDrawingSubject('');
+    setSubjectValidationMessage('');
+    setCustomSubjectValidated(false);
+    setIdea((current) => current.trim() || lessonSubject || lessonTopic);
+    setGuideDraft(null);
+    setGuideError('');
+    setDrawingGuideIndex(0);
+    setStep('idea');
   }
 
   /** FEAT-115: a lesson tapped on the home screen opens the library on that lesson, read from the fresh list. */
@@ -2909,6 +2966,7 @@ export function useParentController(application: ParentApplicationModule) {
     intendedDrawingSubject, customDrawingSubject, subjectValidationMessage,
     beginTopicPath,
     beginLessonPath: () => void openLessons('picker'),
+    adoptLessonForSession,
     selectTopicCard, setCustomTopic, refreshTopicSuggestions, continueTopicSelection, skipTopicSelection,
     selectDrawingSubject, setCustomSubject, validateCustomDrawingSubject, refreshSubjectSuggestions,
     continueFromSubjectSelection,
@@ -2921,7 +2979,7 @@ export function useParentController(application: ParentApplicationModule) {
     storySha256, storyAttempted,
     storyConfirmed, rewriteCount, rewriteInstruction, setRewriteInstruction, events, busy, error, authError, bootstrapBusy,
     loadParentData, authenticate, signInWithGoogle, resetPassword, createProfileAndReturn, updateProfile,
-    selectProfile, requestProfileDeletion, refreshPendingDeletion, continueWithProfile, openLessons, chooseLesson, openLessonInLibrary, acceptLessonInvitation,
+    selectProfile, requestProfileDeletion, refreshPendingDeletion, continueWithProfile, openLessons, chooseLesson, startSessionWithLesson, openLessonInLibrary, acceptLessonInvitation,
     clearLessonError: () => setLessonError(''),
     declineLessonInvitation, acceptGroupInvitation, createGuide, openDrawingGuide, openContextReview, confirmContext,
     continueToCapture, analyzeDrawingForCurrentRun, closeUnresolvedDrawingRun, confirmSubject,

@@ -121,7 +121,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
       title="Ý tưởng buổi vẽ"
       onBack={props.onBack}
       footer={<PrimaryButton
-        label={props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
+        label={props.lesson ? 'Xem slide giáo án' : props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
         disabled={!props.canContinue || props.guideBusy}
         onPress={props.onContinue}
       />}
@@ -174,7 +174,13 @@ export function IdeaScreen(props: Props): React.JSX.Element {
           </View>
           <Ionicons name="chevron-forward" size={18} color={palette.muted} accessible={false} />
         </TouchableOpacity>
-        <Pressable
+        {props.lesson ? <View style={[styles.optionRow, styles.divided]}>
+          <Ionicons name="color-wand-outline" size={22} color={palette.violet} accessible={false} />
+          <View style={styles.headingCopy}>
+            <Text style={styles.optionTitle}>Nét vẽ mẫu</Text>
+            <Text style={styles.mutedText}>Có trong slide giáo án ở bước tiếp theo</Text>
+          </View>
+        </View> : <Pressable
           accessibilityRole="switch"
           accessibilityLabel="Gợi ý nét vẽ"
           accessibilityHint="Bật hoặc tắt gợi ý nét vẽ cho buổi này"
@@ -188,8 +194,8 @@ export function IdeaScreen(props: Props): React.JSX.Element {
             <Text style={styles.mutedText}>Tùy chọn</Text>
           </View>
           <SwitchIndicator checked={props.guideEnabled} />
-        </Pressable>
-        {props.guideEnabled ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
+        </Pressable>}
+        {props.guideEnabled && !props.lesson ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
         {props.guideError ? <Notice text={props.guideError} tone="warning" /> : null}
       </Card>
     </ScreenFrame>

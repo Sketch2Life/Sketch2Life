@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from sqlalchemy import create_engine, insert
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -21,9 +23,11 @@ from sketch2life.infrastructure.lesson_library.tables import (
     COMMAND_RECEIPTS,
     LIBRARY_ITEMS,
     LIBRARY_VERSIONS,
+    PARENT_GROUP_MEMBER_CHILDREN,
     PARENT_GROUP_MEMBERS,
     PARENT_GROUPS,
 )
+from sketch2life.infrastructure.persistence.parent_models import ParentChildProfileModel
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     OrganizationAssignmentModel,
@@ -63,6 +67,16 @@ GROUPS = (
     "replay-after-disable",
 )
 PARENT_NOT_FOUND_MESSAGE = "Parent account not found"
+CHILD_A1 = "11111111-1111-4111-8111-111111111111"
+CHILD_A2 = "22222222-2222-4222-8222-222222222222"
+CHILD_A_DELETED = "33333333-3333-4333-8333-333333333333"
+CHILD_B1 = "44444444-4444-4444-8444-444444444444"
+
+
+@compiles(PG_UUID, "sqlite")
+def _uuid_as_text_on_sqlite(_type: Any, _compiler: Any, **_kw: Any) -> str:
+    # SQLite gives an unknown type name numeric affinity; a 32-digit hex would come back as a float.
+    return "CHAR(32)"
 
 
 @compiles(JSONB, "sqlite")
@@ -161,11 +175,14 @@ def parent_groups():
     )
     with engine.connect() as connection:
         connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS lesson")
+        connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS parent")
     OrganizationModel.__table__.create(engine)
     AdultIdentityModel.__table__.create(engine)
     OrganizationAssignmentModel.__table__.create(engine)
     PARENT_GROUPS.create(engine)
     PARENT_GROUP_MEMBERS.create(engine)
+    PARENT_GROUP_MEMBER_CHILDREN.create(engine)
+    ParentChildProfileModel.__table__.create(engine)
     COMMAND_RECEIPTS.create(engine)
     LIBRARY_ITEMS.create(engine)
     LIBRARY_VERSIONS.create(engine)
@@ -239,6 +256,24 @@ def parent_groups():
         db, membership_id="duplicate-existing-account", group_id="duplicate-subject",
         parent_ref=PARENT_A_ACCOUNT, state="invited",
     )
+    for profile_id, owner, state in (
+        (CHILD_A1, PARENT_A, "ACTIVE"),
+        (CHILD_A2, PARENT_A, "ACTIVE"),
+        (CHILD_A_DELETED, PARENT_A, "DELETED"),
+        (CHILD_B1, PARENT_B, "ACTIVE"),
+    ):
+        db.execute(
+            insert(ParentChildProfileModel.__table__).values(
+                parent_profile_id=UUID(profile_id),
+                owner_issuer="test-issuer",
+                owner_subject=owner,
+                state=state,
+                current_revision_no=1,
+                data_origin="SYNTHETIC_DEV",
+                created_at=NOW,
+                updated_at=NOW,
+            )
+        )
     _seed_group_lesson(db, group_id="grant-account", lesson_id="group-account-lesson")
     _seed_group_lesson(db, group_id="grant-subject", lesson_id="group-subject-lesson")
     _seed_group_lesson(db, group_id="grant-foreign", lesson_id="group-foreign-lesson")
@@ -713,3 +748,67 @@ def test_new_manager_invitation_still_stores_the_supplied_account_id_and_respons
     assert response["state"] == "INVITED"
     assert response["parent_group_id"] == "new-invitation"
     assert "parent_principal_ref" not in response
+
+
+def test_parent_sets_which_children_a_group_is_for(parent_groups: Any) -> None:
+    """FEAT-117: each child sees only the groups the Parent linked to that child."""
+
+    _db, service = parent_groups
+    before = service.list_parent_group_memberships(parent_principal_ref=PARENT_A, limit=25, cursor=None)
+    assert all(item["child_profile_ids"] == [] for item in before["items"])
+
+    result = service.set_parent_group_children(
+        membership_id="active-account-a", parent_principal_ref=PARENT_A,
+        owner_issuer="test-issuer", profile_ids=[CHILD_A2, CHILD_A1.upper()],
+    )
+    assert result["child_profile_ids"] == sorted([CHILD_A1, CHILD_A2])
+    # A repeat gives the same set; a smaller set replaces it.
+    service.set_parent_group_children(
+        membership_id="active-account-a", parent_principal_ref=PARENT_A,
+        owner_issuer="test-issuer", profile_ids=[CHILD_A1],
+    )
+    after = service.list_parent_group_memberships(parent_principal_ref=PARENT_A, limit=25, cursor=None)
+    by_id = {item["membership_id"]: item for item in after["items"]}
+    assert by_id["active-account-a"]["child_profile_ids"] == [CHILD_A1]
+    assert by_id["active-subject-a"]["child_profile_ids"] == []
+
+    invited = service.set_parent_group_children(
+        membership_id="invite-subject-a", parent_principal_ref=PARENT_A,
+        owner_issuer="test-issuer", profile_ids=[CHILD_A2],
+    )
+    assert invited["state"] == "INVITED"
+    invitations = service.list_parent_group_invitations(parent_principal_ref=PARENT_A, limit=25, cursor=None)
+    assert next(item for item in invitations["items"] if item["membership_id"] == "invite-subject-a")[
+        "child_profile_ids"
+    ] == [CHILD_A2]
+
+    cleared = service.set_parent_group_children(
+        membership_id="active-account-a", parent_principal_ref=PARENT_A,
+        owner_issuer="test-issuer", profile_ids=[],
+    )
+    assert cleared["child_profile_ids"] == []
+
+
+@pytest.mark.parametrize(
+    ("membership_id", "actor", "issuer", "profile_ids", "code"),
+    (
+        ("active-account-b", PARENT_A, "test-issuer", [CHILD_A1], "RESOURCE_NOT_FOUND"),
+        ("active-account-a", PARENT_B, "test-issuer", [CHILD_B1], "RESOURCE_NOT_FOUND"),
+        ("active-account-a", PARENT_A, "test-issuer", [CHILD_B1], "PROFILE_NOT_FOUND"),
+        ("active-account-a", PARENT_A, "test-issuer", [CHILD_A_DELETED], "PROFILE_NOT_FOUND"),
+        ("active-account-a", PARENT_A, "other-issuer", [CHILD_A1], "PROFILE_NOT_FOUND"),
+        ("missing", PARENT_A, "test-issuer", [], "RESOURCE_NOT_FOUND"),
+    ),
+)
+def test_parent_group_children_refuse_other_parents_records(
+    parent_groups: Any, membership_id: str, actor: str, issuer: str, profile_ids: list[str], code: str,
+) -> None:
+    _db, service = parent_groups
+    with pytest.raises(LessonLibraryError) as refused:
+        service.set_parent_group_children(
+            membership_id=membership_id, parent_principal_ref=actor,
+            owner_issuer=issuer, profile_ids=profile_ids,
+        )
+    assert (refused.value.status_code, refused.value.code) == (404, code)
+    page = service.list_parent_group_memberships(parent_principal_ref=PARENT_A, limit=25, cursor=None)
+    assert all(item["child_profile_ids"] == [] for item in page["items"])

@@ -1,15 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { groupMembershipLabel, formatFamilyDate, type ParentGroupMembership } from '../../application/parentFamily';
+import {
+  groupHasNoChild,
+  groupIsForChild,
+  groupMembershipLabel,
+  formatFamilyDate,
+  type ParentGroupMembership,
+} from '../../application/parentFamily';
 import type { LessonSummary } from '../../domain/types';
 import { CrayonBadge } from '../components/CrayonBadge';
 import { pictureForText } from '../components/topicVisuals';
 import { Card, ConfirmButton, Notice, PrimaryButton, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette, radius, textSize } from '../components/ui';
 import type { ParentGroupsState } from '../navigation/useParentGroups';
 
+/** FEAT-117: the parent's children, by id and name only. */
+export type GroupChild = { profile_id: string; display_name: string };
+
 type Props = {
   groups: ParentGroupsState;
+  /** FEAT-117: the parent's children; groups are shown under the child they are for. */
+  childProfiles: GroupChild[];
+  childId: string | null;
+  onChildChange: (profileId: string) => void;
   onBack: () => void;
   /** FEAT-115: the lessons the school shared with one joined group. */
   loadLessons: (parentGroupId: string) => Promise<LessonSummary[]>;
@@ -29,18 +42,94 @@ function groupFacts(item: ParentGroupMembership): string[] {
   return facts;
 }
 
-function InvitationRow({ item, busy, locked, onAccept, onDecline }: {
+/** FEAT-117: the names of the children a group is for, or a plain note when none is set. */
+function childLine(item: ParentGroupMembership, childProfiles: GroupChild[]): string {
+  const names = (item.child_profile_ids ?? [])
+    .map((id) => childProfiles.find((child) => child.profile_id.toLowerCase() === id.toLowerCase())?.display_name)
+    .filter((name): name is string => Boolean(name));
+  if (names.length) return `Của bé ${names.join(', ')}`;
+  return groupHasNoChild(item) ? 'Chưa gắn với bé nào' : '';
+}
+
+/** FEAT-117: one chip per child; the parent picks which children a group is for. */
+function ChildPicker({ childProfiles, selected, disabled = false, onChange }: {
+  childProfiles: GroupChild[];
+  selected: string[];
+  disabled?: boolean;
+  onChange: (next: string[]) => void;
+}): React.JSX.Element {
+  const has = (id: string): boolean => selected.some((value) => value.toLowerCase() === id.toLowerCase());
+  return (
+    <View style={styles.chips}>
+      {childProfiles.map((child) => {
+        const on = has(child.profile_id);
+        return (
+          <Pressable
+            key={child.profile_id}
+            accessibilityRole="checkbox"
+            accessibilityLabel={`Bé ${child.display_name}`}
+            accessibilityState={{ checked: on, disabled }}
+            disabled={disabled}
+            onPress={() => onChange(on
+              ? selected.filter((value) => value.toLowerCase() !== child.profile_id.toLowerCase())
+              : [...selected, child.profile_id])}
+            style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+          >
+            <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={on ? palette.actionText : palette.violet} accessible={false} />
+            <Text style={[styles.chipText, on && styles.chipTextOn]} numberOfLines={1}>{child.display_name}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** FEAT-117: which child's groups are on screen. Shown only when the parent has more than one child. */
+function ChildSwitch({ childProfiles, childId, onChange }: {
+  childProfiles: GroupChild[];
+  childId: string | null;
+  onChange: (profileId: string) => void;
+}): React.JSX.Element | null {
+  if (childProfiles.length < 2) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.switchRow} accessibilityRole="tablist">
+      {childProfiles.map((child) => {
+        const on = child.profile_id === childId;
+        return (
+          <Pressable
+            key={child.profile_id}
+            accessibilityRole="tab"
+            accessibilityLabel={`Nhóm của bé ${child.display_name}`}
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(child.profile_id)}
+            style={({ pressed }) => [styles.switchTab, on && styles.switchTabOn, pressed && styles.pressed]}
+          >
+            <Text style={[styles.switchText, on && styles.switchTextOn]} numberOfLines={1}>{child.display_name}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function InvitationRow({ item, busy, locked, childProfiles, childId, onAccept, onDecline }: {
   item: ParentGroupMembership;
   busy: boolean;
   /** Another answer is on its way: every button waits. */
   locked: boolean;
-  onAccept: () => void;
+  childProfiles: GroupChild[];
+  childId: string | null;
+  onAccept: (profileIds: string[]) => void;
   onDecline: () => void;
 }): React.JSX.Element {
   const school = schoolName(item);
   const headline = school ? `${school} mời bạn vào nhóm ${groupName(item)}` : `Bạn được mời vào nhóm ${groupName(item)}`;
   const when = item.expires_at ? `Trả lời trước ${formatFamilyDate(item.expires_at)}` : `Mời ngày ${formatFamilyDate(item.invited_at)}`;
   const facts = groupFacts(item);
+  const initial = (item.child_profile_ids ?? []).length ? [...(item.child_profile_ids ?? [])] : childId ? [childId] : [];
+  const [chosen, setChosen] = useState<string[]>(initial);
+  const choose = childProfiles.length > 1;
+  const picked = choose ? chosen : childProfiles.map((child) => child.profile_id);
   return (
     <View style={styles.row}>
       <CrayonBadge seed={item.parent_group_id} icon="mail-open-outline" />
@@ -48,9 +137,20 @@ function InvitationRow({ item, busy, locked, onAccept, onDecline }: {
         <Text style={styles.rowTitle}>{headline}</Text>
         {facts.length ? <Text style={styles.rowMeta}>{facts.join(', ')}</Text> : null}
         {when.trim() ? <Text style={styles.rowWhen}>{when}</Text> : null}
+        {choose ? (
+          <View style={styles.pickBlock}>
+            <Text style={styles.pickLabel}>Nhóm này dành cho bé nào?</Text>
+            <ChildPicker childProfiles={childProfiles} selected={chosen} disabled={locked} onChange={setChosen} />
+          </View>
+        ) : null}
         <View style={styles.actions}>
           <View style={styles.actionMain}>
-            <PrimaryButton label={busy ? 'Đang xử lý…' : 'Tham gia'} busy={busy} disabled={locked} onPress={onAccept} />
+            <PrimaryButton
+              label={busy ? 'Đang xử lý…' : choose && picked.length === 0 ? 'Chọn bé để tham gia' : 'Tham gia'}
+              busy={busy}
+              disabled={locked || (choose && picked.length === 0)}
+              onPress={() => onAccept(picked)}
+            />
           </View>
           <TextButton label="Từ chối" disabled={locked} onPress={onDecline} />
         </View>
@@ -59,9 +159,10 @@ function InvitationRow({ item, busy, locked, onAccept, onDecline }: {
   );
 }
 
-function JoinedRow({ item, onOpen }: { item: ParentGroupMembership; onOpen: () => void }): React.JSX.Element {
+function JoinedRow({ item, childProfiles, onOpen }: { item: ParentGroupMembership; childProfiles: GroupChild[]; onOpen: () => void }): React.JSX.Element {
   const school = schoolName(item);
   const facts = groupFacts(item);
+  const owner = childProfiles.length > 1 ? childLine(item, childProfiles) : '';
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -75,6 +176,7 @@ function JoinedRow({ item, onOpen }: { item: ParentGroupMembership; onOpen: () =
         <Text style={styles.rowTitle}>{groupName(item)}</Text>
         {school ? <Text style={styles.rowSchool}>{school}</Text> : null}
         {facts.length ? <Text style={styles.rowMeta}>{facts.join(', ')}</Text> : null}
+        {owner ? <Text style={[styles.rowMeta, groupHasNoChild(item) && styles.rowUnset]}>{owner}</Text> : null}
         <Text style={styles.rowWhen}>Tham gia ngày {formatFamilyDate(item.accepted_at ?? item.invited_at)}</Text>
       </View>
       <Ionicons name="chevron-forward" size={20} color={palette.muted} style={styles.chevron} />
@@ -104,9 +206,10 @@ function Stat({ icon, value, label }: { icon: React.ComponentProps<typeof Ionico
   );
 }
 
-function GroupDetail({ item, groups, loadLessons, onOpenLesson, onOpenLibrary, onBack }: {
+function GroupDetail({ item, groups, childProfiles, loadLessons, onOpenLesson, onOpenLibrary, onBack }: {
   item: ParentGroupMembership;
   groups: ParentGroupsState;
+  childProfiles: GroupChild[];
   loadLessons: Props['loadLessons'];
   onOpenLesson: Props['onOpenLesson'];
   onOpenLibrary: () => void;
@@ -118,6 +221,10 @@ function GroupDetail({ item, groups, loadLessons, onOpenLesson, onOpenLibrary, o
   const [attempt, setAttempt] = useState(0);
   const school = schoolName(item);
   const busy = groups.busyId === item.membership_id;
+  const saved = item.child_profile_ids ?? [];
+  const [chosen, setChosen] = useState<string[]>(saved);
+  useEffect(() => { setChosen(item.child_profile_ids ?? []); }, [item.membership_id, (item.child_profile_ids ?? []).join(',')]);
+  const changed = [...chosen].map((id) => id.toLowerCase()).sort().join(',') !== [...saved].map((id) => id.toLowerCase()).sort().join(',');
 
   useEffect(() => {
     let current = true;
@@ -148,6 +255,24 @@ function GroupDetail({ item, groups, loadLessons, onOpenLesson, onOpenLibrary, o
           <Stat icon="calendar-outline" value={formatFamilyDate(item.accepted_at ?? item.invited_at)} label="ngày tham gia" />
         </View>
       </Card>
+
+      {childProfiles.length > 1 ? (
+        <>
+          <SectionTitle>Dành cho bé</SectionTitle>
+          <Card style={styles.pickCard}>
+            {saved.length === 0 ? <Text style={styles.rowMeta}>Nhóm này chưa gắn với bé nào, nên hiện ở mọi hồ sơ bé.</Text> : null}
+            <ChildPicker childProfiles={childProfiles} selected={chosen} disabled={Boolean(groups.busyId)} onChange={setChosen} />
+            {changed ? (
+              <PrimaryButton
+                label={busy ? 'Đang lưu…' : 'Lưu'}
+                busy={busy}
+                disabled={Boolean(groups.busyId)}
+                onPress={() => groups.setChildren(item.membership_id, chosen)}
+              />
+            ) : null}
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle>Giáo án của nhóm</SectionTitle>
       {error ? <Notice text={error} tone="error" actionLabel="Thử lại" onAction={() => setAttempt((n) => n + 1)} /> : null}
@@ -202,18 +327,22 @@ function GroupDetail({ item, groups, loadLessons, onOpenLesson, onOpenLibrary, o
   );
 }
 
-export function ParentGroupsScreen({ groups, onBack, loadLessons, onOpenLesson, onOpenLibrary }: Props): React.JSX.Element {
+export function ParentGroupsScreen({ groups, childProfiles, childId, onChildChange, onBack, loadLessons, onOpenLesson, onOpenLibrary }: Props): React.JSX.Element {
   const [openId, setOpenId] = useState<string | null>(null);
-  const waiting = groups.items.filter((item) => item.state === 'INVITED');
-  const joined = groups.items.filter((item) => item.state === 'ACTIVE');
-  const past = groups.items.filter((item) => !['INVITED', 'ACTIVE'].includes(item.state));
+  // FEAT-117: with two or more childProfiles, only the groups of the child on screen (and groups not yet linked) show.
+  const filterId = childProfiles.length > 1 ? childId : null;
+  const visible = groups.items.filter((item) => groupIsForChild(item, filterId));
+  const waiting = visible.filter((item) => item.state === 'INVITED');
+  const joined = visible.filter((item) => item.state === 'ACTIVE');
+  const past = visible.filter((item) => !['INVITED', 'ACTIVE'].includes(item.state));
   const locked = Boolean(groups.busyId);
-  const empty = groups.loaded && groups.items.length === 0 && !groups.error;
+  const empty = groups.loaded && visible.length === 0 && !groups.error;
+  const childName = childProfiles.find((child) => child.profile_id === filterId)?.display_name ?? '';
   // After leaving, the group is no longer ACTIVE and the detail closes on its own.
-  const open = joined.find((item) => item.membership_id === openId) ?? null;
+  const open = groups.items.find((item) => item.membership_id === openId && item.state === 'ACTIVE') ?? null;
 
   if (open) {
-    return <GroupDetail item={open} groups={groups} loadLessons={loadLessons} onOpenLesson={onOpenLesson} onOpenLibrary={onOpenLibrary} onBack={() => setOpenId(null)} />;
+    return <GroupDetail item={open} groups={groups} childProfiles={childProfiles} loadLessons={loadLessons} onOpenLesson={onOpenLesson} onOpenLibrary={onOpenLibrary} onBack={() => setOpenId(null)} />;
   }
 
   const card = (rows: ParentGroupMembership[], render: (item: ParentGroupMembership) => React.JSX.Element): React.JSX.Element => (
@@ -227,6 +356,7 @@ export function ParentGroupsScreen({ groups, onBack, loadLessons, onOpenLesson, 
   return (
     <ScreenFrame title="Nhóm phụ huynh" onBack={onBack} safeAreaEdges={['top', 'right', 'left']}>
       {groups.error ? <Notice text={groups.error} tone="error" actionLabel="Thử lại" onAction={groups.reload} /> : null}
+      <ChildSwitch childProfiles={childProfiles} childId={filterId} onChange={onChildChange} />
 
       {!groups.loaded && groups.loading ? (
         <View style={styles.center} accessibilityLabel="Đang tải nhóm" accessibilityRole="progressbar">
@@ -239,20 +369,26 @@ export function ParentGroupsScreen({ groups, onBack, loadLessons, onOpenLesson, 
           item={item}
           busy={groups.busyId === item.membership_id}
           locked={locked}
-          onAccept={() => groups.accept(item.membership_id)}
+          childProfiles={childProfiles}
+          childId={filterId}
+          onAccept={(profileIds) => groups.acceptFor(item.membership_id, profileIds)}
           onDecline={() => groups.decline(item.membership_id)}
         />
       ))}</>) : null}
       {joined.length > 0 ? (<><SectionTitle>Nhóm của bạn</SectionTitle>{card(joined, (item) => (
-        <JoinedRow item={item} onOpen={() => setOpenId(item.membership_id)} />
+        <JoinedRow item={item} childProfiles={childProfiles} onOpen={() => setOpenId(item.membership_id)} />
       ))}</>) : null}
       {past.length > 0 ? (<><SectionTitle>Đã qua</SectionTitle>{card(past, (item) => <PastRow item={item} />)}</>) : null}
 
       {empty ? (
         <Card style={styles.emptyCard}>
           <CrayonBadge seed="empty" icon="people-outline" size={64} />
-          <Text style={styles.emptyTitle}>Bạn chưa ở nhóm nào</Text>
-          <Text style={styles.emptyBody}>Khi nhà trường mời bạn vào một nhóm phụ huynh, lời mời sẽ hiện ở đây.</Text>
+          <Text style={styles.emptyTitle}>{childName ? `Bé ${childName} chưa ở nhóm nào` : 'Bạn chưa ở nhóm nào'}</Text>
+          <Text style={styles.emptyBody}>
+            {childName && groups.items.length > 0
+              ? 'Các nhóm khác đang gắn với bé khác. Mở nhóm ở hồ sơ bé kia để gắn thêm bé này.'
+              : 'Khi nhà trường mời bạn vào một nhóm phụ huynh, lời mời sẽ hiện ở đây.'}
+          </Text>
           <SecondaryButton label="Tải lại" disabled={groups.loading} onPress={groups.reload} />
         </Card>
       ) : null}
@@ -268,6 +404,21 @@ const styles = StyleSheet.create({
   rowSchool: { color: palette.ink, fontSize: textSize.small, lineHeight: 18, fontWeight: '600' },
   rowMeta: { color: palette.muted, fontSize: textSize.small, lineHeight: 18, fontWeight: '700' },
   rowWhen: { color: palette.muted, fontSize: textSize.small, lineHeight: 18 },
+  rowUnset: { color: palette.warning },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5, borderColor: palette.violet, backgroundColor: palette.white, maxWidth: '100%' },
+  chipOn: { backgroundColor: palette.violet },
+  chipText: { color: palette.violet, fontSize: textSize.body, fontWeight: '700', flexShrink: 1 },
+  chipTextOn: { color: palette.actionText },
+  pressed: { opacity: 0.84 },
+  pickBlock: { marginTop: 10, gap: 8 },
+  pickLabel: { color: palette.ink, fontSize: textSize.small, fontWeight: '700' },
+  pickCard: { gap: 12 },
+  switchRow: { gap: 8, paddingVertical: 2 },
+  switchTab: { minHeight: 44, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center', backgroundColor: palette.lavender },
+  switchTabOn: { backgroundColor: palette.violet },
+  switchText: { color: palette.violetDeep, fontSize: textSize.body, fontWeight: '700' },
+  switchTextOn: { color: palette.actionText },
   chevron: { alignSelf: 'center' },
   divider: { borderTopWidth: 1, borderTopColor: palette.line },
   actions: { marginTop: 10, gap: 4 },

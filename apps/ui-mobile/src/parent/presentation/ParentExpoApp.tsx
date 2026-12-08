@@ -21,7 +21,6 @@ import { AuthScreen } from './screens/AuthScreen';
 import { CaptureScreen } from './screens/CaptureScreen';
 import { ContextScreen } from './screens/ContextScreen';
 import { DrawingSubjectScreen } from './screens/DrawingSubjectScreen';
-import { DrawingGuideScreen } from './screens/DrawingGuideScreen';
 import { HandoffScreen } from './screens/HandoffScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { IdeaScreen } from './screens/IdeaScreen';
@@ -30,6 +29,8 @@ import { TranscriptReviewScreen } from './screens/TranscriptReviewScreen';
 import { VideoScreen } from './screens/VideoScreen';
 import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
+import { LessonSlidesScreen } from './screens/LessonSlidesScreen';
+import { useLessonGuide, type LessonGuideState } from './navigation/useLessonGuide';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
 import { LearningPathScreen } from './screens/LearningPathScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
@@ -45,6 +46,7 @@ import { ParentGroupsScreen } from './screens/ParentGroupsScreen';
 import { ChildNotesScreen } from './screens/ChildNotesScreen';
 import { ChildProfileScreen } from './screens/ChildProfileScreen';
 import { useParentGroups } from './navigation/useParentGroups';
+import { groupIsForChild } from '../application/parentFamily';
 import { useChildNotes } from './navigation/useChildNotes';
 import { useProfileShares, useShareDeliveries } from './navigation/useProfileShares';
 import { TeacherScreen } from './screens/TeacherScreen';
@@ -57,7 +59,7 @@ import { useAppBack } from './components/useHardwareBack';
 import { usePendingInvitations } from './navigation/usePendingInvitations';
 import { useRunContents } from './navigation/useRunContents';
 import type { QuotaCardState } from '../application/parentQuotaCard';
-import type { ParentProfileViewV1, ParentVideoQuota } from '../domain/types';
+import type { LessonDetail, ParentProfileViewV1, ParentVideoQuota } from '../domain/types';
 
 type Props = { application: ParentApplicationModule };
 
@@ -84,6 +86,9 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   // FEAT-115: the child whose own page is open; notes and the teacher screen follow that child.
   const [childPageId, setChildPageId] = React.useState<string | null>(null);
   const [notesFromChild, setNotesFromChild] = React.useState(false);
+  // FEAT-117: the child whose groups are on screen, and whether the groups screen was opened from that child's page.
+  const [groupsChildId, setGroupsChildId] = React.useState<string | null>(null);
+  const [groupsFromChild, setGroupsFromChild] = React.useState(false);
   const childPageProfile = childPageId ? parent.profiles.find((item) => item.profile_id === childPageId) ?? null : null;
   const familyProfile = childPageProfile ?? parent.profile ?? selectedProfile;
   // FEAT-115: the settings list shows how many group invitations wait, so the groups are read there too.
@@ -95,8 +100,15 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const teacherOpen = parent.step === 'profile-sharing' || parent.step === 'lesson-history';
   const profileShares = useProfileShares(application, shareProfileId, teacherOpen);
   const shareDeliveries = useShareDeliveries(application, shareProfileId, teacherOpen);
+  // FEAT-117: the lesson whose slides are open in the library, and the stroke guide for the slides on screen.
+  const [slidesLesson, setSlidesLesson] = React.useState<LessonDetail | null>(null);
+  React.useEffect(() => { if (parent.step !== 'lesson-library') setSlidesLesson(null); }, [parent.step]);
+  const lessonGuide = useLessonGuide(
+    application,
+    parent.step === 'drawing-guide' ? parent.lesson : parent.step === 'lesson-library' ? slidesLesson : null,
+  );
   const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
-  React.useEffect(() => { setFamilyScreen(null); setChildPageId(null); }, [accountSubject]);
+  React.useEffect(() => { setFamilyScreen(null); setChildPageId(null); setGroupsChildId(null); setGroupsFromChild(false); }, [accountSubject]);
   React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
   const [teacherReturnStep, setTeacherReturnStep] = React.useState<'home' | 'profile' | 'child'>('profile');
   const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
@@ -243,9 +255,15 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   }
 
   if (parent.step === 'profile' && familyScreen === 'groups') {
+    const shownChildId = groupsChildId && parent.profiles.some((item) => item.profile_id === groupsChildId)
+      ? groupsChildId
+      : familyProfile?.profile_id ?? parent.profiles[0]?.profile_id ?? null;
     return mainSection('profiles', <ParentGroupsScreen
       groups={groups}
-      onBack={() => setFamilyScreen(null)}
+      childProfiles={parent.profiles.map((item) => ({ profile_id: item.profile_id, display_name: item.display_name }))}
+      childId={shownChildId}
+      onChildChange={setGroupsChildId}
+      onBack={() => setFamilyScreen(groupsFromChild && childPageProfile ? 'child' : null)}
       loadLessons={async (groupId) => (await application.family.listGroupLessons(groupId)).items}
       onOpenLesson={(lessonId) => { setFamilyScreen(null); void parent.openLessonInLibrary(lessonId); }}
       onOpenLibrary={() => { setFamilyScreen(null); void parent.openLessons('gallery'); }}
@@ -269,6 +287,10 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onRefreshPendingDeletion={(profileId) => void parent.refreshPendingDeletion(profileId)}
       onOpenNotes={() => { setNotesFromChild(true); setFamilyScreen('notes'); }}
       onOpenTeacher={openSharing}
+      onOpenGroups={() => { setGroupsChildId(childPageProfile.profile_id); setGroupsFromChild(true); setFamilyScreen('groups'); }}
+      groupCount={groups.loaded
+        ? groups.items.filter((item) => item.state === 'ACTIVE' && groupIsForChild(item, childPageProfile.profile_id)).length
+        : null}
       onBack={() => { setChildPageId(null); setFamilyScreen(null); }}
     />);
   }
@@ -299,7 +321,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onOpenQuota={openQuota}
       quota={platform.quota}
       quotaState={settingsQuota}
-      onOpenGroups={() => setFamilyScreen('groups')}
+      onOpenGroups={() => { setGroupsChildId(selectedProfile?.profile_id ?? null); setGroupsFromChild(false); setFamilyScreen('groups'); }}
       groupInvitations={groups.items.filter((item) => item.state === 'INVITED').length}
       appVersion={Constants.expoConfig?.version ?? null}
       onSignOut={() => void parent.signOut()}
@@ -351,8 +373,19 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     />;
   }
 
+  if (parent.step === 'lesson-library' && slidesLesson) {
+    return mainSection('lessons', <LessonSlidesScreen
+      lesson={slidesLesson}
+      guide={lessonGuide}
+      finishLabel="Xong"
+      onFinish={() => setSlidesLesson(null)}
+      onBack={() => setSlidesLesson(null)}
+    />);
+  }
+
   if (parent.step === 'lesson-library') {
     return mainSection('lessons', <LessonGalleryScreen
+      onOpenSlides={setSlidesLesson}
       onRetry={() => navigateMainTab('lessons')}
       mode="gallery"
       lessons={parent.lessons}
@@ -365,12 +398,12 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       loadingId={parent.lessonLoadingId}
       error={parent.lessonError}
       onOpenLesson={(lessonId) => void parent.chooseLesson(lessonId)}
-      onUseLesson={parent.setLesson}
+      onUseLesson={(detail) => void parent.startSessionWithLesson(detail, selectedProfile ?? null)}
       onAcceptLessonInvitation={(id) => void parent.acceptLessonInvitation(id)}
       onDeclineLessonInvitation={(id) => void parent.declineLessonInvitation(id)}
       onAcceptGroupInvitation={(id) => void parent.acceptGroupInvitation(id)}
       feedback={lessonFeedback}
-      onOpenGroups={() => { setFamilyScreen('groups'); parent.setStep('profile'); }}
+      onOpenGroups={() => { setGroupsChildId(selectedProfile?.profile_id ?? null); setGroupsFromChild(false); setFamilyScreen('groups'); parent.setStep('profile'); }}
       onBack={() => parent.setStep('home')}
     />);
   }
@@ -454,7 +487,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }}>
       {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
         (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
-        videoQuotaSummaryLoaded ? platform.quota : null, openQuota)}
+        videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide)}
     </LearningHomeNavigation>
     <VideoWatcher run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
   </View>;
@@ -468,6 +501,7 @@ function renderLearningStep(
   loadStills: (revisionId: string) => Promise<SceneStills>,
   quotaSummary: ParentVideoQuota | null,
   onOpenQuota: () => void,
+  lessonGuide: LessonGuideState,
 ): React.JSX.Element {
   const step: AppStep = parent.step;
   const lessonPin = lessonVersionPinFromDetail(parent.lesson);
@@ -554,7 +588,7 @@ function renderLearningStep(
     onGenerateGuide={() => void parent.createGuide()}
     onOpenLessons={() => void parent.openLessons('picker')}
     onContinue={parent.openDrawingGuide}
-    onBack={() => parent.setStep(parent.lesson ? 'drawing-guide' : parent.selectedTopicId ? 'subject' : 'topic')}
+    onBack={() => parent.setStep(parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
   />;
   if (step === 'sketch-guide') return <SketchGuideScreen
     topic={parent.topic}
@@ -568,11 +602,14 @@ function renderLearningStep(
     onSkip={parent.openDrawingGuide}
     onBack={() => parent.setStep('idea')}
   />;
-  if (step === 'drawing-guide' && parent.lesson) return <DrawingGuideScreen
+  // FEAT-117: the lesson path shows the lesson as slides, with the strokes of each drawing step, before the photo.
+  if (step === 'drawing-guide' && parent.lesson) return <LessonSlidesScreen
     lesson={parent.lesson}
-    currentIndex={parent.drawingGuideIndex}
-    onIndexChange={parent.setDrawingGuideIndex}
-    onContinue={parent.openContextReview}
+    guide={lessonGuide}
+    finishLabel="Xong · chụp tranh"
+    onFinish={() => void parent.openContextReview()}
+    skipLabel="Bỏ qua · chụp tranh"
+    onSkip={() => void parent.openContextReview()}
     onBack={() => parent.setStep('idea')}
   />;
   if (step === 'lessons') return <LessonPickerScreen
@@ -583,7 +620,7 @@ function renderLearningStep(
     error={parent.lessonError}
     onSelect={(id) => void parent.chooseLesson(id)}
     onClear={() => { parent.setLesson(null); parent.setStep('idea'); }}
-    onBack={() => parent.setStep('idea')}
+    onBack={() => parent.setStep(parent.lesson || parent.topic.trim() ? 'idea' : 'entry')}
   />;
   if (step === 'context') return <ContextScreen
     profile={parent.profile}

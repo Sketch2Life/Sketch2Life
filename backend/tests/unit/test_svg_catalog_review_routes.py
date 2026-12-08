@@ -1085,4 +1085,8 @@ def test_the_audience_migration_extends_the_deployed_submission_revision() -> No
     scripts = ScriptDirectory.from_config(Config(str(BACKEND / "alembic.ini")))
     revision = scripts.get_revision("20261204_sv_0002")
     assert revision.down_revision == "20261204_sv_0001"
-    assert "20261204_sv_0002" in scripts.get_heads()
+    # FEAT-117 extends this head with the parent-group children table; the leaf moves, the head count does not.
+    child = scripts.get_revision("20261208_pgc_0001")
+    assert child.down_revision == "20261204_sv_0002"
+    assert "20261208_pgc_0001" in scripts.get_heads()
+    assert "20261204_sv_0002" not in scripts.get_heads()

@@ -61,6 +61,7 @@ from sketch2life.contracts.schemas.lesson_library import (
     PublicLessonPageV1,
     RemixLessonRequestV1,
     RemixLessonResponseV1,
+    SetParentGroupChildrenRequestV1,
     UpdateLessonRequestV1,
     UploadPartReceiptV1,
     UploadSessionV1,
@@ -976,6 +977,30 @@ def list_parent_group_memberships(
         parent_principal_ref=principal.subject,
         limit=limit,
         cursor=cursor,
+    ))
+
+
+@router.put(
+    "/me/parent-group-memberships/{membership_id}/children",
+    response_model=ParentGroupMembershipV1,
+)
+def set_parent_group_children(
+    membership_id: str,
+    payload: SetParentGroupChildrenRequestV1,
+    response: Response,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    """FEAT-117: the Parent says which of their own children a group is for (replaces the set)."""
+
+    _parent_actor(db, principal)
+    response.headers["Cache-Control"] = "private, no-store"
+    return _call(lambda: service.set_parent_group_children(
+        membership_id=membership_id,
+        parent_principal_ref=principal.subject,
+        owner_issuer=principal.issuer,
+        profile_ids=list(payload.profile_ids),
     ))
 
 
