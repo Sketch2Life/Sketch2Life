@@ -681,7 +681,7 @@ export function TeacherApiLessonPage() {
             {remixProvenance && detail?.lesson_id === selectedId && (
               <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
             )}
-            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} picture={previewPicture} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
+            {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} picture={previewPicture} activitiesApproved={!(editing && hasUnsavedContent) && detail?.current_version.review_state === "APPROVED"} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
             {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
 
             {detail && (

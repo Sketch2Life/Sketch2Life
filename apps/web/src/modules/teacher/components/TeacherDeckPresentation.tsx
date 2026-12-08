@@ -57,6 +57,8 @@ type Props = Readonly<{
   status?: { label: string; note?: string | null }
   /** The picture uploaded to the lesson; shown on the opening slide. Null or absent: no picture. */
   picture?: { status: 'loading' } | { status: 'ready'; url: string } | null
+  /** False when the activity slides come from a lesson that is not approved (a draft, a pending or an edited lesson). */
+  activitiesApproved?: boolean
 }>
 
 const ALLOWED_KINDS = new Set<SlideKind>([
@@ -252,17 +254,17 @@ export function parseTeacherSketchDeck(value: unknown): TeacherSketchDeck | null
   }
 }
 
-function kindLabel(kind: SlideKind): string {
+function kindLabel(kind: SlideKind, activitiesApproved: boolean): string {
   switch (kind) {
     case 'orientation': return 'Mở đầu'
     case 'drawing_guide': return 'Quan sát và vẽ'
     case 'subject_exploration': return 'Tìm hiểu chủ đề'
-    case 'approved_activity': return 'Hoạt động đã duyệt'
+    case 'approved_activity': return activitiesApproved ? 'Hoạt động đã duyệt' : 'Hoạt động'
   }
 }
 
-function TextList({ items, emptyLabel }: { items: string[]; emptyLabel?: string }) {
-  if (!items.length) return emptyLabel ? <p className="text-slate-500">{emptyLabel}</p> : null
+function TextList({ items }: { items: string[] }) {
+  if (!items.length) return null
   return <ul className="space-y-2">{items.map((item, index) => <li key={`${index}-${item}`} className="flex gap-3 text-slate-800"><span aria-hidden="true" className="mt-[0.55rem] h-2 w-2 shrink-0 rounded-full bg-blue-600" /><span>{item}</span></li>)}</ul>
 }
 
@@ -271,6 +273,7 @@ export function TeacherDeckPresentation({
   onClose,
   status = { label: "Bản nháp", note: "cần giáo viên rà soát trước khi sử dụng" },
   picture = null,
+  activitiesApproved = true,
 }: Props) {
   const [slideIndex, setSlideIndex] = useState(0)
   // A picture that the browser cannot draw is hidden, never left as a broken image.
@@ -336,7 +339,7 @@ export function TeacherDeckPresentation({
 
       <main className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-3">
         <div className="flex w-full max-w-[min(100%,calc((100vh-13rem)*16/9))] items-center justify-between text-xs text-slate-300">
-          <span>{kindLabel(slide.kind)}</span>
+          <span>{kindLabel(slide.kind, activitiesApproved)}</span>
           <span aria-live="polite">Slide {slideIndex + 1} / {deck.slides.length}</span>
         </div>
 
@@ -348,13 +351,13 @@ export function TeacherDeckPresentation({
             </div>
             <h1 className="shrink-0 text-[clamp(1.5rem,3.1vw,3rem)] font-extrabold leading-tight tracking-tight">{slide.title}</h1>
 
-            <div className={`mt-5 min-h-0 flex-1 text-[clamp(0.82rem,1.55vw,1.35rem)] leading-relaxed ${slide.kind === 'drawing_guide' ? 'overflow-y-auto overscroll-contain sm:overflow-hidden' : slide.kind === 'approved_activity' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain pr-2'}`} data-testid="deck-slide-body" {...(slide.kind === 'orientation' || slide.kind === 'subject_exploration' ? { tabIndex: 0, role: 'group', 'aria-label': 'Nội dung slide' } : {})}>
+            <div className={`mt-5 min-h-0 flex-1 text-[clamp(0.82rem,1.55vw,1.35rem)] leading-relaxed ${slide.kind === 'drawing_guide' ? 'overflow-y-auto overscroll-contain sm:overflow-hidden' : slide.kind === 'approved_activity' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain pr-2'}`} key={slide.slideIndex} data-testid="deck-slide-body" {...(slide.kind === 'orientation' || slide.kind === 'subject_exploration' ? { tabIndex: 0, role: 'group', 'aria-label': 'Nội dung slide' } : {})}>
               {slide.kind === 'orientation' && (
                 <div className={shownPicture && slide === firstOpening ? 'grid min-h-full items-center gap-6 sm:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'flex min-h-full items-center'}>
                   <div className="w-full max-w-4xl">
                     <p className="mb-4 text-[0.78em] font-bold uppercase tracking-wide text-slate-500">Hôm nay chúng ta sẽ</p>
                     {slide.drawingSubject && <p>Đối tượng cần vẽ: {slide.drawingSubject}</p>}
-                    <TextList items={slide.bullets} emptyLabel="Cùng quan sát chủ đề và chia sẻ điều con nhận ra." />
+                    <TextList items={slide.bullets} />
                   </div>
                   {shownPicture && slide === firstOpening && (
                     <figure className="m-0 flex min-w-0 items-center justify-center" data-testid="deck-lesson-picture">
@@ -413,7 +416,7 @@ export function TeacherDeckPresentation({
 
               {slide.kind === 'subject_exploration' && (
                 <div className="flex min-h-full items-center">
-                  <div className="w-full max-w-4xl"><TextList items={slide.bullets} emptyLabel="Cùng quan sát và nói về những gì mình nhìn thấy." /></div>
+                  <div className="w-full max-w-4xl"><TextList items={slide.bullets} /></div>
                 </div>
               )}
 
@@ -421,12 +424,12 @@ export function TeacherDeckPresentation({
                 <div className="grid h-full min-h-0 gap-x-8 gap-y-3 md:grid-cols-2">
                   <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-2" tabIndex={0} aria-label="Mục tiêu, vật liệu và chuẩn bị hoạt động">
                     {slide.activityKindLabel && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Loại hoạt động</h2><p>{slide.activityKindLabel}</p></section>}
-                    <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Mục tiêu</h2><TextList items={slide.goal} emptyLabel="Quan sát và khám phá chủ đề." /></section>
+                    {slide.goal.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Mục tiêu</h2><TextList items={slide.goal} /></section>}
                     {slide.materials.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Vật liệu</h2><TextList items={slide.materials} /></section>}
                     {slide.preparation.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Chuẩn bị</h2><TextList items={slide.preparation} /></section>}
                   </div>
                   <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-2" tabIndex={0} aria-label="Cách thực hiện và lưu ý an toàn">
-                    <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Cách thực hiện</h2><TextList items={slide.instructions} emptyLabel="Thực hiện theo kế hoạch đã duyệt." /></section>
+                    {slide.instructions.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Cách thực hiện</h2><TextList items={slide.instructions} /></section>}
                     {Boolean(slide.observationNotes?.length) && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Lưu ý quan sát</h2><TextList items={slide.observationNotes ?? []} /></section>}
                     {slide.safetyNotes.length > 0 && <section className="rounded-xl border border-amber-300 bg-amber-50 p-3"><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-amber-900">Lưu ý an toàn</h2><TextList items={slide.safetyNotes} /></section>}
                   </div>

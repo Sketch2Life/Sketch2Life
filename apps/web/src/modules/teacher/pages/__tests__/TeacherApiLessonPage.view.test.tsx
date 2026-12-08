@@ -403,3 +403,29 @@ describe("Lesson picture in the slide preview (FEAT-116 revision 3)", () => {
     expect(mocks.image).not.toHaveBeenCalled();
   });
 });
+
+describe("Activity slide label in the lesson preview (FEAT-116 revision 3)", () => {
+  async function openActivitySlide() {
+    renderPage();
+    await openLesson();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Slide \d+: Bắt chước tiếng mèo$/ }));
+    return dialog;
+  }
+
+  it("does not call the activities approved for a draft lesson", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
+    const dialog = await openActivitySlide();
+    expect(within(dialog).getByText("Hoạt động")).toBeTruthy();
+    expect(within(dialog).queryByText("Hoạt động đã duyệt")).toBeNull();
+  });
+
+  it("calls the activities approved for an approved lesson", async () => {
+    const detail = makeDetail("Bài con mèo");
+    detail.current_version.review_state = "APPROVED";
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(detail);
+    const dialog = await openActivitySlide();
+    expect(within(dialog).getByText("Hoạt động đã duyệt")).toBeTruthy();
+  });
+});

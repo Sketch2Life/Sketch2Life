@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProgressiveDrawing } from "../../components/TeacherDeckPresentation";
-import { lessonStepDrawings } from "../useTeacherLessonPreview";
+import { lessonStepDrawings, splitPreviewNotes } from "../useTeacherLessonPreview";
 
 const drawing = (caption?: string): ProgressiveDrawing => ({
   viewbox: [0, 0, 100, 100],
@@ -31,5 +31,17 @@ describe("drawing words in the lesson slide preview", () => {
   it("leaves drawings without words unchanged", () => {
     const drawings = [drawing(), drawing()];
     expect(lessonStepDrawings(drawings, ["A", "B"])).toBe(drawings);
+  });
+});
+
+describe("lines of a lesson text in the slide preview", () => {
+  it("gives one item per line and keeps a semicolon inside its sentence", () => {
+    expect(splitPreviewNotes("Vẽ thân tổ; thêm vài cọng rơm.\nVẽ hai chiếc lá nhỏ.")).toEqual(["Vẽ thân tổ; thêm vài cọng rơm.", "Vẽ hai chiếc lá nhỏ."]);
+    expect(splitPreviewNotes("Rơm khô; lá khô; khay")).toEqual(["Rơm khô; lá khô; khay"]);
+  });
+
+  it("drops list markers and empty lines, and still splits numbered items typed on one line", () => {
+    expect(splitPreviewNotes("- Rơm khô\r\n\r\n• Lá khô\n1. Khay")).toEqual(["Rơm khô", "Lá khô", "Khay"]);
+    expect(splitPreviewNotes("1. Quan sát tổ 2. Kể lại")).toEqual(["Quan sát tổ", "Kể lại"]);
   });
 });

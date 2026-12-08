@@ -295,4 +295,19 @@ describe("Teacher lesson form: required fields, activity order, picture checks",
     expect(css).toMatch(/--s2l-ui-neutral-soft:\s*#F5EFFF/);
     expect(css).toMatch(/--s2l-ui-neutral-ink:\s*#51465D/);
   });
+  it("lets the deck slide body scroll in the Teacher stylesheet, except on the drawing-step slide", async () => {
+    // jsdom does not load this stylesheet; on staging its rule beat the component's own scroll class.
+    const fsModule = "node:fs";
+    const fs = (await import(/* @vite-ignore */ fsModule)) as { readFileSync(path: string, encoding: string): string };
+    const css = fs.readFileSync("src/modules/teacher/styles/teacher-cozy.css", "utf8");
+    const bodyRules = css.split(String.fromCharCode(10)).filter((line: string) => line.includes(".teacher-deck-presentation") && line.includes("> div > div:nth-child(3) {"));
+    expect(bodyRules.length).toBeGreaterThanOrEqual(3);
+    const base = bodyRules.filter((line: string) => !line.includes(".teacher-deck-drawing-slide"));
+    for (const rule of base) expect(rule).not.toMatch(/overflow(-y)?:\s*hidden/);
+    expect(base.some((rule: string) => /overflow-y:\s*auto/.test(rule) && rule.includes("overscroll-behavior: contain"))).toBe(true);
+    const drawing = bodyRules.filter((line: string) => line.includes(".teacher-deck-drawing-slide"));
+    expect(drawing.some((rule: string) => /overflow:\s*hidden/.test(rule))).toBe(true);
+    // The card clips its corners, so its direct content box must not be the one that hides the text.
+    expect(css).not.toMatch(/\.teacher-deck-presentation > main > section > div \{[^}]*overflow:\s*hidden/);
+  });
 });

@@ -373,3 +373,49 @@ describe("TeacherDeckPresentation lesson picture", () => {
     expect((screen.getByTestId("deck-slide-body").firstElementChild as HTMLElement).className).toBe("flex min-h-full items-center");
   });
 });
+
+describe("TeacherDeckPresentation activity label, filler text and scroll position", () => {
+  function deckWithSlides(slides: Array<Record<string, unknown>>): TeacherSketchDeck {
+    const server = serverDeckWithSteps(4);
+    const base = { activity_ref: null, bullets: [], steps: [], goal: [], materials: [], preparation: [], instructions: [], safety_notes: [] };
+    const parsed = parseTeacherSketchDeck({ ...server, slides: [...server.slides, ...slides.map((slide, index) => ({ ...base, slide_index: index + 2, ...slide }))] });
+    if (!parsed) throw new Error("The deck should parse");
+    return parsed;
+  }
+  const activity = { kind: "approved_activity", title: "Làm tổ", activity_ref: "activity-1", goal: ["Tự làm một chiếc tổ"], instructions: ["Xếp rơm thành vòng tròn"] };
+
+  it("calls the activity slide approved only when the lesson is approved", () => {
+    const approved = render(<TeacherDeckPresentation deck={deckWithSlides([activity])} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("Hoạt động đã duyệt")).toBeTruthy();
+    approved.unmount();
+    render(<TeacherDeckPresentation deck={deckWithSlides([activity])} activitiesApproved={false} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("Hoạt động")).toBeTruthy();
+    expect(screen.queryByText("Hoạt động đã duyệt")).toBeNull();
+  });
+
+  it("shows no filler text for an empty goal, empty instructions or an empty list", () => {
+    render(<TeacherDeckPresentation deck={deckWithSlides([{ kind: "approved_activity", title: "Làm tổ", activity_ref: "activity-1" }, { kind: "orientation", title: "Mở đầu" }, { kind: "subject_exploration", title: "Kiến thức" }])} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.queryByRole("heading", { name: "Mục tiêu" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Cách thực hiện" })).toBeNull();
+    expect(screen.queryByText("Quan sát và khám phá chủ đề.")).toBeNull();
+    expect(screen.queryByText("Thực hiện theo kế hoạch đã duyệt.")).toBeNull();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.queryByText("Cùng quan sát chủ đề và chia sẻ điều con nhận ra.")).toBeNull();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.queryByText("Cùng quan sát và nói về những gì mình nhìn thấy.")).toBeNull();
+  });
+
+  it("starts each slide body afresh, so a scrolled slide does not leave the next one scrolled", () => {
+    const notes = (label: string) => Array.from({ length: 12 }, (_, index) => `${label} ${index + 1}`);
+    render(<TeacherDeckPresentation deck={deckWithSlides([{ kind: "subject_exploration", title: "Kiến thức 1", bullets: notes("Ghi chú A") }, { kind: "subject_exploration", title: "Kiến thức 2", bullets: notes("Ghi chú B") }])} onClose={() => {}} />);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    const first = screen.getByTestId("deck-slide-body");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    const second = screen.getByTestId("deck-slide-body");
+    expect(second).not.toBe(first);
+    expect(second.textContent).toContain("Ghi chú B 12");
+  });
+});
