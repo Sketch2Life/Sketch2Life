@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BackendApiError } from "../../api/backendApi";
 import * as notificationsApi from "../../api/notificationsApi";
@@ -237,6 +238,63 @@ describe("InboxPage", () => {
     expect(await screen.findByText("Thông báo mới sẽ xuất hiện tại đây.")).toBeTruthy();
     expect(screen.getByText(notificationsApi.NOTIFICATION_NOT_FOUND_MESSAGE)).toBeTruthy();
     expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens the Teacher lesson page from a lesson decision notice and marks it read (FEAT-116 item 19)", async () => {
+    const lessonRef = "8f1c2b7e-0000-4000-8000-000000000002";
+    const approved = item("approved-1", {
+      notification_type: "LESSON_PUBLIC_APPROVED",
+      safe_parameters: { lesson_ref: lessonRef, version_no: 3 },
+    });
+    vi.spyOn(notificationsApi, "listNotifications").mockResolvedValue(page([approved]));
+    const markRead = vi.spyOn(notificationsApi, "markNotificationRead").mockResolvedValue({ ...approved, read_at: "2026-12-08T09:00:00Z" });
+    function LessonProbe() {
+      const location = useLocation();
+      return <p>Trang giáo án {location.pathname}{location.search}</p>;
+    }
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/teacher/t10-inbox"]}>
+        <Routes>
+          <Route path="/teacher/t10-inbox" element={<InboxPage />} />
+          <Route path="/teacher/t02-lesson-authoring" element={<LessonProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Giáo án đã được duyệt công khai" })).toBeTruthy();
+    expect(screen.getByText("Giáo án của bạn đã được hiển thị công khai.")).toBeTruthy();
+    // The reference is only an address: it is never shown as text.
+    expect(container.textContent).not.toContain(lessonRef);
+    const link = screen.getByRole("link", { name: "Giáo án đã được duyệt công khai: Mở giáo án" });
+    expect(link.textContent).toBe("Mở giáo án");
+    expect(link.getAttribute("href")).toBe(`/teacher/t02-lesson-authoring?lesson=${lessonRef}`);
+
+    fireEvent.click(link);
+
+    expect(await screen.findByText(`Trang giáo án /teacher/t02-lesson-authoring?lesson=${lessonRef}`)).toBeTruthy();
+    expect(markRead).toHaveBeenCalledOnce();
+    expect(markRead.mock.calls[0]?.[0]).toBe("approved-1");
+  });
+
+  it("shows the changes-requested text with a plain link when no router is present, and no link for other types", async () => {
+    const returned = item("returned-1", {
+      notification_type: "LESSON_PUBLIC_CHANGES_REQUESTED",
+      safe_parameters: { lesson_ref: "lesson-7", version_no: 1 },
+      read_at: "2026-12-08T09:00:00Z",
+    });
+    const other = item("other-1", { safe_parameters: { lesson_ref: "lesson-8" } });
+    const broken = item("broken-1", { notification_type: "LESSON_PUBLIC_APPROVED", safe_parameters: { lesson_ref: "a b" } });
+    vi.spyOn(notificationsApi, "listNotifications").mockResolvedValue(page([returned, other, broken]));
+
+    render(<InboxPage />);
+
+    expect(await screen.findByRole("heading", { name: "Quản lý trường yêu cầu chỉnh sửa giáo án" })).toBeTruthy();
+    expect(screen.getByText("Hãy mở giáo án, chỉnh sửa rồi gửi duyệt công khai lại.")).toBeTruthy();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("/teacher/t02-lesson-authoring?lesson=lesson-7");
+    expect(links[0]?.getAttribute("aria-label")).toBe("Quản lý trường yêu cầu chỉnh sửa giáo án: Mở giáo án");
   });
 
   it("renders an invalid timestamp as a dash instead of crashing", async () => {

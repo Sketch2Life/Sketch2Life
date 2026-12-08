@@ -352,3 +352,582 @@ Changed files for items 13 to 17: `components/TeacherDeckPresentation.tsx`,
 
 Not done: not checked on staging or in the running app; item 15 changes how an existing lesson
 that used ";" between items is shown on slides (it now reads as one line, as on the lesson page).
+
+### Item 18: Manager review page shows the whole lesson (2026-12-08)
+
+Item 18b below changes three points of this section: the two off-switches (`fetchDrawings`,
+`catalogDrawing`) are removed again, the Manager page now shows the catalog drawing and the
+strokes, and the test and the counts are the ones listed under item 18b.
+
+Before: the detail on `/school/review-content` had its own short layout (topic, objectives,
+drawing subject and steps, knowledge notes, and five activity fields). It did not show the age
+band, the script direction, the activity kind, the preparation and observation notes, the lesson
+picture or the slide preview.
+
+What changed:
+
+- New `school-manager/components/ManagerLessonReview.tsx`. It renders the Teacher read-only
+  pieces: `LessonIllustrationPanel` (`editing={false}`), `LessonReadView`, and the deck
+  (`useTeacherLessonPreview`, `useLessonPicture`, `TeacherDeckPresentation`) behind a
+  "Xem trình chiếu" button. `ManagerScreens.tsx` uses it in place of its own content blocks; the
+  version check, the privacy note and the decision form are untouched.
+- New `teacher/services/lessonPreviewValues.ts`: the deck input built from a lesson's content.
+  The Teacher lesson page now calls it too, so both pages build the same deck from one function.
+  The Teacher page still uses its `TEACHER_AGE_BANDS` and `teacherAgeBandLabel` imports (list
+  column and age-band select); the two imports it no longer needs were removed.
+- `useTeacherLessonPreview` takes `fetchDrawings` and `LessonIllustrationPanel` takes
+  `catalogDrawing` (both default to the Teacher behaviour). The Manager page sets both to false,
+  so it makes no request that the backend would refuse.
+- Deck stylesheet. The deck's layout, scrolling and theme rules were in `teacher-cozy.css`, which
+  is loaded only by the Teacher portal and scoped to it; on `/school` routes the deck would have
+  had Tailwind classes only. All 52 rules for `.teacher-deck-presentation` moved, in the same
+  order and with no other edit, to the new `teacher/styles/teacher-deck.css`. Their scope is now
+  `:is([data-portal="teacher"], [data-portal="school-be1"])` (same specificity as before), and
+  `TeacherDeckPresentation.tsx` imports the file, so the deck brings its styles to every portal
+  that opens it. `teacher-cozy.css` only lost lines (355 deletions, 0 insertions). No other
+  stylesheet has a rule for the deck, and the generic Teacher rules that reach inside it have a
+  lower specificity, so the new load order does not change the Teacher deck.
+- New `school-manager/styles/manager-lesson-review.css`: the read view and the picture box are
+  styled for the Manager portal (their Teacher rules are scoped to the Teacher portal).
+- The privacy note is unchanged and still true: the picture is the Teacher's lesson picture, read
+  through the lesson route; no child picture, video or story is loaded.
+
+Backend roles (read only, nothing changed):
+
+| Route | Roles | Manager page |
+|-------|-------|--------------|
+| `GET /api/lesson-library/v1/organizations/{org}/lessons/{id}/illustration-images/{ref}` | `teacher`, `school_admin` | used; shows the picture of the current version |
+| `GET /api/svg-catalog/v1/organizations/{org}/assets` and `/assets/{id}` | `teacher` only | not called; the catalog SVG drawing is not shown |
+| `POST /api/teacher/v1/organizations/{org}/ai/preview-drawing` | `teacher` only | not called; the drawing slide shows the step text without progressive strokes |
+
+Blocked, needs the owner's decision: the catalog SVG drawing (and the progressive strokes) is not
+shown to Managers because both routes are teacher-only. No backend change was made. Until then
+the drawing slide of the Manager preview shows the deck's own line "Bài này chưa có hình vẽ mẫu.
+Giáo viên hướng dẫn trẻ theo từng bước bằng lời.", also for a lesson whose Teacher view does show
+a catalog drawing.
+
+Not in scope: the Teacher view has no sources block ("Tài liệu nguồn" is in edit mode only), so
+the Manager page has none either. The lesson title is the heading of the detail card, as before.
+
+Tests in `school-manager/pages/__tests__/ManagerScreens.test.tsx`:
+
+- `shows the whole lesson read-only like the Teacher view, with the picture and the slide preview
+  (FEAT-116 item 18)`: age band, script direction, activity kind, preparation and observation
+  notes; the picture read through the illustration route; the privacy note; no edit tools; the
+  deck opens; its drawing slide shows the step text with no image, `svg` or `figure`; the deck
+  closes; `previewDrawing` is never called and no request goes to `svg-catalog`.
+- `gives the deck its layout, scrolling and theme on the Manager portal (FEAT-116 item 18)`: the
+  component imports `teacher-deck.css`; every deck rule in it is scoped to both portals; the slide
+  body rule scrolls; the fixed stage and the dark-theme rule are there; `teacher-cozy.css` has no
+  deck rule left.
+
+The two Teacher tests that read the deck rules from disk (`TeacherApiLessonPage.form.test.tsx`)
+now read `teacher-deck.css`.
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run src/modules/school-manager src/modules/teacher --maxWorkers=8` | 81 files passed, 955 tests passed (953 before item 18; 2 new) |
+| `npx tsc -b` | exit 0, no output |
+| `npm run lint` (`oxlint`) | exit 0, 0 errors, 105 warnings (102 before; the 3 new ones are the `react(refs)` warning on the preview button ref in `ManagerLessonReview.tsx`, the same pattern as in the Teacher page; no unused import) |
+| `npx vite build --outDir ../../tmp/mgr-review-full/dist` | built; the deck rules are in a shared CSS chunk that both the Teacher and the School Manager lazy chunks list as a dependency; the Manager chunk has the review styles and none of `teacher-cozy.css` |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0, no output |
+
+Changed files for item 18 (under `apps/web/src/modules/`):
+`school-manager/components/ManagerLessonReview.tsx` (new),
+`school-manager/styles/manager-lesson-review.css` (new),
+`school-manager/pages/ManagerScreens.tsx`,
+`school-manager/pages/__tests__/ManagerScreens.test.tsx`,
+`teacher/services/lessonPreviewValues.ts` (new),
+`teacher/services/useTeacherLessonPreview.ts`,
+`teacher/components/LessonIllustrationPanel.tsx`,
+`teacher/components/TeacherDeckPresentation.tsx`,
+`teacher/pages/TeacherApiLessonPage.tsx`,
+`teacher/pages/__tests__/TeacherApiLessonPage.form.test.tsx`,
+`teacher/styles/teacher-deck.css` (new),
+`teacher/styles/teacher-cozy.css`.
+
+Not done: no check in a browser. A static page with the Manager portal attributes and the real
+stylesheets was planned for the deck; the command that set it up was refused by the session's
+permission layer and was not worked around. The look of the deck and of the read view on the
+Manager portal (light and dark) therefore rests on the stylesheet tests and the build check, and
+needs the staging check with a Manager account. Not committed.
+
+### Item 18b: School Manager reads the drawing of the lesson under review (2026-12-08)
+
+Decision: the owner allowed the read for the School Manager on 2026-12-08 (relayed by the
+coordinator session), with no SRS edit and no migration. Scope: read-only, same organization,
+approved drawings only; no catalog picker, search or approval for the Manager.
+
+Design choice. The web view finds the drawing of a lesson in two ways: by the id the Teacher
+picked (`illustration.svg_catalog_entry_id`), or, when none is picked, by matching the lesson's
+drawing subject and topic against the approved drawings (`findLessonSvg`, up to six list requests
+that already send `review_state=APPROVED`). The match lives in the web client, so a lesson-scoped
+backend route would have needed a second copy of that logic on the server. The three existing
+read routes were widened instead, and the Manager side of them was narrowed.
+
+Backend:
+
+| Route | Before | Now | Limit for a Manager |
+|-------|--------|-----|---------------------|
+| `GET /api/svg-catalog/v1/organizations/{org}/assets` | `teacher` | `teacher`, `school_admin` | `review_state` is fixed to `APPROVED`, whatever the query asks |
+| `GET /api/svg-catalog/v1/organizations/{org}/assets/{id}` | `teacher` | `teacher`, `school_admin` | 404 `SVG_CATALOG_ITEM_NOT_FOUND` unless the drawing is approved |
+| `POST /api/teacher/v1/organizations/{org}/ai/preview-drawing` | `teacher` | `teacher`, `school_admin` | none; the route resolves local strokes and calls no AI provider |
+
+- `routers/svg_catalog.py`: new `_catalog_reader` (`require_assignment` with both roles; True for
+  a caller whose rows are all `school_admin`). The existing visibility rule already hides
+  unapproved drawings from anyone but their author, and a Manager account cannot author one; the
+  fixed filter and the 404 make that explicit at the route.
+- `routers/teacher_ai.py`: `preview_drawing` accepts both roles. `lesson-plan-suggestions`,
+  `sketch-decks` and `lesson-visuals` stay `teacher`.
+- Unchanged and still Teacher-only: `POST .../assets`, `POST .../assets/{id}/submissions`,
+  `POST` and `GET .../assets/{id}/guide-revisions`. Platform routes are unchanged.
+- No migration, no schema change, no SRS edit. `openapi_contract.py` records no roles for these
+  operations, so it is unchanged.
+- Known width: at the API a Manager can list and search the approved drawings visible to the
+  school (the same set every Teacher of that school reads). The web gives the Manager no control
+  for it. Drawings are catalog content, not child data.
+
+Backend tests (`backend/tests/unit/test_svg_catalog_review_routes.py`, on the existing SQLite
+route fixture, with a `school_manager` identity and a `school_admin` assignment added per test):
+
+- `test_a_school_manager_reads_approved_drawings_of_the_school`: the list has the approved drawing
+  only, also when the query asks for `PENDING_REVIEW`; get-by-id returns the approved drawing with
+  its document; a pending drawing and a draft answer 404.
+- `test_a_school_manager_never_writes_to_the_catalog`: create, submit, new guide revision,
+  guide-revision list and the platform decision all answer 403; the drawing stays approved.
+- `test_catalog_reads_stay_closed_outside_the_school_staff` (3 cases): a Manager in another
+  organization, a Parent, and an unknown adult get 404 on list and get.
+- `test_a_school_manager_reads_the_drawing_steps_of_a_lesson`: `preview-drawing` answers 200 for
+  the Manager with the same body as for a Teacher.
+- `test_drawing_steps_stay_closed_outside_the_school_staff` (3 cases): the same three callers get
+  404 on `preview-drawing`.
+- `test_the_manager_keeps_out_of_the_teacher_ai_routes`: `lesson-plan-suggestions` answers 403
+  `ACTION_NOT_ALLOWED` for the Manager.
+- `tests/contract/test_teacher_ai_request_limits.py`: the assignment test now expects both roles
+  (renamed `test_preview_drawing_checks_staff_assignment_before_resolution`).
+
+Web:
+
+- `ManagerLessonReview.tsx` no longer turns the drawing off. `fetchDrawings` and `catalogDrawing`
+  had no other caller and were removed, so `LessonIllustrationPanel.tsx` is back to its committed
+  text and `useTeacherLessonPreview.ts` only keeps the exported `PreviewValues` type.
+- `manager-lesson-review.css`: one rule for the drawing box (`.teacher-lesson-illustration-svg`)
+  on the Manager portal, with the same paper and ink colours as the Teacher rule.
+- In view mode the panel shows no "Đổi hình vẽ", "Chọn hình vẽ", search box or upload, so the
+  Manager gets no catalog control.
+- The privacy note is unchanged and still true: a catalog drawing is not child media.
+
+Web tests (`school-manager/pages/__tests__/ManagerScreens.test.tsx`; the catalog client is mocked
+for the whole file):
+
+- `shows the whole lesson read-only like the Teacher view, with the drawing, the picture and the
+  slide preview (FEAT-116 items 18 and 18b)`: as in item 18, and now the picked drawing is read by
+  its id ("Hình vẽ mẫu: Tổ chim") with no list request; no picker, search, upload or delete
+  control; the drawing slide of the deck shows the strokes figure and `previewDrawing` is called
+  with the drawing subject and four steps.
+- `keeps the review usable when the drawing cannot be read (FEAT-116 item 18b)`: with no picked
+  drawing the page asks for approved drawings only; when every drawing request fails there is no
+  drawing box, the deck shows its text line with no `svg` or `figure`, and the decision button is
+  still there.
+
+| Command | Result |
+|---------|--------|
+| `pytest tests/unit/test_svg_catalog_review_routes.py tests/contract/test_teacher_ai_request_limits.py tests/contract/test_openapi_contract_catalog.py tests/contract/test_app_composition.py` | 120 passed, 1 skipped, 1 failed. The failure is `test_app_composition.py::test_compatibility_app_preserves_baseline_route_surface`: the mounted app has three routes the baseline list lacks (`/api/lesson-library/v1/me/parent-groups/{parent_group_id}/lessons`, `/api/auth/v1/web-session/claim`, `/api/auth/v1/web-session/status`). Item 18b adds and removes no route; the failure was not fixed here. |
+| `ruff check` on the two routers and the two test files | exit 0 |
+| `mypy` on the two routers | 33 errors, all in `svg_catalog.py` (the untyped `_call` helper); the committed file gives the same 33; none in `teacher_ai.py` |
+| `npx vitest run src/modules/school-manager src/modules/teacher --maxWorkers=8` | 81 files passed, 956 tests passed (955 after item 18; 1 new) |
+| `npx tsc -b` | exit 0, no output |
+| `npm run lint` (`oxlint`) | exit 0, 0 errors, 105 warnings (as after item 18) |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0 |
+
+Changed files for item 18b:
+`backend/src/sketch2life/interfaces/http/routers/svg_catalog.py`,
+`backend/src/sketch2life/interfaces/http/routers/teacher_ai.py`,
+`backend/tests/unit/test_svg_catalog_review_routes.py`,
+`backend/tests/contract/test_teacher_ai_request_limits.py`,
+`apps/web/src/modules/school-manager/components/ManagerLessonReview.tsx`,
+`apps/web/src/modules/school-manager/styles/manager-lesson-review.css`,
+`apps/web/src/modules/school-manager/pages/__tests__/ManagerScreens.test.tsx`,
+`apps/web/src/modules/teacher/services/useTeacherLessonPreview.ts`,
+`apps/web/src/modules/teacher/components/LessonIllustrationPanel.tsx` (back to the committed text).
+
+Not done: no check in a browser and none against a running backend or PostgreSQL; the backend
+tests run on SQLite. The staging check with a Manager account should open a pending lesson that
+has a catalog drawing, in light and dark theme. The SRS role table was left as it is, by the
+owner's decision. Not committed.
+
+### Item 19: the Teacher gets an inbox notice when the Manager decides a Public lesson request (2026-12-08)
+
+Decision: the owner approved item 19 on 2026-12-08 (relayed by the coordinator session), with no
+SRS edit and no migration. Web push is out of scope. Found on staging: the Teacher and Manager
+inboxes were empty because the backend had templates only for Parent run reminders and billing,
+so a Teacher never learned that a lesson was approved or returned.
+
+Backend:
+
+- `domain/lesson_review_notice.py` (new): the two notice types `LESSON_PUBLIC_APPROVED` and
+  `LESSON_PUBLIC_CHANGES_REQUESTED`, template version 1, kind `LESSON_REVIEW`, recipient role
+  `teacher`, and the trigger id `lesson-review.<access_grant_id>.<new revision>.<decision>`.
+- `application/services/lesson_review_notice.py` (new): `build_lesson_review_notice` returns the
+  `NotificationCommandV1`. `safe_parameters` holds `lesson_ref` (the lesson id) and `version_no`
+  only. The dedupe key equals the trigger id.
+- `application/services/notification_templates.py`: both types are registered with
+  `allowed_parameters=("lesson_ref", "version_no")` and `push_eligible=False`, so the push sweep
+  never enrolls them.
+- `infrastructure/lesson_library/service.py`: `decide_access_grant` calls the new
+  `_notify_lesson_author` inside its `execute()` step, after the audit row and before the command
+  receipt and the commit, so the notice is written in the transaction of the decision through
+  `SqlNotificationProducer.enqueue`. The recipient is the lesson author (`library_items.created_by`)
+  when that identity is active, has `account_role = 'teacher'` and holds an active `teacher`
+  assignment in the organization; any other author is skipped. The route is School Manager only
+  (`school_admin` assignment), so a Platform Admin decision does not reach this code. A command
+  the notification validator refuses is dropped and does not block the decision.
+
+Why a replay adds no notice: a request with the same `Idempotency-Key` returns the stored receipt
+before `execute()` runs; a second decision with a new key fails earlier (stale revision or state
+not `PENDING_REVIEW`); and the dedupe key is unique per recipient, grant revision and decision
+(`uq_notif_inbox_dedupe`). A later decision on a re-submitted request has a new revision and gives
+a new notice.
+
+Privacy: the payload has the lesson id and the version number only. The Manager's reason is free
+text, which the notification validator forbids, so it is not sent; no child data and no lesson
+title is sent.
+
+Web:
+
+- `shared/notifications/notificationTemplates.ts`: display text for `LESSON_PUBLIC_APPROVED:1`
+  ("Giáo án đã được duyệt công khai" / "Giáo án của bạn đã được hiển thị công khai.") and
+  `LESSON_PUBLIC_CHANGES_REQUESTED:1` ("Quản lý trường yêu cầu chỉnh sửa giáo án" / "Hãy mở giáo
+  án, chỉnh sửa rồi gửi duyệt công khai lại."). The comment now states that display text is kept
+  in the web code (owner decision). New `resolveNotificationLink`: for these two types and an
+  opaque `lesson_ref` it returns `/teacher/t02-lesson-authoring?lesson=<lesson_ref>` with the label
+  "Mở giáo án"; any other type, version or reference gives no link.
+- `shared/notifications/InboxPage.tsx` and `InboxPage.css`: a notice with a link shows "Mở giáo án"
+  under its text (a router link, or a plain link when the page renders without a router). Opening
+  an unread notice also marks it read. The reference is used only in the address, never as text.
+- `modules/teacher/pages/TeacherApiLessonPage.tsx`: `?lesson=<id>` opens that saved lesson as the
+  read-only page (the same state a click in the list gives). A value that is not an opaque
+  reference is ignored and the list shows. The other uncommitted changes in this file belong to
+  another session and were left as they are.
+
+Tests added or changed:
+
+- `backend/tests/unit/test_lesson_review_notice.py` (new, 10 tests): the built command passes
+  `validate_command`, matches its registered template and is not push-eligible, for both
+  decisions; an unknown decision gives none; `_notify_lesson_author` queues one command for an
+  assigned active Teacher and none when the author has no identity, is not a Teacher, is inactive,
+  has no Teacher assignment in the organization or the version is missing; a refused command does
+  not raise.
+- `backend/tests/unit/test_notification_templates.py`: the registry order now ends with the two
+  lesson keys; the push-eligible set is unchanged.
+- `backend/tests/integration/lesson_library/test_lesson_library_api.py` (3 PostgreSQL tests added):
+  approve and request-changes each give exactly one inbox row for the author with the expected
+  type, role, organization, parameters and dedupe key; a replay with the same key adds none; a
+  second Teacher of the organization, the Manager and the Parent have no row; a stale `If-Match`
+  (409) writes no row. These tests need `BE1_TEST_DATABASE_URL` and were skipped here.
+- `apps/web/src/shared/notifications/__tests__/notificationTemplates.test.ts` (3 tests added) and
+  `InboxPage.test.tsx` (2 tests added): text for both types; the link target; no link for another
+  type, version or a reference that is not opaque; a click on the link opens the Teacher lesson
+  route with `?lesson=` and marks the notice read once; the reference is never rendered as text.
+- `apps/web/src/modules/teacher/pages/__tests__/TeacherApiLessonPage.link.test.tsx` (new, 2
+  tests): `?lesson=` opens the lesson without a click in the list; a bad value is ignored.
+
+| Command | Result |
+|---------|--------|
+| `pytest -p no:cacheprovider -v` on 53 files: the lesson, notification, push and billing-notice unit and contract tests, `test_openapi_contract_catalog.py`, `test_app_composition.py`, `test_http_error_conventions.py` and `tests/integration/lesson_library/test_lesson_library_api.py` | 887 passed, 43 skipped, 3 failed (857 s). `test_lesson_review_notice.py` 10 passed; `test_notification_templates.py` 4 passed. The 3 failures are in committed code that item 19 does not touch: `test_app_composition.py::test_compatibility_app_preserves_baseline_route_surface` (known); `test_notifications_routes.py::test_no_route_accepts_a_recipient_or_an_account` (the OpenAPI now lists the `X-Web-Session-Id` header, added by commit 0e4aa905); `test_push_delivery_ddl.py::test_migration_is_the_notification_leaf_and_preserves_head_counts` (92 tracked revisions against the pinned 89). The skips include all 12 tests of `test_lesson_library_api.py`, the 3 new ones among them (no `BE1_TEST_DATABASE_URL`) |
+| `ruff check` on the new and edited backend files | exit 0 for the 2 new modules, `notification_templates.py` and the 3 test files; `service.py` gives 38 findings, the same count as the committed file |
+| `ruff format --check` on the 3 new backend files | already formatted |
+| `mypy` on the 2 new modules, `notification_templates.py` and `service.py` | 9 errors, all in `service.py` on lines that item 19 did not add or change; none in the new modules |
+| `npx vitest run src/shared src/modules/teacher --maxWorkers=8` | 111 files passed, 1123 tests passed (runs 2 and 3). Run 1 gave 110 files, 1121 tests and one unhandled error: a worker process exited with code 3221226505 while it ran `TeacherApiLessonPage.link.test.tsx`, at the same time as the backend pytest run; that file alone passed 3 of 3 runs |
+| `npx tsc -b` | exit 0, no output |
+| `npm run lint` (`oxlint`) | exit 0, 0 errors, 105 warnings (as after item 18b) |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0 |
+
+Changed files for item 19:
+`backend/src/sketch2life/domain/lesson_review_notice.py` (new),
+`backend/src/sketch2life/application/services/lesson_review_notice.py` (new),
+`backend/src/sketch2life/application/services/notification_templates.py`,
+`backend/src/sketch2life/infrastructure/lesson_library/service.py`,
+`backend/tests/unit/test_lesson_review_notice.py` (new),
+`backend/tests/unit/test_notification_templates.py`,
+`backend/tests/integration/lesson_library/test_lesson_library_api.py`,
+`apps/web/src/shared/notifications/notificationTemplates.ts`,
+`apps/web/src/shared/notifications/InboxPage.tsx`,
+`apps/web/src/shared/notifications/InboxPage.css`,
+`apps/web/src/shared/notifications/__tests__/notificationTemplates.test.ts`,
+`apps/web/src/shared/notifications/__tests__/InboxPage.test.tsx`,
+`apps/web/src/modules/teacher/pages/TeacherApiLessonPage.tsx`,
+`apps/web/src/modules/teacher/pages/__tests__/TeacherApiLessonPage.link.test.tsx` (new).
+
+Not done, and known gaps:
+
+- No PostgreSQL run: the three new integration tests were collected and skipped, so the insert
+  into `notifications.inbox_items` inside the decision transaction was not executed on a database
+  here. Run them with a disposable `*be1_acceptance` database before the push.
+- No check in a browser and none on staging. After deploy: a Teacher sends a Public request, the
+  Manager approves or returns it, and the Teacher inbox shows the notice with a working "Mở giáo
+  án" link, in light and dark theme.
+- The Teacher still cannot read the Manager's reason: `decision_reason` is stored on the grant but
+  no API returns it, and it cannot travel in the notice. Showing it on the Teacher lesson page
+  needs a small API and web change and an owner decision.
+- `docs/api/TEACHER_API.md` (section 8) and `SCHOOL_MANAGER_API.md` do not yet mention the two
+  notice types.
+- The School Manager gets no notice when a Teacher sends a Public request; item 19 covers the
+  Teacher side only.
+- Two failing backend tests found on the way are not fixed, because they are outside item 19:
+  `test_notifications_routes.py::test_no_route_accepts_a_recipient_or_an_account` and
+  `test_push_delivery_ddl.py::test_migration_is_the_notification_leaf_and_preserves_head_counts`.
+- Not committed.
+
+### Item 20: dark theme, hover and focus states stay readable (2026-12-08)
+
+Request: on 2026-12-08 the owner reported (relayed by the coordinator session) that in the dark
+theme the shortcut cards of the School Manager overview ("Tổng quan nhà trường": "Lớp học",
+"Duyệt học liệu", "Nhóm phụ huynh", "Phân công giáo viên") turn near-white on hover while the
+title, the description and the icon stay light. The same class of bug was to be audited in the
+School Manager, Teacher and Platform Admin portals. Web CSS only; no backend, route or SRS change.
+
+Cause: `school-manager/be1/styles/manager-content-polish.css:22` gives the card a fixed light
+hover wash (`background: #f6f0ff`) and no dark rule overrode it. The card text takes the dark ink
+tokens, so light text sat on a light fill: title 1.05:1, description 1.40:1, action link 2.00:1.
+
+Audit method. A grep of the CSS files for state rules with a light background finds the reported
+bug, but it misses colours that come from tokens and classes that Tailwind generates at build
+time. The audit therefore has three levels. Its scripts and output are scratch files under
+`tmp/teacher-lesson-notice/` (git-ignored, not part of the change):
+
+1. A static scan of the state rules (`:hover`, `:focus`, `:focus-visible`, `:focus-within`,
+   `:active`, `aria-current|selected|pressed|expanded|checked`, `.is-*`, `.active`, `.selected`)
+   for fixed colours, in the stylesheets the three portals load.
+2. The same rules with their tokens resolved to the dark values.
+3. A browser harness (`dark_state_harness.py`, `dark_state_runner.js`, headless Chrome). It loads
+   the live stylesheets of a portal in import order on
+   `<html data-theme="dark" data-portal="..." data-cozy="1">`, with the Tailwind utilities
+   compiled from the class names in the TSX files. The state pseudo-classes are rewritten to
+   marker classes. For each state rule, and for 37 real class combinations of shared components,
+   it builds the element chain inside the real shell ancestors and compares the computed text
+   colour with the background behind it. Cases: Teacher 371, School Manager 424, Platform Admin
+   483, entry pages (login, 404) 168. Every result below 4.5:1 was then checked by hand against
+   the TSX file that renders the class.
+
+Finding a CSS grep cannot see: the shared `Button` (`shared/ui/Button.tsx`) sets its hover fill
+with the Tailwind state utility `enabled:hover:bg-primary-hover`, which exists only in the build
+output. In the dark theme `--s2l-ui-primary-hover` is `#C49CF6`, a light colour that is a text
+colour first, while `--s2l-ui-on-primary` stays white. The dark coral scale is inverted in the
+same way, so the danger fill `#FF8877` sat under a white label.
+
+Fixed selectors. Every rule is new, sets tokens only, and is gated by `data-theme="dark"`, so the
+light theme does not change. D is `apps/web/src/shared/theme/dark-theme.css` (prefix
+`html[data-theme="dark"][data-theme="dark"]`, written `…` below); M is
+`apps/web/src/modules/school-manager/be1/styles/manager-dark.css`. Contrast is the harness value
+inside the portal that renders the element.
+
+| # | File | Selector of the new dark rule | What it fixes | Before | After |
+|---|------|-------------------------------|---------------|--------|-------|
+| 1 | M | `html[data-portal="school-be1"][data-theme="dark"] .school-manager-overview-card:is(:hover, :focus-visible)` (`background: var(--s2l-ui-row-hover)`, `border-color: var(--s2l-ui-input-focus)`) | School overview shortcut cards on hover. Keyboard focus had no light fill; it now takes the same dark surface | title 1.05, description 1.40, action link 2.00 | title 12.07, description 8.15, action link 5.73, icon 5.79 |
+| 2 | D | `… .s2l-ui-button.bg-primary:hover:not(:disabled)` (`background: var(--s2l-ui-primary-hover-gradient)`) | Shared `Button` primary and the primary action of `ConfirmDialog`, in Teacher and School Manager | 2.23 | 6.54 |
+| 3 | D | `… .s2l-button.is-primary:hover:not(:disabled)` and `… .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-button.is-primary:hover:not(:disabled)` | Older primary button in the app shell. Teacher was already covered by `teacher-cozy.css`; the School Manager shell was not | 2.23 | 6.54 |
+| 4 | D | `… .s2l-session-limit-dialog .s2l-session-limit-actions .s2l-session-limit-continue:hover` | Session-limit dialog, the continue button | 2.23 | 6.54 |
+| 5 | D | `… .s2l-route-not-found-action:hover` | Link on the 404 page (entry portal) | 2.23 | 6.54 |
+| 6 | D | `… .s2l-access-action:hover` | Button on the role-mismatch page | 2.23 | 6.54 (Platform 4.95) |
+| 7 | D | `…:is([data-portal="teacher"], [data-portal="school-be1"]) .tw-btn:not(.is-ghost):not(.is-amber):not(.is-danger):hover:not(:disabled)` (`!important`, because the shared rule in `components.css` is) | Retry buttons of the inbox and the Teacher `.tw-btn` buttons. Platform is left out: it puts a dark label on this fill (7.11) | 2.23 | 6.54 |
+| 8 | D | `… .s2l-ui-button.bg-danger-base:not(:disabled)` and `…[data-portal] .s2l-ui-button.bg-danger-base:hover:not(:disabled)` (`color: var(--s2l-ui-coral-50)`) | Shared `Button` danger and the danger action of `ConfirmDialog`, at rest and on hover, in all three portals | rest 2.32; Platform hover 1.39 | rest and hover 6.72; Platform hover 11.24 |
+| 9 | D | `… .s2l-shell-v9.s2l-shell-v9.s2l-shell-v9 .s2l-record-list a:hover > svg` (`color: var(--s2l-ui-primary-hover)`) | Icon of a record-list row on hover | 2.60 | 7.64 |
+| 10 | D | `… .s2l-nav-ai-status.is-pending` (`color: var(--s2l-ui-primary-hover)`) | Pending AI status icon in the navigation | 2.42 to 2.60 | 7.31 |
+| 11 | D | `…[data-portal="platform"] .pa-dashboard-v3 .pa-dashboard-range-picker button[aria-pressed="true"]` (`color: var(--s2l-ui-primary-ink)`) | Platform dashboard, the selected chart range | 2.26 | 11.19 |
+| 12 | D | `…[data-portal="platform"] .pa-email-environment-item dd.is-neutral` (`color: var(--s2l-ui-primary-hover)`) | Platform e-mail settings, the neutral environment value (a rest state) | 2.60 | 7.64 |
+| 13 | D | `…[data-portal="platform"] .platform-accounts [data-account-role="platform_admin"] .accounts-avatar` (`color: var(--s2l-ui-on-primary)`) | Platform accounts, initials of a Platform admin (a rest state) | 2.26 | 6.54 |
+| 14 | M | `html[data-portal="school-be1"][data-theme="dark"] .manager-quota-product-top > span.is-monthly` (`color: var(--s2l-ui-butter-ink)`) | School Manager video quota, the "monthly" badge (a rest state) | 1.67 | 9.45 |
+
+Rows 9, 10 and 12 to 14 are the reverse case of the request: dark text or a primary-fill colour
+on a dark surface. Rows 12 to 14 are rest states that the harness reached through a variant
+class; they are real screens, so they are fixed here.
+
+Checked and left as they are, because the real screen is readable:
+
+- A rule that fails when the harness builds it from the selector alone, while the real class
+  combination passes: `.s2l-confirm-action.is-primary` and `.is-danger` (always on a `Button`),
+  and the utility `enabled:hover:bg-primary-hover` alone.
+- Classes that no TSX file renders: `.tw-item`, `.chip`, `.table`, `.tw-chip`, `.is-mint`,
+  `.is-amber`, `.is-lift`, `.tw-btn.is-danger`, `.tw-btn.is-ghost` outside Teacher, and
+  `.pa-button.is-danger`.
+- `.pa-shortcut:hover`: the label is a `<strong>` with the ink colour, 14.95.
+  `.pa-org-feedback-link`: the real link computes `#E8DAFF`, 9.75 to 12.87.
+- Platform navigation hover rules: the real shell overrides them.
+- Elements without text: `.pa-school-stack` chart segments, `.pa-dashboard-chart-legend i.is-line`,
+  the dot in `.s2l-status-badge[data-tone="info"]`, the dot in `.s2l-session-status`, and
+  `.s2l-login-submit-icon` (4.37, an icon chip of the older login layout).
+- `.manager-quota-cancel:hover` and `.manager-quota-reconcile:hover`: a fixed light fill with a
+  fixed dark label, readable as a light chip on the dark page.
+- `.s2l-date-field.is-empty-idle .s2l-date-input` (1.00): the empty date field hides its
+  placeholder on purpose.
+- The other four School Manager state rules with a fixed light background
+  (`.s2l-account-menu-action:hover`, `.s2l-manager-section-tabs a:hover`,
+  `.manager-feedback-thread:hover`, `.assignment-class-choice:hover`) already had a dark rule.
+- Teacher lesson deck (`TeacherDeckPresentation.tsx`, utilities `hover:bg-slate-800`,
+  `hover:!bg-slate-200`, `hover:!bg-blue-800`, `hover:bg-blue-500`): measured with the real class
+  combinations inside `div.teacher-deck-presentation`, 7.09 to 16.58. The deck files carry another
+  session's uncommitted work and were not edited.
+
+Unsure, not changed:
+
+- Platform `html[data-portal="platform"] .pa-page button.bg-danger-base:disabled`
+  (`admin-components.css:47`): a disabled danger button keeps a white label on `#FF8877`, 2.32. A
+  disabled control is outside the AA text rule, and in Teacher and School Manager the same button
+  takes the muted disabled look (8.83). Whether Platform should follow is a design call.
+- School Manager `tokens.css:1315` and `1638`, `.tw-btn.is-danger:hover` (1.67): no TSX file
+  renders `.tw-btn.is-danger`, so no screen shows it today.
+- `Button.tsx`, danger variant: `enabled:hover:bg-coral-700` produces no CSS, because the theme has
+  no `--color-coral-700` key. Outside Platform the danger button therefore has no hover change, in
+  either theme. It is not a contrast bug and was left alone.
+- Rest states were not audited one by one. The harness reaches a rest state only through a variant
+  class or a real class combination. Fixed rest-state colours such as
+  `.manager-quota-payment-hold strong { color: #60430f }`, and other uses of
+  `color: var(--pa-primary)` as a text colour in Platform, can still be below 4.5:1 in the dark theme.
+- The harness builds elements from selectors; it does not render the React pages. Text inside a
+  nested component with its own colour, or a state that only script sets, can differ.
+
+Test: `apps/web/src/shared/theme/__tests__/darkStateContrast.test.ts` (new, 5 tests) reads the
+stylesheets from disk, as the item 13 test does, and computes contrast from the dark tokens in
+`shared/styles/tokens.css`:
+
+- the overview card has a dark rule for hover and `:focus-visible` with a token background, and
+  the title, description and link colours reach 4.5:1 on it;
+- every rule in `manager-dark.css` starts with `html[data-portal="school-be1"][data-theme="dark"]`;
+- a guard: every state rule in `school-manager/be1/styles/*.css` with a fixed light background has
+  a dark rule for the same class and state in `manager-dark.css` or `dark-theme.css`;
+- the filled-button rules exist with the right selectors and values, and white reaches 4.5:1 on
+  both stops of the hover gradient, as `--s2l-ui-coral-50` does on the two danger fills;
+- the icon, chart-range, Platform rest-state and quota-badge rules exist with their token values.
+
+The test fails without the fix: run against copies of the stylesheets without the item 20 rules,
+4 of the 5 tests fail, and the guard names `.school-manager-overview-card:hover`.
+
+Commands and results (2026-12-08, after the last edit):
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run src/shared/theme/__tests__/darkStateContrast.test.ts` | 1 file, 5 tests passed |
+| The same test against copies of the stylesheets without the item 20 rules | 4 failed, 1 passed, as expected |
+| `npx vitest run src/shared src/modules/school-manager src/modules/teacher src/modules/platform-admin --maxWorkers=8` | 152 files passed, 1548 tests passed |
+| `npx tsc -b` | exit 0, no output |
+| `npm run lint` (`oxlint`) | exit 0, 0 errors, 104 warnings, none in the new test file |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0 |
+| Browser harness, dark theme, after the fixes | every row of the table above at or over 4.5:1 in its own portal |
+
+Changed files for item 20:
+`apps/web/src/shared/theme/dark-theme.css` (one block appended at the end; the hunk of another
+session higher in the file is untouched),
+`apps/web/src/modules/school-manager/be1/styles/manager-dark.css` (two rules appended),
+`apps/web/src/shared/theme/__tests__/darkStateContrast.test.ts` (new),
+`features/FEAT-116-parent-share-exact-age/plan/PLAN.md` and this file.
+
+Not done, and known gaps:
+
+- No check in the running app and none on staging: the pages need a signed-in session and data.
+  The harness uses the live stylesheets in a real browser engine, but not the React pages. After
+  deploy, in the dark theme: hover and tab to the four School overview cards; hover a primary and
+  a danger button in each portal; open the Platform dashboard range picker and the accounts list.
+- The vitest count includes the uncommitted work of the other sessions in this checkout.
+- Not committed.
+
+### Item 21: support needs removed from every screen (2026-12-08)
+
+Owner decision of 2026-12-08: the support-needs part of the child profile ("Nhu cầu hỗ trợ") is
+not shown or edited anywhere. Web and mobile client code only. The backend is unchanged: no route,
+table, migration or SRS edit.
+
+What changed:
+
+- Web Teacher, `TeacherProfilePanels.tsx`: the "Nhu cầu hỗ trợ" button and the whole
+  `SupportNeedsPanel` are removed, with their helpers and messages. The profile actions row keeps
+  one button, "Lịch sử hồ sơ"; the history and edit panel is unchanged.
+- Web client, `teacherProfileApi.ts`: `getSupportNeeds`, `putSupportNeeds`, `supportNeedsBody` and
+  the three support-needs types are removed. `errorEnvelope.ts` and `teacherHttp.ts` lose the
+  `SUPPORT_NEEDS_UNAVAILABLE` message.
+- Platform Admin, `adminEventLabels.ts`: the labels for `profile.support_needs.read` and
+  `profile.support_needs.write` are removed. `eventLabel` falls back to "Hoạt động quản trị", so an
+  old audit row with one of these actions shows that general label and not the raw action code.
+- Parent mobile, `ChildNotesScreen.tsx`: the card "Cách bé học tốt hơn" (the fields "Điều cần lưu
+  ý" and "Ghi chú thêm", the four suggestion chips and the save button) is removed. The screen
+  starts with "Điều bố mẹ ghi lại", which keeps its form, list, empty text and reload notice.
+- Parent mobile, `useChildNotes.ts`: the hook reads and adds the Parent's notes only. The text for
+  a refused note no longer speaks of supporting the child; the conflict text is removed because
+  only the support-needs save could raise it.
+- Parent mobile client: `SupportNeeds`, `readSupportNeeds` and the two length limits leave
+  `parentFamily.ts`; `getSupportNeeds` and `putSupportNeeds` leave `ParentPorts.ts` and
+  `ParentApi.ts`; `getSupportNeeds` and `saveSupportNeeds` leave `ParentFamilyUseCases.ts`; the
+  preview data in `ParentVisualPreviewHarness.tsx` follows.
+
+Checked and left as they are:
+
+- The Parent share fields are DISPLAY_NAME, AGE_BAND, AGE_MONTHS and INTERESTS_SUMMARY. Support
+  needs was never a share field, so no backend contract forces the client to send it and nothing
+  is blocked.
+- School Manager screens have no support-needs part.
+- `teacherProfileShareApi.test.ts` still sends a `support_needs` key in one shared profile reply
+  and expects the client to refuse it. This is a guard that an unknown field is never shown; it is
+  not a screen.
+- The backend routes `/support-needs` (Teacher and Parent), their tables and the API documents
+  under `docs/api/` still describe support needs. Neither client calls these routes now.
+
+Tests:
+
+- `TeacherProfilePanels.test.tsx`: the eight support-needs tests are removed; `offers the profile
+  history only (FEAT-116)` checks that the row has exactly one button.
+- `T05ClassesScreen.test.tsx`: `offers the profile history on roster rows and no support-needs
+  entry (FEAT-116)` checks that the roster page has no "Nhu cầu hỗ trợ" button.
+- `teacherProfileApi.test.ts`: the four support-needs route tests are removed; two tests keep the
+  same error-envelope checks on the profile edit route (`preserves STALE_REVISION
+  current_version`, `keeps diagnosis field errors as field and code only`).
+- Mobile `parentNotesRecovery.test.ts`: the two support-needs tests are replaced by `loads the
+  notes, adds one, and holds no support-needs field (FEAT-116)` and `blocks adding while the notes
+  cannot load, and recovers on reload`; the two tests on switching children are unchanged.
+- Mobile `parentFamily.test.ts`: the reader and the PUT request for support needs are removed from
+  two tests.
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run src/modules/teacher src/modules/platform-admin src/shared --maxWorkers=8` (in `apps/web`) | 131 files passed, 1271 tests passed |
+| `npx tsc -b` (in `apps/web`) | exit 0, no output |
+| `npm run lint` (`oxlint`, in `apps/web`) | exit 0, 0 errors, 104 warnings |
+| `npx vitest run tests --maxWorkers=8` (in `apps/ui-mobile`) | 45 files passed, 444 tests passed |
+| `node scripts/validate-ui-copy.mjs` (in `apps/ui-mobile`) | `UI_COPY_AND_RECOVERY_VALID` |
+| `npm run typecheck` (in `apps/ui-mobile`) | exit 0 |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0 |
+
+`apps/ui-mobile` has no lint script. A search of `apps/` for the support-needs names and the text
+"Nhu cầu hỗ trợ" finds only four lines, all in the three test files named above.
+
+Changed files for item 21:
+`apps/web/src/modules/teacher/components/TeacherProfilePanels.tsx`,
+`apps/web/src/modules/teacher/components/__tests__/TeacherProfilePanels.test.tsx`,
+`apps/web/src/modules/teacher/pages/__tests__/T05ClassesScreen.test.tsx`,
+`apps/web/src/shared/api/teacherProfileApi.ts`,
+`apps/web/src/shared/api/__tests__/teacherProfileApi.test.ts`,
+`apps/web/src/shared/api/errorEnvelope.ts`,
+`apps/web/src/shared/api/teacherHttp.ts`,
+`apps/web/src/modules/platform-admin/components/dashboard/adminEventLabels.ts`,
+`apps/ui-mobile/src/parent/application/parentFamily.ts`,
+`apps/ui-mobile/src/parent/application/ports/ParentPorts.ts`,
+`apps/ui-mobile/src/parent/application/use-cases/ParentFamilyUseCases.ts`,
+`apps/ui-mobile/src/parent/infrastructure/http/ParentApi.ts`,
+`apps/ui-mobile/src/parent/presentation/navigation/useChildNotes.ts`,
+`apps/ui-mobile/src/parent/presentation/screens/ChildNotesScreen.tsx`,
+`apps/ui-mobile/src/parent/presentation/ParentVisualPreviewHarness.tsx`,
+`apps/ui-mobile/tests/parentFamily.test.ts`,
+`apps/ui-mobile/tests/parentNotesRecovery.test.ts`.
+
+Not done:
+
+- No check in a browser, on a device or against a running backend; the checks are the unit and
+  component tests above.
+- Support-needs data already saved on staging stays in the database; no screen reads it.
+- The backend routes, the SRS and `docs/api/` were left as they are. Removing or hiding them needs
+  a separate owner decision.
+- Not committed.

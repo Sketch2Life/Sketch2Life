@@ -121,8 +121,6 @@ const auditActionLabels: Record<string, string> = {
   "profile.move": "Chuyển hồ sơ trẻ sang lớp khác",
   "profile.revisions.read": "Xem lịch sử hồ sơ trẻ",
   "profile.edit": "Cập nhật hồ sơ trẻ",
-  "profile.support_needs.read": "Xem nhu cầu hỗ trợ của trẻ",
-  "profile.support_needs.write": "Cập nhật nhu cầu hỗ trợ của trẻ",
   "gallery.snapshot.create": "Tạo ảnh chụp bộ sưu tập",
   "gallery.create": "Tạo bộ sưu tập",
   "gallery.read": "Xem bộ sưu tập",

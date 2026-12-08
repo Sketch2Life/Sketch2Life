@@ -41,8 +41,6 @@ export type LessonFeedbackReply = { reply_id: string; reply_text: string; create
 
 export type LessonFeedbackReplyPage = { feedback_id: string | null; items: LessonFeedbackReply[]; next_cursor: string | null };
 
-export type SupportNeeds = { profile_id: string; revision: number; category: string | null; note: string | null };
-
 export type ContextEntryKind = 'OBSERVATION' | 'ACHIEVEMENT' | 'OUTSIDE_EXPERIENCE';
 
 export type ContextEntry = {
@@ -57,8 +55,6 @@ export type ContextEntry = {
 export type ContextEntryPage = { context_entries: ContextEntry[]; next_cursor: string | null };
 
 export const FEEDBACK_MAX_CHARS = 1200;
-export const SUPPORT_CATEGORY_MAX_CHARS = 80;
-export const SUPPORT_NOTE_MAX_CHARS = 2000;
 export const CONTEXT_TEXT_MAX_CHARS = 500;
 
 /** Entries a parent writes by hand; the contract asks for a code, not free text. */
@@ -157,12 +153,6 @@ export function readLessonFeedbackReplyPage(value: unknown): LessonFeedbackReply
       : null
   ));
   return items ? { feedback_id: value.feedback_id ?? null, items, next_cursor: value.next_cursor ?? null } : null;
-}
-
-export function readSupportNeeds(value: unknown): SupportNeeds | null {
-  if (!isRecord(value) || !isText(value.profile_id) || !isCount(value.revision)
-    || !isNullableText(value.category) || !isNullableText(value.note)) return null;
-  return { profile_id: value.profile_id, revision: value.revision, category: value.category ?? null, note: value.note ?? null };
 }
 
 export function readContextEntry(value: unknown): ContextEntry | null {

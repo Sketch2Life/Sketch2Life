@@ -48,7 +48,7 @@ type PreviewActivity = {
   activity_kind_label?: string
 }
 
-type PreviewValues = {
+export type PreviewValues = {
   topic: string
   ageMonths: number
   ageLabel?: string

@@ -18,6 +18,13 @@ from sketch2life.domain.billing_notice import (
     BILLING_TEMPLATE_KIND,
     BILLING_TEMPLATE_VERSION,
 )
+from sketch2life.domain.lesson_review_notice import (
+    LESSON_PUBLIC_APPROVED,
+    LESSON_PUBLIC_CHANGES_REQUESTED,
+    LESSON_REVIEW_RECIPIENT_ROLE,
+    LESSON_REVIEW_TEMPLATE_KIND,
+    LESSON_REVIEW_TEMPLATE_VERSION,
+)
 from sketch2life.domain.story_run_reminder import (
     REMINDER_NOTIFICATION_TYPE,
     REMINDER_TEMPLATE_VERSION,
@@ -102,12 +109,30 @@ _BILLING_TEMPLATES = (
     ),
 )
 
+# FEAT-116 item 19: Teacher inbox notices for a Public lesson decision. Web push is not built for
+# Teachers, so these stay inbox-only.
+_LESSON_REVIEW_TEMPLATES = tuple(
+    NotificationTemplateSpec(
+        notification_type=notification_type,
+        version=LESSON_REVIEW_TEMPLATE_VERSION,
+        kind=LESSON_REVIEW_TEMPLATE_KIND,
+        recipient_role=LESSON_REVIEW_RECIPIENT_ROLE,
+        allowed_parameters=("lesson_ref", "version_no"),
+        push_eligible=False,
+    )
+    for notification_type in (LESSON_PUBLIC_APPROVED, LESSON_PUBLIC_CHANGES_REQUESTED)
+)
+
 TEMPLATE_REGISTRY: Final[Mapping[tuple[str, int], NotificationTemplateSpec]] = MappingProxyType(
     {
         (_REMINDER.notification_type, _REMINDER.version): _REMINDER,
         **{
             (spec.notification_type, spec.version): spec
             for spec in _BILLING_TEMPLATES
+        },
+        **{
+            (spec.notification_type, spec.version): spec
+            for spec in _LESSON_REVIEW_TEMPLATES
         },
     }
 )

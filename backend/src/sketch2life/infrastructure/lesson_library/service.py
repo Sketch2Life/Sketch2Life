@@ -24,8 +24,13 @@ from sketch2life.application.ports.lesson_documents import (
     MalwareScanner,
     MalwareScannerUnavailable,
 )
+from sketch2life.application.ports.notifications import (
+    NotificationDedupeConflict,
+    NotificationRejected,
+)
 from sketch2life.application.ports.object_storage import ObjectStorageFailure, ObjectStoragePort
 from sketch2life.application.ports.upload_sessions import ORGANIZATION_SCOPE
+from sketch2life.application.services.lesson_review_notice import build_lesson_review_notice
 from sketch2life.contracts.schemas.lesson_library import LessonContentInputV1
 from sketch2life.domain.lesson_library.model import (
     LessonLibraryRuleError,
@@ -62,6 +67,7 @@ from sketch2life.infrastructure.lesson_library.tables import (
 from sketch2life.infrastructure.lesson_library.upload_target import (
     lesson_illustration_target_ref,
 )
+from sketch2life.infrastructure.notifications.inbox_repository import SqlNotificationProducer
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     Be1CommandReceiptModel,
@@ -2142,6 +2148,10 @@ class LessonLibraryService:
             )
             self._recalculate_visibility(grant["lesson_id"])
             self._audit(organization_id, actor, f"lesson.public_review.{decision.lower()}", "lesson_access_grant", grant_id)
+            self._notify_lesson_author(
+                organization_id=organization_id, author=item["created_by"],
+                grant=grant, revision=expected_revision + 1, decision=decision,
+            )
             return {
                 "contract": "LessonAccessGrantDecisionResponseV1",
                 "access_grant_id": grant_id,
@@ -2159,6 +2169,54 @@ class LessonLibraryService:
             payload=fingerprint_payload,
             execute=execute,
         )
+
+    def _notify_lesson_author(
+        self, *, organization_id: str, author: str, grant: Any, revision: int, decision: str,
+    ) -> None:
+        """Queue the Teacher author's inbox notice in the decision transaction (FEAT-116 item 19).
+
+        Only an active Teacher account with an active Teacher assignment in this organization
+        gets a notice; any other author (a Manager, a removed Teacher) is skipped. The dedupe key
+        comes from the grant, its new revision and the decision, so a retry adds no second row.
+        """
+        identity = self.db.get(AdultIdentityModel, author)
+        if identity is None or identity.state != "active" or identity.account_role != "teacher":
+            return
+        assigned = self.db.scalar(
+            select(OrganizationAssignmentModel.assignment_id)
+            .where(
+                OrganizationAssignmentModel.organization_id == organization_id,
+                OrganizationAssignmentModel.subject == author,
+                OrganizationAssignmentModel.role == "teacher",
+                OrganizationAssignmentModel.active.is_(True),
+            )
+            .limit(1)
+        )
+        if assigned is None:
+            return
+        version_no = self.db.scalar(
+            select(LIBRARY_VERSIONS.c.version_no).where(
+                LIBRARY_VERSIONS.c.version_id == grant["version_id"]
+            )
+        )
+        if version_no is None:
+            return
+        command = build_lesson_review_notice(
+            recipient_account_id=identity.account_id,
+            organization_id=organization_id,
+            access_grant_id=str(grant["access_grant_id"]),
+            lesson_id=str(grant["lesson_id"]),
+            version_no=int(version_no),
+            revision=revision,
+            decision=decision,
+        )
+        if command is None:
+            return
+        try:
+            SqlNotificationProducer(self.db).enqueue(command)
+        except (NotificationRejected, NotificationDedupeConflict):
+            # A notice never blocks the decision; the validator writes nothing before refusing.
+            return
 
     def revoke_access_grant(
         self, *, organization_id: str, lesson_id: str, grant_id: str,

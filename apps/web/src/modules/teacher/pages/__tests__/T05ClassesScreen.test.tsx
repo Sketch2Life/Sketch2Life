@@ -108,21 +108,15 @@ describe("Teacher class page scope (T-7a2)", () => {
     expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic b" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic a" })).toBeNull();
   });
-  it("offers profile panels on roster rows and reads support needs only after open", async () => {
+  it("offers the profile history on roster rows and no support-needs entry (FEAT-116)", async () => {
     mockApis();
-    const supportRead = vi.spyOn(teacherProfileApi, "getSupportNeeds").mockResolvedValue({
-      contract: "Be1SupportNeedsV1", child_id: "a", revision: 0, category: null, note: null,
-    });
     renderDetail();
     const editHint = await screen.findByText("Chỉnh sửa danh sách chỉ khả dụng khi lớp đang hoạt động.");
     expect(editHint.className).toContain("cozy-form-hint");
     expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
     expect(screen.getByRole("tab", { name: "Ghi nhận nổi bật" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Lịch sử hồ sơ" })).toBeTruthy();
-    expect(supportRead).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Nhu cầu hỗ trợ" }));
-    expect(await screen.findByText("Phiên bản 0")).toBeTruthy();
-    expect(supportRead).toHaveBeenCalledWith("org-test", "k1", "a");
+    expect(screen.queryByRole("button", { name: "Nhu cầu hỗ trợ" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh" }));
     expect(await screen.findByLabelText("Mã do phụ huynh cung cấp")).toBeTruthy();
   });

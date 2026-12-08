@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { TeacherProgressiveDrawing, hasTeacherDrawing } from "./TeacherProgressiveDrawing";
+// The deck owns its stylesheet so that it looks the same in every portal that opens it.
+import "../styles/teacher-deck.css";
 
 type SlideKind = 'orientation' | 'drawing_guide' | 'subject_exploration' | 'approved_activity'
 

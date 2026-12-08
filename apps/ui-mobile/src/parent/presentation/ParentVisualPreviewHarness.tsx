@@ -127,9 +127,8 @@ const previewGroups: ParentGroupsState = {
 };
 const previewChildren = [{ profile_id: 'p1', display_name: 'Mai' }, { profile_id: 'p2', display_name: 'Bin' }];
 const previewNotes: ChildNotesState = {
-  supportLoaded: true, entriesLoaded: true, supportError: '', entriesError: '',
-  loading: false, loaded: true, error: '', category: 'Cần thêm thời gian', note: 'Bé vẽ chậm hơn khi có nhiều tiếng ồn; nhắc từng bước sẽ giúp bé.',
-  setCategory: noop, setNote: noop, supportDirty: true, supportSaved: false, supportSaving: false, supportInvalid: false, saveSupport: noop,
+  entriesLoaded: true, entriesError: '',
+  loading: false, loaded: true, error: '',
   entries: [
     { context_entry_id: 'e1', entry_kind: 'ACHIEVEMENT', short_text: 'Tự vẽ được con mèo có đủ bốn chân.', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-11-28T08:00:00Z' },
     { context_entry_id: 'e2', entry_kind: 'OBSERVATION', short_text: 'Thích dùng màu xanh lá khi vẽ cây.', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-11-20T08:00:00Z' },

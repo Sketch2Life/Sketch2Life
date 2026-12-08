@@ -5,7 +5,6 @@ import {
   readLessonFeedbackReplyPage,
   readLessonFeedbackState,
   readParentGroupMembershipPage,
-  readSupportNeeds,
 } from '../src/parent/application/parentFamily';
 
 vi.mock('../src/parent/infrastructure/config', () => ({
@@ -52,10 +51,8 @@ describe('parent family readers', () => {
     expect(readLessonFeedbackState({ lesson_id: 'l-1', feedback: { feedback_id: 'f-1' } })).toBeNull();
   });
 
-  it('reads replies, support needs and context entries', () => {
+  it('reads replies and context entries', () => {
     expect(readLessonFeedbackReplyPage({ feedback_id: 'f-1', items: [{ reply_id: 'r-1', reply_text: 'Cảm ơn bạn', created_at: '2026-12-04T08:00:00Z' }], next_cursor: null })?.items).toHaveLength(1);
-    expect(readSupportNeeds({ profile_id: 'p-1', revision: 0, category: null, note: null })).toEqual({ profile_id: 'p-1', revision: 0, category: null, note: null });
-    expect(readSupportNeeds({ profile_id: 'p-1', revision: -1, category: null, note: null })).toBeNull();
     const entry = { context_entry_id: 'c-1', entry_kind: 'ACHIEVEMENT', short_text: 'Tự vẽ mèo', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-12-05T08:00:00Z' };
     expect(readContextEntryPage({ context_entries: [entry], next_cursor: null, limit: 50 })?.context_entries).toHaveLength(1);
     expect(readContextEntryPage({ context_entries: [{ ...entry, entry_kind: 'DIAGNOSIS' }], next_cursor: null })).toBeNull();
@@ -66,26 +63,22 @@ describe('parent family requests', () => {
   it('sends the idempotency key and the contract body on each write', async () => {
     const { api, requests } = apiWith([
       membership, feedback,
-      { contract: 'ParentSupportNeedsWriteV1', profile_id: 'p-1', revision: 3 },
       { context_entry: { context_entry_id: 'c-1', entry_kind: 'OBSERVATION', short_text: 'Thích màu xanh', source_kind: 'PARENT_ENTERED', approximate_date: null, created_at: '2026-12-05T08:00:00Z' } },
     ]);
     await api.declineParentGroupInvitation('m/1');
     await api.sendLessonFeedback('l-1', 'Bé rất thích');
-    await api.putSupportNeeds('p-1', { expectedRevision: 2, category: 'Cần thêm thời gian', note: null });
     await api.createContextEntry('p-1', { kind: 'OBSERVATION', text: 'Thích màu xanh' });
 
     expect(requests.map((request) => `${request.init?.method} ${new URL(request.url).pathname}`)).toEqual([
       'POST /api/lesson-library/v1/me/parent-group-invitations/m%2F1/decline',
       'POST /api/lesson-library/v1/me/lessons/l-1/feedback',
-      'PUT /v1/parent/profiles/p-1/support-needs',
       'POST /v1/parent/profiles/p-1/context-entries',
     ]);
     for (const request of requests) {
       expect((request.init?.headers as Record<string, string>)['Idempotency-Key']).toMatch(/^[\x21-\x7e]{1,128}$/);
     }
     expect(JSON.parse(String(requests[1].init?.body))).toEqual({ feedback_text: 'Bé rất thích' });
-    expect(JSON.parse(String(requests[2].init?.body))).toEqual({ expected_revision: 2, category: 'Cần thêm thời gian', note: null });
-    expect(JSON.parse(String(requests[3].init?.body))).toEqual({ entry_kind: 'OBSERVATION', short_text: 'Thích màu xanh', source_kind: 'PARENT_ENTERED' });
+    expect(JSON.parse(String(requests[2].init?.body))).toEqual({ entry_kind: 'OBSERVATION', short_text: 'Thích màu xanh', source_kind: 'PARENT_ENTERED' });
   });
 
   it('leaves a group through the membership route with the revision it read', async () => {

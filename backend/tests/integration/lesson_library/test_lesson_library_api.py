@@ -44,6 +44,7 @@ from sketch2life.infrastructure.lesson_library.tables import (
 )
 from sketch2life.infrastructure.lesson_occurrences.scope import LessonOccurrenceError
 from sketch2life.infrastructure.lesson_occurrences.service import LessonOccurrenceService
+from sketch2life.infrastructure.notifications.tables import INBOX_ITEMS
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     OrganizationAssignmentModel,
@@ -2992,3 +2993,111 @@ def test_search_rejects_control_characters_with_400(
         headers=_headers(accepted.parent),
     )
     assert parent_response.status_code == 400, parent_response.text
+
+
+# FEAT-116 item 19: the Teacher author gets one inbox notice when the Manager decides a Public
+# request. The notice carries opaque references only; a replay or a failed decision adds nothing.
+def _decide_public(
+    accepted: LessonApiAcceptance,
+    grant: dict[str, object],
+    *,
+    decision: str,
+    if_match: str = '"1"',
+    key: str | None = None,
+) -> Any:
+    return accepted.client.post(
+        f"/api/lesson-library/v1/organizations/{accepted.organization_id}/access-grants/"
+        f"{grant['access_grant_id']}/decision",
+        json={
+            "contract": "DecideLessonAccessGrantRequestV1",
+            "decision": decision,
+            "reason": "Cần thêm hình minh họa" if decision == "REQUEST_CHANGES" else None,
+        },
+        headers=_headers(
+            accepted.manager,
+            **{"If-Match": if_match, "Idempotency-Key": key or f"decide-{uuid4()}"},
+        ),
+    )
+
+
+def _account_id(accepted: LessonApiAcceptance, subject: str) -> str:
+    with accepted.app.state.be1_runtime.session_factory() as db:
+        identity = db.get(AdultIdentityModel, subject)
+        assert identity is not None
+        return str(identity.account_id)
+
+
+def _inbox_rows(accepted: LessonApiAcceptance, account_id: str) -> list[dict[str, Any]]:
+    with accepted.app.state.be1_runtime.session_factory() as db:
+        return [
+            dict(row)
+            for row in db.execute(
+                select(INBOX_ITEMS).where(INBOX_ITEMS.c.recipient_account_id == account_id)
+            ).mappings()
+        ]
+
+
+def _drop_inbox_rows(accepted: LessonApiAcceptance, account_ids: Sequence[str]) -> None:
+    with accepted.app.state.be1_runtime.session_factory.begin() as db:
+        db.execute(delete(INBOX_ITEMS).where(INBOX_ITEMS.c.recipient_account_id.in_(account_ids)))
+
+
+@pytest.mark.parametrize(
+    ("decision", "notification_type"),
+    [("APPROVE", "LESSON_PUBLIC_APPROVED"), ("REQUEST_CHANGES", "LESSON_PUBLIC_CHANGES_REQUESTED")],
+)
+def test_public_decision_sends_one_inbox_notice_to_the_teacher_author(
+    lesson_api_acceptance: LessonApiAcceptance, decision: str, notification_type: str,
+) -> None:
+    accepted = lesson_api_acceptance
+    other_teacher = _add_second_teacher(accepted)
+    accounts = [
+        _account_id(accepted, subject)
+        for subject in (accepted.teacher, other_teacher, accepted.manager, accepted.parent)
+    ]
+    teacher_account = accounts[0]
+    try:
+        lesson = _create_lesson(accepted, title="Bài học thông báo duyệt")
+        grant = _create_public_grant(accepted, lesson, capability="VIEW")
+        assert _inbox_rows(accepted, teacher_account) == []
+
+        key = f"decide-notice-{uuid4()}"
+        first = _decide_public(accepted, grant, decision=decision, key=key)
+        assert first.status_code == 200, first.text
+        replay = _decide_public(accepted, grant, decision=decision, key=key)
+        assert replay.status_code == 200, replay.text
+        assert replay.json() == first.json()
+
+        rows = _inbox_rows(accepted, teacher_account)
+        assert len(rows) == 1
+        row = rows[0]
+        assert row["recipient_role"] == "teacher"
+        assert row["organization_ref"] == accepted.organization_id
+        assert row["notification_type"] == notification_type
+        assert row["template_version"] == 1
+        assert row["safe_parameters"] == {
+            "lesson_ref": lesson["lesson_id"],
+            "version_no": lesson["current_version"]["version_no"],
+        }
+        assert row["trigger_dedupe_key"] == (
+            f"lesson-review.{grant['access_grant_id']}.2.{decision}"
+        )
+        for account_id in accounts[1:]:
+            assert _inbox_rows(accepted, account_id) == []
+    finally:
+        _drop_inbox_rows(accepted, accounts)
+
+
+def test_failed_public_decision_sends_no_inbox_notice(
+    lesson_api_acceptance: LessonApiAcceptance,
+) -> None:
+    accepted = lesson_api_acceptance
+    teacher_account = _account_id(accepted, accepted.teacher)
+    try:
+        lesson = _create_lesson(accepted, title="Bài học quyết định lỗi")
+        grant = _create_public_grant(accepted, lesson, capability="VIEW")
+        stale = _decide_public(accepted, grant, decision="APPROVE", if_match='"7"')
+        assert stale.status_code == 409, stale.text
+        assert _inbox_rows(accepted, teacher_account) == []
+    finally:
+        _drop_inbox_rows(accepted, [teacher_account])
