@@ -55,6 +55,8 @@ type Props = Readonly<{
   deck: TeacherSketchDeck
   onClose: () => void
   status?: { label: string; note?: string | null }
+  /** The picture uploaded to the lesson; shown on the opening slide. Null or absent: no picture. */
+  picture?: { status: 'loading' } | { status: 'ready'; url: string } | null
 }>
 
 const ALLOWED_KINDS = new Set<SlideKind>([
@@ -268,8 +270,13 @@ export function TeacherDeckPresentation({
   deck,
   onClose,
   status = { label: "Bản nháp", note: "cần giáo viên rà soát trước khi sử dụng" },
+  picture = null,
 }: Props) {
   const [slideIndex, setSlideIndex] = useState(0)
+  // A picture that the browser cannot draw is hidden, never left as a broken image.
+  const [brokenPicture, setBrokenPicture] = useState<string | null>(null)
+  const firstOpening = deck.slides.find((item) => item.kind === 'orientation')
+  const shownPicture = picture && !(picture.status === 'ready' && picture.url === brokenPicture) ? picture : null
   const [stepIndex, setStepIndex] = useState(0)
   const slide = deck.slides[slideIndex]
   const currentStep = slide.kind === 'drawing_guide' ? slide.steps[stepIndex] : null
@@ -341,14 +348,21 @@ export function TeacherDeckPresentation({
             </div>
             <h1 className="shrink-0 text-[clamp(1.5rem,3.1vw,3rem)] font-extrabold leading-tight tracking-tight">{slide.title}</h1>
 
-            <div className={`mt-5 min-h-0 flex-1 text-[clamp(0.82rem,1.55vw,1.35rem)] leading-relaxed ${slide.kind === 'drawing_guide' ? 'overflow-y-auto overscroll-contain sm:overflow-hidden' : 'overflow-hidden'}`}>
+            <div className={`mt-5 min-h-0 flex-1 text-[clamp(0.82rem,1.55vw,1.35rem)] leading-relaxed ${slide.kind === 'drawing_guide' ? 'overflow-y-auto overscroll-contain sm:overflow-hidden' : slide.kind === 'approved_activity' ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain pr-2'}`} data-testid="deck-slide-body" {...(slide.kind === 'orientation' || slide.kind === 'subject_exploration' ? { tabIndex: 0, role: 'group', 'aria-label': 'Nội dung slide' } : {})}>
               {slide.kind === 'orientation' && (
-                <div className="flex h-full items-center">
+                <div className={shownPicture && slide === firstOpening ? 'grid min-h-full items-center gap-6 sm:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'flex min-h-full items-center'}>
                   <div className="w-full max-w-4xl">
                     <p className="mb-4 text-[0.78em] font-bold uppercase tracking-wide text-slate-500">Hôm nay chúng ta sẽ</p>
                     {slide.drawingSubject && <p>Đối tượng cần vẽ: {slide.drawingSubject}</p>}
                     <TextList items={slide.bullets} emptyLabel="Cùng quan sát chủ đề và chia sẻ điều con nhận ra." />
                   </div>
+                  {shownPicture && slide === firstOpening && (
+                    <figure className="m-0 flex min-w-0 items-center justify-center" data-testid="deck-lesson-picture">
+                      {shownPicture.status === 'ready'
+                        ? <img className="h-auto max-h-[clamp(8rem,40vh,26rem)] w-auto max-w-full rounded-lg object-contain" src={shownPicture.url} alt={`Tranh minh họa của giáo án: ${slide.title}`} onError={() => setBrokenPicture(shownPicture.url)} />
+                        : <p className="text-[0.8em] text-slate-500" role="status">Đang tải tranh minh họa…</p>}
+                    </figure>
+                  )}
                 </div>
               )}
 
@@ -398,7 +412,7 @@ export function TeacherDeckPresentation({
               )}
 
               {slide.kind === 'subject_exploration' && (
-                <div className="flex h-full items-center">
+                <div className="flex min-h-full items-center">
                   <div className="w-full max-w-4xl"><TextList items={slide.bullets} emptyLabel="Cùng quan sát và nói về những gì mình nhìn thấy." /></div>
                 </div>
               )}
@@ -408,8 +422,8 @@ export function TeacherDeckPresentation({
                   <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-2" tabIndex={0} aria-label="Mục tiêu, vật liệu và chuẩn bị hoạt động">
                     {slide.activityKindLabel && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Loại hoạt động</h2><p>{slide.activityKindLabel}</p></section>}
                     <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Mục tiêu</h2><TextList items={slide.goal} emptyLabel="Quan sát và khám phá chủ đề." /></section>
-                    <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Vật liệu</h2><TextList items={slide.materials} emptyLabel="Theo phần chuẩn bị trong giáo án." /></section>
-                    <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Chuẩn bị</h2><TextList items={slide.preparation} emptyLabel="Giáo viên chuẩn bị trước hoạt động." /></section>
+                    {slide.materials.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Vật liệu</h2><TextList items={slide.materials} /></section>}
+                    {slide.preparation.length > 0 && <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Chuẩn bị</h2><TextList items={slide.preparation} /></section>}
                   </div>
                   <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain pr-2" tabIndex={0} aria-label="Cách thực hiện và lưu ý an toàn">
                     <section><h2 className="text-[0.72em] font-bold uppercase tracking-wide text-blue-700">Cách thực hiện</h2><TextList items={slide.instructions} emptyLabel="Thực hiện theo kế hoạch đã duyệt." /></section>

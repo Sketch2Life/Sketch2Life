@@ -1114,3 +1114,9 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-check { display:gr
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-check > * { max-width:100%; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-form { display:grid; gap:10px; width:min(100%, 420px); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-parent-band { white-space:nowrap; }
+/* FEAT-116 revision 3: lesson activities can be reordered; the tools sit next to the heading. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+/* FEAT-116 revision 3: in the light theme a disabled button or tab keeps solid, readable text. */
+html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .s2l-ui-button:disabled:not(.tp-quiet-danger) { border-color:color-mix(in srgb, var(--s2l-ui-ink) 20%, var(--s2l-ui-rule)); background:var(--s2l-ui-neutral-soft); color:var(--s2l-ui-neutral-ink); box-shadow:none; opacity:1; }
+html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace [role="tablist"] > [role="tab"]:disabled { color:var(--s2l-ui-neutral-ink); opacity:1; }
+html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .teacher-page-actions .s2l-ui-button.is-ghost:not(:disabled) { color:var(--s2l-ui-primary-hover); }

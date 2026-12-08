@@ -10,6 +10,7 @@ import {
   decideSvgCatalogAsset,
   getSvgCatalogAsset,
   importSvgSampleAssets,
+  listPendingSvgCatalogAssets,
   listSvgCatalogAssets,
   validateSvgAssetRequest,
   validateSvgGuideRequest,
@@ -115,6 +116,26 @@ describe("svgCatalogAdminService", () => {
       ],
       ["/api/svg-catalog/v1/platform/assets?limit=25&offset=0&review_state=PENDING_REVIEW&source=ORGANIZATION"],
     ]);
+  });
+
+  it("reads every pending item across list pages with the source filter", async () => {
+    const pendingItem = (index: number) => ({ catalog_entry_id: `svg-${index}`, review_state: "PENDING_REVIEW" });
+    backendRequestMock
+      .mockResolvedValueOnce({ contract: "SvgPlatformCatalogPageV1", total: 150, items: Array.from({ length: 100 }, (_, index) => pendingItem(index)) })
+      .mockResolvedValueOnce({ contract: "SvgPlatformCatalogPageV1", total: 150, items: [...Array.from({ length: 49 }, (_, index) => pendingItem(100 + index)), { catalog_entry_id: "svg-done", review_state: "APPROVED" }] });
+    const items = await listPendingSvgCatalogAssets({ source: "PLATFORM" });
+    expect(items).toHaveLength(149);
+    expect(backendRequestMock.mock.calls).toEqual([
+      ["/api/svg-catalog/v1/platform/assets?limit=100&offset=0&review_state=PENDING_REVIEW&source=PLATFORM"],
+      ["/api/svg-catalog/v1/platform/assets?limit=100&offset=100&review_state=PENDING_REVIEW&source=PLATFORM"],
+    ]);
+  });
+
+  it("stops reading pending pages when a page comes back empty", async () => {
+    backendRequestMock.mockResolvedValue({ contract: "SvgPlatformCatalogPageV1", total: 500, items: [] });
+    expect(await listPendingSvgCatalogAssets()).toEqual([]);
+    expect(backendRequestMock).toHaveBeenCalledTimes(1);
+    expect(backendRequestMock).toHaveBeenCalledWith("/api/svg-catalog/v1/platform/assets?limit=100&offset=0&review_state=PENDING_REVIEW");
   });
 
   it("maps both API error shapes to safe Vietnamese messages", async () => {

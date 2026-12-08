@@ -310,7 +310,7 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     const first = new File(["a"], "meo.png", { type: "image/png" });
     fireEvent.change(input, { target: { files: [first] } });
     expect(await within(box).findByRole("img", { name: "Tranh minh họa của giáo án" })).toBeTruthy();
-    expect(mocks.upload).toHaveBeenCalledWith(first, "lesson-1");
+    expect(mocks.upload).toHaveBeenCalledWith(first, "lesson-1", undefined, expect.any(Function));
 
     fireEvent.click(within(box).getByRole("button", { name: "Đổi tranh" }));
     fireEvent.change(input, { target: { files: [new File(["b"], "meo2.webp", { type: "image/webp" })] } });
@@ -356,5 +356,50 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     expect(screen.queryByLabelText("Chọn tệp tranh minh họa")).toBeNull();
     expect(screen.getByRole("button", { name: "Tạo giáo án" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Hủy" })).toBeTruthy();
+  });
+});
+
+describe("Lesson picture in the slide preview (FEAT-116 revision 3)", () => {
+  it("shows the saved lesson picture on the opening slide of the preview", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(
+      makeDetail("Bài con mèo", 1, { svg_catalog_entry_id: null, svg_hidden: true, image_asset_ref: "upl_saved" }),
+    );
+    mocks.image.mockResolvedValue(new Blob(["x"], { type: "image/png" }));
+    renderPage();
+    await openLesson();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    const image = await within(dialog).findByRole("img", { name: /^Tranh minh họa của giáo án: / });
+    expect(image.getAttribute("src")).toBe("blob:lesson-picture");
+  });
+
+  it("shows no picture in the preview for a lesson without one, and after the picture is removed", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(
+      makeDetail("Bài con mèo", 1, { svg_catalog_entry_id: null, svg_hidden: true, image_asset_ref: "upl_saved" }),
+    );
+    mocks.image.mockResolvedValue(new Blob(["x"], { type: "image/png" }));
+    renderPage();
+    fireEvent.click(await openLesson());
+    fireEvent.click(await screen.findByRole("button", { name: "Gỡ tranh" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).queryByTestId("deck-lesson-picture")).toBeNull();
+    expect(within(dialog).queryByRole("img", { name: /Tranh minh họa/ })).toBeNull();
+  });
+
+  it("shows a newly uploaded picture in the preview before the lesson is saved", async () => {
+    vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
+    // An earlier test may leave an unused one-time answer on the shared mock.
+    mocks.upload.mockReset();
+    mocks.upload.mockResolvedValueOnce("upl_new");
+    renderPage();
+    fireEvent.click(await openLesson());
+    const file = new File(["a"], "meo.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("Chọn tệp tranh minh họa"), { target: { files: [file] } });
+    expect(await screen.findByRole("img", { name: "Tranh minh họa của giáo án" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
+    const dialog = screen.getByRole("dialog");
+    expect(await within(dialog).findByRole("img", { name: /^Tranh minh họa của giáo án: / })).toBeTruthy();
+    expect(mocks.image).not.toHaveBeenCalled();
   });
 });

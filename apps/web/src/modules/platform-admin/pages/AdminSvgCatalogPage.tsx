@@ -11,6 +11,7 @@ import {
   bulkApproveSvgCatalogAssets,
   getSvgCatalogAsset,
   importSvgSampleAssets,
+  listPendingSvgCatalogAssets,
   listSvgCatalogAssets,
   SVG_BULK_APPROVAL_LIMIT,
   svgCatalogAdminErrorMessage,
@@ -114,6 +115,7 @@ function SvgCatalogList({ query, page, filters, canReview, onFilters, onSearch, 
   const items = list.data?.items ?? [];
   const total = list.data?.total ?? 0;
   const bulk = useBulkApproval(list.reload);
+  const working = bulk.busy || bulk.collecting;
   const [selection, setSelection] = useState<{ identity: string; ids: string[] }>({ identity, ids: [] });
   const pending = items.filter((item) => item.review_state === "PENDING_REVIEW").slice(0, SVG_BULK_APPROVAL_LIMIT);
   // Only items that are still waiting on the visible page can stay selected.
@@ -132,7 +134,7 @@ function SvgCatalogList({ query, page, filters, canReview, onFilters, onSearch, 
           type="checkbox"
           className="pa-svg-select"
           aria-label={`Chọn ${item.title_vi}`}
-          disabled={item.review_state !== "PENDING_REVIEW" || bulk.busy}
+          disabled={item.review_state !== "PENDING_REVIEW" || working}
           checked={selected.some((value) => value.catalog_entry_id === item.catalog_entry_id)}
           onChange={(event) => toggle(item.catalog_entry_id, event.target.checked)}
         />
@@ -173,8 +175,9 @@ function SvgCatalogList({ query, page, filters, canReview, onFilters, onSearch, 
         <p className="pa-muted m-0">Tổng số: {total} mục</p>
         {canReview && (
           <div className="pa-svg-actions">
-            <Button disabled={pending.length === 0 || bulk.busy} onClick={() => select(pending.map((item) => item.catalog_entry_id))}>Chọn mục chờ duyệt trên trang</Button>
-            <Button primary disabled={selected.length === 0 || bulk.busy} onClick={() => bulk.ask(selected)}>{bulk.busy ? "Đang duyệt…" : `Duyệt ${selected.length} mục đã chọn`}</Button>
+            <Button disabled={pending.length === 0 || working} onClick={() => select(pending.map((item) => item.catalog_entry_id))}>Chọn mục chờ duyệt trên trang</Button>
+            <Button primary disabled={selected.length === 0 || working} onClick={() => bulk.ask(selected)}>{bulk.busy ? "Đang duyệt…" : `Duyệt ${selected.length} mục đã chọn`}</Button>
+            <Button disabled={working} onClick={() => void bulk.askAll(filters.source)}>{bulk.collecting ? "Đang tìm mục chờ duyệt…" : "Duyệt tất cả mục chờ duyệt"}</Button>
           </div>
         )}
         <Table<SvgCatalogAssetResponseV1>
@@ -198,29 +201,81 @@ function SvgCatalogList({ query, page, filters, canReview, onFilters, onSearch, 
       <ConfirmDialog
         open={bulk.pending.length > 0}
         onOpenChange={(open) => { if (!open) bulk.cancel(); }}
-        title={`Duyệt ${bulk.pending.length} mục SVG?`}
-        description={`Mỗi mục được duyệt cùng hướng dẫn mới nhất và quyền nhóm nét. Hình dùng toàn nền tảng sẽ hiển thị cho phụ huynh. Số hình của trường sẽ công khai cho mọi trường: ${publicCount}.`}
-        confirmLabel="Duyệt các mục này"
+        title={bulk.mode === "all" ? `Duyệt tất cả ${bulk.pending.length} mục chờ duyệt?` : `Duyệt ${bulk.pending.length} mục SVG?`}
+        description={`${bulk.mode === "all" ? `Các mục được gửi lần lượt theo từng đợt ${SVG_BULK_APPROVAL_LIMIT} mục. ` : ""}Mỗi mục được duyệt cùng hướng dẫn mới nhất và quyền nhóm nét. Hình dùng toàn nền tảng sẽ hiển thị cho phụ huynh. Số hình của trường sẽ công khai cho mọi trường: ${publicCount}.`}
+        confirmLabel={bulk.mode === "all" ? "Duyệt tất cả" : "Duyệt các mục này"}
         onConfirm={bulk.confirm}
       />
     </section>
   );
 }
 
+type BulkProgress = { done: number; total: number };
+
 type BulkState = {
   busy: boolean;
+  collecting: boolean;
   error: string;
+  notice: string;
+  progress: BulkProgress | null;
   receipt: SvgBulkApprovalReceiptV1 | null;
   titles: Record<string, string>;
 };
 
-const idleBulk: BulkState = { busy: false, error: "", receipt: null, titles: {} };
+type BulkMode = "selected" | "all";
 
+const idleBulk: BulkState = { busy: false, collecting: false, error: "", notice: "", progress: null, receipt: null, titles: {} };
+
+function bulkItem(item: SvgCatalogAssetResponseV1) {
+  return { catalog_entry_id: item.catalog_entry_id, source_sha256: item.source_sha256, guide_sha256: item.latest_guide_sha256 ?? null };
+}
+
+function sumReceipts(receipts: SvgBulkApprovalReceiptV1[]): SvgBulkApprovalReceiptV1 {
+  return {
+    contract: "SvgBulkApprovalReceiptV1",
+    approved: receipts.reduce((sum, receipt) => sum + receipt.approved, 0),
+    failed: receipts.reduce((sum, receipt) => sum + receipt.failed, 0),
+    results: receipts.flatMap((receipt) => receipt.results),
+  };
+}
+
+/** Approves the chosen items in batches of the backend limit, one after another. */
 function useBulkApproval(onFinished: () => void) {
   const [state, setState] = useState(idleBulk);
   const [pending, setPending] = useState<SvgCatalogAssetResponseV1[]>([]);
+  const [mode, setMode] = useState<BulkMode>("selected");
   const chosen = useRef<SvgCatalogAssetResponseV1[]>([]);
   const locked = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  function ask(items: SvgCatalogAssetResponseV1[], nextMode: BulkMode = "selected") {
+    if (locked.current) return;
+    chosen.current = items;
+    setMode(nextMode);
+    setPending(items);
+  }
+
+  /** Collects every item that waits for review on all list pages, then asks once for the total. */
+  async function askAll(source: SvgVisibilityScope | "") {
+    if (locked.current) return;
+    locked.current = true;
+    setState({ ...idleBulk, collecting: true });
+    try {
+      const items = await listPendingSvgCatalogAssets({ source });
+      if (!mounted.current) return;
+      setState(items.length === 0 ? { ...idleBulk, notice: "Không có mục nào chờ duyệt." } : idleBulk);
+      locked.current = false;
+      if (items.length > 0) ask(items, "all");
+    } catch (cause) {
+      if (mounted.current) setState({ ...idleBulk, error: cause instanceof Error ? cause.message : adminError(cause) });
+    } finally {
+      locked.current = false;
+    }
+  }
 
   async function confirm() {
     const items = chosen.current;
@@ -228,38 +283,60 @@ function useBulkApproval(onFinished: () => void) {
     locked.current = true;
     setPending([]);
     const titles = Object.fromEntries(items.map((item) => [item.catalog_entry_id, item.title_vi]));
-    setState({ ...idleBulk, busy: true });
+    const total = items.length;
+    const receipts: SvgBulkApprovalReceiptV1[] = [];
+    let done = 0;
+    setState({ ...idleBulk, busy: true, progress: { done, total }, titles });
     try {
-      const receipt = await bulkApproveSvgCatalogAssets(items.map((item) => ({
-        catalog_entry_id: item.catalog_entry_id,
-        source_sha256: item.source_sha256,
-        guide_sha256: item.latest_guide_sha256 ?? null,
-      })));
-      setState({ busy: false, error: "", receipt, titles });
-    } catch (cause) {
-      setState({ ...idleBulk, error: cause instanceof Error ? cause.message : adminError(cause) });
+      for (let start = 0; start < total; start += SVG_BULK_APPROVAL_LIMIT) {
+        const chunk = items.slice(start, start + SVG_BULK_APPROVAL_LIMIT);
+        let receipt: SvgBulkApprovalReceiptV1;
+        try {
+          receipt = await bulkApproveSvgCatalogAssets(chunk.map(bulkItem));
+        } catch (cause) {
+          if (!mounted.current) return;
+          const message = cause instanceof Error ? cause.message : adminError(cause);
+          setState({
+            ...idleBulk,
+            progress: { done, total },
+            receipt: receipts.length > 0 ? sumReceipts(receipts) : null,
+            titles,
+            error: `Đã dừng sau ${done}/${total} mục vì yêu cầu duyệt bị lỗi: ${message}`,
+          });
+          return;
+        }
+        if (!mounted.current) return;
+        receipts.push(receipt);
+        done += chunk.length;
+        setState({ ...idleBulk, busy: done < total, progress: { done, total }, receipt: sumReceipts(receipts), titles });
+      }
     } finally {
       locked.current = false;
-      onFinished();
+      if (mounted.current) onFinished();
     }
   }
 
   return {
     ...state,
     pending,
-    ask: (items: SvgCatalogAssetResponseV1[]) => { chosen.current = items; setPending(items); },
+    mode,
+    ask,
+    askAll,
     cancel: () => setPending([]),
     confirm,
   };
 }
 
 function BulkResult({ state }: { state: BulkState }) {
-  if (state.error) return <Feedback error={state.error} />;
-  if (!state.receipt) return null;
-  const failed = state.receipt.results.filter((result) => result.outcome === "FAILED");
+  const failed = state.receipt?.results.filter((result) => result.outcome === "FAILED") ?? [];
+  if (!state.busy && !state.receipt && !state.error && !state.notice) return null;
   return (
     <div className="pa-svg-receipt" role="status">
-      <strong>Đã duyệt {state.receipt.approved} mục, {state.receipt.failed} mục chưa duyệt được.</strong>
+      {state.busy && state.progress && <strong>Đang duyệt {state.progress.done}/{state.progress.total}</strong>}
+      {state.progress && <progress aria-label="Tiến độ duyệt" value={state.progress.done} max={Math.max(1, state.progress.total)} />}
+      {!state.busy && state.receipt && <strong>Đã duyệt {state.receipt.approved} mục, {state.receipt.failed} mục chưa duyệt được.</strong>}
+      {state.notice && <span>{state.notice}</span>}
+      <Feedback error={state.error} />
       {failed.length > 0 && (
         <ul className="pa-svg-failures">
           {failed.map((result) => <li key={result.catalog_entry_id}>{state.titles[result.catalog_entry_id] ?? result.catalog_entry_id}: {svgCatalogAdminErrorMessage({ code: result.code })}</li>)}
