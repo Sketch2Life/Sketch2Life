@@ -144,7 +144,10 @@ def get_parent_profile_service(
     enabled = (settings.env in {"local", "test"} and settings.synthetic_pilot_enabled) or (
         settings.env == "staging" and settings.staging_synthetic_profiles_enabled is True
     )
-    return ParentProfileService(SqlParentProfileRepository(db), synthetic_enabled=enabled)
+    repository = SqlParentProfileRepository(
+        db, real_profile_data_enabled=settings.real_profile_data_enabled
+    )
+    return ParentProfileService(repository, synthetic_enabled=enabled)
 
 
 def get_parent_profile_context_service(

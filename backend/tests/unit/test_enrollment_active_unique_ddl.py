@@ -93,7 +93,7 @@ def test_revision_is_a_short_unlabelled_single_child_of_the_class_revision_migra
         (node,) = next_nodes
         chain.append(node)
     # T-SLD1 and the Teacher Sketch Deck migration extend the lesson chain.
-    assert chain[-9:] == [
+    assert chain[-10:] == [
         "20261120_nt_0001",
         "20261120_sel_0001",
         "20261121_ll_0001",
@@ -103,9 +103,10 @@ def test_revision_is_a_short_unlabelled_single_child_of_the_class_revision_migra
         "20261126_sl_0001",
         "20261126_sh_0001",
         "20261126_dc_0001",
+        "20261208_sh_0002",
     ]
     assert chain.index(_PARENT) + 1 == chain.index(_REVISION)
-    assert chain.index(_REVISION) + 10 == len(chain)
+    assert chain.index(_REVISION) + 11 == len(chain)
 
 
 def test_orm_has_no_full_unique_constraint_and_the_two_indexes_of_the_migration() -> None:

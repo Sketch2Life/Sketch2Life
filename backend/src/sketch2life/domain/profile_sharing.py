@@ -15,6 +15,8 @@ class ShareField(str, Enum):  # noqa: UP042
     DISPLAY_NAME = "DISPLAY_NAME"
     AGE_BAND = "AGE_BAND"
     INTERESTS_SUMMARY = "INTERESTS_SUMMARY"
+    # FEAT-116: the exact age in months, shared only when the Parent ticks it (off by default).
+    AGE_MONTHS = "AGE_MONTHS"
 
 
 class ShareState(str, Enum):  # noqa: UP042
@@ -25,7 +27,7 @@ class ShareState(str, Enum):  # noqa: UP042
 
 
 ALLOWED_FIELDS = frozenset(field.value for field in ShareField)
-REFUSED_FIELDS = frozenset({"SUPPORT_NEEDS", "CONTEXT_ENTRIES", "AGE_MONTHS"})
+REFUSED_FIELDS = frozenset({"SUPPORT_NEEDS", "CONTEXT_ENTRIES"})
 INVITATION_DAYS = 90
 GRANT_DAYS = 90
 HISTORY_DAYS = 30

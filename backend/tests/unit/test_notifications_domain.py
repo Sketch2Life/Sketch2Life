@@ -418,7 +418,8 @@ def test_revision_is_the_only_child_of_cls_0002_and_includes_sketch_deck_head() 
     }
     assert children["20261126_sl_0001"] == {"20261126_sh_0001"}
     assert children["20261126_sh_0001"] == {"20261126_dc_0001"}
-    assert "20261126_dc_0001" not in children
+    assert children["20261126_dc_0001"] == {"20261208_sh_0002"}
+    assert "20261208_sh_0002" not in children
 
 
 def test_orm_matches_the_migration_columns_checks_unique_and_indexes() -> None:

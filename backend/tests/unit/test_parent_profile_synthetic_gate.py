@@ -6,7 +6,7 @@ from sketch2life.interfaces.http.parent_runtime import get_parent_profile_servic
 
 
 def _enabled(env: str, pilot: bool, staging: bool) -> bool:
-    settings = SimpleNamespace(env=env, synthetic_pilot_enabled=pilot, staging_synthetic_profiles_enabled=staging)
+    settings = SimpleNamespace(env=env, synthetic_pilot_enabled=pilot, staging_synthetic_profiles_enabled=staging, real_profile_data_enabled=False)
     service = get_parent_profile_service(db=object(), runtime=SimpleNamespace(settings=settings))
     return service._synthetic_enabled
 

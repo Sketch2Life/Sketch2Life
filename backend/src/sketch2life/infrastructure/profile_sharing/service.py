@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from sketch2life.application.ports.identity import VerifiedPrincipal
+from sketch2life.domain.age_bands import age_band_for_months
 from sketch2life.domain.profile_sharing import (
     ProfileShareConflict,
     ProfileShareInvalidRequest,
@@ -40,11 +41,27 @@ from sketch2life.infrastructure.persistence.parent_models import (
     ParentChildProfileModel,
     ParentProfileRevisionModel,
 )
+from sketch2life.infrastructure.profile_sharing.age_sync import (
+    apply_shared_age,
+    grant_shares_exact_age,
+    managed_profile_accepts_sync,
+)
 from sketch2life.infrastructure.profile_sharing.tables import PROFILE_SHARE_GRANTS
 from sketch2life.infrastructure.uploads.resolvers import parent_scope_ref
 
 _GRANTS = PROFILE_SHARE_GRANTS
 _RECEIPT_PK = "pk_be1_command_receipts"
+_PARENT_AGE_BAND_VERSION = "1"
+
+
+def _shared_age_band(revision: ParentProfileRevisionModel) -> dict[str, str] | None:
+    """The stored band, or the version 1 band of the Parent age when none is stored (FEAT-116)."""
+    if revision.age_band_ref is not None and revision.age_band_version is not None:
+        return {"band_ref": revision.age_band_ref, "band_version": revision.age_band_version}
+    derived = age_band_for_months(revision.age_months)
+    if derived is None:
+        return None
+    return {"band_ref": derived[1], "band_version": _PARENT_AGE_BAND_VERSION}
 
 
 def _db_errors[T](function: Callable[..., T]) -> Callable[..., T]:
@@ -538,6 +555,7 @@ def accept_teacher_share(
     authorize_teacher: Callable[[], None],
     profile_released: Callable[[ManagedProfileModel], bool],
     profile_withdrawn: Callable[[ManagedProfileModel], bool],
+    real_data_enabled: bool = False,
     now: datetime | None = None,
     _retry: bool = True,
 ) -> tuple[dict[str, object], str]:
@@ -694,6 +712,19 @@ def accept_teacher_share(
     ).mappings().first()
     if accepted is None:
         raise _not_found()
+    if grant_shares_exact_age(accepted["granted_fields"]):
+        # FEAT-116: the class age follows the shared Parent age, as one audited revision in this
+        # transaction. The managed profile row is already locked above.
+        parent_revision = db.scalar(
+            select(ParentProfileRevisionModel).where(
+                ParentProfileRevisionModel.parent_profile_id == parent_profile.parent_profile_id,
+                ParentProfileRevisionModel.revision_no == parent_profile.current_revision_no,
+            )
+        )
+        if parent_revision is not None and managed_profile_accepts_sync(
+            db, profile, real_data_enabled=real_data_enabled
+        ):
+            apply_shared_age(db, profile, parent_revision.age_months)
     body = {
         "contract": "Be1ParentShareLinkV1",
         "share_grant_id": accepted["share_grant_id"],
@@ -735,6 +766,7 @@ def accept_teacher_share(
                 authorize_teacher=authorize_teacher,
                 profile_released=profile_released,
                 profile_withdrawn=profile_withdrawn,
+                real_data_enabled=real_data_enabled,
                 now=moment,
                 _retry=False,
             )
@@ -789,13 +821,11 @@ def read_teacher_shared_profile(
         if field == "DISPLAY_NAME":
             fields["display_name"] = revision.display_name
         elif field == "AGE_BAND":
-            fields["age_band"] = (
-                None
-                if revision.age_band_ref is None or revision.age_band_version is None
-                else {"band_ref": revision.age_band_ref, "band_version": revision.age_band_version}
-            )
+            fields["age_band"] = _shared_age_band(revision)
         elif field == "INTERESTS_SUMMARY":
             fields["interests_summary"] = revision.interests_summary
+        elif field == "AGE_MONTHS":
+            fields["age_months"] = revision.age_months
     return {
         "contract": "Be1ParentSharedProfileV1",
         "share_grant_id": row["share_grant_id"],

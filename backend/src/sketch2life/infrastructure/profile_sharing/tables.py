@@ -1,4 +1,4 @@
-"""Core metadata mirror for migration ``20261126_sh_0001``."""
+"""Core metadata mirror for migrations ``20261126_sh_0001`` and ``20261208_sh_0002``."""
 
 from __future__ import annotations
 
@@ -43,8 +43,8 @@ PROFILE_SHARE_GRANTS = sa.Table(
     sa.CheckConstraint("consent_basis = 'PARENT_GRANT_ACT_V1'", name="ck_psg_consent_basis"),
     sa.CheckConstraint(
         "CASE WHEN jsonb_typeof(granted_fields) = 'array' THEN "
-        "jsonb_array_length(granted_fields) BETWEEN 1 AND 3 AND granted_fields "
-        "<@ '[\"DISPLAY_NAME\",\"AGE_BAND\",\"INTERESTS_SUMMARY\"]'::jsonb "
+        "jsonb_array_length(granted_fields) BETWEEN 1 AND 4 AND granted_fields "
+        "<@ '[\"DISPLAY_NAME\",\"AGE_BAND\",\"INTERESTS_SUMMARY\",\"AGE_MONTHS\"]'::jsonb "
         "ELSE false END",
         name="ck_psg_fields",
     ),

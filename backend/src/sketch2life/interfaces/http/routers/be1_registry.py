@@ -3891,6 +3891,7 @@ def accept_parent_profile_share(
     request: Request,
     response: Response,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
+    runtime: Be1Runtime = Depends(get_runtime),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
     _require_profile_teacher(db, principal, organization_id, class_id)
@@ -3915,6 +3916,7 @@ def accept_parent_profile_share(
         ),
         profile_released=_released,
         profile_withdrawn=lambda profile: _profile_withdrawn(db, profile),
+        real_data_enabled=runtime.settings.real_profile_data_enabled,
     )
     response.headers["ETag"] = etag
     response.headers["Vary"] = "Authorization"

@@ -14344,7 +14344,8 @@ _PARENT_SHARE_ERRORS: Final[tuple[ResponseMetadata, ...]] = (
 MOUNTED_OPERATIONS[("post", "/v1/parent/share-grants")] = {
     "purpose": "Create a named Teacher invitation for selected fields of one Parent-owned profile.",
     "request_inputs": "header `Idempotency-Key*`: visible ASCII string; application/json (required): "
-    "CreateShareGrantRequestV1 {profile_id*:uuid, granted_fields*:1..3 supported fields}",
+    "CreateShareGrantRequestV1 {profile_id*:uuid, granted_fields*:1..4 of DISPLAY_NAME, "
+    "AGE_BAND, INTERESTS_SUMMARY, AGE_MONTHS (opt-in exact age)}",
     "surface": "Parent profile sharing",
     "tag": "Parent Profiles",
     "handler": "parent_share_grants.py::create_parent_share_grant",
@@ -14428,7 +14429,9 @@ MOUNTED_OPERATIONS[("post", "/api/be1/v1/organizations/{organization_id}/classes
     "handler": "be1_registry.py::accept_parent_profile_share",
     "authentication": "HTTPBearer (bearer)",
     "verification": "Only an assigned class Teacher can accept. Acceptance binds one Teacher, "
-    "class and Managed Profile for 90 days; Manager and other roles do not receive profile data.",
+    "class and Managed Profile for 90 days; Manager and other roles do not receive profile data. "
+    "When the grant carries AGE_MONTHS, the Managed Profile age follows the Parent age as one "
+    "appended, audited revision (also on each later Parent age change).",
     "responses": _with_idempotency_mismatch_response((
         {"status": "200", "description": "The accepted link", "media_type": "application/json", "schema_name": "Be1ParentShareLinkV1"},
         {"status": "401", "description": "Authentication is required or invalid", "media_type": "application/json", "schema_name": "Be1Error"},
@@ -14454,7 +14457,8 @@ MOUNTED_OPERATIONS[("get", "/api/be1/v1/organizations/{organization_id}/classes/
     "authentication": "HTTPBearer (bearer)",
     "verification": "Every read re-checks assignment, release, withdrawal, recipient and grant "
     "expiry. Withdrawn or not released profiles return the uniform 404. Only granted field keys "
-    "are included; response is private, no-store.",
+    "are included (fields.age_months only for an AGE_MONTHS grant; fields.age_band is derived "
+    "from the Parent age when none is stored); response is private, no-store.",
     "responses": (
         {"status": "200", "description": "The granted Parent fields", "media_type": "application/json", "schema_name": "Be1ParentSharedProfileV1"},
         {"status": "401", "description": "Authentication is required or invalid", "media_type": "application/json", "schema_name": "Be1Error"},

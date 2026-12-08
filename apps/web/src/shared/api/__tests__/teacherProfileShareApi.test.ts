@@ -39,4 +39,25 @@ describe("Teacher parent profile share routes", () => {
     setup([response({ ...shared, fields: { ...shared.fields, support_needs: "private" } })]);
     await expect(teacherProfileShareApi.getSharedProfile("org", "class", "child-1")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   });
+
+  it("accepts the opt-in exact age and the band version the backend sends as text (FEAT-116)", async () => {
+    const shared = { contract: "Be1ParentSharedProfileV1", share_grant_id: "grant-1", child_id: "child-1", granted_fields: ["AGE_BAND", "AGE_MONTHS"], expires_at: "2027-02-23T00:00:00Z", fields: { age_band: { band_ref: "age-36-71-months-v1", band_version: "1" }, age_months: 48 } };
+    setup([response(shared)]);
+    await expect(teacherProfileShareApi.getSharedProfile("org", "class", "child-1")).resolves.toMatchObject({ fields: { age_months: 48 } });
+    const link = { contract: "Be1ParentShareLinkV1", share_grant_id: "grant-1", child_id: "child-1", state: "ACTIVE", granted_fields: ["AGE_MONTHS"], accepted_at: "2026-11-25T00:00:00Z", expires_at: "2027-02-23T00:00:00Z", revision: 2 };
+    setup([response(link)]);
+    await expect(teacherProfileShareApi.accept("org", "class", "child-1", "invite_code_123456", "accept-key")).resolves.toMatchObject({ granted_fields: ["AGE_MONTHS"] });
+  });
+
+  it("rejects exact months that were not granted or are out of range (FEAT-116)", async () => {
+    const base = { contract: "Be1ParentSharedProfileV1", share_grant_id: "grant-1", child_id: "child-1", expires_at: "2027-02-23T00:00:00Z" };
+    setup([response({ ...base, granted_fields: ["AGE_BAND"], fields: { age_band: null, age_months: 48 } })]);
+    await expect(teacherProfileShareApi.getSharedProfile("org", "class", "child-1")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    for (const age of [35, 121, 48.5, "48"]) {
+      setup([response({ ...base, granted_fields: ["AGE_MONTHS"], fields: { age_months: age } })]);
+      await expect(teacherProfileShareApi.getSharedProfile("org", "class", "child-1")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    }
+    setup([response({ ...base, granted_fields: ["AGE_BAND"], fields: { age_band: { band_ref: "age-36-71-months-v1", band_version: "v1" } } })]);
+    await expect(teacherProfileShareApi.getSharedProfile("org", "class", "child-1")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
 });

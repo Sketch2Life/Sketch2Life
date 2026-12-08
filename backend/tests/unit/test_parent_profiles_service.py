@@ -185,6 +185,8 @@ class _AutobeginProfile:
     deleted_at: datetime | None = None
     data_origin: str = "SYNTHETIC_DEV"
     updated_at: datetime | None = None
+    # The double also answers the head-revision read of patch_profile (FEAT-116 age compare).
+    age_months: int = 73
 
 
 def test_read_only_ownership_checks_leave_session_ready_for_patch_and_delete() -> None:
@@ -196,7 +198,7 @@ def test_read_only_ownership_checks_leave_session_ready_for_patch_and_delete() -
         owner_subject=principal.subject,
     )
     session = _AutobeginSessionDouble(
-        [profile, profile, None, profile, None, profile]
+        [profile, profile, None, profile, profile, None, profile]
     )
     repository = SqlParentProfileRepository(cast(Session, session))
 
@@ -223,7 +225,7 @@ def test_read_only_ownership_checks_leave_session_ready_for_patch_and_delete() -
     assert deleted.body["state"] == "DELETE_PENDING"
     assert profile.current_revision_no == 2
     assert profile.state == "DELETE_PENDING"
-    assert session.scalar_index == 6
+    assert session.scalar_index == 7
     assert len(session.added) == 3
     assert not session.transaction_active
 

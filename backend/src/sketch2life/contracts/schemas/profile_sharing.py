@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ShareFieldName = Literal["DISPLAY_NAME", "AGE_BAND", "INTERESTS_SUMMARY"]
+ShareFieldName = Literal["DISPLAY_NAME", "AGE_BAND", "INTERESTS_SUMMARY", "AGE_MONTHS"]
 ShareStateName = Literal["INVITED", "ACTIVE", "REVOKED", "EXPIRED"]
 
 
@@ -20,9 +20,11 @@ class CreateShareGrantRequestV1(_StrictModel):
     profile_id: UUID
     granted_fields: list[str] = Field(
         min_length=1,
-        max_length=3,
+        max_length=4,
         json_schema_extra={
-            "items": {"enum": ["DISPLAY_NAME", "AGE_BAND", "INTERESTS_SUMMARY"]}
+            "items": {
+                "enum": ["DISPLAY_NAME", "AGE_BAND", "INTERESTS_SUMMARY", "AGE_MONTHS"]
+            }
         },
     )
 
@@ -87,6 +89,8 @@ class Be1ParentSharedAgeBandV1(_StrictModel):
 class Be1ParentSharedFieldsV1(_StrictModel):
     display_name: str | None = None
     age_band: Be1ParentSharedAgeBandV1 | None = None
+    # FEAT-116: present only when the Parent ticked the opt-in AGE_MONTHS field.
+    age_months: int | None = Field(default=None, ge=36, le=120)
     interests_summary: str | None = None
 
 
