@@ -61,4 +61,13 @@ Added on 2026-12-08 from the staging test of the lesson "Tổ chim để làm g�
 11. An activity slide shows no filler text: the "Vật liệu" and "Chuẩn bị" parts are hidden when the lesson gives none.
 12. The picture a Teacher uploads to a lesson shows in the slide preview and the deck (light and dark), on the opening slide: fitted inside the slide, with Vietnamese alt text; a loading state; no broken image on failure; gone when the picture is removed; no layout change for a lesson without a picture. Web only.
 
+Added on 2026-12-08 from the staging retest of deploy ecd48f83
+(`tmp/web-test-rev6/feat116-rev3/REPORT.md`) and one sweep of the lesson and deck code; web only:
+
+13. Item 10 failed on staging: a rule in `teacher-cozy.css` forced `overflow: hidden` on the deck slide body. The body scrolls on every slide except the drawing-step slide, which keeps its own inner scrolling; a test reads the stylesheet.
+14. The stage label of an activity slide follows the lesson status: "Hoạt động đã duyệt" only for an approved lesson, otherwise "Hoạt động".
+15. Sweep: the slide preview gives one item per line, as the lesson page does; a ";" no longer cuts a drawing step or a note in two.
+16. Sweep: no filler text anywhere in the deck; an empty "Mục tiêu" or "Cách thực hiện" part is hidden and empty lists show nothing.
+17. Sweep: each slide starts at its top; a scrolled slide does not leave the next slide scrolled.
+
 Acceptance: a unit test per item; teacher vitest, tsc -b, lint, validators pass; backend tests if the backend changes.

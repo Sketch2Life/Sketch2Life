@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { parseProgressiveDrawing, type ProgressiveDrawing, type TeacherSketchDeck } from '../components/TeacherDeckPresentation'
 import { aiWorkflowService } from './aiWorkflowService'
 
+/**
+ * One slide item per line, as on the lesson page itself. A ";" stays inside its sentence, so a
+ * drawing step or a note is never cut in two. Numbered markers on one line ("1. ... 2. ...") still
+ * start new items.
+ */
 export function splitPreviewNotes(value: string): string[] {
-  return value.split(/\r?\n|\s*;\s*/)
+  return value.split(/\r?\n/)
     .flatMap((line) => line.split(/(?<!\S)(?=\d+[.)]\s+)/))
     .map((item) => item.trim())
     .filter((item) => item && !/^\d+[.)]$/.test(item))

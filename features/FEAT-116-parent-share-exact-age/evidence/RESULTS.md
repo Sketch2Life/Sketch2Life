@@ -310,3 +310,45 @@ Backend pytest and mypy were not run: no backend file changed.
   hit the 5 s test timeout under load; it passes alone and in the final full run, and the file
   was not changed.
 - No commit and no push by this session.
+
+### Items 13 to 17: staging retest of deploy ecd48f83 and one code sweep
+
+Source: `tmp/web-test-rev6/feat116-rev3/REPORT.md`. Items 1 to 9, 11, 12 and the revision 2 button
+passed on staging; item 10 failed. Not committed and not deployed when this was written.
+
+| # | Item | Fix | Check |
+|---|------|-----|-------|
+| 13 | Long slide still could not scroll on staging | `styles/teacher-cozy.css`: the deck body rule (`... > section > div > div:nth-child(3)`) set `overflow: hidden` and beat the component's scroll class, because the Tailwind utilities sit in a layer. It now sets `overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain`; a new rule keeps `overflow: hidden` for `.teacher-deck-drawing-slide` only, whose step text scrolls inside. The two media rules for that box set no overflow and are unchanged | `TeacherApiLessonPage.form.test.tsx`: `lets the deck slide body scroll in the Teacher stylesheet, except on the drawing-step slide` (reads the stylesheet from disk). Also looked at in a browser, see below |
+| 14 | Activity slide always said "Hoạt động đã duyệt" | New `activitiesApproved` prop of `TeacherDeckPresentation` (default true, for decks built from approved activities). The lesson page passes true only for a saved lesson in state APPROVED with no unsaved edits; otherwise the label is "Hoạt động" | `TeacherDeckPresentation.test.tsx`: `calls the activity slide approved only when the lesson is approved`; `TeacherApiLessonPage.view.test.tsx`: `does not call the activities approved for a draft lesson`, `calls the activities approved for an approved lesson` |
+| 15 | ";" cut lesson text into extra slide items | `splitPreviewNotes` splits on line breaks only. Reason: the lesson page (`LessonReadView`) shows one item per line, and the form asks for one item per line; splitting on ";" made the slide disagree with the page, and for drawing steps it changed the step count that the sample drawing is matched against. No backend or form code joins items with ";". Numbered markers typed on one line ("1. ... 2. ...") still start new items | `useTeacherLessonPreview.test.ts`: `gives one item per line and keeps a semicolon inside its sentence`, `drops list markers and empty lines, and still splits numbered items typed on one line` |
+| 16 | Leftover filler text | The four remaining filler sentences are removed: an empty "Mục tiêu" or "Cách thực hiện" part is hidden, and an opening or knowledge slide with no items shows no sentence | `shows no filler text for an empty goal, empty instructions or an empty list` |
+| 17 | Scroll position carried over | The slide body is keyed by slide, so a new slide starts at its top | `starts each slide body afresh, so a scrolled slide does not leave the next one scrolled` |
+
+Sweep, looked at and left unchanged: the cozy rules for the activity columns (each column keeps
+its own scroll; the body scroll now also covers narrow screens), the card footer, the dark deck
+(the card stays light), and the picture figure on the opening slide (the `max-width: 850px` rule
+targets `div` children only, so the figure keeps its own bounds).
+
+Browser check of item 13: a static page with the deck's element structure and the real
+`teacher-cozy.css` (scratch, under `tmp/`), 12 long notes, 1024 x 768. Computed `overflow-y` of
+the body is `auto` (light and dark); content 448 px in a 356 px box; scrolling reaches the last
+note; with the drawing-slide class the value is `hidden`. The page has no design tokens and no
+Tailwind build, so it shows the cascade of the stylesheet, not the final look.
+
+| Command | Result |
+|---------|--------|
+| `npx vitest run src/modules/teacher src/modules/platform-admin --maxWorkers=8` | 81 files passed, 842 tests passed |
+| `npx tsc -b` | exit 0, no output |
+| `npm run lint` (`oxlint`) | exit 0, warnings only (102, unchanged) |
+| `python tools/validate_harness.py`, `validate_repository_security.py`, `validate_architecture.py` | exit 0 |
+| `git diff --check` | exit 0, no output |
+
+Changed files for items 13 to 17: `components/TeacherDeckPresentation.tsx`,
+`components/__tests__/TeacherDeckPresentation.test.tsx`, `pages/TeacherApiLessonPage.tsx`,
+`pages/__tests__/TeacherApiLessonPage.form.test.tsx`,
+`pages/__tests__/TeacherApiLessonPage.view.test.tsx`, `services/useTeacherLessonPreview.ts`,
+`services/__tests__/useTeacherLessonPreview.test.ts`, `styles/teacher-cozy.css` (all under
+`apps/web/src/modules/teacher/`).
+
+Not done: not checked on staging or in the running app; item 15 changes how an existing lesson
+that used ";" between items is shown on slides (it now reads as one line, as on the lesson page).
