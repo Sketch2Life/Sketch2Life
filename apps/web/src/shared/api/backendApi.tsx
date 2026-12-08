@@ -200,6 +200,15 @@ export interface LessonActivity {
   activity_kind: "outdoor" | "indoor" | "mixed";
 }
 
+export interface LessonIllustration {
+  /** Catalog drawing the Teacher picked; null means the drawing matched by topic. */
+  svg_catalog_entry_id: string | null;
+  /** The Teacher removed the catalog drawing from this lesson. */
+  svg_hidden: boolean;
+  /** Handle of the picture the Teacher uploaded to this lesson. */
+  image_asset_ref: string | null;
+}
+
 export interface LessonContent {
   locale: "vi-VN";
   title: string;
@@ -213,6 +222,8 @@ export interface LessonContent {
   script_direction: string | null;
   script_following_allowed: boolean;
   activities: LessonActivity[];
+  /** Pictures the Teacher put on the lesson (FEAT-114 revision 6); absent on older content. */
+  illustration?: LessonIllustration | null;
 }
 
 export interface TeacherLessonDetail {

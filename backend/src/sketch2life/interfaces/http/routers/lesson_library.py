@@ -9,7 +9,17 @@ import re
 from collections.abc import Callable
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Path,
+    Query,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -325,6 +335,42 @@ def get_lesson(
     ))
     _etag(response, result["revision"])
     return result
+
+
+@router.get(
+    "/organizations/{organization_id}/lessons/{lesson_id}/illustration-images/{asset_ref}",
+    summary="Serve the picture a Teacher uploaded to a lesson",
+    responses={
+        200: {
+            "description": "Original image bytes with an SHA-256 ETag",
+            "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}},
+        }
+    },
+)
+def get_lesson_illustration_image(
+    organization_id: str,
+    lesson_id: str,
+    asset_ref: Annotated[str, Path(pattern=r"^upl_[A-Za-z0-9._:-]{1,60}$")],
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> Response:
+    manager = _staff(db, principal, organization_id)
+    body, media_type, sha256 = _call(lambda: service.get_illustration_image(
+        organization_id=organization_id, lesson_id=lesson_id,
+        actor=principal.subject, manager=manager, asset_ref=asset_ref,
+    ))
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={
+            "Cache-Control": "private, no-store",
+            "Vary": "Authorization",
+            "ETag": f'"{sha256}"',
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+        },
+    )
 
 
 @router.patch("/organizations/{organization_id}/lessons/{lesson_id}", response_model=LessonDetailV1)

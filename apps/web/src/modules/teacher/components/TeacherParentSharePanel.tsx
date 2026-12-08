@@ -4,7 +4,7 @@ import { BackendApiError, createIdempotencyKey } from "../../../shared/api/backe
 import { teacherProfileShareApi, type ParentSharedProfile } from "../../../shared/api/teacherProfileShareApi";
 import { Button, FormField, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
-import { teacherAgeBandLabel } from "../services/ageBands";
+import { ageMonthsInBand, teacherAgeBandLabel } from "../services/ageBands";
 import { FormActionBar } from "./FormActionBar";
 
 function shareError(cause: unknown, reading = false): string {
@@ -22,8 +22,11 @@ function shareError(cause: unknown, reading = false): string {
   return reading ? "Chưa thể đọc thông tin được chia sẻ." : "Chưa thể chấp nhận chia sẻ. Hãy thử lại sau.";
 }
 
-export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, onShared }: {
-  organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean; onShared?: () => void;
+export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, classAgeMonths, onShared }: {
+  organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean;
+  /** Age on the class roster; when given, the panel says whether it fits the shared band. */
+  classAgeMonths?: number;
+  onShared?: () => void;
 }) {
   const touchedFields = useTouchedFields();
   const [shared, setShared] = useState<ParentSharedProfile | null>(null);
@@ -86,6 +89,7 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
           <div className="tp-field-grid">
             {"display_name" in shared.fields && <p className="tp-field"><strong>Tên hiển thị:</strong> <span>{shared.fields.display_name ?? "Chưa có thông tin"}</span></p>}
             {"age_band" in shared.fields && <p className="tp-field"><strong>Nhóm tuổi:</strong> <span>{shared.fields.age_band ? teacherAgeBandLabel(shared.fields.age_band.band_ref) : "Chưa có thông tin"}</span></p>}
+            {shared.fields.age_band && classAgeMonths !== undefined && <p className="tp-field"><strong>Tuổi ghi trong lớp:</strong> <span>{classAgeMonths} tháng{ageMonthsInBand(classAgeMonths, shared.fields.age_band.band_ref) === false ? " · nằm ngoài nhóm tuổi phụ huynh chia sẻ" : ""}</span></p>}
             {"interests_summary" in shared.fields && <p className="tp-field"><strong>Sở thích:</strong> <span>{shared.fields.interests_summary ?? "Chưa có thông tin"}</span></p>}
           </div>
         </div>}

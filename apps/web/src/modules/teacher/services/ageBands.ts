@@ -18,3 +18,19 @@ export function teacherAgeBandForMonths(ageMonths: number): (typeof TEACHER_AGE_
 export function teacherAgeBandLabel(ref: string): string {
   return TEACHER_AGE_BANDS.find((band) => band.ref === ref)?.label ?? "Nhóm tuổi khác";
 }
+
+/** First and last month of a band, read from its reference; null for a band this screen does not know. */
+export function teacherAgeBandRange(ref: string): { min: number; max: number } | null {
+  const match = /^age-(\d{1,3})-(\d{1,3})-months-v\d+$/.exec(ref);
+  if (!match) return null;
+  const min = Number(match[1]);
+  const max = Number(match[2]);
+  return min <= max ? { min, max } : null;
+}
+
+/** Null when the band is unknown, so the caller shows no warning it cannot justify. */
+export function ageMonthsInBand(ageMonths: number, ref: string): boolean | null {
+  const range = teacherAgeBandRange(ref);
+  if (!range || !Number.isFinite(ageMonths)) return null;
+  return ageMonths >= range.min && ageMonths <= range.max;
+}

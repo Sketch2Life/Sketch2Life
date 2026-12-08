@@ -13,6 +13,7 @@ from sketch2life.contracts.schemas.lesson_feedback import (
     LessonFeedbackPageV1,
     LessonFeedbackThreadV1,
 )
+from sketch2life.contracts.schemas.lesson_library import LessonContentInputV1
 from sketch2life.contracts.schemas.modal_ai import TeacherLessonSuggestionRequestV1
 from sketch2life.contracts.schemas.platform_admin import (
     AuditPurgeInput,
@@ -59,6 +60,11 @@ from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.teacher_ai import run_lesson_plan_suggestion
 
 router = APIRouter(prefix="/api/platform-admin/v1", tags=["Platform Admin"], route_class=AdminRoute)
+
+
+def _platform_content(content: LessonContentInputV1) -> dict[str, object]:
+    """A platform lesson has no school upload target, so it carries no Teacher pictures."""
+    return content.model_copy(update={"illustration": None}).stored_dict()
 
 
 def idempotency_key(
@@ -254,7 +260,7 @@ def suggest_platform_lesson_plan(
 @router.post("/lessons", status_code=201)
 def create_platform_lesson(payload: PlatformLessonWrite, key: Key, svc=Depends(service)):
     return run(
-        lambda: PlatformLessonService(svc).write(payload.content.model_dump(mode="json"), key)
+        lambda: PlatformLessonService(svc).write(_platform_content(payload.content), key)
     )
 
 
@@ -268,7 +274,7 @@ def revise_platform_lesson(
 ):
     return run(
         lambda: PlatformLessonService(svc).write(
-            payload.content.model_dump(mode="json"), key, lesson_id, expected
+            _platform_content(payload.content), key, lesson_id, expected
         )
     )
 

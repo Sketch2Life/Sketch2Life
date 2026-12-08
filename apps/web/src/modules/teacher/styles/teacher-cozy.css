@@ -811,3 +811,36 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-check-icon:not(:has(svg)) { 
 /* Shared Tabs: the portal-wide button reset sets color:inherit, so give the selected tab its colour back. */
 html[data-cozy="1"][data-portal="teacher"] [role="tablist"] > [role="tab"][aria-selected="true"] { color:var(--s2l-ui-primary-ink); background:var(--s2l-ui-row-selected); box-shadow:inset 0 -2px 0 var(--s2l-ui-primary); }
 html[data-cozy="1"][data-portal="teacher"] [role="tablist"] > [role="tab"][aria-selected="false"] { color:var(--s2l-ui-ink-soft); }
+/* FEAT-114 revision 6: read-only lesson page and lesson illustrations. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-view { display:grid; gap:20px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read { display:grid; gap:22px; max-width:78ch; color:var(--s2l-ui-ink); line-height:1.6; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read h3 { margin:0 0 8px; font-size:1.05rem; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read h4 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 8px; font-size:1rem; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read ul, html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read ol { margin:0; padding-left:1.4em; display:grid; gap:4px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read dl { margin:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read dt { color:var(--s2l-ui-ink-soft); font-size:.85rem; font-weight:600; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read-meta { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px 24px; padding:14px 18px; border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper-muted); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read-blocks { display:grid; gap:10px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read-activity { padding:14px 18px; border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-read-activity + .teacher-lesson-read-activity { margin-top:12px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration { border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper); padding:var(--s2l-form-section-padding, 18px); min-inline-size:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration.is-empty { border-style:dashed; background:none; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration > h3 { margin:0 0 10px; font-size:1.05rem; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration p { margin:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-box { display:flex; flex-direction:column; gap:10px; min-width:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-box h4 { margin:0; font-size:.95rem; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-box figure { margin:0; display:grid; gap:6px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-svg { width:100%; max-width:280px; aspect-ratio:1; padding:10px; border:1px solid #e6dcc6; border-radius:14px; background:#fffaf0; color:#203228; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-picture { display:block; max-width:100%; max-height:320px; border:1px solid var(--s2l-ui-rule); border-radius:14px; object-fit:contain; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-actions { display:flex; flex-wrap:wrap; gap:8px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-picker { display:grid; gap:8px; padding:12px; border:1px solid var(--s2l-ui-rule); border-radius:14px; background:var(--s2l-ui-paper-muted); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-picker label { font-weight:600; font-size:.9rem; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-picker ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:300px; overflow:auto; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-illustration-picker li { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; }
+/* FEAT-114 revision 6: class age next to the age band the Parent shares. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-check { display:grid; gap:10px; justify-items:start; margin:0 0 14px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-check > * { max-width:100%; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-age-form { display:grid; gap:10px; width:min(100%, 420px); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-parent-band { white-space:nowrap; }

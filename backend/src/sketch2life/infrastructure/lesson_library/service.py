@@ -25,6 +25,7 @@ from sketch2life.application.ports.lesson_documents import (
     MalwareScannerUnavailable,
 )
 from sketch2life.application.ports.object_storage import ObjectStorageFailure, ObjectStoragePort
+from sketch2life.application.ports.upload_sessions import ORGANIZATION_SCOPE
 from sketch2life.contracts.schemas.lesson_library import LessonContentInputV1
 from sketch2life.domain.lesson_library.model import (
     LessonLibraryRuleError,
@@ -57,6 +58,9 @@ from sketch2life.infrastructure.lesson_library.tables import (
     UPLOAD_SESSIONS,
     VERSION_ACTIVITIES,
 )
+from sketch2life.infrastructure.lesson_library.upload_target import (
+    lesson_illustration_target_ref,
+)
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     Be1CommandReceiptModel,
@@ -68,6 +72,11 @@ from sketch2life.infrastructure.persistence.core_models import (
     CoreAssetMetadataModel,
     CoreAuditEntryModel,
     CoreOutboxEventModel,
+)
+from sketch2life.infrastructure.uploads.purposes import (
+    IMAGE_EXTENSIONS,
+    MAX_IMAGE_BYTES,
+    PRESENTATION_IMAGE,
 )
 
 PART_SIZE_BYTES = 4 * 1024 * 1024
@@ -109,6 +118,14 @@ class LessonLibraryStaleRevision(LessonLibraryError):
     def __init__(self, current_revision: int) -> None:
         super().__init__(409, "STALE_REVISION", "The resource changed; reload before retrying")
         self.current_revision = current_revision
+
+
+def _illustration_image_ref(content: dict[str, Any]) -> str | None:
+    illustration = content.get("illustration")
+    if not isinstance(illustration, dict):
+        return None
+    asset_ref = illustration.get("image_asset_ref")
+    return asset_ref if isinstance(asset_ref, str) and asset_ref else None
 
 
 def fail(
@@ -364,8 +381,11 @@ class LessonLibraryService:
         self, *, organization_id: str, actor: str, content: LessonContentInputV1,
         visibility: str, idempotency_key: str,
     ) -> dict[str, Any]:
-        content_data = content.model_dump(mode="json")
+        content_data = content.stored_dict()
         self._validate_content(content_data)
+        if _illustration_image_ref(content_data) is not None:
+            # An uploaded picture targets an existing lesson, so the first save has none.
+            fail(422, "INVALID_REQUEST", "A new lesson cannot reference an uploaded picture")
 
         def execute() -> dict[str, Any]:
             now = datetime.now(UTC)
@@ -469,7 +489,7 @@ class LessonLibraryService:
         self, *, organization_id: str, lesson_id: str, actor: str,
         expected_revision: int, content: LessonContentInputV1, idempotency_key: str,
     ) -> dict[str, Any]:
-        content_data = content.model_dump(mode="json")
+        content_data = content.stored_dict()
         self._validate_content(content_data)
         # C4: lock, replay under the lock, then ownership before the revision check.
         item = self._load_lesson(organization_id, lesson_id, for_update=True)
@@ -486,6 +506,7 @@ class LessonLibraryService:
         self._require_revision(item["revision"], expected_revision)
         if item["state"] != "ACTIVE":
             fail(409, "INVALID_TRANSITION", "Archived lessons cannot be edited")
+        self._require_illustration_image(organization_id, lesson_id, content_data)
 
         def execute() -> dict[str, Any]:
             version_no = self._next_version(item["lesson_id"])
@@ -564,7 +585,7 @@ class LessonLibraryService:
         expected_revision: int, source_revision_id: str, content: LessonContentInputV1,
         idempotency_key: str,
     ) -> dict[str, Any]:
-        content_data = content.model_dump(mode="json")
+        content_data = content.stored_dict()
         self._validate_content(content_data)
         item = self._load_lesson(organization_id, lesson_id, for_update=True)
         scope = f"POST /organizations/{organization_id}/lessons/{lesson_id}/versions"
@@ -582,6 +603,7 @@ class LessonLibraryService:
         if item["created_by"] != actor:
             fail(404, "LESSON_NOT_FOUND", "Lesson was not found")
         self._require_revision(item["revision"], expected_revision)
+        self._require_illustration_image(organization_id, lesson_id, content_data)
         # The route takes a document revision ID, so resolve and verify its source.
         revision = self.db.execute(
             select(DOCUMENT_REVISIONS).where(
@@ -718,6 +740,82 @@ class LessonLibraryService:
         if row is None:
             fail(404, "RESOURCE_NOT_FOUND", "Lesson version was not found")
         return row
+
+    def _illustration_upload(
+        self, organization_id: str, lesson_id: str, asset_ref: str
+    ) -> Any | None:
+        # Imported here: the generic upload service imports this module.
+        from sketch2life.infrastructure.uploads.service import resolve_completed_upload
+
+        upload = resolve_completed_upload(
+            self.db,
+            asset_ref,
+            purpose=PRESENTATION_IMAGE,
+            owner_scope_kind=ORGANIZATION_SCOPE,
+            owner_scope_ref=None,
+            organization_id=organization_id,
+            target_ref=lesson_illustration_target_ref(lesson_id),
+        )
+        if (
+            upload is None
+            or upload.size_bytes > MAX_IMAGE_BYTES
+            or upload.media_type not in IMAGE_EXTENSIONS
+        ):
+            return None
+        return upload
+
+    def _require_illustration_image(
+        self, organization_id: str, lesson_id: str, content: dict[str, Any]
+    ) -> None:
+        """An uploaded picture must be a completed, clean image upload of this lesson."""
+        asset_ref = _illustration_image_ref(content)
+        if asset_ref is None:
+            return
+        if self._illustration_upload(organization_id, lesson_id, asset_ref) is None:
+            fail(
+                422,
+                "INVALID_REQUEST",
+                "The lesson picture is not a completed upload of this lesson",
+                field_errors=[
+                    {"field": "content.illustration.image_asset_ref", "code": "NOT_FOUND"}
+                ],
+            )
+
+    def get_illustration_image(
+        self, *, organization_id: str, lesson_id: str, actor: str, manager: bool,
+        asset_ref: str,
+    ) -> tuple[bytes, str, str]:
+        """Bytes, media type and SHA-256 of a picture uploaded to a lesson the caller may read.
+
+        The lesson author also reads a picture that is not saved in a version yet (the edit
+        preview); every other reader gets only the picture of the current version.
+        """
+        item = self._load_lesson(organization_id, lesson_id)
+        if not manager and item["created_by"] != actor and item["visibility"] == "PRIVATE":
+            fail(404, "LESSON_NOT_FOUND", "Lesson was not found")
+        if item["created_by"] != actor:
+            current = self._load_version(item["current_version_id"])
+            if _illustration_image_ref(dict(current["content_json"])) != asset_ref:
+                fail(404, "RESOURCE_NOT_FOUND", "Lesson picture was not found")
+        upload = self._illustration_upload(organization_id, lesson_id, asset_ref)
+        if upload is None:
+            fail(404, "RESOURCE_NOT_FOUND", "Lesson picture was not found")
+        try:
+            stored = self.storage.get_object(upload.asset_key)
+        except ObjectStorageFailure:
+            fail(503, "DEPENDENCY_UNAVAILABLE", "Private storage is temporarily unavailable")
+        if stored is None:
+            fail(404, "RESOURCE_NOT_FOUND", "Lesson picture was not found")
+        try:
+            body = stored.body.read(MAX_IMAGE_BYTES + 1)
+        except ObjectStorageFailure:
+            fail(503, "DEPENDENCY_UNAVAILABLE", "Private storage is temporarily unavailable")
+        finally:
+            stored.body.close()
+        digest = hashlib.sha256(body).hexdigest()
+        if len(body) != upload.size_bytes or digest != upload.sha256:
+            fail(404, "RESOURCE_NOT_FOUND", "Lesson picture was not found")
+        return body, upload.media_type, digest
 
     def _full_content(self, version: Any) -> dict[str, Any]:
         content = dict(version["content_json"])
@@ -932,7 +1030,8 @@ class LessonLibraryService:
             lesson_id=derived_lesson_id,
             version_id=derived_version_id,
             version_no=1,
-            content=source_content,
+            # Uploaded pictures and school drawings belong to the source school.
+            content={k: v for k, v in source_content.items() if k != "illustration"},
             actor=actor,
             source_revision_id=None,
             review_state="DRAFT",
@@ -3803,6 +3902,8 @@ class LessonLibraryService:
     def _parent_detail(self, row: dict[str, Any], *, export: bool = False) -> dict[str, Any]:
         version = self._load_version(row["version_id"])
         content = self._full_content(version)
+        # Teacher pictures stay on the Teacher surface; the Parent contracts do not carry them.
+        content.pop("illustration", None)
         activity_items = content.pop("activities")
         return {
             "contract": "LessonExportV1" if export else "ParentLessonDetailV1",

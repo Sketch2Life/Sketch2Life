@@ -63,6 +63,12 @@ RECENT_RUNTIME_OPERATIONS = {
     ("post", "/api/auth/v1/web-session/claim"): "Claim Session",
     ("get", "/api/auth/v1/web-session/status"): "Session Status",
     ("get", "/api/be1/v1/organizations/{organization_id}/teachers"): "List School Teachers",
+    # FEAT-114 revision 6: the picture a Teacher uploads to a lesson.
+    (
+        "get",
+        "/api/lesson-library/v1/organizations/{organization_id}/lessons/{lesson_id}"
+        "/illustration-images/{asset_ref}",
+    ): "Serve the picture a Teacher uploaded to a lesson",
 }
 
 
