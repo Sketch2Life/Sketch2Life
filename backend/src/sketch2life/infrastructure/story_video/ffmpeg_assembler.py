@@ -334,10 +334,10 @@ class FfmpegAssembler:
         command = [self._exe, "-y", "-threads", "2", "-filter_complex_threads", "1", "-i", str(silent)]
         if hide_text:
             return [
-                *command, "-vf", f"setpts=N/({FPS}*TB)", "-an", *LOSSLESS_RGB,
+                *command, "-vf", f"setpts=N/({FPS}*TB),fps={FPS}", "-an", *LOSSLESS_RGB,
                 "-t", total_seconds, str(output),
             ]
-        graph = [f"[0:v]setpts=N/({FPS}*TB)[master]"] if job.text_free_check else []
+        graph = [f"[0:v]setpts=N/({FPS}*TB),fps={FPS}[master]"] if job.text_free_check else []
         for index, cue in enumerate(job.cues):
             path = work / f"subtitle-{index}.png"
             scene = next(
