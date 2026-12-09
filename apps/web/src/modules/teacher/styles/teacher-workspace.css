@@ -253,7 +253,8 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-editor .teacher-lesso
 
 .teacher-svg-toolbar .teacher-svg-filter { flex: 0 1 190px; min-width: 0; }
 .teacher-svg-meta-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
-.s2l-dialog-content.teacher-svg-create-dialog { width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; }
+.s2l-dialog-content.teacher-svg-create-dialog,
+html[data-portal] .s2l-dialog-content.teacher-svg-create-dialog { box-sizing: border-box; width: min(760px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); padding: 28px; overflow: auto; }
 @media (max-width: 600px) {
   .teacher-svg-toolbar .teacher-svg-filter { flex: 1 1 140px; }
   .teacher-svg-meta-layout { grid-template-columns: minmax(0, 1fr); }
