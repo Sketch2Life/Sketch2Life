@@ -178,6 +178,8 @@ export interface AccessGrant {
   granted_by: string;
   approved_by: string | null;
   approved_at: string | null;
+  /** The School Manager's reason on a decided Public request; null on every other grant. */
+  decision_reason?: string | null;
   expires_at: string | null;
   revoked_at: string | null;
   revision: number;
@@ -246,6 +248,8 @@ export interface TeacherLessonDetail {
     authored_principal_ref: string;
     created_at: string;
     content: LessonContent | null;
+    /** Why the School Manager returned this version; sent to the lesson author and the Manager only. */
+    review_decision_reason?: string | null;
   };
   revision: number;
   created_at: string;

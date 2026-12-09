@@ -23,6 +23,8 @@ export interface LessonVersionSummary {
 export interface LessonVersionDetail extends LessonVersionSummary {
   lesson_id: string;
   content: LessonContent;
+  /** Why the School Manager returned this version; sent to the lesson author only. */
+  review_decision_reason?: string | null;
 }
 
 export interface LessonVersionsPage {

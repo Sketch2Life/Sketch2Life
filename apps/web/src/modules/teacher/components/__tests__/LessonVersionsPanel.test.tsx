@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const api = vi.hoisted(() => ({ listLessonVersions: vi.fn(), getLessonVersion: vi.fn() }));
 vi.mock("../../../../shared/api/teacherLessonLibraryApi", async () => ({
@@ -58,6 +58,43 @@ describe("LessonVersionsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tải thêm phiên bản" }));
     expect(await screen.findByRole("button", { name: /Phiên bản 1/ })).toBeTruthy();
     expect(api.listLessonVersions).toHaveBeenLastCalledWith("org-1", "lesson-1", { cursor: "opaque-next", signal: expect.any(AbortSignal) });
+  });
+
+  // FEAT-116 follow-up 2: the history keeps the School Manager's reason of a returned version.
+  const versionBody = (reviewState: string, reason?: string | null) => ({
+    ...summary(2),
+    review_state: reviewState,
+    lesson_id: "lesson-1",
+    ...(reason === undefined ? {} : { review_decision_reason: reason }),
+    content: {
+      locale: "vi-VN", title: "Bài bản hai", topic: "Động vật", target_age_band_ref: "age-72-107-months-v1", target_age_band_version: 1,
+      objectives: ["Quan sát"], drawing_subject: "Con mèo", drawing_steps_text: "Vẽ đầu", subject_learning_notes: "Ghi chú",
+      script_direction: null, script_following_allowed: false, activities: [],
+    },
+  });
+
+  async function openVersionTwo(reviewState: string, reason?: string | null) {
+    api.listLessonVersions.mockResolvedValue({ contract: "LessonVersionsPageV1", lesson_id: "lesson-1", items: [{ ...summary(2), review_state: reviewState }], next_cursor: null });
+    api.getLessonVersion.mockResolvedValue(versionBody(reviewState, reason));
+    render(<LessonVersionsPanel organizationId="org-1" lessonId="lesson-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: /Phiên bản 2/ }));
+    return screen.findByRole("article", { name: "Nội dung phiên bản 2" });
+  }
+
+  it("shows why a returned version was returned, inside that version", async () => {
+    const article = await openVersionTwo("CHANGES_REQUESTED", "Cần thêm hình minh họa");
+    const line = within(article).getByText("Lý do Quản lý trường trả về:").parentElement as HTMLElement;
+    expect(line.textContent).toBe("Lý do Quản lý trường trả về: Cần thêm hình minh họa");
+  });
+
+  it.each([
+    ["a returned version without a reason", "CHANGES_REQUESTED", null],
+    ["a returned version from an older backend", "CHANGES_REQUESTED", undefined],
+    ["a version that waits for review", "PENDING_REVIEW", "Cần thêm hình minh họa"],
+    ["an approved version", "APPROVED", "Cần thêm hình minh họa"],
+  ])("shows no reason line for %s", async (_name, reviewState, reason) => {
+    const article = await openVersionTwo(reviewState, reason);
+    expect(within(article).queryByText(/Lý do Quản lý trường trả về/)).toBeNull();
   });
 
   it("reloads the version list after a promotion refresh signal", async () => {

@@ -32,6 +32,7 @@ import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../servic
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
 import { LessonIllustrationPanel } from "../components/LessonIllustrationPanel";
 import { LessonReadView } from "../components/LessonReadView";
+import { LESSON_RETURN_REASON_LABEL, LessonReturnReasonText, lessonReturnReason } from "../components/LessonReturnReason";
 import { lessonContentSignature, withIllustration } from "../services/lessonIllustration";
 import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
@@ -151,6 +152,8 @@ export function TeacherApiLessonPage() {
   const skipNextDetailLoad = useRef<string | null>(null);
   const pendingRemixSummary = useRef<LessonSummary | null>(null);
   const hiddenArchivedLessonIds = useRef(new Set<string>());
+  // The lesson the page shows now; an answer that arrives for another lesson is not applied.
+  const shownLessonId = useRef<string | null>(linkedLessonId);
   const organizationId = configuredOrganizationId();
   const hasAuthBridge = hasFirebaseAuthBridge();
   const content = selectedId ? editContent : draft;
@@ -271,6 +274,18 @@ export function TeacherApiLessonPage() {
 
   const resetTouched = touchedFields.reset;
   useEffect(() => { resetTouched(); }, [selectedId, resetTouched]);
+  useEffect(() => { shownLessonId.current = selectedId; }, [selectedId]);
+
+  // `?lesson=` opens one lesson once. When the page stops showing it (archived, back to the list,
+  // another lesson, a new lesson) the address drops the parameter, so a reload does not open it again.
+  useEffect(() => {
+    if (!linkedLessonId || selectedId === linkedLessonId) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get("lesson") !== linkedLessonId) return;
+    params.delete("lesson");
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true });
+  }, [linkedLessonId, selectedId, location.pathname, location.search, location.hash, navigate]);
 
   const updateContent = (change: Partial<LessonContent>) => {
     if (selectedId) {
@@ -461,13 +476,29 @@ export function TeacherApiLessonPage() {
       mutationKeys.current.set(requestSignature, requestKey);
     }
     try {
-      await backendApi.requestPublicReview(organizationId, detail, requestKey);
+      const lessonId = detail.lesson_id;
+      const versionId = detail.current_version.version_id;
+      const grant = await backendApi.requestPublicReview(organizationId, detail, requestKey);
       mutationKeys.current.delete(requestSignature);
-      const updated = await backendApi.teacherLesson(organizationId, detail.lesson_id);
-      setDetail(updated);
-      if (updated.current_version.content) setContent(updated.current_version.content);
+      // The request is recorded. Every status of this lesson on the page shows the new state at
+      // once (header chip, list row, version history); none of them waits for the read below.
+      if (grant.state === "PENDING_REVIEW") {
+        setDetail((current) => current && current.lesson_id === lessonId && current.current_version.version_id === versionId
+          ? { ...current, current_version: { ...current.current_version, review_state: "PENDING_REVIEW" as const } }
+          : current);
+        setItems((current) => current.map((item) => item.lesson_id === lessonId ? { ...item, review_state: "PENDING_REVIEW" as const } : item));
+      }
       showToast("Đã gửi yêu cầu duyệt công khai tới quản lý nhà trường.", "ok");
       setReload((value) => value + 1);
+      try {
+        const updated = await backendApi.teacherLesson(organizationId, lessonId);
+        if (shownLessonId.current === lessonId) {
+          setDetail(updated);
+          if (updated.current_version.content) setContent(updated.current_version.content);
+        }
+      } catch {
+        // The request went through; a failed read keeps the state shown above and is no error.
+      }
     } catch (cause) {
       setDetailError(backendMessage(cause));
       setStaleRevision(isStaleRevision(cause));
@@ -561,6 +592,7 @@ export function TeacherApiLessonPage() {
 
   const detailReviewMeta = detail ? teacherStatusMeta(detail.current_version.review_state, "lesson") : null;
   const detailVisibilityMeta = detail ? teacherStatusMeta(detail.visibility, "visibility") : null;
+  const returnReason = lessonReturnReason(detail?.current_version);
   const canRequestPublic = Boolean(detail && detail.current_version.review_state !== "PENDING_REVIEW" && detail.visibility !== "PUBLIC");
   const actionHint = !saving && selectedId && !detail
     ? "Đang tải dữ liệu giáo án để bật nút lưu."
@@ -664,6 +696,11 @@ export function TeacherApiLessonPage() {
             </div>
             {remixProvenance && detail?.lesson_id === selectedId && (
               <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
+            )}
+            {returnReason && (
+              <BackendNotice title={LESSON_RETURN_REASON_LABEL} tone="warn">
+                <LessonReturnReasonText reason={returnReason} />
+              </BackendNotice>
             )}
             {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} picture={previewPicture} activitiesApproved={!(editing && hasUnsavedContent) && detail?.current_version.review_state === "APPROVED"} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
             {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
@@ -942,7 +979,7 @@ export function TeacherApiLessonPage() {
                 hidden={activeTab !== "versions"}
                 className="teacher-lesson-tabpanel"
               >
-                <LessonVersionsPanel key={detail.lesson_id} organizationId={organizationId} lessonId={detail.lesson_id} refreshToken={detail.revision} />
+                <LessonVersionsPanel key={detail.lesson_id} organizationId={organizationId} lessonId={detail.lesson_id} refreshToken={`${detail.revision}:${detail.current_version.version_id}:${detail.current_version.review_state}`} />
               </div>
             )}
           </div>

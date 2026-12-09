@@ -30,6 +30,7 @@ import { AdminBe1Error } from "./services/be1Client";
 import { classService } from "./services/classService";
 import { InboxPage } from "../../../shared/notifications/InboxPage";
 import { SchoolAccountPage } from "./pages/SchoolAccountPage";
+import { ManagerSvgCatalogPage } from "./pages/ManagerSvgCatalogPage";
 
 function AdminAccessGate({ children }: { children: ReactNode }) {
   const location = useLocation();
@@ -142,6 +143,7 @@ export function SchoolManagerBe1App() {
   else if (location.pathname === "/school/quota") page = <SchoolQuotaPage />;
   else if (location.pathname === "/school/billing") page = <SchoolBillingPage />;
   else if (location.pathname === "/school/review-content") page = <SchoolReviewPage />;
+  else if (location.pathname === "/school/svg-catalog") page = <ManagerSvgCatalogPage />;
   else if (location.pathname === "/school/inbox") page = <InboxPage />;
   else if (location.pathname === "/school/account") page = <SchoolAccountPage />;
   else if (/^\/school\/[^/]+$/.test(location.pathname)) page = <SchoolUnavailablePage />;
