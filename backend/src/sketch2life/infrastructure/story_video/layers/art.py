@@ -115,8 +115,15 @@ def photo_paper_bounds(drawing: Image.Image) -> tuple[int, int, int, int]:
             x1, x2 = x1 + strong[0], x1 + strong[-1] + 1
         else:
             y1, y2 = y1 + strong[0], y1 + strong[-1] + 1
-    return (round(x1 * drawing.width / sample.width), round(y1 * drawing.height / sample.height),
-            round(x2 * drawing.width / sample.width), round(y2 * drawing.height / sample.height))
+    bounds = (
+        round(x1 * drawing.width / sample.width),
+        round(y1 * drawing.height / sample.height),
+        round(x2 * drawing.width / sample.width),
+        round(y2 * drawing.height / sample.height),
+    )
+    if bounds[2] - bounds[0] < drawing.width * 0.5 or bounds[3] - bounds[1] < drawing.height * 0.5:
+        return (0, 0, *drawing.size)
+    return bounds
 
 
 def photo_subject_mask(drawing: Image.Image) -> Image.Image:
@@ -650,6 +657,15 @@ def cut_subject(drawing: Image.Image, mask: Image.Image) -> SubjectArt:
     feather = trim.filter(ImageFilter.MaxFilter(5))
     softened = ImageChops.darker(mask, mask.filter(ImageFilter.GaussianBlur(0.5)))
     mask = Image.composite(softened, mask, feather)
+    difference = ImageChops.difference(picture, Image.new("RGB", picture.size, paper))
+    red, green, blue = difference.split()
+    ink = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    ink = ink.point(lambda value: 255 if value > _INK_DISTANCE else 0)
+    mask_area = sum(mask.histogram()[128:])
+    ink_area = sum(ImageChops.darker(ink, mask).histogram()[128:])
+    if mask_area and ink_area < mask_area * 0.02:
+        whole = picture.convert("RGBA")
+        return SubjectArt(whole, whole_card=True, paper=paper)
     layer = picture.convert("RGBA")
     layer.putalpha(mask)
     return SubjectArt(layer.crop(box), paper=paper)
