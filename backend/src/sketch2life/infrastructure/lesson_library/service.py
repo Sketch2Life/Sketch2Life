@@ -489,7 +489,11 @@ class LessonLibraryService:
         item = self._load_lesson(organization_id, lesson_id)
         if not manager and item["created_by"] != actor and item["visibility"] == "PRIVATE":
             fail(404, "LESSON_NOT_FOUND", "Lesson was not found")
-        return self._detail_from_row(item)
+        # FEAT-116 follow-up 2: the return reason goes to the author and the School Manager
+        # only; another Teacher who reads a shared lesson does not get it.
+        return self._detail_from_row(
+            item, with_review_reason=manager or item["created_by"] == actor
+        )
 
     def update_lesson(
         self, *, organization_id: str, lesson_id: str, actor: str,
@@ -835,7 +839,33 @@ class LessonLibraryService:
         ]
         return content
 
-    def _version_response(self, version: Any, *, with_content: bool) -> dict[str, Any]:
+    def _review_decision_reason(self, version: Any) -> str | None:
+        """Why the School Manager returned this version (FEAT-116 follow-up 2).
+
+        The reason is the one stored on the newest returned PUBLIC request of the version: a
+        request that was decided (it has a reason) and not approved. A request revoked after it
+        was returned still counts, because the version keeps the CHANGES_REQUESTED state. The
+        caller checks the reader first: only the lesson author and a School Manager get it.
+        """
+        if version["review_state"] != "CHANGES_REQUESTED":
+            return None
+        reason = self.db.scalar(
+            select(ACCESS_GRANTS.c.decision_reason)
+            .where(
+                ACCESS_GRANTS.c.lesson_id == version["lesson_id"],
+                ACCESS_GRANTS.c.version_id == version["version_id"],
+                ACCESS_GRANTS.c.audience_kind == "PUBLIC",
+                ACCESS_GRANTS.c.approved_at.is_(None),
+                ACCESS_GRANTS.c.decision_reason.is_not(None),
+            )
+            .order_by(ACCESS_GRANTS.c.created_at.desc(), ACCESS_GRANTS.c.access_grant_id.desc())
+            .limit(1)
+        )
+        return reason if isinstance(reason, str) and reason.strip() else None
+
+    def _version_response(
+        self, version: Any, *, with_content: bool, with_review_reason: bool = False,
+    ) -> dict[str, Any]:
         result = {
             "contract": "LessonVersionV1",
             "lesson_id": version["lesson_id"],
@@ -849,13 +879,17 @@ class LessonLibraryService:
         }
         if with_content:
             result["content"] = self._full_content(version)
+        if with_review_reason:
+            result["review_decision_reason"] = self._review_decision_reason(version)
         return result
 
     def _detail(self, lesson_id: str, organization_id: str) -> dict[str, Any]:
         item = self._load_lesson(organization_id, lesson_id)
         return self._detail_from_row(item)
 
-    def _detail_from_row(self, item: Any) -> dict[str, Any]:
+    def _detail_from_row(
+        self, item: Any, *, with_review_reason: bool = False,
+    ) -> dict[str, Any]:
         version = self._load_version(item["current_version_id"])
         return {
             "contract": "LessonDetailV1",
@@ -866,7 +900,9 @@ class LessonLibraryService:
             "state": item["state"],
             "visibility": item["visibility"],
             "moderation_state": item["moderation_state"],
-            "current_version": self._version_response(version, with_content=True),
+            "current_version": self._version_response(
+                version, with_content=True, with_review_reason=with_review_reason
+            ),
             "revision": item["revision"],
             "created_at": item["created_at"],
             "updated_at": item["updated_at"],
@@ -933,7 +969,7 @@ class LessonLibraryService:
     def get_lesson_version(
         self, *, organization_id: str, lesson_id: str, version_id: str, actor: str,
     ) -> dict[str, Any]:
-        self._load_lesson_for_version_read(organization_id, lesson_id, actor)
+        item = self._load_lesson_for_version_read(organization_id, lesson_id, actor)
         version = self.db.execute(
             select(LIBRARY_VERSIONS).where(
                 LIBRARY_VERSIONS.c.lesson_id == lesson_id,
@@ -942,7 +978,10 @@ class LessonLibraryService:
         ).mappings().one_or_none()
         if version is None:
             fail(404, "RESOURCE_NOT_FOUND", "Lesson version was not found")
-        return self._version_response(version, with_content=True)
+        # FEAT-116 follow-up 2: only the author reads why a version was returned.
+        return self._version_response(
+            version, with_content=True, with_review_reason=item["created_by"] == actor
+        )
 
     def remix_public_lesson(
         self, *, organization_id: str, lesson_id: str, actor: str, actor_issuer: str,
@@ -2340,6 +2379,11 @@ class LessonLibraryService:
             "granted_by": row["granted_by"],
             "approved_by": row["approved_by"],
             "approved_at": row["approved_at"],
+            # FEAT-116 follow-up 2: only a PUBLIC request is decided by the School Manager, so
+            # a private share (the grants a Parent reads) never carries a reason.
+            "decision_reason": (
+                row.get("decision_reason") if row["audience_kind"] == "PUBLIC" else None
+            ),
             "expires_at": row["expires_at"],
             "revoked_at": row["revoked_at"],
             "revision": row["revision"],

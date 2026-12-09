@@ -6,6 +6,7 @@ import {
   type LessonVersionSummary,
 } from "../../../shared/api/teacherLessonLibraryApi";
 import { StatusBadge, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { LESSON_RETURN_REASON_LABEL, LessonReturnReasonText, lessonReturnReason } from "./LessonReturnReason";
 import { teacherAgeBandLabel } from "../services/ageBands";
 import { teacherStatusMeta } from "../services/teacherStatus";
 
@@ -20,7 +21,8 @@ function activityKindLabel(kind: string): string {
   return kind;
 }
 
-export function LessonVersionsPanel({ organizationId, lessonId, refreshToken = 0 }: { organizationId: string; lessonId: string; refreshToken?: number }) {
+/** `refreshToken`: any value that changes when the versions or their review state may have changed. */
+export function LessonVersionsPanel({ organizationId, lessonId, refreshToken = 0 }: { organizationId: string; lessonId: string; refreshToken?: number | string }) {
   const [items, setItems] = useState<LessonVersionSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
@@ -61,7 +63,7 @@ export function LessonVersionsPanel({ organizationId, lessonId, refreshToken = 0
         if (!controller.signal.aborted) setLoadingVersion(false);
       });
     return () => controller.abort();
-  }, [organizationId, lessonId, selectedVersionId]);
+  }, [organizationId, lessonId, selectedVersionId, refreshToken]);
 
   const loadMore = async () => {
     if (!nextCursor || loadingMore) return;
@@ -128,6 +130,7 @@ export function LessonVersionsPanel({ organizationId, lessonId, refreshToken = 0
 function VersionContent({ version }: { version: LessonVersionDetail }) {
   const content = version.content;
   const meta = teacherStatusMeta(version.review_state, "lesson");
+  const returnReason = lessonReturnReason(version);
   return (
     <article className="tw-item" aria-label={`Nội dung phiên bản ${version.version_no}`}>
       <div className="tw-row tw-between tw-wrap">
@@ -138,6 +141,7 @@ function VersionContent({ version }: { version: LessonVersionDetail }) {
         </div>
       </div>
       <p className="tw-meta">{content.topic} · {formatDateTimeDdMmYyyy(version.created_at, "Không rõ ngày")}</p>
+      {returnReason && <p><strong>{LESSON_RETURN_REASON_LABEL}:</strong> <LessonReturnReasonText reason={returnReason} /></p>}
       <p><strong>Nhóm tuổi:</strong> {teacherAgeBandLabel(content.target_age_band_ref)}</p>
       <p><strong>Mục tiêu:</strong></p>
       <ul>{content.objectives.map((objective, index) => <li key={`${index}-${objective}`}>{objective}</li>)}</ul>

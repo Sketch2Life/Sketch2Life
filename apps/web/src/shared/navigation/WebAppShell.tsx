@@ -99,6 +99,7 @@ export const SCHOOL_MANAGER_NAVIGATION: PortalNavigationGroup[] = [
     label: "Học liệu & phản hồi",
     items: [
       { href: "/school/review-content", label: "Duyệt học liệu", icon: BookOpenCheck, state: "available" },
+      { href: "/school/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
       { href: "/school/feedback", label: "Phản hồi trong trường", icon: MessageSquareText, state: "available" },
     ],
   },
@@ -134,6 +135,7 @@ export const SCHOOL_MANAGER_SECTIONS = [
   ] },
   { href: "/school/review-content", label: "Học liệu", tabs: [
     { href: "/school/review-content", label: "Duyệt công khai" },
+    { href: "/school/svg-catalog", label: "Danh mục SVG" },
     { href: "/school/feedback", label: "Phản hồi" },
   ] },
   { href: "/school/capacity", label: "Hạn mức & thanh toán", tabs: [

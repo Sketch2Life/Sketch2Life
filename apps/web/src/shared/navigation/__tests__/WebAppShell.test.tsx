@@ -293,6 +293,15 @@ describe("Teacher AI navigation status", () => {
 
 
 describe("inbox navigation badge", () => {
+  it("marks the SVG catalog tab inside the seven-link manager menu", () => {
+    renderRoleShell("Quản lý trường", SCHOOL_MANAGER_NAVIGATION, "manager", "/school/svg-catalog");
+    const sidebar = screen.getByRole("navigation", { name: "Điều hướng Quản lý trường" });
+    expect(within(sidebar).getAllByRole("link")).toHaveLength(7);
+    expect(within(sidebar).getByRole("link", { name: "Học liệu" }).getAttribute("aria-current")).toBe("page");
+    const tabs = screen.getByRole("navigation", { name: "Học liệu" });
+    expect(within(tabs).getByRole("link", { name: "Danh mục SVG" }).getAttribute("aria-current")).toBe("page");
+    expect(SCHOOL_MANAGER_NAVIGATION.flatMap((group) => group.items).find((item) => item.href === "/school/svg-catalog")).toMatchObject({ label: "Danh mục SVG", state: "available" });
+  });
   it("moves manager inbox to the topbar and groups related routes", async () => {
     vi.spyOn(notificationsApi, "listNotifications").mockResolvedValue({ contract: "NotificationPageV1", items: [], next_cursor: null, unread_count: 3 });
     renderRoleShell("Quản lý trường", SCHOOL_MANAGER_NAVIGATION, "manager", "/school/teacher-assignments");

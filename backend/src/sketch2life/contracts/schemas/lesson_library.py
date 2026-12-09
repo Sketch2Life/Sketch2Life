@@ -188,6 +188,10 @@ class LessonVersionV1(StrictLessonModel):
     authored_principal_ref: OpaqueId
     created_at: AwareDatetime
     content: LessonContentInputV1 | None = None
+    # FEAT-116 follow-up 2: why the School Manager returned this version. Filled only when the
+    # version is in CHANGES_REQUESTED and the reader is the lesson author or a School Manager,
+    # on the lesson read and the version read; null on every other response.
+    review_decision_reason: Annotated[str, Field(max_length=1000)] | None = None
 
 
 class LessonVersionSummaryV1(StrictLessonModel):
@@ -263,6 +267,9 @@ class LessonAccessGrantV1(StrictLessonModel):
     granted_by: OpaqueId
     approved_by: OpaqueId | None = None
     approved_at: AwareDatetime | None = None
+    # FEAT-116 follow-up 2: the School Manager's reason on a decided PUBLIC request; null on
+    # every other grant (a private share is never decided, so a Parent never gets a reason).
+    decision_reason: Annotated[str, Field(max_length=1000)] | None = None
     expires_at: AwareDatetime | None = None
     revoked_at: AwareDatetime | None = None
     revision: int = Field(ge=1)

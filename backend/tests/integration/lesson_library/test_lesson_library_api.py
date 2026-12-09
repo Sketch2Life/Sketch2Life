@@ -3101,3 +3101,81 @@ def test_failed_public_decision_sends_no_inbox_notice(
         assert _inbox_rows(accepted, teacher_account) == []
     finally:
         _drop_inbox_rows(accepted, [teacher_account])
+
+
+# FEAT-116 follow-up 2: the lesson author and the School Manager read why a Public request was
+# returned. Another Teacher of the school does not, and the inbox notice still has no free text.
+def test_returned_public_request_reason_is_read_by_the_author_and_the_manager_only(
+    lesson_api_acceptance: LessonApiAcceptance,
+) -> None:
+    accepted = lesson_api_acceptance
+    other_teacher = _add_second_teacher(accepted)
+    accounts = [
+        _account_id(accepted, subject)
+        for subject in (accepted.teacher, other_teacher, accepted.manager)
+    ]
+    reason = "Cần thêm hình minh họa"
+    base = f"/api/lesson-library/v1/organizations/{accepted.organization_id}"
+
+    def read(subject: str, path: str) -> dict[str, Any]:
+        response = accepted.client.get(path, headers=_headers(subject))
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    try:
+        # SCHOOL visibility: the second Teacher may read the lesson and its versions.
+        lesson = _create_lesson(accepted, title="Bài học bị trả về")
+        lesson_path = f"{base}/lessons/{lesson['lesson_id']}"
+        returned_version_path = (
+            f"{lesson_path}/versions/{lesson['current_version']['version_id']}"
+        )
+        grant = _create_public_grant(accepted, lesson, capability="VIEW")
+        assert grant["decision_reason"] is None
+        assert read(accepted.teacher, lesson_path)["current_version"][
+            "review_decision_reason"
+        ] is None
+
+        decided = _decide_public(accepted, grant, decision="REQUEST_CHANGES")
+        assert decided.status_code == 200, decided.text
+
+        for subject in (accepted.teacher, accepted.manager):
+            current = read(subject, lesson_path)["current_version"]
+            assert current["review_state"] == "CHANGES_REQUESTED"
+            assert current["review_decision_reason"] == reason
+        outsider = read(other_teacher, lesson_path)["current_version"]
+        assert outsider["review_state"] == "CHANGES_REQUESTED"
+        assert outsider["review_decision_reason"] is None
+        assert read(accepted.teacher, returned_version_path)["review_decision_reason"] == reason
+        assert read(other_teacher, returned_version_path)["review_decision_reason"] is None
+
+        page = read(
+            accepted.manager,
+            f"{base}/access-grants?lesson_id={lesson['lesson_id']}&state=CHANGES_REQUESTED",
+        )
+        assert [item["decision_reason"] for item in page["items"]] == [reason]
+
+        notices = _inbox_rows(accepted, accounts[0])
+        assert len(notices) == 1
+        assert notices[0]["safe_parameters"] == {
+            "lesson_ref": lesson["lesson_id"],
+            "version_no": lesson["current_version"]["version_no"],
+        }
+
+        # Sent again without an edit: the version waits for review, so no reason is shown.
+        _create_public_grant(accepted, lesson, capability="VIEW")
+        waiting = read(accepted.teacher, lesson_path)["current_version"]
+        assert waiting["review_state"] == "PENDING_REVIEW"
+        assert waiting["review_decision_reason"] is None
+
+        # An edit makes a new draft version: it has no reason of its own.
+        _revise_lesson(
+            accepted,
+            lesson_id=str(lesson["lesson_id"]),
+            expected_revision=int(str(lesson["revision"])),
+            title="Bài học bị trả về, đã sửa",
+        )
+        draft = read(accepted.teacher, lesson_path)["current_version"]
+        assert draft["review_state"] == "DRAFT"
+        assert draft["review_decision_reason"] is None
+    finally:
+        _drop_inbox_rows(accepted, accounts)
