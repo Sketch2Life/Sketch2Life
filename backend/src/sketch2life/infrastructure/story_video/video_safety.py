@@ -237,7 +237,7 @@ def _frame_layout(mp4: bytes) -> tuple[int, int, int]:
             check=True, capture_output=True, timeout=120,
         )
         if result.stderr:
-            raise ValueError(G4_TEXT_FREE_MISMATCH)
+            raise ValueError(f"{G4_TEXT_FREE_MISMATCH}:ffprobe_stderr")
         (stream,) = json.loads(result.stdout)["streams"]
         return int(stream["width"]), int(stream["height"]), int(stream["nb_read_frames"])
 
@@ -343,7 +343,10 @@ class VideoPublicationGate:
                     rendered.content, evidence, numbers, tolerance,
                 )
             except Exception as error:  # noqa: BLE001 - unreadable or invalid evidence blocks G4
-                _LOG.warning("video_text_free_check_failed kind=%s", type(error).__name__)
+                _LOG.warning(
+                    "video_text_free_check_failed kind=%s detail=%s",
+                    type(error).__name__, str(error)[:300],
+                )
                 return (G4_TEXT_FREE_MISMATCH,)
         version = FRAME_POLICY_VERSION if clean is None else TEXT_FREE_FRAME_POLICY_VERSION
         bindings: list[str] = []
@@ -381,23 +384,37 @@ class VideoPublicationGate:
         master = evidence.published_master
         clean_mp4, regions = evidence.text_free_video, evidence.text_mask_regions
         if not master or not clean_mp4 or not regions:
-            raise ValueError(G4_TEXT_FREE_MISMATCH)
+            raise ValueError(
+                f"{G4_TEXT_FREE_MISMATCH}:evidence_missing master={bool(master)} "
+                f"clean={bool(clean_mp4)} regions={len(regions or ())}"
+            )
         width, height, count = self._frame_layout(mp4)
         end_ms = max(evidence.plan.total_ms, count * 1000 / FPS)
+        master_layout = self._frame_layout(master)
+        clean_layout = self._frame_layout(clean_mp4)
         if (
             count != evidence.plan.total_frames
-            or self._frame_layout(master) != (width, height, count)
-            or self._frame_layout(clean_mp4) != (width, height, count)
+            or master_layout != (width, height, count)
+            or clean_layout != (width, height, count)
             or any(region.end_ms > end_ms for region in regions)
         ):
-            raise ValueError(G4_TEXT_FREE_MISMATCH)
+            raise ValueError(
+                f"{G4_TEXT_FREE_MISMATCH}:layout "
+                f"published={(width, height, count)} "
+                f"master={master_layout} clean={clean_layout} "
+                f"plan_frames={evidence.plan.total_frames} "
+                f"end_ms={end_ms} region_end_max={max(region.end_ms for region in regions)}"
+            )
 
         clean = self._frames(clean_mp4, numbers)
         for frame, original, counterpart in zip(
             numbers, self._frames(master, numbers), clean, strict=True,
         ):
             if original.size != (width, height):
-                raise ValueError(G4_TEXT_FREE_MISMATCH)
+                raise ValueError(
+                    f"{G4_TEXT_FREE_MISMATCH}:master_frame_size "
+                    f"frame={frame} size={original.size}"
+                )
             compared = compare_frame(
                 original, counterpart, regions, frame_ms=frame * 1000 / FPS,
                 difference_level=tolerance.difference_level,
@@ -406,19 +423,29 @@ class VideoPublicationGate:
                 compared.changed_share > tolerance.max_changed_share
                 or compared.masked_share > tolerance.max_masked_share
             ):
-                raise ValueError(G4_TEXT_FREE_MISMATCH)
+                raise ValueError(
+                    f"{G4_TEXT_FREE_MISMATCH}:masked_diff frame={frame} "
+                    f"changed={compared.changed_share} "
+                    f"masked={compared.masked_share}"
+                )
         published = self._frames(mp4, numbers)
         for delivery, reference in zip(
             published, self._delivery_reference(master, numbers), strict=True,
         ):
+            block_difference = delivery_block_difference(delivery, reference)
             if (
                 reference.size != (width, height)
-                or delivery_block_difference(delivery, reference)
-                > tolerance.max_delivery_block_difference
+                or block_difference > tolerance.max_delivery_block_difference
             ):
-                raise ValueError(G4_TEXT_FREE_MISMATCH)
+                raise ValueError(
+                    f"{G4_TEXT_FREE_MISMATCH}:delivery_block "
+                    f"size={reference.size} "
+                    f"difference={block_difference} limit={tolerance.max_delivery_block_difference}"
+                )
         if len(published) != len(numbers):
-            raise ValueError(G4_TEXT_FREE_MISMATCH)
+            raise ValueError(
+                f"{G4_TEXT_FREE_MISMATCH}:published_frame_count {len(published)}!={len(numbers)}"
+            )
         return published, clean
 
     def _manifest_codes(
