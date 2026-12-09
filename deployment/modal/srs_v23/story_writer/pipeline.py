@@ -41,6 +41,7 @@ from story_writer.final_narration import (
     repair_planned_silence,
 )
 from story_writer.kinds import motion_family
+from story_writer.observation import observation_story, observes
 from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, code_name
 from story_writer.planned_length import (
     over_band_scenes,
@@ -218,7 +219,10 @@ def generate(
     if "?" in str(data["confirmed_subject"]):
         raise ls.LearningStoryError("LEARNING_NARRATION_NOT_A_STATEMENT")
     if data["learning"].get("plot"):
-        return _direct_plot(_make_plot_plan(data, facts), generate_json)
+        plan = _make_plot_plan(data, facts)
+        if observes(plan):
+            return observation_story(plan)
+        return _direct_plot(plan, generate_json)
 
     if any("?" in str(fact["text"]) for fact in facts):
         raise ls.LearningStoryError("LEARNING_NARRATION_NOT_A_STATEMENT")
@@ -537,6 +541,11 @@ def generate_reviewed_story(
 
     try:
         try:
+            if observes(plan):
+                # A plant is described as it is: no character, no sheet and no written draft.
+                story = observation_story(plan)
+                check_shown(story)
+                return told(story)
             sheet = read_sheet(plan, context, model)
             if wished and not wished.intersection(sheet_codes(sheet)):
                 wish_retry = 1
@@ -618,6 +627,8 @@ def safety_fallback(
         }}
     data = _plot_input(data)
     plan = _make_plot_plan(data, data["learning"]["facts"] if facts is None else facts, name_syllables=3)
+    if observes(plan):
+        return observation_story(plan)
     if not plan.name:
         plan.name = code_name(plan, 0)
     rows = {n: {**row, **TEMPLATE_MARKS} for n, row in approved_rows(plan).items()}

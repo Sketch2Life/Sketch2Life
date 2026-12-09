@@ -403,6 +403,7 @@ _STORY_WRITER_FILES = (
     "fallback_templates.md",
     "kinds.py",
     "lexicon.py",
+    "observation.py",
     "pipeline.py",
     "plan.py",
     "planned_length.py",

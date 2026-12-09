@@ -1326,7 +1326,7 @@ def test_vehicle_fallback_has_no_invented_name_or_feelings(idea):
     ("cá", ("bơi", "lướt")),
     ("người", ("đi sang", "vẫy tay")),
     ("ô tô", ("lăn bánh", "dừng")),
-    ("cây hoa", ("đung đưa", "đứng")),
+    ("cây hoa", ("thân cây", "đứng vững")),
     ("chiếc cốc", ("ở yên", "bóng")),
 ])
 def test_subject_specific_fallback_stories_show_the_drawings_own_actions(subject, verbs):
@@ -1383,7 +1383,10 @@ def test_rejected_drafts_leave_a_complete_story_for_every_subject(subject, featu
     assert all(video_director._usable_sentence(line, person=subject == "bé gái") for line in lines)
     assert all(len(line.split()) >= learning_story.MIN_NARRATION_WORDS for line in lines)
     assert len(set(lines)) == 5
-    if adult_context:
+    if subject == "cây hoa":  # a plant is observed, not named
+        assert story["title"] == "Cây hoa trong vườn"
+        assert "Bi" not in " ".join(lines).split()
+    elif adult_context:
         assert story["title"] == "Chuyến đi của Bi"
 
 

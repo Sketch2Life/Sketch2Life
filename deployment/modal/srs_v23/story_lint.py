@@ -77,7 +77,12 @@ def lint_story(
     if not name and (title := ls._normal(str(story.get("title") or ""))).startswith("chuyến đi của "):
         name = title.removeprefix("chuyến đi của ")
     subject = ls._normal(str(story.get("subject") or ""))
-    if name not in {ls._normal(item) for item in NAMES} and not (adult_name and name == ls._normal(adult_name)):
+    from story_writer.kinds import _subject_kind
+
+    # A plant is described as the real thing and has no character name.
+    observed = not name and _subject_kind(subject) == "plant"
+    if (not observed and name not in {ls._normal(item) for item in NAMES}
+            and not (adult_name and name == ls._normal(adult_name))):
         flag(0, "NAME")
     multiword_name = re.compile(rf"\b{re.escape(name)}\b") if " " in name else None
     directions = learning["scenes"]

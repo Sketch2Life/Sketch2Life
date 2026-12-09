@@ -26,7 +26,7 @@ from story_writer.prompts import prompt_text
 
 SUBJECTS = {
     "walker4": "chó", "walker2": "bé gái", "flyer": "chim", "swimmer": "cá",
-    "vehicle": "ô tô", "static": "cây",
+    "vehicle": "ô tô", "static": "nhà",
 }
 _BEATS = ("wish", "obstacle", "try", "success", "ending")
 

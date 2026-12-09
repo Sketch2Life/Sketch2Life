@@ -283,7 +283,7 @@ def test_another_place_is_a_fault_unless_the_sentence_goes_there():
 @pytest.mark.parametrize(("subject", "codes"), [
     ("chó", {"puddle", "flower"}), ("bé gái", {"fallen_leaves", "flower"}),
     ("chim", {"perch_branch", "cloud", "rainbow"}), ("cá", {"seaweed", "white_pebble"}),
-    ("ô tô", {"dry_branch", "market_stall"}), ("cây", {"cloud", "raindrops", "rainbow"}),
+    ("ô tô", {"dry_branch", "market_stall"}), ("nhà", {"cloud", "raindrops", "rainbow"}),
 ])
 def test_every_approved_template_passes_the_checks_and_keeps_its_props(subject, codes):
     request = _data(subject, idea="Nhân vật tên là Na.")

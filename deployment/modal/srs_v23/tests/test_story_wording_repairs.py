@@ -37,7 +37,9 @@ def _plan(**changes):
 @pytest.mark.parametrize(("cloud_is_staged", "shown_verdict"), [
     (True, "PASS"), (True, "UNSAFE"), (False, "PASS"),
 ])
-def test_static_cloud_repair_is_grounded_and_classified_as_shown(cloud_is_staged, shown_verdict):
+def test_static_cloud_repair_is_grounded_and_classified_as_shown(cloud_is_staged, shown_verdict, monkeypatch):
+    # The written static story remains for plants outside observation mode.
+    monkeypatch.setattr("story_writer.pipeline.observes", lambda plan: False)
     data = _static_data()
     plan = _make_plot_plan(data, (), name_syllables=3)
     sheet = default_sheet(plan)
