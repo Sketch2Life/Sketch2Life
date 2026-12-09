@@ -14,6 +14,26 @@ from sketch2life.infrastructure.story_video.layers.art import (
 )
 
 
+def test_full_frame_seedling_drawing_keeps_the_whole_image() -> None:
+    image = Image.new("RGB", (600, 400), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 201, 599, 399), fill=(140, 70, 40))
+    draw.line((0, 200, 599, 200), fill="green", width=3)
+    draw.line((300, 200, 300, 110), fill="green", width=5)
+    draw.ellipse((260, 125, 300, 145), fill="green")
+    draw.ellipse((300, 110, 340, 130), fill="green")
+    assert photo_paper_bounds(image) == (0, 0, 600, 400)
+
+
+def test_blank_strip_falls_back_but_coloured_subject_does_not() -> None:
+    image = Image.new("RGB", (600, 400), "white")
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).rectangle((570, 0, 599, 399), fill=255)
+    assert cut_subject(image, mask).whole_card
+    ImageDraw.Draw(image).rectangle((575, 50, 594, 350), fill="green")
+    assert not cut_subject(image, mask).whole_card
+
+
 @pytest.mark.parametrize("colour", [(20, 160, 30), (235, 205, 0)])
 def test_photographed_paper_and_coloured_subject(colour):
     image = Image.new("RGB", (200, 160), (70, 45, 25))
