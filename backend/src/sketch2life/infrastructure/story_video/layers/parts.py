@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Final
 
 from PIL import Image, ImageChops
 
@@ -92,7 +93,118 @@ def part_boxes_from_masks(
     return {name: tuple(boxes) for name, boxes in parts.items()}
 
 
+# A plant has no moving parts, so nothing cuts it; what a child is shown on it is read from its
+# outline alone: a narrow trunk or stem below, a wide crown or flower head above.
+_PLANT_ROWS: Final = 160  # the outline is read at this many rows at most
+_NARROW: Final = 0.45  # a trunk row is at most this share of the widest row
+_TRUNK_NAMES: Final = ("thân cây", "thân", "vỏ cây", "vỏ")
+_CROWN_NAMES: Final = ("tán lá", "tán cây", "tán", "lá", "lá cây")
+_STEM_NAMES: Final = ("thân hoa", "thân", "thân cây", "cuống hoa", "cuống")
+_HEAD_NAMES: Final = ("cánh hoa", "cánh", "hoa", "bông hoa")
+
+
+def _runs(row: Sequence[int]) -> list[tuple[int, int]]:
+    runs, start = [], None
+    for x, value in enumerate(row):
+        if value and start is None:
+            start = x
+        elif not value and start is not None:
+            runs.append((start, x))
+            start = None
+    if start is not None:
+        runs.append((start, len(row)))
+    return runs
+
+
+def plant_part_boxes(art: Image.Image, *, flower: bool) -> dict[str, tuple[Box, ...]]:
+    """Where the trunk and the crown of a cut-out tree are (the stem and the head of a flower), as
+    shares of the picture, under every name a script may call them. Nothing when the outline is
+    not plainly one narrow upright piece under a wide one: a wrong place is worse than none.
+    """
+
+    if art.mode != "RGBA":
+        return {}
+    alpha = art.getchannel("A")
+    width, height = alpha.size
+    scale = min(1.0, _PLANT_ROWS / height)
+    small = binary(alpha.resize(
+        (max(1, round(width * scale)), max(1, round(height * scale))), Image.Resampling.BILINEAR
+    ))
+    box = small.getbbox()
+    if box is None:
+        return {}
+    left, top, right, bottom = box
+    tall, wide = bottom - top, right - left
+    if tall < 24 or wide < 12:
+        return {}
+    data, across = small.tobytes(), small.width
+    rows = [_runs(data[y * across + left:y * across + right]) for y in range(top, bottom)]
+    spans = [(runs[0][0], runs[-1][1]) if runs else (0, 0) for runs in rows]
+    widths = [end - start for start, end in spans]
+    widest = max(widths)
+    narrow = _NARROW * widest
+    # The foot may flare (roots, a mound of earth): a few wide rows at the very bottom are passed.
+    foot = tall
+    while foot > tall - max(1, round(0.08 * tall)) and widths[foot - 1] > narrow:
+        foot -= 1
+    trunk_top = foot
+    while trunk_top > 0 and 0 < widths[trunk_top - 1] <= narrow:
+        trunk_top -= 1
+    trunk = range(trunk_top, foot)
+    first_wide = next((y for y in range(trunk_top) if widths[y] > narrow), None)
+    if first_wide is None or len(trunk) < (0.12 if flower else 0.15) * tall:
+        return {}
+    crown_end = first_wide
+    while crown_end < trunk_top and widths[crown_end] > narrow:
+        crown_end += 1
+    crown = range(0, crown_end)
+    if len(crown) < 0.2 * tall or (not flower and trunk_top - crown_end > 0.15 * tall):
+        return {}
+    if sum(len(rows[y]) == 1 for y in trunk) < 0.9 * len(trunk):
+        return {}  # two trunks, or a fence of stalks
+    centres = sorted((spans[y][0] + spans[y][1]) / 2 for y in trunk)
+    trunk_width = sorted(widths[y] for y in trunk)[len(trunk) // 2]
+    crown_left = min(spans[y][0] for y in crown if widths[y])
+    crown_right = max(spans[y][1] for y in crown if widths[y])
+    crown_width = crown_right - crown_left
+    middle = centres[len(centres) // 2]
+    if (
+        crown_width < 2 * trunk_width
+        or centres[-1] - centres[0] > 0.25 * widest
+        or not crown_left + 0.15 * crown_width <= middle <= crown_right - 0.15 * crown_width
+    ):
+        return {}
+
+    def share(rows_of: range, start: int, end: int) -> Box:
+        return (
+            max(0.0, (left + start - 1) / small.width),
+            max(0.0, (top + rows_of.start - 1) / small.height),
+            min(1.0, (left + end + 1) / small.width),
+            min(1.0, (top + rows_of.stop + 1) / small.height),
+        )
+
+    # The trunk's own rows: a low branch or a stray mark beside it does not widen its box.
+    own = [
+        y for y in trunk
+        if widths[y] <= 1.25 * trunk_width
+        and abs((spans[y][0] + spans[y][1]) / 2 - middle) <= trunk_width
+    ]
+    if len(own) < 0.7 * len(trunk):
+        return {}
+    lower = share(
+        range(own[0], own[-1] + 1), min(spans[y][0] for y in own), max(spans[y][1] for y in own)
+    )
+    upper = share(crown, crown_left, crown_right)
+    lower_names, upper_names = (
+        (_STEM_NAMES, _HEAD_NAMES) if flower else (_TRUNK_NAMES, _CROWN_NAMES)
+    )
+    return {
+        **dict.fromkeys(lower_names, (lower,)),
+        **dict.fromkeys(upper_names, (upper,)),
+    }
+
+
 __all__ = [
     "PART_GROW", "REPEAT_AT", "SAME_AT", "PartMask", "agreed", "binary", "cropped", "overlap",
-    "part_boxes_from_masks", "without_repeats",
+    "part_boxes_from_masks", "plant_part_boxes", "without_repeats",
 ]

@@ -100,6 +100,7 @@ _PART_LANDMARKS: Final = {
     "tai": (0.19, 0.15), "mũi": (0.06, 0.36),
 }
 _TAUGHT: Final = ("part", "count")
+_PLANT_STAY_SWAY: Final = 0.5  # share of the full sway a standing plant keeps
 _SET_OFF_AT: Final = 0.5  # share of a scene that teaches before the subject goes away
 _WITH_PICTURE: Final = ("use", "change", "compare")
 _YELLOW: Final = (255, 188, 0)
@@ -293,6 +294,7 @@ class LayerRenderer:
         fps: int = 24,
         font_path: str | None = None,
         subject_scale: float = 1.0,
+        plant: bool = False,
     ) -> None:
         self.size = size
         self.fps = fps
@@ -325,6 +327,7 @@ class LayerRenderer:
         self._part_boxes = parts or {}
         self._facing = facing
         self._bird = bird and family != BIRD_WALK
+        self._plant = plant and family == "static"
         self._family = family
         self._part_angle = 0.0
         self._face_points: dict[str, tuple[float, float]] = {}
@@ -552,7 +555,8 @@ class LayerRenderer:
         if self._family == "static":
             dy = 0.0
             if stage_action == "stay":
-                angle = 0.0
+                # A plant that stays still sways a little in the air; anything else stands.
+                angle = angle * _PLANT_STAY_SWAY if self._plant else 0.0
         self._part_angle = angle if self._family in ("person", "swim", "wings") else 0.0
         wide, height = self._subject.size
         base_y = feet + dy
