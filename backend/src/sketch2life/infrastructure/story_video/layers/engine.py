@@ -74,6 +74,7 @@ from sketch2life.infrastructure.story_video.layers.parts import (
     binary,
     cropped,
     part_boxes_from_masks,
+    plant_part_boxes,
 )
 from sketch2life.infrastructure.story_video.layers.renderer import (
     LayerRenderer,
@@ -111,6 +112,7 @@ _BY_FAMILY: Final = {
 _QUADRUPEDS: Final = frozenset({
     "cat", "cow", "deer", "dog", "elephant", "goat", "horse", "pig", "rabbit", "turtle", "unicorn",
 })
+_NOT_FLOWERS: Final = ("hoa tai", "hoa quả", "hoa văn", "hoa đăng", "hoa tuyết", "hoa lửa")
 _TRAVELLERS: Final = ("legs", "wheels", "person", "wings", "swim", "boat")
 _COUNTABLE: Final = frozenset(
     PART_CONCEPTS[name] for name in ("leg", "wheel", "wing", "fin", "antenna")
@@ -500,6 +502,10 @@ class LayersScenePreparation:
         plant = plant or bool(words & {"plant", "flower", "tree"}) or (
             plant_label.startswith(("cây ", "bông hoa")) and not plant_label.startswith("cây cầu")
         )
+        # A flower called by its kind ("hoa hồng") is a plant too; "hoa tai" and the like are not.
+        plant = plant or (
+            plant_label.startswith("hoa ") and not plant_label.startswith(_NOT_FLOWERS)
+        )
         vehicle = subject_id in {
             "ambulance", "bicycle", "bus", "car", "carriage",
             "scooter", "tractor", "train", "truck",
@@ -612,6 +618,11 @@ class LayersScenePreparation:
         )
         if family == "legs" and len(parts.get(PART_CONCEPTS["leg"], ())) == 3:
             motion = "hop"  # three legs have no walk
+        rooted = plant and family == "static"
+        if rooted and subject_id not in ("corn", "leaf") and not art.whole_card:
+            # Plants only: the trunk and the crown are read from the outline, to be pointed at.
+            flower = subject_id == "flower" or bool(words & {"hoa", "flower"})
+            parts = {**plant_part_boxes(art.image, flower=flower), **parts}
         renderer = LayerRenderer(
             art,
             family=family,
@@ -623,6 +634,7 @@ class LayersScenePreparation:
             size=self._size,
             fps=FPS,
             subject_scale=scale,
+            plant=rooted,
         )
         assets = LayerAssets(
             label, art, tuple(masks), parts, family, facing, motion, effect, place, renderer,

@@ -69,9 +69,9 @@ def test_the_tree_story_names_the_parts_the_drawing_shows():
 
     assert _lines(story) == [
         "Đây là một cái cây. Cái cây mọc lên từ mặt đất.",
-        "Phần nâu này là thân cây. Thân cây giúp cái cây đứng vững.",
-        "Vỏ cây bọc bên ngoài thân cây. Sờ vào vỏ cây thấy sần sùi.",
-        "Tán lá xanh nằm phía trên thân cây. Cái cây có rất nhiều lá.",
+        "Nhìn gần, thân cây có màu nâu. Thân cây giúp cái cây đứng vững.",
+        "Vỏ cây bọc quanh thân cây. Sờ vào vỏ cây thấy sần sùi.",
+        "Phía trên cao là tán lá xanh. Tán lá có rất nhiều chiếc lá nhỏ.",
         "Con ơi, hãy tìm đường vân trên vỏ của cái cây nhé.",
     ]
 
@@ -161,3 +161,87 @@ def test_lint_accepts_a_plant_story_without_a_name_and_still_asks_other_subjects
 
     assert "NAME" not in lint_story(plant, block).get(0, set())
     assert "NAME" in lint_story(dog, block)[0]
+
+
+def _lesson(subject, features=(), words=23, count=3, **changes):
+    request = _plant(subject, features, **changes)
+    request["learning"] = {
+        **request["learning"], "fact_source": "LESSON", "fact_count": count, "max_words": words,
+    }
+    return request
+
+
+@pytest.mark.parametrize(("notes", "felt"), [
+    ("Vỏ cây sần sùi. Vỏ cây có đường vân. Thân cây màu nâu.", "sần sùi"),
+    ("Cây có vỏ nhám. Cây có thân màu nâu.", "nhám"),
+    ("Vỏ cây xù xì và có đường vân.", "xù xì"),
+])
+def test_how_the_bark_feels_in_the_lesson_is_said_in_the_bark_scene(notes, felt):
+    story, block = safety_fallback(_lesson("cái cây", lesson_subject_learning_notes=notes))
+
+    lines = _lines(story)
+    assert lines[2] == f"Vỏ cây bọc quanh thân cây. Sờ vào vỏ cây thấy {felt}."
+    assert block["scenes"][2]["part"] == "vỏ cây"
+    assert all(len(line.split()) <= 23 for line in lines)
+
+
+def test_the_bark_is_felt_even_when_a_verified_fact_shares_its_scene():
+    bark = {"id": "f2", "kind": "PART", "part": "vỏ cây", "text": "Vỏ cây ở bên ngoài cái cây.",
+            "key_terms": ["vỏ cây"]}
+    request = _plant("cái cây", ("vỏ cây sần sùi",))
+    request["learning"] = {**request["learning"], "fact_count": 1, "max_words": 23, "facts": [bark]}
+
+    story, block = safety_fallback(request, facts=[bark])
+
+    assert _lines(story)[2] == "Sờ vào vỏ cây thấy sần sùi. Vỏ cây ở bên ngoài cái cây."
+    assert block["scenes"][2]["fact_id"] == "f2"
+
+
+def test_each_scene_of_a_tree_says_a_new_thing_in_its_own_shape():
+    story, _ = safety_fallback(_lesson(
+        "cái cây", lesson_subject_learning_notes="Cây có vỏ sần sùi. Cây có thân màu nâu. Cây có tán lá xanh.",
+    ))
+
+    lines = _lines(story)
+    sentences = [sentence for line in lines for sentence in line.replace("nhé.", "nhé").split(". ")]
+    assert len({sentence.split()[0] for sentence in sentences}) >= 6  # not one pattern repeated
+    assert not any("ở bên ngoài cái cây" in line for line in lines)  # says nothing about the bark
+    for earlier, later in zip(lines, lines[1:], strict=False):
+        assert set(ls._words(later)) - set(ls._words(earlier)) - {"cái", "cây"}
+
+
+def test_a_scene_that_names_a_part_carries_a_part_fact_so_that_the_video_points_at_it():
+    story, block = safety_fallback(_lesson(
+        "cái cây", lesson_subject_learning_notes="Cây có vỏ sần sùi. Cây có thân màu nâu. Cây có tán lá xanh.",
+    ))
+
+    facts = {fact["id"]: fact for fact in block["facts"]}
+    pointed = [(scene["part"], facts[scene["fact_id"]]) for scene in block["scenes"] if scene["fact_id"]]
+    assert [part for part, _ in pointed] == ["thân cây", "vỏ cây", "tán lá"]
+    for (part, fact), line in zip(pointed, _lines(story)[1:4], strict=True):
+        assert fact["kind"] == "PART" and fact["part"] == part and fact["key_terms"] == [part]
+        assert fact["text"] in line and _said(fact["text"], part)
+    assert block["scenes"][0]["fact_id"] is None and block["scenes"][4]["fact_id"] is None
+
+
+def test_no_more_part_facts_are_made_than_the_request_allows():
+    for count in (0, 1, 2):
+        _, block = safety_fallback(_lesson("cái cây", ("vỏ cây", "tán lá"), count=count))
+
+        assert len(block["facts"]) == count
+
+
+def test_a_part_the_drawing_and_the_lesson_do_not_show_gets_no_fact():
+    _, block = safety_fallback(_lesson("cây"))
+
+    assert [fact["part"] for fact in block["facts"]] == ["thân cây"]
+
+
+def test_the_petals_of_a_flower_are_pointed_at_and_felt():
+    story, block = safety_fallback(_lesson("hoa hồng"))
+
+    lines = _lines(story)
+    assert lines[1] == "Vòng quanh bên ngoài là những cánh hoa. Bông hoa hồng có nhiều cánh hoa."
+    assert lines[2] == "Sờ nhẹ vào cánh hoa thấy mỏng và mềm. Các cánh hoa nằm cạnh nhau."
+    assert block["scenes"][1]["part"] == "cánh hoa"
+    assert not any(_said(" ".join(lines), word) for word in ("thân", "lá", "nhụy"))
