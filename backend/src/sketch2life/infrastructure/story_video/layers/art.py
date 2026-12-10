@@ -383,9 +383,14 @@ def plant_subject_mask(
     trimmed = holding(ImageChops.darker(plant, ImageChops.lighter(crayon, held)))
     if trimmed is not None:
         plant = filled_in(trimmed)  # paper showing between crayon strokes stays in the plant
-    if area(plant) < area(held):
-        return chosen
-    return plant.resize(drawing.size, Image.Resampling.NEAREST)
+    mask = (
+        chosen if area(plant) < area(held)
+        else plant.resize(drawing.size, Image.Resampling.NEAREST)
+    )
+    # Downsampling and the outline mask can both carry a rim of paper. Intersect
+    # with the filled ink outline at the drawing's resolution to keep interior texture.
+    clean = ImageChops.darker(mask, paper_mask(drawing))
+    return clean if area(clean) >= 0.6 * area(mask) else mask
 
 
 def bird_subject_mask(drawing: Image.Image, fallback: Image.Image) -> Image.Image:
