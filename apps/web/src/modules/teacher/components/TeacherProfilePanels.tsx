@@ -94,7 +94,7 @@ function profileDraftProblem(
     || characterLength(name) < 11
     || characterLength(name) > PROFILE_NAME_MAX
     || hasControlCharacters(name)
-  ) issues.name = `Tên phải bắt đầu bằng “${SYNTHETIC_NAME_PREFIX}” và có từ 11 đến ${PROFILE_NAME_MAX} ký tự.`;
+  ) issues.name = `Tên cần có từ 1 đến ${PROFILE_NAME_MAX - SYNTHETIC_NAME_PREFIX.length} ký tự hợp lệ.`;
   const age = Number(ageText);
   if (!Number.isInteger(age) || age < PROFILE_AGE_MONTHS.min || age > PROFILE_AGE_MONTHS.max) {
     issues.age = `Tuổi phải từ ${PROFILE_AGE_MONTHS.min} đến ${PROFILE_AGE_MONTHS.max} tháng.`;
@@ -133,9 +133,11 @@ type PanelProps = {
   canEdit: boolean;
   onProfileSaved: () => void;
   onClose: () => void;
+  /** Interests the parent currently shares, if any. */
+  parentInterests?: string | null;
 };
 
-function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onProfileSaved, onClose }: PanelProps) {
+function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onProfileSaved, onClose, parentInterests = null }: PanelProps) {
   const [items, setItems] = useState<Be1ProfileRevisionV1[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -305,6 +307,18 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
     });
   };
 
+  const parentItems = Array.from(new Set((parentInterests ?? "").split(/[,;]/).map((item) => item.trim().normalize("NFC")).filter(Boolean)));
+  const missingParentItems = parentItems.filter((item) => !interests.includes(item));
+  const addParentInterests = () => {
+    const next = [...interests, ...missingParentItems];
+    const problem = profileDraftProblem(name, ageText, next).interests;
+    if (problem) {
+      setInterestIssue(problem);
+      return;
+    }
+    setDraftChanged(() => { setInterests(next); setInterestIssue(undefined); });
+  };
+
   return (
     <section className="s2l-data-card teacher-profile-panel" aria-label="Lịch sử hồ sơ">
       <div className="s2l-section-heading">
@@ -335,14 +349,14 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
       }}>Sửa hồ sơ</button>}
       {editOpen && head && <form className="teacher-profile-edit" autoComplete="off" onSubmit={(event) => void saveProfile(event)}>
         <h4>Sửa hồ sơ</h4>
-        <FormField label="Tên hiển thị" htmlFor={`profile-name-${childId}`} error={nameIssue}>
+        <FormField label="Tên hiển thị" htmlFor={`profile-name-${childId}`} error={nameIssue} help="Không nhập tên trẻ thật.">
           <input
             id={`profile-name-${childId}`}
             className="cozy-input"
-            value={name}
+            value={name.startsWith(SYNTHETIC_NAME_PREFIX) ? name.slice(SYNTHETIC_NAME_PREFIX.length) : name}
             disabled={saving}
             autoComplete="off"
-            onChange={(event) => setDraftChanged(() => { setName(event.target.value); setNameIssue(undefined); })}
+            onChange={(event) => setDraftChanged(() => { setName(SYNTHETIC_NAME_PREFIX + event.target.value); setNameIssue(undefined); })}
           />
         </FormField>
         <FormField label="Tuổi (tháng)" htmlFor={`profile-age-${childId}`} error={ageIssue}>
@@ -378,6 +392,10 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
             </li>)}
           </ul>
         </FormField>
+        {parentItems.length > 0 && <div className="teacher-profile-parent-interests">
+          <p>Theo phụ huynh: <strong>{parentItems.join(", ")}</strong></p>
+          <button type="button" className="s2l-button" disabled={saving || missingParentItems.length === 0} onClick={addParentInterests}>{missingParentItems.length === 0 ? "Đã thêm" : "Thêm vào sở thích"}</button>
+        </div>}
         {editMessage && <p role="alert">{editMessage}</p>}
         <FormActionBar>
           <Button type="button" variant="secondary" disabled={saving} onClick={() => { pendingEdit.current = null; setEditOpen(false); }}>Hủy</Button>
@@ -411,7 +429,7 @@ export function TeacherProfileInterestsFact({ organizationId, classId, childId, 
   );
 }
 
-export function TeacherProfilePanels({ organizationId, classId, childId, canEdit, onProfileSaved }: Omit<PanelProps, "onClose">) {
+export function TeacherProfilePanels({ organizationId, classId, childId, canEdit, onProfileSaved, parentInterests }: Omit<PanelProps, "onClose">) {
   const [open, setOpen] = useState<"revisions" | null>(null);
   return (
     <div className="teacher-profile-panels">
@@ -425,6 +443,7 @@ export function TeacherProfilePanels({ organizationId, classId, childId, canEdit
         childId={childId}
         canEdit={canEdit}
         onProfileSaved={onProfileSaved}
+        parentInterests={parentInterests}
         onClose={() => setOpen(null)}
       />}
     </div>

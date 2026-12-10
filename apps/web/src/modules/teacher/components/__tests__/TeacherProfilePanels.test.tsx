@@ -135,8 +135,22 @@ describe("Teacher profile revision panel", () => {
     fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "84" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     expect(await screen.findByText("Thông tin đã thay đổi. Đã tải bản mới nhất; hãy kiểm tra lại trước khi lưu.")).toBeTruthy();
-    expect((screen.getByLabelText("Tên hiển thị") as HTMLInputElement).value).toBe("Synthetic Updated");
+    expect((screen.getByLabelText("Tên hiển thị") as HTMLInputElement).value).toBe("Updated");
     expect(screen.queryByText("private server message")).toBeNull();
+  });
+
+  it("offers the parent's shared interests and keeps the synthetic marker on a renamed profile", async () => {
+    vi.spyOn(teacherProfileApi, "listProfileRevisions").mockResolvedValue(revisionPage(revision(2, "Synthetic Sample", 60, [])));
+    const edit = vi.spyOn(teacherProfileApi, "editProfile").mockResolvedValue(undefined as never);
+    render(<TeacherProfilePanels organizationId="org" classId="k1" childId="a" canEdit onProfileSaved={vi.fn()} parentInterests="động vật" />);
+    fireEvent.click(screen.getByRole("button", { name: "Lịch sử hồ sơ" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sửa hồ sơ" }));
+    fireEvent.change(screen.getByLabelText("Tên hiển thị"), { target: { value: "Renamed" } });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm vào sở thích" }));
+    expect(screen.getByRole("button", { name: "Đã thêm" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
+    await waitFor(() => expect(edit).toHaveBeenCalled());
+    expect(edit.mock.calls[0][3]).toEqual({ expected_revision: 2, display_name: "Synthetic Renamed", structured_interests: ["động vật"] });
   });
 
   it("maps diagnosis field errors without echoing text", async () => {
