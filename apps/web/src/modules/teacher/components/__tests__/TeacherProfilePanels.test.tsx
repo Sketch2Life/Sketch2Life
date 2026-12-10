@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { BackendApiError } from "../../../../shared/api/backendApi";
 import { teacherProfileApi } from "../../../../shared/api/teacherProfileApi";
 import { OccurrenceApiError } from "../../../../shared/api/teacherHttp";
-import { TeacherProfilePanels } from "../TeacherProfilePanels";
+import { TeacherProfileInterestsFact, TeacherProfilePanels } from "../TeacherProfilePanels";
 
 vi.mock("../../../../shared/api/teacherProfileApi", () => ({
   teacherProfileApi: {
@@ -60,6 +60,12 @@ afterEach(() => {
 });
 
 describe("Teacher profile revision panel", () => {
+  it("shows interests without repeating the age band", async () => {
+    render(<TeacherProfileInterestsFact organizationId="org-1" classId="class-1" childId="child-1" />);
+    expect(await screen.findByText("Building")).toBeTruthy();
+    expect(screen.queryByText(/Nhóm tuổi/)).toBeNull();
+  });
+
   it("loads history only after open, shows no author, and pages on demand", async () => {
     const newest = revision(2);
     api.listProfileRevisions

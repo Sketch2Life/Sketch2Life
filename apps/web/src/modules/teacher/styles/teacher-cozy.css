@@ -601,7 +601,9 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-card .teacher-search i
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-list { margin-top:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-dot { flex:none; width:10px; height:10px; border-radius:50%; background:#3dbb7d; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-create { margin-top:auto; padding-top:14px; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-create > summary { min-height:48px; padding:12px 14px; border:1.5px dashed var(--s2l-ui-rule); border-radius:14px; background:var(--s2l-ui-paper-muted); color:var(--s2l-ui-primary-ink); font-weight:700; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-create > summary { min-height:48px; padding:12px 14px; border:1px solid var(--s2l-ui-rule); border-radius:14px; background:transparent; color:var(--s2l-ui-primary-ink); font-weight:600; }
+html[data-cozy="1"][data-portal="teacher"] details.teacher-class-other { padding:4px 20px; border:1px solid var(--s2l-ui-rule); border-radius:20px; background:var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="teacher"] details.teacher-class-other > summary { min-height:48px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-detail { position:relative; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header { min-height:86px; padding:0 0 18px; border-bottom:1px solid var(--s2l-ui-rule); gap:18px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header .teacher-class-avatar { width:68px; height:68px; font-size:26px; }

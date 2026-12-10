@@ -389,7 +389,7 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
   );
 }
 
-/** Overview fact card: interests and age band from the newest profile revision. */
+/** Overview fact card: interests from the newest profile revision. */
 export function TeacherProfileInterestsFact({ organizationId, classId, childId, reloadKey = 0 }: { organizationId: string; classId: string; childId: string; reloadKey?: number }) {
   const [head, setHead] = useState<Be1ProfileRevisionV1 | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -405,7 +405,6 @@ export function TeacherProfileInterestsFact({ organizationId, classId, childId, 
     <div>
       <small>Sở thích</small>
       <strong>{value}</strong>
-      {head?.age_band && <p>Nhóm tuổi {ageBandLabel(head)}</p>}
     </div>
   );
 }
