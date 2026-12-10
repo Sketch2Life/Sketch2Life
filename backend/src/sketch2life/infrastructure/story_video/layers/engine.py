@@ -75,6 +75,7 @@ from sketch2life.infrastructure.story_video.layers.parts import (
     cropped,
     part_boxes_from_masks,
     plant_part_boxes,
+    plant_part_in,
 )
 from sketch2life.infrastructure.story_video.layers.renderer import (
     LayerRenderer,
@@ -889,8 +890,18 @@ class LayersSceneRenderer:
 
     def _staged(self, job: SceneRenderJob) -> tuple[LayerRenderer, LayerScene, Setting | None]:
         assets = _assets_of(job)
+        beats = job.beats
+        if assets.renderer._plant:
+            names = tuple(assets.parts)
+            beats = tuple(
+                replace(beat, part=part)
+                if beat.kind == "PART" and beat.part and beat.part not in assets.parts
+                and (part := plant_part_in(beat.part, names)) is not None
+                else beat
+                for beat in beats
+            )
         scene = plan_scene(
-            beats=job.beats,
+            beats=beats,
             subject=subject_of(assets),
             duration_ms=round(job.scene.target_frames * 1000 / FPS),
             age_months=job.age_months,

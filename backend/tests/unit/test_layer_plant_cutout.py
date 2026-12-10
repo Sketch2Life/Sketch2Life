@@ -1,6 +1,7 @@
 from PIL import Image, ImageDraw
 from test_video_layers_engine import Reader, job
 
+from sketch2life.infrastructure.story_video.layers.art import plant_subject_mask
 from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
 
 _RED, _GREEN, _GRASS = (222, 32, 30), (52, 172, 42), (150, 215, 60)
@@ -59,3 +60,20 @@ def test_flower_without_grass_keeps_its_whole_stem():
     art = _art(_flower(grass=False))
     assert art.height > art.width * 1.6
     assert _count(art, _GREEN) > 6500
+
+
+def test_plant_cutout_trims_exterior_paper_and_keeps_enclosed_texture():
+    drawing = _flower(grass=False)
+    draw = ImageDraw.Draw(drawing)
+    draw.ellipse((175, 67, 186, 78), fill=(246, 246, 244))
+    padded = Image.new("L", drawing.size)
+    outline = ImageDraw.Draw(padded)
+    outline.rectangle((85, 22, 314, 225), fill=255)
+    outline.rectangle((188, 220, 212, 427), fill=255)
+    outline.rectangle((101, 246, 304, 309), fill=255)
+
+    mask = plant_subject_mask(drawing, padded, padded)
+
+    assert mask.getpixel((192, 350)) == 0
+    assert mask.getpixel((200, 350)) == 255
+    assert mask.getpixel((180, 72)) == 255

@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+import math
 
 import pytest
 from PIL import Image, ImageDraw
 from test_layer_plant_cutout import _flower
 from test_video_layers_engine import Encoder, Reader, png, scene
 
+from sketch2life.application.services.story_knowledge import observation_facts
 from sketch2life.application.video_pipeline.ports import ScenePrepJob, SceneRenderJob
+from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords
 from sketch2life.infrastructure.story_video.layers.engine import (
@@ -17,6 +20,7 @@ from sketch2life.infrastructure.story_video.layers.engine import (
     LayersSceneRenderer,
 )
 from sketch2life.infrastructure.story_video.layers.parts import plant_part_boxes
+from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
 
 _GREEN, _BROWN = (52, 172, 42), (120, 75, 40)
 
@@ -60,7 +64,9 @@ def _assets(label: str, drawing: Image.Image):
     )).layers
 
 
-def _rendered(assets, text: str, part: str | None, frames: int = 120):
+def _rendered(
+    assets, text: str, part: str | None, frames: int = 120, *, observation: bool = False,
+):
     encoder = Encoder()
     renderer = LayersSceneRenderer(encode=encoder)
     stay = Proposal(place="garden", light="day", view="medium", action="stay")
@@ -71,8 +77,13 @@ def _rendered(assets, text: str, part: str | None, frames: int = 120):
         for index in range(1, 6)
     )
     beat = Beat(text, 300, 3_200, "PART", part, True) if part else Beat(text, 300, 3_200)
+    beats = (beat,)
+    if observation:
+        assert part is not None
+        fact = observation_facts(assets.name, [part], count=2)[1]
+        beats = scene_beats([(fact["text"], 300, 3_200)], [fact], visible_parts=True)
     renderer.render(SceneRenderJob(
-        scene=scene(2, frames), keyframe_png=b"", scene_count=5, beats=(beat,), age_months=60,
+        scene=scene(2, frames), keyframe_png=b"", scene_count=5, beats=beats, age_months=60,
         layers=assets, words=words,
     ))
     return renderer.last_report, encoder.frames
@@ -139,11 +150,84 @@ def test_the_named_part_of_a_tree_is_ringed_and_labelled_in_its_scene(text, part
     assert report.texts == {part}
 
 
+@pytest.mark.parametrize(("label", "part"), [
+    ("cái cây", "thân cây"), ("cái cây", "vỏ cây"), ("bông hoa", "thân hoa"),
+])
+def test_lower_plant_label_stays_beside_the_part_and_leader_joins_its_ring(
+    monkeypatch, label, part,
+):
+    original = LayerRenderer._leader
+    leaders = {}
+
+    def record_leader(self, draw, xy, width, drawn):
+        start, end = xy
+        # Sample before the leader can color its own endpoint.
+        leaders[round(self._text_ms * self.fps / 1000)] = (
+            start, end, self._shown_picture.getpixel(end)[:3], drawn,
+        )
+        original(self, draw, xy, width, drawn)
+
+    monkeypatch.setattr(LayerRenderer, "_leader", record_leader)
+    drawing = _tree() if label == "cái cây" else _flower(grass=True)
+    report, frames = _rendered(
+        _assets(label, drawing), f"{part.capitalize()} đứng thẳng.", part, 36,
+    )
+
+    assert leaders
+    first_label, last_label = report.drawn_text[0], report.drawn_text[-1]
+    assert first_label.box == last_label.box
+    index = max(leaders)
+    start, end, endpoint_color, (silhouette, origin) = leaders[index]
+    assert endpoint_color == (214, 100, 0)
+    assert start[1] == end[1]
+    assert abs(start[0] - end[0]) >= 3
+    assert frames[index].getpixel((round((start[0] + end[0]) / 2), end[1]))[:3] == endpoint_color
+
+    left, top, right, bottom = last_label.box
+    assert 0 <= left < right <= frames[index].width
+    assert 0 <= top <= end[1] <= bottom <= frames[index].height
+    assert end[0] < left or end[0] > right
+    x, y = origin
+    assert silhouette.crop((
+        math.floor(left) - x, math.floor(top) - y,
+        math.ceil(right) + 1 - x, math.ceil(bottom) + 1 - y,
+    )).getbbox() is None
+
+
 def test_a_tree_with_no_plain_trunk_gets_no_ring():
     doubled = _assets("cái cây", _tree(trunks=(150, 250)))
     report, _frames = _rendered(doubled, "Vỏ cây bọc quanh thân cây.", "vỏ cây")
 
     assert report.rings == 0
+
+
+@pytest.mark.parametrize(("feature", "expected"), [
+    ("vỏ cây sần sùi", "vỏ cây"),
+    ("tán lá xòe rộng", "tán lá"),
+    ("vỏ cây nâu dưới tán lá xanh", None),
+])
+def test_backend_observation_rings_only_an_unambiguous_tree_part(feature, expected):
+    report, _frames = _rendered(
+        _assets("cái cây", _tree()), feature, feature, frames=48, observation=True,
+    )
+
+    assert bool(report.rings) is (expected is not None)
+    if expected:
+        assert report.texts == {expected}
+
+
+def test_a_flower_with_low_leaves_can_show_its_short_exposed_stem():
+    flower = Image.new("RGBA", (150, 160))
+    draw = ImageDraw.Draw(flower)
+    draw.line((75, 65, 75, 159), fill=_GREEN, width=9)
+    draw.ellipse((20, 0, 130, 99), fill="pink")
+    draw.ellipse((24, 107, 126, 146), fill=_GREEN)
+
+    parts = plant_part_boxes(flower, flower=True)
+
+    (left, top, right, bottom), = parts["thân hoa"]
+    assert .4 < left < .5 < right < .6 and .88 < top < .94 and bottom == 1
+    assert .57 < parts["cánh hoa"][0][3] < .67
 
 
 def test_a_standing_plant_sways_gently_and_comes_back_to_where_it_stood():

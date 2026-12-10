@@ -2200,6 +2200,9 @@ class LayerRenderer:
         nearby = self._setting is not None and landmark in _PART_LANDMARKS
         ringing = ms - event.start_ms < _RING_MS
         ring: Rect | None = None
+        at = (0, 0)
+        band: Image.Image | None = None
+        visible_band: Image.Image | None = None
         if event.template == "part" and parts and not nearby:
             left, top, right, bottom = taught  # one ring around all the strokes of the part
             reach_x, reach_y = max((right - left) * 0.72, 18.0), max((bottom - top) * 0.72, 18.0)
@@ -2212,26 +2215,34 @@ class LayerRenderer:
                 reach_x = min(reach_x, x - margin, edge_x - x)
                 reach_y = min(reach_y, y - margin, edge_y - y)
             ring = (x - reach_x, y - reach_y, x + reach_x, y + reach_y)
-            if ringing:
+            if ringing or self._plant:
                 # The ring goes round behind the drawing: where it meets a stroke of the child's,
                 # the stroke stays as it was drawn.
                 at = (math.floor(ring[0]) - stroke, math.floor(ring[1]) - stroke)
-                band = Image.new("L", (
+                band_size = (
                     math.ceil(ring[2]) + stroke - at[0], math.ceil(ring[3]) + stroke - at[1],
-                ), 0)
-                ImageDraw.Draw(band).arc(
+                )
+                arc = (
                     (ring[0] - at[0], ring[1] - at[1], ring[2] - at[0], ring[3] - at[1]),
                     -90,
-                    -90 + 360 * grown,
-                    fill=255,
-                    width=stroke,
                 )
-                band.paste(
-                    0, (origin[0] - at[0], origin[1] - at[1]),
-                    silhouette.point(lambda value: 255 if value else 0),
-                )
-                draw.bitmap(at, band, fill=_ORANGE)
-                self.report.rings += 1
+                opaque = silhouette.point(lambda value: 255 if value else 0)
+                offset = (origin[0] - at[0], origin[1] - at[1])
+                if ringing:
+                    visible_band = Image.new("L", band_size, 0)
+                    ImageDraw.Draw(visible_band).arc(
+                        *arc, -90 + 360 * grown, fill=255, width=stroke,
+                    )
+                    visible_band.paste(0, offset, opaque)
+                    draw.bitmap(at, visible_band, fill=_ORANGE)
+                    self.report.rings += 1
+                if self._plant:
+                    # Use the complete outline to keep the pill still while the arc grows.
+                    band = visible_band if grown == 1 else None
+                    if band is None:
+                        band = Image.new("L", band_size, 0)
+                        ImageDraw.Draw(band).arc(*arc, 270, fill=255, width=stroke)
+                        band.paste(0, offset, opaque)
         elif event.template == "count" and parts:
             radius = self._number_sizes()[0]
             subject = shown
@@ -2322,12 +2333,79 @@ class LayerRenderer:
                 draw, event.label, shown, corner, count, numbered, silhouette, origin,
             )
             return
+        if self._plant and ring is not None and band is not None:
+            self._plant_part_pill(
+                draw, event.label, ring, band, at, silhouette, origin, visible_band,
+            )
+            return
         spot = None if self._setting is None else self._spot(scene, event, ms)
         self._label(
             draw, event.label, taught, shown,
             joined=event.template != "count", spot=spot, reserve=ring,
             drawn=(silhouette, origin),
         )
+
+    def _plant_part_pill(
+        self, draw: ImageDraw.ImageDraw, text: str, ring: Rect, band: Image.Image,
+        at: tuple[int, int], silhouette: Image.Image, origin: tuple[int, int],
+        visible_band: Image.Image | None,
+    ) -> None:
+        selected = self._part_text(text)
+        if selected is None:
+            return
+        box, w, h = self._pill(selected)
+        width, height = self.size
+        pad = height * 0.022
+        margin = self._perch_margin
+        ox, oy = origin
+        ax, ay = at
+        middle_x = (ring[0] + ring[2]) / 2
+        middle_y = (ring[1] + ring[3]) / 2
+        levels = range(max(margin, ay), min(round(height * _LABEL_FLOOR), ay + band.height))
+        for y in sorted(levels, key=lambda row: abs(row - middle_y)):
+            ring_row = band.crop((0, y - ay, band.width, y - ay + 1)).getbbox()
+            if ring_row is None:
+                continue
+            top = min(max(y - h / 2, margin), height * _LABEL_FLOOR - h)
+            bottom = top + h
+            first_row, last_row = math.floor(top), math.ceil(bottom) + 1
+            ring_at_label = band.crop((0, first_row - ay, band.width, last_row - ay)).getbbox()
+            if ring_at_label is None:
+                continue
+            plant_at_label = silhouette.crop((
+                0, first_row - oy, silhouette.width, last_row - oy,
+            )).getbbox()
+            plant_at_line = silhouette.crop((0, y - oy, silhouette.width, y - oy + 1)).getbbox()
+            left_edge, right_edge = ax + ring_at_label[0], ax + ring_at_label[2]
+            if plant_at_label is not None:
+                left_edge = min(left_edge, ox + plant_at_label[0])
+                right_edge = max(right_edge, ox + plant_at_label[2])
+            options = []
+            for side, start, end, direction in (
+                (2, left_edge - pad, ax + ring_row[0], -1),
+                (1, right_edge + pad, ax + ring_row[2] - 1, 1),
+            ):
+                left = start - w if direction < 0 else start
+                if left < margin or left + w > width - margin - bool(margin):
+                    continue
+                if (end - middle_x) * direction <= 0 or not 0 <= end < width:
+                    continue
+                if plant_at_line is not None:
+                    edge = ox + plant_at_line[0 if direction < 0 else 2]
+                    if (end - edge) * direction < 0:
+                        continue
+                options.append((abs(start - end), side, left, start, end))
+            if options:
+                _, side, left, start, end = min(options)
+                if visible_band is not None and visible_band.getpixel((end - ax, y - ay)):
+                    self._leader(
+                        draw, ((start, y), (end, y)), max(1, height // 240), (silhouette, origin),
+                    )
+                self.report.label_spots.append(side)
+                self._draw_pill(
+                    draw, text, selected, (left, top, left + w, bottom), self._font, box, pad,
+                )
+                return
 
     def _leader(
         self, draw: ImageDraw.ImageDraw, xy: tuple, width: int,

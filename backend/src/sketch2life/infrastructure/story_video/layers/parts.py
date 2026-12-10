@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
@@ -103,6 +105,29 @@ _STEM_NAMES: Final = ("thân hoa", "thân", "thân cây", "cuống hoa", "cuốn
 _HEAD_NAMES: Final = ("cánh hoa", "cánh", "hoa", "bông hoa")
 
 
+def plant_part_in(phrase: str, parts: Sequence[str]) -> str | None:
+    """Resolve a single plant part mentioned by a feature phrase."""
+
+    words = re.findall(r"[^\W_]+", unicodedata.normalize("NFC", phrase).casefold())
+    text = " ".join(words)
+    groups = [
+        names for names in (_TRUNK_NAMES, _CROWN_NAMES, _STEM_NAMES, _HEAD_NAMES)
+        if names[0] in parts
+    ]
+    # A compound name owns its words: "hoa" in "thân hoa" is part of the stem name.
+    names = {name: group[0] for group in groups for name in group if name in parts}
+    pattern = "|".join(map(re.escape, sorted(names, key=len, reverse=True)))
+    if not pattern:
+        return None
+    matches = [
+        name for match in re.finditer(rf"\b(?:{pattern})\b", text)
+        if (name := match.group()) not in {"cánh", "hoa", "bông hoa"}
+    ]
+    if len({names[match] for match in matches}) != 1:
+        return None
+    return max(matches, key=len)
+
+
 def _runs(row: Sequence[int]) -> list[tuple[int, int]]:
     runs, start = [], None
     for x, value in enumerate(row):
@@ -139,6 +164,9 @@ def plant_part_boxes(art: Image.Image, *, flower: bool) -> dict[str, tuple[Box, 
         return {}
     data, across = small.tobytes(), small.width
     rows = [_runs(data[y * across + left:y * across + right]) for y in range(top, bottom)]
+    if flower:
+        # Ignore isolated one-pixel flecks alongside a substantive crayon stroke.
+        rows = [[(a, b) for a, b in runs if b - a > 1] or runs for runs in rows]
     spans = [(runs[0][0], runs[-1][1]) if runs else (0, 0) for runs in rows]
     widths = [end - start for start, end in spans]
     widest = max(widths)
@@ -147,12 +175,17 @@ def plant_part_boxes(art: Image.Image, *, flower: bool) -> dict[str, tuple[Box, 
     foot = tall
     while foot > tall - max(1, round(0.08 * tall)) and widths[foot - 1] > narrow:
         foot -= 1
+    stem_limit = narrow
+    if flower:
+        tip = sorted(widths[max(0, foot - max(3, round(0.05 * tall))):foot])
+        stem_limit = min(narrow, 1.8 * tip[len(tip) // 2])
     trunk_top = foot
-    while trunk_top > 0 and 0 < widths[trunk_top - 1] <= narrow:
+    while trunk_top > 0 and 0 < widths[trunk_top - 1] <= stem_limit:
         trunk_top -= 1
     trunk = range(trunk_top, foot)
     first_wide = next((y for y in range(trunk_top) if widths[y] > narrow), None)
-    if first_wide is None or len(trunk) < (0.12 if flower else 0.15) * tall:
+    # A flower's leaves can hide all but a short section of the stem at the foot.
+    if first_wide is None or len(trunk) < (0.07 if flower else 0.15) * tall:
         return {}
     crown_end = first_wide
     while crown_end < trunk_top and widths[crown_end] > narrow:
@@ -186,7 +219,7 @@ def plant_part_boxes(art: Image.Image, *, flower: bool) -> dict[str, tuple[Box, 
     # The trunk's own rows: a low branch or a stray mark beside it does not widen its box.
     own = [
         y for y in trunk
-        if widths[y] <= 1.25 * trunk_width
+        if widths[y] <= (1.4 if flower else 1.25) * trunk_width
         and abs((spans[y][0] + spans[y][1]) / 2 - middle) <= trunk_width
     ]
     if len(own) < 0.7 * len(trunk):
@@ -206,5 +239,5 @@ def plant_part_boxes(art: Image.Image, *, flower: bool) -> dict[str, tuple[Box, 
 
 __all__ = [
     "PART_GROW", "REPEAT_AT", "SAME_AT", "PartMask", "agreed", "binary", "cropped", "overlap",
-    "part_boxes_from_masks", "plant_part_boxes", "without_repeats",
+    "part_boxes_from_masks", "plant_part_boxes", "plant_part_in", "without_repeats",
 ]
