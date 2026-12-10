@@ -147,7 +147,7 @@ def subject_of(assets: LayerAssets) -> Subject:
 
     return Subject(
         assets.name, assets.parts, countable=_COUNTABLE, motion=assets.motion,
-        effect=assets.effect,
+        effect=assets.effect, plant=assets.renderer._plant,
     )
 
 
@@ -214,6 +214,7 @@ def setting_of(
                 painted=pictures,
                 rain=raining,
                 bird=assets.renderer._bird,
+                plant=assets.renderer._plant,
                 subject_width=math.ceil(assets.renderer._subject.width * VIEW_SIZE[stage.view]),
             )
             if spans and setting.stage.action in ("cross", "go_to"):

@@ -6,6 +6,7 @@ from sketch2life.application.video_pipeline.age_profile import FPS
 from sketch2life.application.video_pipeline.ports import SceneRenderJob, VideoSource
 from sketch2life.domain.drawn_part_words import (
     PART_WORDS,
+    PLANT_BARK_LABEL,
     part_words_for_subject,
     template_part_words,
 )
@@ -31,6 +32,9 @@ def expected_drawn_text(
         part for phrase in reading
         if (part := longest_part_word(phrase.lower(), PART_WORDS)) is not None
     }
+    if any(subject.plant and PLANT_BARK_LABEL in subject.parts for subject in subjects.values()):
+        subject_parts = subject_parts | {PLANT_BARK_LABEL}
+        eligible = eligible | {PLANT_BARK_LABEL}
     narrations = {index: row["narration"] for index, row in rows.items()}
     phrases = {
         index: (

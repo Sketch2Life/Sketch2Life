@@ -1,6 +1,7 @@
 import copy
 from dataclasses import replace
 
+import pytest
 from PIL import Image, ImageDraw
 from test_layer_boat_on_water import plate
 from test_layer_renderer import _scene
@@ -15,11 +16,13 @@ from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
 from sketch2life.infrastructure.story_video.layers.setting import setting_for
 
 
-def prepare(monkeypatch, family, pictures, frames=120):
+def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
     art = Image.new("RGBA", (100, 100))
     ImageDraw.Draw(art).rectangle((20, 20, 80, 95), fill="blue")
     subject = SubjectArt(art)
-    renderer = LayerRenderer(subject, size=(320, 180), fps=24, family=family, facing="right")
+    renderer = LayerRenderer(
+        subject, size=(320, 180), fps=24, family=family, facing="right", plant=plant,
+    )
     assets = LayerAssets("subject", subject, (), {}, family, "right", "sway", "none",
                          "water", renderer)
     jobs = [SceneRenderJob(ScenePlan(i, str(i), 0, frames, 0, i, "", "", "", (), (), (), ()),
@@ -72,6 +75,43 @@ def test_short_scene_skips_transition(monkeypatch):
     assert all(job.layers.crossings == (False, False) and job.layers.pushes == (None, None)
                for job in prepared)
     assert [job.scene.target_frames for job in prepared] == [12, 12]
+
+
+def test_plant_dissolve_shares_one_full_width_backdrop_at_the_cut(monkeypatch):
+    old = Image.new("RGB", (320, 180), (30, 150, 70))
+    new = Image.new("RGB", (320, 180), (190, 90, 100))
+    engine, jobs = prepare(monkeypatch, "static", [old, new], plant=True)
+    left, right = engine._prepare_crossings(jobs)
+    assert left.layers.pushes[1] and right.layers.pushes[0]
+
+    exiting, scene, setting = engine._staged(left)
+    scene, _ = exiting._ready(scene, setting)
+    before = exiting._frame(scene, exiting._last_ms(scene), 1.0)
+    entering, scene, setting = engine._staged(right)
+    scene, _ = entering._ready(scene, setting)
+    after = entering._frame(scene, 0, 1.0)
+
+    assert before.crop((0, 0, 320, 20)).getcolors() == [(6400, (110, 120, 85))]
+    assert after.crop((0, 0, 320, 20)).tobytes() == before.crop((0, 0, 320, 20)).tobytes()
+
+
+@pytest.mark.parametrize("view", ["wide", "medium"])
+def test_only_plant_viewports_crop_the_painted_paper_margin(view):
+    size = (320, 180)
+    painted = Image.new("RGB", size, "green")
+    margin = ImageDraw.Draw(painted)
+    margin.rectangle((0, 0, 3, 179), fill="ivory")
+    margin.rectangle((316, 0, 319, 179), fill="ivory")
+    stage = Stage("garden", view=view, action="stay")
+
+    def backdrop(index, plant):
+        return setting_for(
+            stage, index, size, key="drawing", painted=ScenePictures(painted), plant=plant,
+        ).behind(0, 0)
+
+    for index, x in ((3, 0), (1, 319)):
+        assert backdrop(index, True).getpixel((x, 90)) == (0, 128, 0)
+        assert backdrop(index, False).getpixel((x, 90)) == (255, 255, 240)
 
 
 def test_boat_without_water_uses_push(monkeypatch):

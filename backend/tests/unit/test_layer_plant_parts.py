@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+from dataclasses import replace
 
 import pytest
 from PIL import Image, ImageDraw
@@ -11,13 +12,18 @@ from test_layer_plant_cutout import _flower
 from test_video_layers_engine import Encoder, Reader, png, scene
 
 from sketch2life.application.services.story_knowledge import observation_facts
-from sketch2life.application.video_pipeline.ports import ScenePrepJob, SceneRenderJob
+from sketch2life.application.video_pipeline.drawn_text import expected_drawn_text
+from sketch2life.application.video_pipeline.ports import ScenePrepJob, SceneRenderJob, VideoSource
+from sketch2life.application.video_pipeline.timeline_planner import PlannerSubject
+from sketch2life.domain.drawn_part_words import part_vocabulary
+from sketch2life.domain.drawn_text_check import DrawnText, DrawnTextCheckResult, check_drawn_text
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords
 from sketch2life.infrastructure.story_video.layers.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
+    subject_of,
 )
 from sketch2life.infrastructure.story_video.layers.parts import plant_part_boxes
 from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
@@ -199,6 +205,42 @@ def test_a_tree_with_no_plain_trunk_gets_no_ring():
     report, _frames = _rendered(doubled, "Vỏ cây bọc quanh thân cây.", "vỏ cây")
 
     assert report.rings == 0
+
+
+@pytest.mark.parametrize(("label", "narration", "show_label", "rings"), [
+    ("cái cây", "Sờ vào vỏ cây thấy sần sùi.", True, 1),
+    # A part the line does not say gets neither a ring nor a pill.
+    ("cái cây", "Sờ vào thân cây thấy sần sùi.", False, 0),
+    ("ô tô", "Sờ vào vỏ cây thấy sần sùi.", False, 1),
+])
+def test_bark_pill_passes_drawn_text_check_only_when_spoken_for_a_plant(
+    label, narration, show_label, rings,
+):
+    drawing = _tree()
+    tree = _assets("cái cây", drawing)
+    assets = tree if label == tree.name else replace(_assets(label, drawing), parts=tree.parts)
+    job = SceneRenderJob(
+        scene(2, 120), b"", scene_count=5, layers=assets, age_months=60,
+        beats=(Beat(narration, 300, 3200, "PART", "vỏ cây", True),),
+    )
+    source = VideoSource(
+        "", "", {}, "", 60, (PlannerSubject("e1", label, "main"),), {}, b"", "", {},
+        learning={"scenes": [{"scene_index": 2, "narration": narration, "part": "vỏ cây"}]},
+    )
+    expected = expected_drawn_text(source, (job,), {2: subject_of(assets)})
+    renderer, planned, setting = LayersSceneRenderer()._staged(
+        replace(job, expected_drawn_text=expected),
+    )
+    planned, _ = renderer._ready(planned, setting)
+    renderer._frame(planned, 2000, 1.0)
+
+    assert renderer.report.rings == rings
+    assert renderer.report.texts == ({"vỏ cây"} if show_label else set())
+    caption = DrawnText("caption", narration, 2, 0, 3200, (0, 0, 1, 1))
+    assert check_drawn_text(
+        (*renderer.report.drawn_text, caption), expected,
+        closed_part_words=part_vocabulary(expected.subject_part_words), text_composed=True,
+    ) == DrawnTextCheckResult()
 
 
 @pytest.mark.parametrize(("feature", "expected"), [
