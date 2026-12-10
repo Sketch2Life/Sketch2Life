@@ -772,3 +772,19 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-tools { disp
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .s2l-ui-button:disabled:not(.tp-quiet-danger) { border-color:color-mix(in srgb, var(--s2l-ui-ink) 20%, var(--s2l-ui-rule)); background:var(--s2l-ui-neutral-soft); color:var(--s2l-ui-neutral-ink); box-shadow:none; opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace [role="tablist"] > [role="tab"]:disabled { color:var(--s2l-ui-neutral-ink); opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .teacher-page-actions .s2l-ui-button.is-ghost:not(:disabled) { color:var(--s2l-ui-primary-hover); }
+
+/* Profile history and edit form */
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-revision { margin:0 0 10px; padding:12px 16px; border:1px solid var(--s2l-ui-rule); border-radius:14px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-revision :is(h4, p) { margin:2px 0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; margin-top:18px; padding-top:16px; border-top:1px solid var(--s2l-ui-rule); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit > * { grid-column:1 / -1; min-width:0; margin:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit > :nth-child(2) { grid-column:1; align-content:start; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit > :nth-child(3) { grid-column:2; align-content:start; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-entry { display:flex; gap:10px; align-items:center; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-entry input { flex:1; min-width:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-list { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; padding:0; list-style:none; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-list:empty { display:none; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-list li { display:flex; align-items:center; gap:8px; padding:4px 6px 4px 12px; border:1px solid var(--s2l-ui-rule); border-radius:999px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-parent-interests { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border:1px dashed var(--s2l-ui-rule); border-radius:14px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-parent-interests p { margin:0; }
+@media (max-width:640px) { html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit > :is(:nth-child(2), :nth-child(3)) { grid-column:1 / -1; } html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-entry { flex-wrap:wrap; } }
