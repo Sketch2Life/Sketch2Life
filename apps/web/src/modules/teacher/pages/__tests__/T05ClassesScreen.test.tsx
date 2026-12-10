@@ -74,7 +74,7 @@ describe("Teacher class page scope (T-7a2)", () => {
     expect(await screen.findByText("Theo phụ huynh: động vật")).toBeTruthy();
     expect(screen.getByText("Còn hiệu lực")).toBeTruthy();
     expect(screen.getByText("Kể chuyện và minh họa")).toBeTruthy();
-    expect(screen.getByText("60 tháng", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText("5 tuổi (60 tháng)", { selector: "strong" })).toBeTruthy();
   });
 
   it("hides consent status for unconsented synthetic profiles and preserves load errors", async () => {
@@ -113,7 +113,7 @@ describe("Teacher class page scope (T-7a2)", () => {
     mockApis({ profiles: { items: [profile("a"), profile("b")], activeProfileCount: 2 }, consents: [consent("a"), consent("b")] });
     const portfolio = vi.spyOn(teacherWorkspaceApi, "portfolio").mockResolvedValue({ items: [], next_cursor: null } as never);
     renderDetail();
-    const first = await screen.findByRole("button", { name: /^a.*60 tháng/ });
+    const first = await screen.findByRole("button", { name: /^a.*5 tuổi \(60 tháng\)/ });
     const second = screen.getByRole("button", { name: /^b.*60 tháng/ });
     expect(first.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(second);
