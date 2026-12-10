@@ -17,7 +17,7 @@ from typing import Final
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from sketch2life.application.video_pipeline.ports import VideoPipelineError
-from sketch2life.domain.drawn_part_words import PART_WORDS
+from sketch2life.domain.drawn_part_words import PART_WORDS, part_vocabulary
 from sketch2life.domain.drawn_text_check import (
     DrawnText,
     ExpectedDrawnText,
@@ -1758,6 +1758,12 @@ class LayerRenderer:
             picture = self._background.copy()
         else:
             picture = self._backdrop.at(ms / 1000)
+        push, share = self._push_at(scene, ms)
+        if self._plant and push is not None and share > 0:
+            # Dissolve the backdrop under the rooted subject at the scene boundary.
+            picture = Image.blend(picture, push[0], share) if push is self._pushes[1] else (
+                Image.blend(push[0], picture, 1 - share)
+            )
         held = max((_window(ms, e.start_ms, e.end_ms) for e in scene.events), default=0.0)
         effect = "rain" if setting is not None and setting.rain else scene.effect
         if setting is None or not setting.painted or effect not in _DECORATION:
@@ -1850,17 +1856,7 @@ class LayerRenderer:
         for event in active:
             self._picture(picture, event, ms)
         # Composite the moving scene before drawing text, which stays screen-fixed.
-        push = None
-        share = 0.0
-        if self._pushes[0] is not None and self._entry_end and ms <= self._entry_end:
-            push = self._pushes[0]
-            share = 1 - _ease(0.5 + 0.5 * ms / self._entry_end)
-        elif (self._pushes[1] is not None and self._exit_start is not None
-              and ms >= self._exit_start):
-            push = self._pushes[1]
-            duration = max(1, self._last_ms(scene) - self._exit_start)
-            share = _ease(0.5 * (ms - self._exit_start) / duration)
-        if push is not None:
+        if push is not None and not self._plant:
             neighbour, direction = push
             entering = push is self._pushes[0]
             offset = round(direction * self.size[0] * share * (-1 if entering else 1))
@@ -1892,6 +1888,16 @@ class LayerRenderer:
         if shown[0] < 0 or shown[1] < 0 or shown[2] > self.size[0] or shown[3] > self.size[1]:
             report.outside_frame += 1
         return picture
+
+    def _push_at(
+        self, scene: LayerScene, ms: float,
+    ) -> tuple[tuple[Image.Image, int] | None, float]:
+        if self._pushes[0] is not None and self._entry_end and ms <= self._entry_end:
+            return self._pushes[0], 1 - _ease(0.5 + 0.5 * ms / self._entry_end)
+        if self._pushes[1] is not None and self._exit_start is not None and ms >= self._exit_start:
+            duration = max(1, self._last_ms(scene) - self._exit_start)
+            return self._pushes[1], _ease(0.5 * (ms - self._exit_start) / duration)
+        return None, 0.0
 
     # ------------------------------------------------------------- templates
     def _part_source(
@@ -2743,8 +2749,12 @@ class LayerRenderer:
         if self.expected_drawn_text is None or event is None or event.template not in _TAUGHT:
             return text
         if text not in self._selected_labels:
+            words = (
+                part_vocabulary(self.expected_drawn_text.subject_part_words)
+                if self._plant else PART_WORDS
+            )
             self._selected_labels[text] = select_drawn_part_label(
-                text, self.text_scene, self.expected_drawn_text, PART_WORDS,
+                text, self.text_scene, self.expected_drawn_text, words,
             )
         label = self._selected_labels[text]
         if label is None:

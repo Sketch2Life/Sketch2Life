@@ -86,6 +86,7 @@ class Subject:
     )  # approved extra pictures, by the template that shows them
     motion: str = "rest"
     effect: str = "none"
+    plant: bool = False
 
 
 @dataclass(frozen=True, slots=True)

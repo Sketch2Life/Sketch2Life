@@ -35,6 +35,7 @@ from sketch2life.infrastructure.story_video.layers.things import (
 VIEW_SIZE: Final = {"wide": 0.62, "medium": 1.0, "close": 1.35}  # of the subject's usual size
 _ZOOM: Final = {"wide": 1.0, "medium": 1.18, "close": 1.7}  # into the picture behind
 _TRAVEL_ZOOM: Final = 1.18  # room to move the picture along while crossing
+_PLANT_PAINTED_INSET: Final = 0.02  # keep the paper margins outside the camera
 _SOFT: Final = 3.0  # blur behind a close subject, at 720 lines
 _LOOKS: Final = (0.38, 0.62, 0.5)  # which part of the picture a scene shows
 _PAN: Final = (0.3, 0.7)
@@ -88,6 +89,7 @@ class Setting:
     rain: bool = False
     # When the words say the subject travels: from, to (ms on the scene's clock) and the pace.
     travel: tuple[tuple[int, int, str], ...] = ()
+    horizontal_inset: float = 0.0
     _kept: dict[str, Image.Image] = field(default_factory=dict, repr=False)
     _front: tuple[Image.Image, tuple[int, int]] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -97,7 +99,8 @@ class Setting:
         width, height = self.size
         start, end = self.pan
         middle = start + (end - start) * min(max(progress, 0.0), 1.0)
-        left = min(max(middle - 0.5 / self.zoom, 0.0), 1.0 - 1.0 / self.zoom)
+        inset = self.horizontal_inset
+        left = min(max(middle - 0.5 / self.zoom, inset), 1.0 - 1.0 / self.zoom - inset)
         ground = self.backdrop.ground_y
         top = ground - ground / self.zoom  # the ground line does not move
         return (
@@ -310,6 +313,7 @@ def setting_for(
     painted: ScenePictures | None = None,
     rain: bool = False,
     bird: bool = False,
+    plant: bool = False,
     subject_width: int = 0,
 ) -> Setting:
     """The surroundings of one scene. ``key`` keeps one video's pictures the same from scene to
@@ -342,6 +346,9 @@ def setting_for(
     mirrored = facing == "left"
     # A painting enlarged far looks soft, and it is the scene: never blurred away.
     zoom = _ZOOM[stage.view] if not painting else min(_ZOOM[stage.view], _ZOOM["medium"])
+    inset = _PLANT_PAINTED_INSET if plant and painting else 0.0
+    if inset:
+        zoom = max(zoom, 1.0 / (1.0 - 2 * inset))
     if stage.action == "cross":
         zoom = max(zoom, _TRAVEL_ZOOM)
         pan = _PAN[::-1] if mirrored else _PAN
@@ -482,6 +489,7 @@ def setting_for(
         perch=_perch_site(placed, size) if perch else None,
         painted=painting,
         rain=rain,
+        horizontal_inset=inset,
     )
 
 

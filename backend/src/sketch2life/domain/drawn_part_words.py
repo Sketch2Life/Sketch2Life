@@ -1,5 +1,7 @@
 """Owner-approved words for labels drawn on story videos."""
 
+from collections.abc import Collection
+
 GENERAL_PART_WORDS = frozenset({
     "bánh xe", "bụng", "chân", "cành", "cánh", "cổ", "hoa", "lá", "lông",
     "lưng", "mai", "mang", "miệng", "mũi", "mắt", "mỏ", "râu", "rễ",
@@ -20,6 +22,7 @@ RESTRICTED_PART_WORDS = {
 }
 
 PART_WORDS = GENERAL_PART_WORDS | RESTRICTED_PART_WORDS.keys()
+PLANT_BARK_LABEL = "vỏ cây"
 _SUBJECT_CLASSIFIERS = frozenset({"con", "chú", "cô", "chiếc", "cái", "bông", "ngôi"})
 _TEMPLATE_PARTS = {
     "chân": frozenset({
@@ -52,3 +55,8 @@ def part_words_for_subject(subject: str) -> frozenset[str]:
     return GENERAL_PART_WORDS | {
         word for word, subjects in RESTRICTED_PART_WORDS.items() if subject in subjects
     }
+
+
+def part_vocabulary(eligible_parts: Collection[str]) -> Collection[str]:
+    """Include bark only when the prepared plant made it eligible."""
+    return PART_WORDS | {PLANT_BARK_LABEL} if PLANT_BARK_LABEL in eligible_parts else PART_WORDS
