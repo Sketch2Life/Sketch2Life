@@ -15,6 +15,7 @@ import {
 } from "../../../shared/api/teacherRosterApi";
 import { Button, FormField, formatDateTimeDdMmYyyy } from "../../../shared/ui";
 import { FormActionBar } from "./FormActionBar";
+import { shownChildName } from "../../../shared/api/teacherRosterApi";
 
 const RETRY_LATER = "Chưa thể hoàn tất thao tác lúc này. Hãy thử lại sau.";
 const PROFILE_EDIT_UNAVAILABLE = "Hồ sơ hiện chưa khả dụng để chỉnh sửa.";
@@ -316,7 +317,7 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
       {!loading && !readError && items.map((revision) => (
         <article className="teacher-profile-revision" key={revision.profile_revision_id}>
           <h4>Phiên bản {revision.revision_no}</h4>
-          <p><strong>{revision.display_name}</strong> · {revision.age_months} tháng · {ageBandLabel(revision)}</p>
+          <p><strong>{shownChildName(revision.display_name)}</strong> · {revision.age_months} tháng · {ageBandLabel(revision)}</p>
           <p>Sở thích: {revision.structured_interests.length ? revision.structured_interests.join(", ") : "Chưa có"}</p>
           <p>Thời điểm: {createdAtLabel(revision.created_at)}</p>
         </article>
@@ -389,8 +390,8 @@ function ProfileRevisionsPanel({ organizationId, classId, childId, canEdit, onPr
   );
 }
 
-/** Overview fact card: interests from the newest profile revision. */
-export function TeacherProfileInterestsFact({ organizationId, classId, childId, reloadKey = 0 }: { organizationId: string; classId: string; childId: string; reloadKey?: number }) {
+/** Overview fact card: class interests from the newest profile revision, plus what the parent currently shares. */
+export function TeacherProfileInterestsFact({ organizationId, classId, childId, reloadKey = 0, parentInterests = null }: { organizationId: string; classId: string; childId: string; reloadKey?: number; parentInterests?: string | null }) {
   const [head, setHead] = useState<Be1ProfileRevisionV1 | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -405,6 +406,7 @@ export function TeacherProfileInterestsFact({ organizationId, classId, childId, 
     <div>
       <small>Sở thích</small>
       <strong>{value}</strong>
+      {parentInterests && <p>Theo phụ huynh: {parentInterests}</p>}
     </div>
   );
 }

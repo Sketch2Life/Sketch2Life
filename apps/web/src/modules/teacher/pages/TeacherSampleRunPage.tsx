@@ -16,6 +16,7 @@ import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../
 import { teacherRunApi, type ChildSelection, type RunResponse, type TeacherRun } from "../../../shared/api/teacherRunApi";
 import { teacherQuotaApi } from "../../../shared/api/teacherQuotaApi";
 import { ActionKeys } from "../services/actionKeys";
+import { shownChildName } from "../../../shared/api/teacherRosterApi";
 import { recalledSampleRun, rememberSampleRun } from "../services/lastSampleRun";
 import { ageLabel, copy, deleteErrorCopy, errorCopy, stateLabel, storyVideoCopy } from "../services/teacherRunCopy";
 import { drawingRefusal, storyRefusal, availableActions, shouldPoll, waitingForFirstStory } from "../services/teacherRunLogic";
@@ -377,7 +378,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
       />
       {valid && <nav className="teacher-sample-progress" aria-label="Tiến trình tạo video">
         {[
-          { label: "Chọn bé", done: !!run || selection?.state === "CONFIRMED", summary: selection?.state === "CONFIRMED" ? selection.child?.display_name : undefined },
+          { label: "Chọn bé", done: !!run || selection?.state === "CONFIRMED", summary: selection?.state === "CONFIRMED" ? selection.child && shownChildName(selection.child.display_name) : undefined },
           { label: "Hoạt động", done: !!run || !!activity, summary: options.find((option) => option.plan_activity_id === activity)?.title },
           { label: "Kịch bản", done: !!run?.story && (run.story_status === "CONFIRMED" || ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING", "VIDEO_READY", "COMPLETED"].includes(run.run_state)), summary: run?.story ? `${run.story.scenes.length} cảnh` : undefined },
           { label: "Video", done: run?.run_state === "VIDEO_READY" || run?.run_state === "COMPLETED", summary: run?.video ? stateLabel(run.run_state) : undefined },
@@ -487,7 +488,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                       <h3>{selection.state === "CONFIRMED" ? "1. Bé đã xác nhận" : "1. Thông tin bé được chọn"}</h3>
                       <p>{selection.state === "CONFIRMED" ? "Bé này sẽ xuất hiện trong video mẫu." : copy.offer}</p>
                     </div>
-                    <p className="teacher-sample-child"><span className="teacher-sample-avatar" aria-hidden="true">{selection.child.display_name.trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toLocaleUpperCase("vi-VN")}</span><span><strong>{selection.child.display_name}</strong> · {ageLabel(selection.child.age_months)}</span></p>
+                    <p className="teacher-sample-child"><span className="teacher-sample-avatar" aria-hidden="true">{shownChildName(selection.child.display_name).trim().split(/\s+/).slice(-2).map((part) => part[0]).join("").toLocaleUpperCase("vi-VN")}</span><span><strong>{shownChildName(selection.child.display_name)}</strong> · {ageLabel(selection.child.age_months)}</span></p>
                     <p className="s2l-muted-copy">{copy.until} {new Date((selection.state === "CONFIRMED" ? selection.confirmation_expires_at : selection.expires_at) ?? "").toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</p>
                     {selection.state === "OPEN" && (
                       <FormActionBar>

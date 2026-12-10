@@ -66,20 +66,22 @@ describe("Teacher class page scope (T-7a2)", () => {
     mockApis();
     vi.mocked(teacherProfileShareApi.getSharedProfile).mockResolvedValue({
       contract: "Be1ParentSharedProfileV1", share_grant_id: "grant", child_id: "a",
-      granted_fields: [], expires_at: "2027-03-06T00:00:00Z", fields: {},
+      granted_fields: ["INTERESTS_SUMMARY"], expires_at: "2027-03-06T00:00:00Z", fields: { interests_summary: "động vật" },
     });
     renderDetail();
     expect(await screen.findByText("Đang chia sẻ")).toBeTruthy();
     expect(screen.getByText("Đến 06/03/2027")).toBeTruthy();
+    expect(await screen.findByText("Theo phụ huynh: động vật")).toBeTruthy();
     expect(screen.getByText("Còn hiệu lực")).toBeTruthy();
     expect(screen.getByText("Kể chuyện và minh họa")).toBeTruthy();
     expect(screen.getByText("60 tháng", { selector: "strong" })).toBeTruthy();
   });
 
-  it("labels only unconsented synthetic profiles as test profiles and preserves load errors", async () => {
+  it("hides consent status for unconsented synthetic profiles and preserves load errors", async () => {
     mockApis({ profiles: { items: [profile("a"), { ...profile("b"), display_name: "Student b" }], activeProfileCount: 2 }, consents: [] });
     const view = renderDetail();
-    expect((await screen.findAllByText("Hồ sơ thử nghiệm")).length).toBe(2);
+    await screen.findByRole("tab", { name: "Tổng quan" });
+    expect(screen.queryByText("Hồ sơ thử nghiệm")).toBeNull();
     expect(screen.queryByText("Đồng ý")).toBeNull();
     expect(screen.getAllByRole("img", { name: "Đủ điều kiện" })).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /Student b/ }));
@@ -111,8 +113,8 @@ describe("Teacher class page scope (T-7a2)", () => {
     mockApis({ profiles: { items: [profile("a"), profile("b")], activeProfileCount: 2 }, consents: [consent("a"), consent("b")] });
     const portfolio = vi.spyOn(teacherWorkspaceApi, "portfolio").mockResolvedValue({ items: [], next_cursor: null } as never);
     renderDetail();
-    const first = await screen.findByRole("button", { name: /Synthetic a.*60 tháng/ });
-    const second = screen.getByRole("button", { name: /Synthetic b.*60 tháng/ });
+    const first = await screen.findByRole("button", { name: /^a.*60 tháng/ });
+    const second = screen.getByRole("button", { name: /^b.*60 tháng/ });
     expect(first.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(second);
     fireEvent.change(screen.getByLabelText("Tìm hồ sơ theo tên hoặc tuổi"), { target: { value: "Synthetic" } });
@@ -122,15 +124,15 @@ describe("Teacher class page scope (T-7a2)", () => {
     expect(screen.queryByRole("tab", { name: "Ghi nhận nổi bật" })).toBeNull();
     expect(portfolio).not.toHaveBeenCalled();
     expect(screen.getByRole("tab", { name: "Phụ huynh" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic b" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic a" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho b" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Thu hồi sự đồng ý cho a" })).toBeNull();
   });
   it("offers the profile history on roster rows and no support-needs entry (FEAT-116)", async () => {
     mockApis();
     renderDetail();
     await screen.findByRole("tab", { name: "Tổng quan" });
     expect(screen.queryByText("Chỉnh sửa danh sách chỉ khả dụng khi lớp đang hoạt động.")).toBeNull();
-    expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("a")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("tab", { name: "Ghi nhận nổi bật" })).toBeNull();
     expect(screen.getByRole("button", { name: "Lịch sử hồ sơ" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nhu cầu hỗ trợ" })).toBeNull();
@@ -150,25 +152,25 @@ describe("Teacher class page scope (T-7a2)", () => {
     mockApis({ profiles: new TeacherRosterApiError("Tài khoản không được phép thực hiện thao tác này.", "ACTION_NOT_ALLOWED", 403) });
     renderDetail();
     expect((await screen.findByRole("alert")).textContent).toContain("Tài khoản không được phép thực hiện thao tác này.");
-    expect(screen.queryByText("Synthetic a")).toBeNull();
+    expect(screen.queryByText("a")).toBeNull();
   });
 
   it("asks the server even when /me has no class row (the server decides 403 or 404)", async () => {
     const { profiles, consents } = mockApis({ teacherClassIds: [] });
     renderDetail();
-    expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("a")).length).toBeGreaterThan(0);
     expect(profiles).toHaveBeenCalledWith("org-test", "k1");
     expect(consents).toHaveBeenCalledWith("org-test", "k1");
     expect(screen.queryByRole("button", { name: "Chuyển lớp" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Phụ huynh" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Synthetic a" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho a" })).toBeTruthy();
   });
 
   it("keeps the API-filtered roster visible when the separate consent read fails", async () => {
     mockApis({ consents: new TeacherRosterApiError("Máy chủ bận.", "PROVIDER_UNAVAILABLE", 503) });
     renderDetail();
     expect(await screen.findByText(/Chi tiết trạng thái đồng ý của phụ huynh chưa thể tải/)).toBeTruthy();
-    expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("a")).length).toBeGreaterThan(0);
   });
 
   it("shows an ordinary safe error for an unexpected legacy CONSENT_NOT_EFFECTIVE response", async () => {
@@ -188,7 +190,7 @@ describe("Teacher class page scope (T-7a2)", () => {
     ) });
     renderDetail();
     expect(await screen.findByText(/Danh sách hồ sơ chỉ tải được một phần: Máy chủ bận/)).toBeTruthy();
-    expect(screen.getAllByText("Synthetic a").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("a").length).toBeGreaterThan(0);
   });
 
   it("explains an empty eligible list with the aggregate active count", async () => {
@@ -209,7 +211,7 @@ describe("Teacher read-only suspended class (T-7b)", () => {
     mockApis({ classes: [klass("k1", "suspended"), klass("k2")] });
     renderDetail();
     expect(await screen.findByText("Lớp tạm ngưng chỉ đọc, mọi dữ liệu vẫn được giữ.")).toBeTruthy();
-    expect((await screen.findAllByText("Synthetic a")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("a")).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Tạo hồ sơ/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Chuyển lớp" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ghi nhận sự đồng ý" })).toBeNull();
@@ -271,10 +273,10 @@ describe("Teacher consent record and revoke (GAP-04)", () => {
     expect(consentRow?.textContent).not.toContain("real-child");
     await openConsentForm();
     fireEvent.click(screen.getByRole("combobox", { name: "Chọn trẻ trong danh sách lớp" }));
-    expect(screen.getByRole("option", { name: "Synthetic a" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Synthetic a · a" })).toBeNull();
+    expect(screen.getByRole("option", { name: "a" })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "a · a" })).toBeNull();
     expect(screen.getByRole("button", { name: "Thu hồi sự đồng ý cho Học sinh · mã …hild" })).toBeTruthy();
-    expect(screen.getAllByText("Synthetic a").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("a").length).toBeGreaterThan(0);
     expect(document.body.textContent).toContain("không làm trẻ xuất hiện trong danh sách lớp");
   });
 
@@ -439,9 +441,9 @@ describe("Class age next to the Parent's shared age band (FEAT-114 revision 6)",
     renderDetail();
     expect((await screen.findAllByText("Theo phụ huynh: 72–107 tháng")).length).toBe(1);
     // The header shows status while the overview contains the age.
-    expect(screen.getByRole("button", { name: /Synthetic a.*60 tháng/ })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Synthetic a" }).parentElement?.textContent).not.toContain("tháng");
-    expect(screen.getByText(/Tuổi ghi trong lớp của Synthetic a là 60 tháng, nằm ngoài nhóm tuổi phụ huynh chia sẻ \(72–107 tháng\)/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^a.*60 tháng/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "a" }).parentElement?.textContent).not.toContain("tháng");
+    expect(screen.getByText(/Tuổi ghi trong lớp của a là 60 tháng, nằm ngoài nhóm tuổi phụ huynh chia sẻ \(72–107 tháng\)/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sửa tuổi trong lớp" })).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Phụ huynh" }));
     expect((await screen.findByText("Tuổi ghi trong lớp:")).parentElement?.textContent).toBe("Tuổi ghi trong lớp: 60 tháng · nằm ngoài nhóm tuổi phụ huynh chia sẻ");
@@ -484,7 +486,7 @@ describe("Class age next to the Parent's shared age band (FEAT-114 revision 6)",
     await waitFor(() => expect(edit).toHaveBeenCalledTimes(1));
     expect(edit).toHaveBeenCalledWith("org-test", "k1", "a", { expected_revision: 4, age_months: 80 }, expect.any(String));
     expect(await screen.findByText("Đã cập nhật tuổi trong lớp.")).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /Synthetic a.*80 tháng/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^a.*80 tháng/ })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/nằm ngoài nhóm tuổi/)).toBeNull());
     expect(screen.getAllByText("Theo phụ huynh: 72–107 tháng").length).toBe(1);
   });
@@ -519,14 +521,14 @@ describe("Class age next to the Parent's shared age band (FEAT-114 revision 6)",
     renderDetail();
     expect((await screen.findAllByText("Theo phụ huynh: 48 tháng")).length).toBe(1);
     expect(screen.queryByText(/Theo phụ huynh: 36–71 tháng/)).toBeNull();
-    expect(screen.getByRole("heading", { name: "Synthetic a" }).parentElement?.textContent).not.toContain("tháng");
+    expect(screen.getByRole("heading", { name: "a" }).parentElement?.textContent).not.toContain("tháng");
     // 60 months is inside the shared band, but the exact age wins.
-    expect(screen.getByText(/Tuổi ghi trong lớp của Synthetic a là 60 tháng, khác tuổi phụ huynh chia sẻ \(48 tháng\)/)).toBeTruthy();
+    expect(screen.getByText(/Tuổi ghi trong lớp của a là 60 tháng, khác tuổi phụ huynh chia sẻ \(48 tháng\)/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sửa tuổi trong lớp" })).toBeNull();
     profiles.mockResolvedValue({ items: [{ ...profile("a"), age_months: 48 }], activeProfileCount: 1 } as never);
     fireEvent.click(screen.getByRole("button", { name: "Dùng tuổi phụ huynh chia sẻ (48 tháng)" }));
     await waitFor(() => expect(edit).toHaveBeenCalledWith("org-test", "k1", "a", { expected_revision: 4, age_months: 48 }, expect.any(String)));
-    expect(await screen.findByRole("button", { name: /Synthetic a.*48 tháng/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^a.*48 tháng/ })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/khác tuổi phụ huynh chia sẻ/)).toBeNull());
   });
 
