@@ -25,6 +25,8 @@ export interface ProfileInput { display_name: string; age_months: number }
 
 // Backend `CreateProfileRequest` (T-7c): every profile written today is synthetic.
 export const SYNTHETIC_NAME_PREFIX = "Synthetic ";
+/** Name as shown on screen: the stored synthetic-data marker is left out. */
+export const shownChildName = (name: string) => name.startsWith(SYNTHETIC_NAME_PREFIX) ? name.slice(SYNTHETIC_NAME_PREFIX.length).trim() || name : name;
 export const PROFILE_NAME_MAX = 200;
 export const PROFILE_AGE_MONTHS = { min: 36, max: 120 } as const;
 

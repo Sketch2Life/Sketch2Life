@@ -28,7 +28,7 @@ import {
   PROFILE_AGE_MONTHS,
   PROFILE_NAME_MAX,
   STALE_RELOADED,
-  SYNTHETIC_NAME_PREFIX,
+  SYNTHETIC_NAME_PREFIX, shownChildName,
   TeacherRosterApiError,
   TeacherRosterPageError,
   keepsCommandKey,
@@ -52,7 +52,7 @@ function purposeLabel(purposeRef: string): string {
 
 function consentChildLabel(childId: string, profiles: TeacherProfile[]): string {
   const displayName = profiles.find((profile) => profile.child_id === childId)?.display_name.trim();
-  return displayName || `Học sinh · mã …${childId.slice(-4)}`;
+  return displayName ? shownChildName(displayName) : `Học sinh · mã …${childId.slice(-4)}`;
 }
 
 function NoBackendSession() {
@@ -289,6 +289,9 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
   const parentAgeMonths = isClassTeacher && selected && shareSummary?.childId === selected.child_id && typeof shareSummary.profile?.fields.age_months === "number"
     ? shareSummary.profile.fields.age_months
     : null;
+  const parentInterests = isClassTeacher && selected && shareSummary?.childId === selected.child_id
+    ? shareSummary.profile?.fields.interests_summary ?? null
+    : null;
   const parentBandText = parentAgeMonths !== null
     ? `Theo phụ huynh: ${parentAgeMonths} tháng`
     : parentBandRef ? `Theo phụ huynh: ${teacherAgeBandLabel(parentBandRef)}` : null;
@@ -358,7 +361,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
     void runCommand(createSignature, async (key) => {
       const created = await teacherRosterApi.createProfile(organizationId, classId, classRevision, profileInput, key);
       setProfileName(SYNTHETIC_NAME_PREFIX);
-      return `Đã tạo hồ sơ “${created.display_name}”. Hồ sơ này có thể xuất hiện trong danh sách lớp.`;
+      return `Đã tạo hồ sơ “${shownChildName(created.display_name)}”. Hồ sơ này có thể xuất hiện trong danh sách lớp.`;
     });
   };
 
@@ -512,7 +515,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
                     }}>
                       <option value="">Chọn trẻ trong danh sách lớp</option>
                       {visibleProfiles.map((profile) => (
-                        <option key={profile.child_id} value={profile.child_id}>{profile.display_name}</option>
+                        <option key={profile.child_id} value={profile.child_id}>{shownChildName(profile.display_name)}</option>
                       ))}
                     </Select>
                   </FormField>
@@ -554,7 +557,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
         <div className="teacher-class-layout">
           <section className="teacher-class-card" aria-labelledby="teacher-roster-title">
             <h2 id="teacher-roster-title">Học sinh</h2><TeacherSearch label="Tìm hồ sơ theo tên hoặc tuổi" value={rosterQuery} onChange={setRosterQuery} />
-            {visibleProfiles.length === 0 ? profileError && !profileHasPartialData ? null : activeProfileCount > 0 ? <p className="s2l-note">Lớp có {activeProfileCount} hồ sơ đang hoạt động nhưng chưa có hồ sơ nào đủ điều kiện hiển thị.</p> : <EmptyState title="Chưa có hồ sơ có sự đồng ý còn hiệu lực cho lớp này." /> : matchingProfiles.length === 0 ? <EmptyState title="Không có hồ sơ phù hợp." /> : <div className="teacher-class-list">{matchingProfiles.map((profile) => <button type="button" key={profile.child_id} className="teacher-class-row" aria-pressed={selected?.child_id === profile.child_id} onClick={() => { setSelectedId(profile.child_id); setMoveDraft(null); }}><span className="teacher-class-avatar" aria-hidden="true">{profile.display_name.trim().slice(0, 1) || "•"}</span><span className="teacher-class-row-name"><strong>{profile.display_name}</strong><small>{isUnconsentedSynthetic(profile) ? "Hồ sơ thử nghiệm" : `${profile.age_months} tháng`}</small></span>{!isUnconsentedSynthetic(profile) && <span className="teacher-class-dot" role="img" aria-label="Đủ điều kiện" />}</button>)}</div>}
+            {visibleProfiles.length === 0 ? profileError && !profileHasPartialData ? null : activeProfileCount > 0 ? <p className="s2l-note">Lớp có {activeProfileCount} hồ sơ đang hoạt động nhưng chưa có hồ sơ nào đủ điều kiện hiển thị.</p> : <EmptyState title="Chưa có hồ sơ có sự đồng ý còn hiệu lực cho lớp này." /> : matchingProfiles.length === 0 ? <EmptyState title="Không có hồ sơ phù hợp." /> : <div className="teacher-class-list">{matchingProfiles.map((profile) => <button type="button" key={profile.child_id} className="teacher-class-row" aria-pressed={selected?.child_id === profile.child_id} onClick={() => { setSelectedId(profile.child_id); setMoveDraft(null); }}><span className="teacher-class-avatar" aria-hidden="true">{shownChildName(profile.display_name).trim().slice(0, 1) || "•"}</span><span className="teacher-class-row-name"><strong>{shownChildName(profile.display_name)}</strong><small>{profile.age_months} tháng</small></span>{!isUnconsentedSynthetic(profile) && <span className="teacher-class-dot" role="img" aria-label="Đủ điều kiện" />}</button>)}</div>}
             {(!loading && writable) && <details className="teacher-class-create tp-collapsible">
               <summary className="tp-collapsible-summary"><span>+ Tạo hồ sơ</span><ChevronDown size={16} aria-hidden="true" /></summary>
               <div className="tp-form-column tp-collapsible-body">
@@ -568,10 +571,10 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
               </div>
             </details>}
           </section>
-          {selected && <section className="teacher-class-card teacher-class-detail" aria-label={selected.display_name}>
-            <div className="teacher-class-header"><span className="teacher-class-avatar" aria-hidden="true">{selected.display_name.trim().slice(0, 1) || "•"}</span><div><h2>{selected.display_name}</h2><p>{isUnconsentedSynthetic(selected) ? "Hồ sơ thử nghiệm" : "Đủ điều kiện"}</p></div>{writable && moveTargets.length > 0 && moveDraft?.childId !== selected.child_id && <Button className="teacher-class-move" type="button" disabled={busy} onClick={() => { setMoveDraft({ childId: selected.child_id, targetClassId: "" }); setCommandError(null); }}>Chuyển lớp</Button>}</div>
+          {selected && <section className="teacher-class-card teacher-class-detail" aria-label={shownChildName(selected.display_name)}>
+            <div className="teacher-class-header"><span className="teacher-class-avatar" aria-hidden="true">{shownChildName(selected.display_name).trim().slice(0, 1) || "•"}</span><div><h2>{shownChildName(selected.display_name)}</h2><p>{isUnconsentedSynthetic(selected) ? `${selected.age_months} tháng` : "Đủ điều kiện"}</p></div>{writable && moveTargets.length > 0 && moveDraft?.childId !== selected.child_id && <Button className="teacher-class-move" type="button" disabled={busy} onClick={() => { setMoveDraft({ childId: selected.child_id, targetClassId: "" }); setCommandError(null); }}>Chuyển lớp</Button>}</div>
                     {moveDraft?.childId === selected.child_id && (
-                      <div className="teacher-roster-move" role="group" aria-label={`Chuyển lớp cho ${selected.display_name}`}>
+                      <div className="teacher-roster-move" role="group" aria-label={`Chuyển lớp cho ${shownChildName(selected.display_name)}`}>
                         <FormField label="Lớp đích" htmlFor={`move-target-${selected.child_id}`} required help="Khi chuyển lớp, lịch sử lớp trước đó được đóng và lưu lại.">
                           <Select id={`move-target-${selected.child_id}`} aria-label="Lớp đích" value={moveDraft.targetClassId} disabled={busy} onChange={(event) => setMoveDraft({ childId: selected.child_id, targetClassId: event.target.value })}>
                             <option value="" disabled>Chọn lớp</option>
@@ -588,10 +591,10 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
                       </div>
                     )}
 
-            <TeacherClassAgeCheck key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} childName={selected.display_name} ageMonths={selected.age_months} parentBandRef={parentBandRef} parentAgeMonths={parentAgeMonths} canEdit={writable && !busy} onSaved={() => { setNotice("Đã cập nhật tuổi trong lớp."); setReload((value) => value + 1); }} />
+            <TeacherClassAgeCheck key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} childName={shownChildName(selected.display_name)} ageMonths={selected.age_months} parentBandRef={parentBandRef} parentAgeMonths={parentAgeMonths} canEdit={writable && !busy} onSaved={() => { setNotice("Đã cập nhật tuổi trong lớp."); setReload((value) => value + 1); }} />
             <div className="teacher-class-tabs" role="tablist" aria-label="Thông tin học sinh" onKeyDown={(event) => { if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return; event.preventDefault(); const index = tabs.indexOf(tab); const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length]; setTab(next); document.getElementById(`teacher-class-tab-${next}`)?.focus(); }}>{tabs.map((item) => <button key={item} id={`teacher-class-tab-${item}`} type="button" role="tab" aria-selected={tab === item} aria-controls={`teacher-class-panel-${item}`} tabIndex={tab === item ? 0 : -1} onClick={() => setTab(item)}>{item === "profile" ? "Tổng quan" : "Phụ huynh"}</button>)}</div>
             <div role="tabpanel" id={`teacher-class-panel-${tab}`} aria-labelledby={`teacher-class-tab-${tab}`}>
-              {tab === "profile" && <><div className="teacher-class-facts"><div><small>Tuổi</small><strong>{selected.age_months} tháng</strong>{parentBandText && <p>{parentBandText}</p>}</div>{!isUnconsentedSynthetic(selected) && <div><small>Đồng ý</small><strong>{consentError ? "Chưa tải được" : consents.some((consent) => consent.child_id === selected.child_id && consent.effective) ? "Còn hiệu lực" : "Chưa có hiệu lực"}</strong><p>{consents.filter((consent) => consent.child_id === selected.child_id && consent.effective).map((consent) => purposeLabel(consent.purpose_ref)).join(", ")}</p></div>}<div><small>Chia sẻ từ phụ huynh</small><strong>{isClassTeacher ? shareSummary?.childId === selected.child_id ? shareSummary.status : "Đang tải…" : "Chưa tải được"}</strong>{isClassTeacher && shareSummary?.childId === selected.child_id && shareSummary.profile && <p>Đến {formatDateDdMmYyyy(shareSummary.profile.expires_at)}</p>}</div><TeacherProfileInterestsFact key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} reloadKey={reload} /></div></>}
+              {tab === "profile" && <><div className="teacher-class-facts"><div><small>Tuổi</small><strong>{selected.age_months} tháng</strong>{parentBandText && <p>{parentBandText}</p>}</div>{!isUnconsentedSynthetic(selected) && <div><small>Đồng ý</small><strong>{consentError ? "Chưa tải được" : consents.some((consent) => consent.child_id === selected.child_id && consent.effective) ? "Còn hiệu lực" : "Chưa có hiệu lực"}</strong><p>{consents.filter((consent) => consent.child_id === selected.child_id && consent.effective).map((consent) => purposeLabel(consent.purpose_ref)).join(", ")}</p></div>}<div><small>Chia sẻ từ phụ huynh</small><strong>{isClassTeacher ? shareSummary?.childId === selected.child_id ? shareSummary.status : "Đang tải…" : "Chưa tải được"}</strong>{isClassTeacher && shareSummary?.childId === selected.child_id && shareSummary.profile && <p>Đến {formatDateDdMmYyyy(shareSummary.profile.expires_at)}</p>}</div><TeacherProfileInterestsFact key={selected.child_id} organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} reloadKey={reload} parentInterests={parentInterests} /></div></>}
               {tab === "parent" && isClassTeacher && <><TeacherParentSharePanel key={selected.child_id} expanded organizationId={organizationId ?? ""} classId={classId} childId={selected.child_id} canAccept={writable && !busy} classAgeMonths={selected.age_months} onShared={() => setShareReload((value) => value + 1)} />{renderConsents(consents.filter((consent) => consent.child_id === selected.child_id))}{consentForm}</>}
               {!isClassTeacher && renderConsents(consents.filter((consent) => consent.child_id === selected.child_id))}
             </div>
