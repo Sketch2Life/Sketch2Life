@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, configure, fireEvent, render as testRender, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, configure, fireEvent, render as testRender, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { TeacherOccurrencePage } from "../TeacherOccurrencePage";
@@ -199,6 +199,20 @@ describe("TeacherOccurrencePage: list and create", () => {
     fireEvent.click(document.querySelector<HTMLButtonElement>(".teacher-occurrence-submit")!);
     await waitFor(() => expect(create).toHaveBeenCalled());
     expect(create.mock.calls[0][0]).toEqual({ class_id: "class-1", title: "Chỉ tên", scheduled_date: null, lesson_version_ref: null });
+  });
+
+  it("filters the sessions by status with the custom dropdown", async () => {
+    mockBackend({ occurrences: [occurrenceOf("occ-1", "Buổi vẽ con mèo", { state: "APPROVED" }), occurrenceOf("occ-2", "Buổi tô màu", { state: "SAMPLE_USED" })] });
+    render(<TeacherOccurrencePage />);
+    const list = within(await screen.findByRole("region", { name: "Danh sách buổi dạy" }));
+    await list.findByRole("button", { name: /Buổi tô màu/ });
+
+    fireEvent.click(list.getByRole("combobox", { name: "Lọc theo trạng thái" }));
+    expect(screen.queryByRole("option", { name: "Đã lưu trữ", hidden: false })).toBeNull();
+    fireEvent.click(screen.getByRole("option", { name: "Đã dùng video mẫu" }));
+
+    expect(list.queryByRole("button", { name: /Buổi vẽ con mèo/ })).toBeNull();
+    expect(list.getByRole("button", { name: /Buổi tô màu/ })).toBeTruthy();
   });
 
   it("loads the next page of occurrences with the cursor", async () => {
