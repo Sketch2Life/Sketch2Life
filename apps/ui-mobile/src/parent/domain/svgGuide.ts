@@ -172,6 +172,85 @@ export type SvgTopicStrokeGuideModalDraftV1 = Readonly<{
   quality_gates_passed: ReadonlyArray<string>;
 }>;
 
+export type GuideClipV1 = Readonly<{ clip_id: string; text: string; clauses: ReadonlyArray<string> }>;
+export type GuideRegionV1 = Readonly<{ x: number; y: number; w: number; h: number }>;
+export type GuidePhotoBoxV1 = Readonly<{ x: number; y: number; w: number; h: number }>;
+export type GuidePhotoMarkV1 = GuidePhotoBoxV1 & Readonly<{
+  label: string;
+  note: string;
+  /** The ring colour a teacher chose; absent takes the colour of the part's place in the order. */
+  color?: 'orange' | 'blue' | 'green' | 'pink' | 'purple' | 'red' | null;
+}>;
+export type GuideVideoV1 = Readonly<{
+  video_id: string;
+  label_vi: string;
+  title: string;
+  author: string;
+  license: string;
+  license_url: string;
+  source_url: string;
+  aspect: number;
+  seconds: number;
+}>;
+
+export type GuidePhotoV1 = Readonly<{
+  photo_id: string; title?: string; author?: string; license?: string; license_url?: string; source_url?: string;
+  /** `illustration`: the 2D picture drawn from the recipe; `teacher`: a photo a teacher uploaded; neither carries a credit. */
+  origin?: 'illustration' | 'teacher' | 'commons';
+  /** Width over height. */
+  aspect?: number | null;
+  /** Fractions of the photo; the part to zoom into first. */
+  focus?: GuidePhotoBoxV1 | null;
+  /** Circles drawn on the photo, each with a word and a short explanation. */
+  marks?: ReadonlyArray<GuidePhotoMarkV1>;
+}>;
+/** A video a teacher linked (YouTube or Vimeo), played in a sandboxed player. */
+export type GuideEmbedV1 = Readonly<{
+  provider: 'youtube' | 'vimeo';
+  video_ref: string;
+  label_vi: string;
+  start: number;
+  end: number;
+  embed_url: string;
+}>;
+export type GuideLearningStepV1 = Readonly<{
+  step_index: number;
+  term_vi: string;
+  callout_vi: string;
+  /** A rectangle on the 0 to 100 drawing grid. */
+  region: GuideRegionV1;
+  knowledge: Readonly<{ core_vi: string; more_vi: string; challenge_vi: string; answer_vi?: string; facts_vi?: ReadonlyArray<string> }>;
+  voice: Readonly<{ core: GuideClipV1; more: GuideClipV1; challenge?: GuideClipV1 | null; answer?: GuideClipV1 | null }>;
+  /** The picture the rings are on: the whole drawing with this step's part circled (an older guide: its single picture). */
+  photo?: GuidePhotoV1;
+  /** A close-up of this very part with no ring: shown large, the whole drawing small beside it. Older servers do not send it. */
+  closeup?: GuidePhotoV1 | null;
+  /** Short silent clips of what this part does, shown after the voice has finished. */
+  videos?: ReadonlyArray<GuideVideoV1>;
+  /** Videos a teacher linked; absent in the built-in guides. */
+  embeds?: ReadonlyArray<GuideEmbedV1>;
+  /** Each circled part with its own spoken explanation, read one after another. */
+  tour?: ReadonlyArray<Readonly<{ label: string; clip: GuideClipV1 }>>;
+}>;
+/** What each step teaches beside its strokes (FEAT-113). Optional: older servers do not send it. */
+export type GuideLearningV1 = Readonly<{
+  schema_version: 'sketch2life.guide-learning.v1';
+  subject_id: string;
+  topic_id: string;
+  review_status: 'DRAFT' | 'APPROVED';
+  voice_id: string;
+  overview: Readonly<{
+    what_vi: string; group_vi: string; daily_life_vi: string; safety_vi: string; try_at_home_vi: string;
+    intro: GuideClipV1;
+  }>;
+  steps: ReadonlyArray<GuideLearningStepV1>;
+  closing: Readonly<{
+    ask_find_vi: string; ask_recall_vi: string; riddle_vi: string; recap_vi: string; say: GuideClipV1;
+  }>;
+  /** A real photograph of the subject with the credit its licence asks for. */
+  photo?: GuidePhotoV1 | null;
+}>;
+
 export type SvgTopicStrokeGuideSourceDraftV1 = Readonly<{
   contract: 'SvgTopicStrokeGuideSourceDraftV1';
   request_id: string;
@@ -202,6 +281,7 @@ export type SvgTopicStrokeGuideSourceDraftV1 = Readonly<{
   document: SvgDocumentV1;
   document_sha256: string;
   guide: SvgTopicStrokeGuideV1;
+  learning?: GuideLearningV1 | null;
   path_count: number;
   stage_count: number;
   quality_gates_passed: ReadonlyArray<string>;
@@ -487,4 +567,13 @@ export function estimateSvgPathLength(pathData: string): number {
   }
 
   return Number.isFinite(length) ? Math.max(length, 1) : 1;
+}
+
+/** A drawing guide a teacher or admin shared with parents: a built-in subject with a teacher's words, or a new subject made from a picture. */
+export interface SharedGuideItemV1 {
+  kind: 'guide' | 'subject';
+  id: string;
+  subject_id: string;
+  name_vi: string;
+  step_count: number;
 }

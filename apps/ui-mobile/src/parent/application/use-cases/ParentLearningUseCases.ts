@@ -1,4 +1,5 @@
 import { parseSceneStills, type SceneStills } from '../../domain/sceneStills';
+import type { SharedGuideItemV1 } from '../../domain/svgGuide';
 import { createParentActionIdentity } from '../ports/ParentPorts';
 import type {
   ParentActionIdentity,
@@ -53,6 +54,15 @@ export class ParentLearningUseCases {
   listTopicSuggestions(draftId: string, excludedSetIds: string[], requestId: string): Promise<ParentTopicSuggestionSetV1> {
     return this.api.listTopicSuggestions(draftId, excludedSetIds, requestId);
   }
+  guidePhotoSource(photoId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    return this.api.guidePhotoSource(photoId);
+  }
+  guideVideoSource(videoId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    return this.api.guideVideoSource(videoId);
+  }
+  guideAudioSource(clipId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    return this.api.guideAudioSource(clipId);
+  }
   listDrawingSubjectSuggestions(input: {
     draftId: string; topicId: string; topic: string; excludedSetIds: string[]; excludedSubjects?: string[]; requestId: string;
   }): Promise<ParentDrawingSubjectSuggestionSetV1> {
@@ -67,6 +77,12 @@ export class ParentLearningUseCases {
 
   generateSketchGuide(topic: string, intendedSubject?: string) {
     return this.api.generateSketchGuide(topic, intendedSubject);
+  }
+  sharedGuides() {
+    return this.api.sharedGuides();
+  }
+  openSharedGuide(item: SharedGuideItemV1) {
+    return this.api.openSharedGuide(item);
   }
   async createRunBeforeDrawingV1(input: {
     profileId: string;

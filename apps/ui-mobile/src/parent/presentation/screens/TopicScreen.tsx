@@ -21,10 +21,7 @@ export function TopicScreen(props: Props): React.JSX.Element {
   >
     <View style={styles.heading}>
       <View style={styles.headingTitle}><SectionTitle>Bé muốn khám phá gì?</SectionTitle></View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Đổi ba chủ đề gợi ý" onPress={props.onRefresh} disabled={props.loading} style={styles.refresh}>
-        {props.loading ? <ActivityIndicator size="small" color={palette.violet} /> : <Ionicons name="shuffle-outline" size={18} color={palette.violet} accessible={false} />}
-        <Text style={styles.refreshLabel}>Đổi thẻ</Text>
-      </Pressable>
+      {/* FEAT-113: the three topics are fixed, so there is nothing to shuffle. */}
     </View>
     {props.error ? <Notice text={props.error} tone="error" /> : null}
     {props.loading && props.cards.length === 0 ? <View style={styles.loading}><ActivityIndicator color={palette.violet} /><Text style={styles.description}>Đang chọn gợi ý…</Text></View> : null}

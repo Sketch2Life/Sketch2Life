@@ -11,6 +11,8 @@ const TOPIC_VISUALS: Readonly<Record<string, TopicVisual>> = {
   animals: { image: require('../../../../assets/topics/topic-animals-landscape.png'), color: '#80C7F5', icon: 'paw-outline' },
   nature: { image: require('../../../../assets/topics/topic-nature-landscape.png'), color: '#82C7F5', icon: 'leaf-outline' },
   transport: { image: require('../../../../assets/topics/topic-transport.png'), color: '#B9E0FF', icon: 'car-outline' },
+  // FEAT-113: no approved picture yet for professions, so it shows an icon (see the FEAT-113 status).
+  professions: { color: '#FFE3C2', icon: 'people-outline' },
   ocean: { image: require('../../../../assets/topics/topic-ocean.png'), color: '#B7EAF7', icon: 'fish-outline' },
   space: { image: require('../../../../assets/topics/topic-space-landscape.png'), color: '#30206F', icon: 'planet-outline' },
   'fairy-tale': { image: require('../../../../assets/topics/topic-fairy-tale.png'), color: '#F6D9F2', icon: 'sparkles-outline' },
@@ -41,6 +43,9 @@ const SUBJECT_ICONS: Readonly<Record<string, keyof typeof Ionicons.glyphMap>> = 
   cloud: 'cloud-outline', rainbow: 'color-palette-outline', sun: 'sunny-outline',
   home: 'home-outline', school: 'school-outline', house: 'home-outline',
   apple: 'nutrition-outline', bread: 'restaurant-outline', cake: 'restaurant-outline',
+  chicken: 'paw-outline', duck: 'paw-outline', astronaut: 'rocket-outline', farmer: 'leaf-outline',
+  doctor: 'medkit-outline', teacher: 'book-outline', chef: 'restaurant-outline',
+  firefighter: 'flame-outline', police: 'shield-outline',
   drum: 'musical-notes-outline', guitar: 'musical-notes-outline', ball: 'football-outline',
 };
 

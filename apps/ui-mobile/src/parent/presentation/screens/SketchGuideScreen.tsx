@@ -10,6 +10,7 @@ import { ButtonRow, Card, Notice, PrimaryButton, ScreenFrame, SecondaryButton, T
 import { pathQuestion } from '../components/pathQuestions';
 import { narrationKey, useGuideNarration } from '../components/guideNarration';
 import { ProgressiveSvgGuide } from '../components/ProgressiveSvgGuide';
+import { GuideLearningCard } from '../components/GuideLearningCard';
 
 type Props = {
   topic: string;
@@ -17,6 +18,9 @@ type Props = {
   packKey?: string;
   layout: ParentSvgGuidePageV1 | null;
   draft: SvgTopicStrokeGuideDraftV1 | null;
+  audioSource?: (clipId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
+  photoSource?: (photoId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
+  videoSource?: (videoId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
   catalogChecked: boolean;
   busy: boolean;
   error: string;
@@ -26,7 +30,12 @@ type Props = {
   onBack: () => void;
 };
 
+/** A new guide starts a new screen state, so no step carries over from the previous one. */
 export function SketchGuideScreen(props: Props): React.JSX.Element {
+  return <SketchGuideScreenBody key={props.draft?.request_id ?? 'no-draft'} {...props} />;
+}
+
+function SketchGuideScreenBody(props: Props): React.JSX.Element {
   const [stageIndex, setStageIndex] = useState(0);
   const [selectedId, setSelectedId] = useState('');
   const [draftAccepted, setDraftAccepted] = useState(false);
@@ -49,6 +58,10 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
   const isDraft = props.draft !== null;
   const isRecipe = props.draft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
     && props.draft.derivation.method === 'AUTHORED_SHAPE_RECIPE_V1';
+  const learning = props.draft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
+    && props.draft.learning?.steps.length === guide?.stages.length
+    ? props.draft.learning
+    : null;
   const stage = guide?.stages[stageIndex] ?? null;
   const stageCount = guide?.stages.length ?? 0;
   const guideValid = Boolean(
@@ -67,7 +80,8 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
   }, [props.topic, props.layout, props.draft?.request_id]);
 
   const pathGuide = Boolean(props.packKey && isRecipe && guideValid);
-  const narration = useGuideNarration(pathGuide, narrationKey(
+  // A guide that carries voiced learning clips (FEAT-113) speaks with them, not with the device voice.
+  const narration = useGuideNarration(pathGuide && !learning, narrationKey(
     props.subjectId,
     referenceDraft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
       ? referenceDraft.derivation.source_guide_sha256 : null,
@@ -150,10 +164,11 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
             finalQuestion={pathGuide ? pathQuestion(props.packKey) : undefined}
           />
         </View>
-        {pathGuide && narration.muted !== null ? <TextButton
+        {pathGuide && !learning && narration.muted !== null ? <TextButton
           label={narration.muted ? 'Bật lời hướng dẫn' : 'Tắt lời hướng dẫn'}
           onPress={narration.toggle}
         /> : null}
+        {learning ? <GuideLearningCard learning={learning} stageIndex={stageIndex} stageCount={stageCount} audioSource={props.audioSource} photoSource={props.photoSource} videoSource={props.videoSource} /> : null}
         {showFinalReferenceAlongside && referenceSource ? <Text style={{
           color: palette.muted,
           fontSize: 13,

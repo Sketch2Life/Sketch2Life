@@ -9,7 +9,7 @@ import type { ParentActionIdentity } from '../../application/ports/ParentPorts';
 import type { ParentApplicationModule } from '../../application/ports/ParentApplicationModule';
 import { parseStoryDraft } from '../../domain/storyDraft';
 import { resolveResumeProfile, waitForPendingResult } from '../../application/parentResilience';
-import type { SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
+import type { SharedGuideItemV1, SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
 import { sketchGuideFailureMessage, sketchGuideRequestSubject } from './sketchGuideFlow';
 import { isResolvedTopicConsistent } from '../../domain/topicMatching';
 import {
@@ -180,6 +180,7 @@ export function useParentController(application: ParentApplicationModule) {
   const [pathGuideEnabled, setPathGuideEnabled] = useState(true);
   const guideEnabled = pathLesson ? pathGuideEnabled : standardGuideEnabled;
   const setGuideEnabled = pathLesson ? setPathGuideEnabled : setStandardGuideEnabled;
+  const [sharedGuides, setSharedGuides] = useState<SharedGuideItemV1[]>([]);
   const [guideBase64, setGuideBase64] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
   const [guideDraft, setGuideDraft] = useState<SvgTopicStrokeGuideDraftV1 | null>(null);
@@ -666,7 +667,7 @@ export function useParentController(application: ParentApplicationModule) {
       const customInputRequired = result.generation_source === 'CUSTOM_INPUT_REQUIRED';
       const cardShapeValid = customInputRequired
         ? cards.length === 0 && result.topic_id.startsWith('custom-')
-        : cards.length === 3 && new Set(cards.map((card) => card.subject_id)).size === 3;
+        : cards.length >= 3 && cards.length <= 5 && new Set(cards.map((card) => card.subject_id)).size === cards.length;
       if (result.contract !== 'ParentDrawingSubjectSuggestionSetV1'
         || result.request_id !== requestId
         || result.draft_id !== topicDraftId
@@ -713,9 +714,10 @@ export function useParentController(application: ParentApplicationModule) {
       if (result.request_id !== requestId
         || result.generation_source !== 'CURATED_CATALOG'
         || result.draft_id !== topicDraftId
-        || result.cards.length !== 3
+        || result.cards.length < 3
+        || result.cards.length > 5
         || result.topic_id !== selectedTopicId
-        || new Set(result.cards.map((card) => card.subject_id)).size !== 3
+        || new Set(result.cards.map((card) => card.subject_id)).size !== result.cards.length
         || subjectSuggestionSets.some((set) => set.set_id === result.set_id)) {
         throw new ParentApplicationError('PARENT_SUBJECT_SUGGESTION_INVALID', 'Chưa nhận được ba gợi ý khác cho chủ đề này.');
       }
@@ -1019,6 +1021,30 @@ export function useParentController(application: ParentApplicationModule) {
     } finally {
       invitationActionsInFlight.current.delete(actionKey);
       setLessonLoadingId('');
+    }
+  }
+
+  // Guides teachers and admins shared with parents; read once the parent turns the drawing hint on.
+  useEffect(() => {
+    if (!guideEnabled) return;
+    let alive = true;
+    application.learning.sharedGuides().then((items) => { if (alive) setSharedGuides(items); }).catch(() => { if (alive) setSharedGuides([]); });
+    return () => { alive = false; };
+  }, [guideEnabled, application]);
+
+  async function openSharedGuide(item: SharedGuideItemV1): Promise<void> {
+    if (guideBusy) return;
+    setGuideBase64('');
+    setGuideError('');
+    setGuideBusy(true);
+    try {
+      setGuideDraft(await application.learning.openSharedGuide(item));
+      setStep('sketch-guide');
+    } catch (cause) {
+      setGuideDraft(null);
+      setGuideError(sketchGuideFailureMessage(cause));
+    } finally {
+      setGuideBusy(false);
     }
   }
 
@@ -3021,8 +3047,11 @@ export function useParentController(application: ParentApplicationModule) {
     beginLessonPath: () => { setPathLesson(null); void openLessons('picker'); },
     selectTopicCard, setCustomTopic, refreshTopicSuggestions, continueTopicSelection, skipTopicSelection,
     selectDrawingSubject, setCustomSubject, validateCustomDrawingSubject, refreshSubjectSuggestions,
+    guideAudioSource: (clipId: string) => application.learning.guideAudioSource(clipId),
+    guidePhotoSource: (photoId: string) => application.learning.guidePhotoSource(photoId),
+    guideVideoSource: (videoId: string) => application.learning.guideVideoSource(videoId),
     continueFromSubjectSelection,
-    galleryMode, galleryLesson, lessonInvitations, groupInvitations, accountError, guideEnabled, setGuideEnabled,
+    galleryMode, galleryLesson, lessonInvitations, groupInvitations, accountError, guideEnabled, setGuideEnabled, sharedGuides, openSharedGuide,
     guideBase64, guideDraft, guideBusy, guideError, photo, setPhoto, audio, setAudio,
     contextRun, contextConfirmed, candidate, subject, setSubject, subjectConfirmed, understandingRevision,
     activitySuggestions, selectedActivityIndex, activityBusy, activityAttempted,

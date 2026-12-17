@@ -27,10 +27,7 @@ export function DrawingSubjectScreen(props: Props): React.JSX.Element {
           : <Ionicons name={topicVisual.icon} size={22} color={palette.violet} accessible={false} />}
       </View>
       <Text style={styles.topic}>{props.topic}</Text>
-      {!needsCustomSubject ? <Pressable accessibilityRole="button" accessibilityLabel="Đổi ba gợi ý đối tượng" onPress={props.onRefresh} disabled={props.loading} style={styles.shuffle}>
-        {props.loading ? <ActivityIndicator size="small" color={palette.violet} /> : <Ionicons name="shuffle-outline" size={18} color={palette.violet} accessible={false} />}
-        <Text style={styles.shuffleLabel}>Đổi thẻ</Text>
-      </Pressable> : null}
+      {/* FEAT-113: a topic lists all of its fixed subjects, so there is nothing to shuffle. */}
     </View>
     {props.error ? <Notice text={props.error} tone="error" /> : null}
     <View style={styles.list}>
