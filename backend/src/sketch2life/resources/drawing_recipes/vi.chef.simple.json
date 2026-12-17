@@ -1,454 +1,286 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "chef",
- "level": "simple",
- "title_vi": "Vẽ đầu bếp",
- "aliases": [
-  "đầu bếp",
-  "chef"
- ],
- "steps": [
-  {
-   "part": "đầu",
-   "instruction_vi": "Vẽ một hình tròn làm đầu.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "chef",
+  "level": "simple",
+  "title_vi": "Vẽ đầu bếp",
+  "aliases": [
+    "đầu bếp",
+    "bếp trưởng",
+    "thợ nấu ăn",
+    "chef"
+  ],
+  "steps": [
     {
-     "shape": "curve",
-     "points": [
-      [
-       30,
-       26
-      ],
-      [
-       28.7,
-       28.4
-      ],
-      [
-       28,
-       31.1
-      ],
-      [
-       28,
-       34
-      ],
-      [
-       28,
-       40
-      ],
-      [
-       31,
-       45
-      ],
-      [
-       35,
-       48
-      ],
-      [
-       38,
-       50.6
-      ],
-      [
-       42,
-       52
-      ],
-      [
-       46,
-       52
-      ],
-      [
-       50,
-       52
-      ],
-      [
-       54,
-       50.6
-      ],
-      [
-       57,
-       48
-      ],
-      [
-       61,
-       45
-      ],
-      [
-       64,
-       40
-      ],
-      [
-       64,
-       34
-      ],
-      [
-       64,
-       31.1
-      ],
-      [
-       63.3,
-       28.4
-      ],
-      [
-       62,
-       26
+      "part": "áo",
+      "instruction_vi": "Vẽ áo bếp trắng rộng.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              12,
+              96
+            ],
+            [
+              14,
+              74
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              70,
+              62
+            ],
+            [
+              86,
+              74
+            ],
+            [
+              88,
+              96
+            ]
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "line",
+          "from": [
+            50,
+            70
+          ],
+          "to": [
+            50,
+            96
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "mặt",
-   "instruction_vi": "Chấm hai mắt, vẽ miệng cười trên mặt.",
-   "strokes": [
-    {
-     "shape": "dot",
-     "center": [
-      40,
-      35
-     ],
-     "radius": 1.5
     },
     {
-     "shape": "dot",
-     "center": [
-      52,
-      35
-     ],
-     "radius": 1.5
+      "part": "đầu",
+      "instruction_vi": "Vẽ cổ và đầu tròn.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            44,
+            59
+          ],
+          "width": 12,
+          "height": 8,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            44
+          ],
+          "radius": 19,
+          "fill": "#f6d3b3"
+        }
+      ]
     },
     {
-     "shape": "curve",
-     "points": [
-      [
-       41,
-       41
-      ],
-      [
-       44,
-       45
-      ],
-      [
-       48,
-       45
-      ],
-      [
-       51,
-       41
+      "part": "mũ",
+      "instruction_vi": "Vẽ mũ bếp cao có nếp.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            32,
+            24
+          ],
+          "width": 36,
+          "height": 9,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            50,
+            14
+          ],
+          "rx": 20,
+          "ry": 9,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            34,
+            17
+          ],
+          "radius": 8,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            66,
+            17
+          ],
+          "radius": 8,
+          "fill": "#ffffff"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "thân",
-   "instruction_vi": "Vẽ thân áo dưới đầu.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       35,
-       48
-      ],
-      [
-       31,
-       73
-      ],
-      [
-       61,
-       73
-      ],
-      [
-       57,
-       48
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "tay",
-   "instruction_vi": "Vẽ hai tay hai bên.",
-   "strokes": [
-    {
-     "shape": "line",
-     "from": [
-      34,
-      54
-     ],
-     "to": [
-      24,
-      66
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       58,
-       54
-      ],
-      [
-       67,
-       64
-      ],
-      [
-       74,
-       57
+      "part": "mắt",
+      "instruction_vi": "Vẽ hai mắt và miệng cười.",
+      "strokes": [
+        {
+          "shape": "dot",
+          "center": [
+            43,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "dot",
+          "center": [
+            57,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              43,
+              54
+            ],
+            [
+              46.5,
+              58
+            ],
+            [
+              53.5,
+              58
+            ],
+            [
+              57,
+              54
+            ]
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            38,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            62,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "chân",
-   "instruction_vi": "Vẽ hai chân và bàn chân.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       32,
-       92
-      ],
-      [
-       36,
-       92
-      ],
-      [
-       39,
-       73
-      ],
-      [
-       53,
-       73
-      ],
-      [
-       56,
-       92
-      ],
-      [
-       60,
-       92
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "mũ",
-   "instruction_vi": "Vẽ mũ đầu bếp phồng và tạp dề.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       30,
-       22.48
-      ],
-      [
-       30,
-       20.43
-      ],
-      [
-       30,
-       18.37
-      ],
-      [
-       30,
-       16.32
-      ],
-      [
-       23,
-       16.32
-      ],
-      [
-       23,
-       8.4
-      ],
-      [
-       31,
-       8.4
-      ],
-      [
-       32,
-       4
-      ],
-      [
-       41,
-       4
-      ],
-      [
-       46,
-       8.4
-      ],
-      [
-       51,
-       4
-      ],
-      [
-       60,
-       4
-      ],
-      [
-       61,
-       8.4
-      ],
-      [
-       69,
-       8.4
-      ],
-      [
-       69,
-       16.32
-      ],
-      [
-       62,
-       16.32
-      ],
-      [
-       62,
-       18.37
-      ],
-      [
-       62,
-       20.43
-      ],
-      [
-       62,
-       22.48
-      ]
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       30,
-       22.48
-      ],
-      [
-       62,
-       22.48
-      ],
-      [
-       62,
-       26
-      ],
-      [
-       30,
-       26
-      ],
-      [
-       30,
-       22.48
+      "part": "khăn quàng",
+      "instruction_vi": "Vẽ khăn quàng cổ màu đỏ.",
+      "strokes": [
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              38,
+              63
+            ],
+            [
+              62,
+              63
+            ],
+            [
+              50,
+              80
+            ]
+          ],
+          "fill": "#e63946"
+        }
       ]
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       39,
-       53
-      ],
-      [
-       39,
-       56
-      ],
-      [
-       53,
-       56
-      ],
-      [
-       39,
-       56
-      ],
-      [
-       39,
-       62
-      ],
-      [
-       35,
-       70
-      ],
-      [
-       57,
-       70
-      ],
-      [
-       53,
-       62
-      ],
-      [
-       53,
-       53
+      "part": "cúc áo",
+      "instruction_vi": "Vẽ hàng cúc áo ở giữa.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            44,
+            84
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            44,
+            91
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            56,
+            87
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "vá",
-   "instruction_vi": "Vẽ cái vá múc canh.",
-   "strokes": [
+    },
     {
-     "shape": "curve",
-     "points": [
-      [
-       72,
-       48
-      ],
-      [
-       74,
-       57
-      ],
-      [
-       76,
-       66
-      ],
-      [
-       78,
-       75
-      ],
-      [
-       78,
-       72
-      ],
-      [
-       95,
-       72
-      ],
-      [
-       95,
-       75
-      ],
-      [
-       95,
-       78
-      ],
-      [
-       78,
-       78
-      ],
-      [
-       78,
-       75
-      ],
-      [
-       78,
-       87
-      ],
-      [
-       95,
-       87
-      ],
-      [
-       95,
-       75
+      "part": "muôi",
+      "instruction_vi": "Vẽ tay cầm chiếc muôi.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            86,
+            86
+          ],
+          "radius": 5,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "line",
+          "from": [
+            86,
+            86
+          ],
+          "to": [
+            90,
+            58
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            90,
+            52
+          ],
+          "rx": 5,
+          "ry": 4.5,
+          "fill": "#b0b7c3"
+        }
       ]
-     ]
     }
-   ]
-  }
- ]
+  ]
 }

@@ -31,7 +31,12 @@ def test_every_subject_has_exactly_one_guide() -> None:
     # FEAT-099: one level only, the one written for about 6 to 10 years.
     assert len(SUBJECTS) == 150
     assert PATH_ONLY_SUBJECTS.isdisjoint(SUBJECTS)
-    expected = sorted(f"vi.{subject}.simple.json" for subject in set(SUBJECTS) | PATH_ONLY_SUBJECTS)
+    # FEAT-113: profession recipes sit beside the catalog ones until catalog v3 lists them.
+    professions = {"doctor", "teacher", "chef", "firefighter", "police", "farmer"}
+    assert professions.isdisjoint(SUBJECTS)
+    expected = sorted(
+        f"vi.{subject}.simple.json" for subject in {*SUBJECTS, *PATH_ONLY_SUBJECTS, *professions}
+    )
     assert [path.name for path in FILES] == expected
 
 
@@ -39,10 +44,14 @@ def test_every_subject_has_exactly_one_guide() -> None:
 def test_occupation_recipe_and_aliases(subject: str) -> None:
     path = RECIPE_DIRECTORY / f"vi.{subject}.simple.json"
     recipe = parse_recipe(json.loads(path.read_text(encoding="utf-8")))
-    assert 5 <= len(recipe.steps) <= 7
-    assert sum(len(step.strokes) for step in recipe.steps) <= 14
+    # The FEAT-113 job recipes (steps of several strokes) are longer than the first-wave one.
+    steps, strokes = (7, 14) if subject == "police_officer" else (9, 24)
+    assert 5 <= len(recipe.steps) <= steps
+    assert sum(len(step.strokes) for step in recipe.steps) <= strokes
+    # ``police`` (FEAT-113 guide packs) and ``police_officer`` (story and learning path) share words.
+    same = {subject, "police"} if subject == "police_officer" else {subject}
     for alias in recipe.aliases:
-        assert find_recipe([alias]).subject_id == subject
+        assert find_recipe([alias]).subject_id in same
     assert build_recipe_guide([recipe.aliases[0]]) is not None
 
 

@@ -1,0 +1,301 @@
+{
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "police",
+  "level": "simple",
+  "title_vi": "Vẽ công an",
+  "aliases": [
+    "công an",
+    "chú công an",
+    "cảnh sát",
+    "police"
+  ],
+  "steps": [
+    {
+      "part": "áo",
+      "instruction_vi": "Vẽ áo đồng phục rộng.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              12,
+              96
+            ],
+            [
+              14,
+              74
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              70,
+              62
+            ],
+            [
+              86,
+              74
+            ],
+            [
+              88,
+              96
+            ]
+          ],
+          "fill": "#26408b"
+        }
+      ]
+    },
+    {
+      "part": "đầu",
+      "instruction_vi": "Vẽ cổ và đầu tròn.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            44,
+            59
+          ],
+          "width": 12,
+          "height": 8,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            44
+          ],
+          "radius": 19,
+          "fill": "#f6d3b3"
+        }
+      ]
+    },
+    {
+      "part": "mũ",
+      "instruction_vi": "Vẽ mũ có vành che trước.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              31,
+              30
+            ],
+            [
+              32,
+              14
+            ],
+            [
+              68,
+              14
+            ],
+            [
+              69,
+              30
+            ],
+            [
+              31,
+              30
+            ]
+          ],
+          "fill": "#26408b"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            30,
+            28
+          ],
+          "width": 40,
+          "height": 7,
+          "fill": "#111827"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              34,
+              36
+            ],
+            [
+              66,
+              36
+            ],
+            [
+              72,
+              42
+            ],
+            [
+              28,
+              42
+            ],
+            [
+              34,
+              36
+            ]
+          ],
+          "fill": "#111827"
+        }
+      ]
+    },
+    {
+      "part": "mắt",
+      "instruction_vi": "Vẽ hai mắt và miệng cười.",
+      "strokes": [
+        {
+          "shape": "dot",
+          "center": [
+            43,
+            49
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "dot",
+          "center": [
+            57,
+            49
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              43,
+              56
+            ],
+            [
+              46.5,
+              60
+            ],
+            [
+              53.5,
+              60
+            ],
+            [
+              57,
+              56
+            ]
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            38,
+            54
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            62,
+            54
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        }
+      ]
+    },
+    {
+      "part": "huy hiệu",
+      "instruction_vi": "Vẽ huy hiệu vàng trên mũ.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            21
+          ],
+          "radius": 4.5,
+          "fill": "#ffd166"
+        }
+      ]
+    },
+    {
+      "part": "cà vạt",
+      "instruction_vi": "Vẽ cà vạt giữa cổ áo.",
+      "strokes": [
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              44,
+              63
+            ],
+            [
+              56,
+              63
+            ],
+            [
+              50,
+              70
+            ]
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              47,
+              66
+            ],
+            [
+              53,
+              66
+            ],
+            [
+              55,
+              84
+            ],
+            [
+              50,
+              90
+            ],
+            [
+              45,
+              84
+            ],
+            [
+              47,
+              66
+            ]
+          ],
+          "fill": "#111827"
+        }
+      ]
+    },
+    {
+      "part": "túi áo",
+      "instruction_vi": "Vẽ hai túi áo hai bên.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            22,
+            78
+          ],
+          "width": 14,
+          "height": 12,
+          "fill": "#1d3470"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            64,
+            78
+          ],
+          "width": 14,
+          "height": 12,
+          "fill": "#1d3470"
+        }
+      ]
+    }
+  ]
+}

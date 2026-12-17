@@ -28,7 +28,7 @@ from sketch2life.contracts.schemas.parent_topic_suggestions import (
     ParentSubjectResolutionV1,
     ParentTopicSuggestionSetV1,
 )
-from sketch2life.resources.parent_topic_catalog_vi_v2 import CATALOG_REVISION, TOPICS
+from sketch2life.resources.parent_topic_catalog_vi_v3 import CATALOG_REVISION, TOPICS
 from sketch2life.infrastructure.ai.modal_function_client import (
     MODEL_ID,
     MODEL_REVISION,
@@ -314,6 +314,7 @@ def get_drawing_subject_suggestions(
             catalog_revision=CATALOG_REVISION,
             candidate_ids=subject_ids,
             excluded_ids=service.excluded_subject_ids(category_id, tuple(exclude_subjects)),
+            batch_size=len(subject_ids),
             request_fingerprint=_rotation_fingerprint(
                 draft_id=draft_id,
                 rotation_kind="SUBJECT",
