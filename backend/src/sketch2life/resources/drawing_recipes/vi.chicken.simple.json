@@ -1,325 +1,386 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "chicken",
- "level": "simple",
- "title_vi": "Vẽ con gà",
- "aliases": [
-  "gà",
-  "con gà",
-  "gà con",
-  "gà mái",
-  "gà trống",
-  "con gà mái",
-  "con gà trống",
-  "chicken",
-  "rooster",
-  "hen"
- ],
- "steps": [
-  {
-   "part": "bụng",
-   "instruction_vi": "Vẽ một nét cong dài làm bụng.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "chicken",
+  "level": "simple",
+  "title_vi": "Vẽ con gà",
+  "aliases": [
+    "gà",
+    "con gà",
+    "gà con",
+    "gà mái",
+    "gà trống",
+    "con gà mái",
+    "con gà trống",
+    "chicken",
+    "rooster",
+    "hen"
+  ],
+  "steps": [
     {
-     "shape": "curve",
-     "points": [
-      [
-       25,
-       47
-      ],
-      [
-       17,
-       71
-      ],
-      [
-       24,
-       83
-      ],
-      [
-       47,
-       83
-      ],
-      [
-       69,
-       83
-      ],
-      [
-       78,
-       57
-      ],
-      [
-       75,
-       43
+      "part": "bụng",
+      "instruction_vi": "Vẽ thân gà tròn làm bụng.",
+      "strokes": [
+        {
+          "shape": "oval",
+          "center": [
+            50,
+            62
+          ],
+          "rx": 28,
+          "ry": 24,
+          "fill": "#f7d58a"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đầu",
-   "instruction_vi": "Vẽ vòng cung tròn làm đầu.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       75,
-       43
-      ],
-      [
-       84,
-       27
-      ],
-      [
-       81,
-       18
-      ],
-      [
-       67,
-       18
-      ],
-      [
-       55,
-       19
-      ],
-      [
-       52,
-       28
-      ],
-      [
-       55,
-       43
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "lưng",
-   "instruction_vi": "Nối đầu với bụng bằng nét cong làm lưng.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       55,
-       43
-      ],
-      [
-       46,
-       51
-      ],
-      [
-       36,
-       52
-      ],
-      [
-       25,
-       47
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đuôi",
-   "instruction_vi": "Vẽ ba chiếc lông cong làm đuôi.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       25,
-       47
-      ],
-      [
-       17,
-       44
-      ],
-      [
-       11,
-       38
-      ],
-      [
-       10,
-       28
-      ]
-     ]
     },
     {
-     "shape": "curve",
-     "points": [
-      [
-       25,
-       48
-      ],
-      [
-       17,
-       49
-      ],
-      [
-       9,
-       46
-      ],
-      [
-       6,
-       38
+      "part": "đầu",
+      "instruction_vi": "Vẽ vòng tròn làm đầu.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            34,
+            36
+          ],
+          "radius": 13,
+          "fill": "#f7d58a"
+        }
       ]
-     ]
     },
     {
-     "shape": "curve",
-     "points": [
-      [
-       23,
-       52
-      ],
-      [
-       17,
-       56
-      ],
-      [
-       12,
-       57
-      ],
-      [
-       7,
-       53
+      "part": "lưng",
+      "instruction_vi": "Vẽ nét cong làm lưng gà.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              46,
+              41
+            ],
+            [
+              56,
+              43
+            ],
+            [
+              66,
+              47
+            ],
+            [
+              72,
+              54
+            ]
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "mào",
-   "instruction_vi": "Vẽ mào trên đầu, thêm mỏ nhọn và mắt.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       61,
-       19
-      ],
-      [
-       58,
-       7
-      ],
-      [
-       66,
-       8
-      ],
-      [
-       68,
-       17
-      ],
-      [
-       70,
-       7
-      ],
-      [
-       79,
-       9
-      ],
-      [
-       75,
-       21
-      ]
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       79,
-       28
-      ],
-      [
-       92,
-       33
-      ],
-      [
-       79,
-       37
+      "part": "đuôi",
+      "instruction_vi": "Vẽ ba chiếc lông đuôi cong.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              76,
+              53
+            ],
+            [
+              82,
+              42
+            ],
+            [
+              90,
+              32
+            ],
+            [
+              93,
+              36
+            ],
+            [
+              87,
+              48
+            ],
+            [
+              80,
+              57
+            ],
+            [
+              76,
+              53
+            ]
+          ],
+          "fill": "#d9534f"
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              77,
+              58
+            ],
+            [
+              86,
+              52
+            ],
+            [
+              94,
+              48
+            ],
+            [
+              95,
+              53
+            ],
+            [
+              87,
+              62
+            ],
+            [
+              79,
+              64
+            ],
+            [
+              77,
+              58
+            ]
+          ],
+          "fill": "#f08a3c"
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              74,
+              49
+            ],
+            [
+              78,
+              37
+            ],
+            [
+              84,
+              25
+            ],
+            [
+              88,
+              28
+            ],
+            [
+              84,
+              41
+            ],
+            [
+              78,
+              51
+            ],
+            [
+              74,
+              49
+            ]
+          ],
+          "fill": "#f2c14e"
+        }
       ]
-     ]
     },
     {
-     "shape": "dot",
-     "center": [
-      70,
-      29
-     ],
-     "radius": 1.4
-    }
-   ]
-  },
-  {
-   "part": "chân",
-   "instruction_vi": "Vẽ hai chân có bàn chân.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       41,
-       83
-      ],
-      [
-       41,
-       93
-      ],
-      [
-       48,
-       93
+      "part": "mào",
+      "instruction_vi": "Vẽ mào đỏ, mỏ nhọn và mắt.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              28,
+              25
+            ],
+            [
+              27,
+              15
+            ],
+            [
+              31,
+              19
+            ],
+            [
+              34,
+              12
+            ],
+            [
+              37,
+              19
+            ],
+            [
+              41,
+              15
+            ],
+            [
+              40,
+              25
+            ]
+          ],
+          "fill": "#e63946"
+        },
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              22,
+              31
+            ],
+            [
+              11,
+              37
+            ],
+            [
+              22,
+              41
+            ]
+          ],
+          "fill": "#f5a623"
+        },
+        {
+          "shape": "dot",
+          "center": [
+            30,
+            33
+          ],
+          "radius": 1.8
+        },
+        {
+          "shape": "oval",
+          "center": [
+            21,
+            47
+          ],
+          "rx": 3,
+          "ry": 4,
+          "fill": "#e63946"
+        }
       ]
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       56,
-       82
-      ],
-      [
-       57,
-       93
-      ],
-      [
-       64,
-       93
+      "part": "chân",
+      "instruction_vi": "Vẽ hai chân có ngón chân.",
+      "strokes": [
+        {
+          "shape": "line",
+          "from": [
+            44,
+            84
+          ],
+          "to": [
+            44,
+            94
+          ]
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              38,
+              95
+            ],
+            [
+              44,
+              94
+            ],
+            [
+              50,
+              95
+            ]
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            58,
+            84
+          ],
+          "to": [
+            58,
+            94
+          ]
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              52,
+              95
+            ],
+            [
+              58,
+              94
+            ],
+            [
+              64,
+              95
+            ]
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cánh",
-   "instruction_vi": "Vẽ một nét cong làm cánh.",
-   "strokes": [
+    },
     {
-     "shape": "curve",
-     "points": [
-      [
-       35,
-       57
-      ],
-      [
-       44,
-       71
-      ],
-      [
-       55,
-       71
-      ],
-      [
-       64,
-       57
+      "part": "cánh",
+      "instruction_vi": "Vẽ chiếc cánh to có lông.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              46,
+              56
+            ],
+            [
+              58,
+              52
+            ],
+            [
+              70,
+              60
+            ],
+            [
+              66,
+              72
+            ],
+            [
+              54,
+              74
+            ],
+            [
+              46,
+              66
+            ],
+            [
+              46,
+              56
+            ]
+          ],
+          "fill": "#f0b45c"
+        },
+        {
+          "shape": "line",
+          "from": [
+            54,
+            62
+          ],
+          "to": [
+            62,
+            65
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            52,
+            68
+          ],
+          "to": [
+            60,
+            70
+          ]
+        }
       ]
-     ]
     }
-   ]
-  }
- ]
+  ]
 }

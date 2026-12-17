@@ -29,7 +29,10 @@ FILES = sorted(RECIPE_DIRECTORY.glob("*.json"))
 def test_every_subject_has_exactly_one_guide() -> None:
     # FEAT-099: one level only, the one written for about 6 to 10 years.
     assert len(SUBJECTS) == 150
-    expected = sorted(f"vi.{subject}.simple.json" for subject in SUBJECTS)
+    # FEAT-113: five profession recipes sit beside the catalog ones until catalog v3 lists them.
+    professions = {"doctor", "teacher", "chef", "firefighter", "police", "farmer"}
+    assert professions.isdisjoint(SUBJECTS)
+    expected = sorted(f"vi.{subject}.simple.json" for subject in {*SUBJECTS, *professions})
     assert [path.name for path in FILES] == expected
 
 

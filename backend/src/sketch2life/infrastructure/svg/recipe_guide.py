@@ -60,6 +60,7 @@ _OTHER_THINGS: Final = (
 
 @dataclass(frozen=True, slots=True)
 class RecipeGuide:
+    subject_id: str
     generated: SvgTopicStrokeGuideModelResultV1
     reference_source: SvgReferenceSourceProvenanceV1
     reference_illustration: SvgReferenceIllustrationDocumentV1
@@ -165,6 +166,12 @@ def find_recipe(texts: Sequence[str]) -> Recipe | None:
     return None
 
 
+def recipe_for_subject(subject_id: str) -> Recipe | None:
+    """The recipe of a subject id (``cat``), not matched by words."""
+
+    return next((recipe for recipe, _digest in _library() if recipe.subject_id == subject_id), None)
+
+
 def build_recipe_guide(texts: Sequence[str]) -> RecipeGuide | None:
     recipe = find_recipe(texts)
     if recipe is None:
@@ -192,6 +199,7 @@ def build_recipe_guide(texts: Sequence[str]) -> RecipeGuide | None:
         path_id: part["label_vi"] for part in compiled["parts"] for path_id in part["path_ids"]
     }
     return RecipeGuide(
+        subject_id=recipe.subject_id,
         generated=generated,
         reference_source=SvgReferenceSourceProvenanceV1(
             asset_id=asset_id,
@@ -228,4 +236,5 @@ __all__ = [
     "RecipeGuide",
     "build_recipe_guide",
     "find_recipe",
+    "recipe_for_subject",
 ]

@@ -41,7 +41,7 @@ class LevelRules:
 _SIMPLE_SHAPES: Final = frozenset({"circle", "oval", "arc", "line", "dot", "triangle", "rect"})
 # One level since FEAT-099 (written for about 6 to 10 years); every age gets it.
 LEVELS: Final = {
-    "simple": LevelRules(5, 8, 3, 20, 5.0, _SIMPLE_SHAPES | {"curve", "polyline"}),
+    "simple": LevelRules(5, 8, 6, 44, 5.0, _SIMPLE_SHAPES | {"curve", "polyline"}),
 }
 
 
@@ -59,6 +59,7 @@ class Stroke:
     shape: str
     d: str
     samples: tuple[Point, ...]
+    fill: str | None = None  # a colour for the picture shown to the teacher; the child's guide stays an outline
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,9 +200,16 @@ def _round_shape(raw: Mapping[str, Any], rx: float, ry: float) -> tuple[str, lis
     )
 
 
+_COLOUR: Final = re.compile(r"#[0-9a-fA-F]{6}")
+
+
 def _stroke(raw: Any) -> Stroke:
     if not isinstance(raw, Mapping) or not isinstance(raw.get("shape"), str):
         raise _fail("stroke")
+    fill = raw.get("fill")
+    if fill is not None and (not isinstance(fill, str) or _COLOUR.fullmatch(fill) is None):
+        raise _fail("fill")
+    raw = {key: value for key, value in raw.items() if key != "fill"}
     shape = raw["shape"]
     if shape == "circle":
         _keys(raw, {"shape", "center", "radius"}, {"start", "clockwise"}, shape)
@@ -256,7 +264,7 @@ def _stroke(raw: Any) -> Stroke:
         )
     else:
         raise _fail("unknown shape")
-    return Stroke(shape, d, tuple(samples))
+    return Stroke(shape, d, tuple(samples), fill)
 
 
 def parse_recipe(raw: Mapping[str, Any]) -> Recipe:

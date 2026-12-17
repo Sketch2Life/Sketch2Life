@@ -14,7 +14,7 @@ from sketch2life.contracts.schemas.parent_topic_suggestions import (
     ParentTopicSuggestionSetV1,
 )
 from sketch2life.domain.subject_name import names_it
-from sketch2life.resources.parent_topic_catalog_vi_v2 import CATALOG_REVISION, TOPICS
+from sketch2life.resources.parent_topic_catalog_vi_v3 import CATALOG_REVISION, TOPICS
 
 _TOPICS: dict[str, dict[str, Any]] = {
     row["topic_id"]: {
@@ -109,7 +109,10 @@ class ParentTopicSuggestionService:
                 cards=[],
             ).model_dump(mode="python")
 
-        if len(selected_subject_ids) != 3 or len(set(selected_subject_ids)) != 3:
+        # FEAT-113: a topic shows all of its fixed subjects, three to seven of them.
+        if not 3 <= len(selected_subject_ids) <= 7 or len(set(selected_subject_ids)) != len(
+            selected_subject_ids
+        ):
             raise ValueError("PARENT_TOPIC_ROTATION_SELECTION_INVALID")
         catalog_by_id = {
             subject[0]: subject

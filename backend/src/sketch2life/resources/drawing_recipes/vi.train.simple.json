@@ -1,238 +1,198 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "train",
- "level": "simple",
- "title_vi": "Vẽ tàu hỏa",
- "aliases": [
-  "tàu hỏa",
-  "tàu hoả",
-  "đoàn tàu",
-  "tàu lửa",
-  "xe lửa",
-  "đoàn tàu đồ chơi",
-  "train"
- ],
- "steps": [
-  {
-   "part": "đầu tàu",
-   "instruction_vi": "Vẽ buồng lái và đầu tàu.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "train",
+  "level": "simple",
+  "title_vi": "Vẽ tàu hỏa",
+  "aliases": [
+    "tàu hỏa",
+    "tàu hoả",
+    "đoàn tàu",
+    "tàu lửa",
+    "xe lửa",
+    "đoàn tàu đồ chơi",
+    "train"
+  ],
+  "steps": [
     {
-     "shape": "rect",
-     "corner": [
-      8,
-      29
-     ],
-     "width": 29,
-     "height": 45
-    },
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       37,
-       47
-      ],
-      [
-       79,
-       47
-      ],
-      [
-       88,
-       55
-      ],
-      [
-       88,
-       74
-      ],
-      [
-       37,
-       74
+      "part": "đầu tàu",
+      "instruction_vi": "Vẽ đầu tàu, buồng lái và khung xe.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            8,
+            48
+          ],
+          "width": 50,
+          "height": 24,
+          "fill": "#e63946"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            58,
+            34
+          ],
+          "width": 32,
+          "height": 38,
+          "fill": "#e63946"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            8,
+            72
+          ],
+          "width": 82,
+          "height": 6,
+          "fill": "#3d3d4e"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "mái",
-   "instruction_vi": "Vẽ mái che buồng lái.",
-   "strokes": [
+    },
     {
-     "shape": "rect",
-     "corner": [
-      5,
-      22
-     ],
-     "width": 35,
-     "height": 7
-    }
-   ]
-  },
-  {
-   "part": "cửa sổ",
-   "instruction_vi": "Vẽ cửa sổ vuông.",
-   "strokes": [
-    {
-     "shape": "rect",
-     "corner": [
-      15,
-      36
-     ],
-     "width": 15,
-     "height": 15
-    }
-   ]
-  },
-  {
-   "part": "ống khói",
-   "instruction_vi": "Vẽ ống khói loe miệng.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       60,
-       47
-      ],
-      [
-       60,
-       33
-      ],
-      [
-       56,
-       27
-      ],
-      [
-       75,
-       27
-      ],
-      [
-       71,
-       33
-      ],
-      [
-       71,
-       47
+      "part": "mái",
+      "instruction_vi": "Vẽ mái che buồng lái.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            54,
+            28
+          ],
+          "width": 40,
+          "height": 7,
+          "fill": "#2b2d42"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "bánh xe",
-   "instruction_vi": "Vẽ ba bánh xe.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      23,
-      80
-     ],
-     "radius": 9
     },
     {
-     "shape": "circle",
-     "center": [
-      51,
-      82
-     ],
-     "radius": 8
-    },
-    {
-     "shape": "circle",
-     "center": [
-      75,
-      82
-     ],
-     "radius": 8
-    }
-   ]
-  },
-  {
-   "part": "trục",
-   "instruction_vi": "Vẽ trục giữa mỗi bánh.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      23,
-      80
-     ],
-     "radius": 3
-    },
-    {
-     "shape": "circle",
-     "center": [
-      51,
-      82
-     ],
-     "radius": 3
-    },
-    {
-     "shape": "circle",
-     "center": [
-      75,
-      82
-     ],
-     "radius": 3
-    }
-   ]
-  },
-  {
-   "part": "khói",
-   "instruction_vi": "Vẽ đám khói bay lên.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       65,
-       27
-      ],
-      [
-       56,
-       14
-      ],
-      [
-       68,
-       5
-      ],
-      [
-       76,
-       12
-      ],
-      [
-       84,
-       4
-      ],
-      [
-       96,
-       12
-      ],
-      [
-       86,
-       20
+      "part": "cửa sổ",
+      "instruction_vi": "Vẽ cửa sổ vuông.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            66,
+            40
+          ],
+          "width": 16,
+          "height": 14,
+          "fill": "#bfe6ff"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đường ray",
-   "instruction_vi": "Vẽ đường ray thẳng.",
-   "strokes": [
+    },
     {
-     "shape": "line",
-     "from": [
-      5,
-      92
-     ],
-     "to": [
-      95,
-      92
-     ]
+      "part": "ống khói",
+      "instruction_vi": "Vẽ ống khói loe miệng.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              18,
+              48
+            ],
+            [
+              20,
+              31
+            ],
+            [
+              16,
+              26
+            ],
+            [
+              34,
+              26
+            ],
+            [
+              30,
+              31
+            ],
+            [
+              32,
+              48
+            ]
+          ],
+          "fill": "#3d3d4e"
+        }
+      ]
+    },
+    {
+      "part": "bánh xe",
+      "instruction_vi": "Vẽ ba bánh xe.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            22,
+            82
+          ],
+          "radius": 9,
+          "fill": "#555b6e"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            48,
+            82
+          ],
+          "radius": 9,
+          "fill": "#555b6e"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            76,
+            82
+          ],
+          "radius": 9,
+          "fill": "#555b6e"
+        }
+      ]
+    },
+    {
+      "part": "trục",
+      "instruction_vi": "Vẽ trục giữa mỗi bánh.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            22,
+            82
+          ],
+          "radius": 3,
+          "fill": "#dddddd"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            48,
+            82
+          ],
+          "radius": 3,
+          "fill": "#dddddd"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            76,
+            82
+          ],
+          "radius": 3,
+          "fill": "#dddddd"
+        },
+        {
+          "shape": "line",
+          "from": [
+            22,
+            82
+          ],
+          "to": [
+            76,
+            82
+          ]
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

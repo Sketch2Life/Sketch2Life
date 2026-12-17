@@ -1,0 +1,368 @@
+{
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "firefighter",
+  "level": "simple",
+  "title_vi": "Vẽ lính cứu hỏa",
+  "aliases": [
+    "lính cứu hỏa",
+    "chú lính cứu hỏa",
+    "cứu hỏa",
+    "firefighter"
+  ],
+  "steps": [
+    {
+      "part": "áo",
+      "instruction_vi": "Vẽ áo bảo hộ vàng rộng.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              18,
+              96
+            ],
+            [
+              20,
+              74
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              70,
+              62
+            ],
+            [
+              76,
+              74
+            ],
+            [
+              78,
+              96
+            ]
+          ],
+          "fill": "#f2b705"
+        }
+      ]
+    },
+    {
+      "part": "đầu",
+      "instruction_vi": "Vẽ cổ và đầu tròn.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            42,
+            58
+          ],
+          "width": 12,
+          "height": 8,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            48,
+            43
+          ],
+          "radius": 19,
+          "fill": "#f6d3b3"
+        }
+      ]
+    },
+    {
+      "part": "mũ bảo hộ",
+      "instruction_vi": "Vẽ mũ bảo hộ đỏ có vành.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              28,
+              34
+            ],
+            [
+              28,
+              22
+            ],
+            [
+              36,
+              10
+            ],
+            [
+              48,
+              9
+            ],
+            [
+              60,
+              10
+            ],
+            [
+              68,
+              22
+            ],
+            [
+              68,
+              34
+            ]
+          ],
+          "fill": "#d62828"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            24,
+            32
+          ],
+          "width": 48,
+          "height": 8,
+          "fill": "#d62828"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            48,
+            22
+          ],
+          "radius": 4.5,
+          "fill": "#ffd166"
+        }
+      ]
+    },
+    {
+      "part": "mắt",
+      "instruction_vi": "Vẽ hai mắt và miệng cười.",
+      "strokes": [
+        {
+          "shape": "dot",
+          "center": [
+            41,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "dot",
+          "center": [
+            55,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              41,
+              54
+            ],
+            [
+              44.5,
+              58
+            ],
+            [
+              51.5,
+              58
+            ],
+            [
+              55,
+              54
+            ]
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            36,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            60,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        }
+      ]
+    },
+    {
+      "part": "vạch phản quang",
+      "instruction_vi": "Vẽ hai vạch phản quang bạc.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            20,
+            78
+          ],
+          "width": 58,
+          "height": 5,
+          "fill": "#e8ecef"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            19,
+            88
+          ],
+          "width": 60,
+          "height": 5,
+          "fill": "#e8ecef"
+        }
+      ]
+    },
+    {
+      "part": "vòi nước",
+      "instruction_vi": "Vẽ vòi nước cầm trên tay.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            78,
+            74
+          ],
+          "radius": 5,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              78,
+              74
+            ],
+            [
+              86,
+              63
+            ],
+            [
+              93,
+              68
+            ],
+            [
+              85,
+              80
+            ]
+          ],
+          "fill": "#5d6d7e"
+        }
+      ]
+    },
+    {
+      "part": "tia nước",
+      "instruction_vi": "Vẽ ba tia nước phun ra.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              88,
+              64
+            ],
+            [
+              86,
+              52
+            ],
+            [
+              88,
+              40
+            ],
+            [
+              90,
+              26
+            ],
+            [
+              94,
+              38
+            ],
+            [
+              94,
+              52
+            ],
+            [
+              88,
+              64
+            ]
+          ],
+          "fill": "#4cc9f0"
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              87,
+              64
+            ],
+            [
+              80,
+              54
+            ],
+            [
+              76,
+              44
+            ],
+            [
+              76,
+              32
+            ],
+            [
+              82,
+              42
+            ],
+            [
+              88,
+              54
+            ],
+            [
+              87,
+              64
+            ]
+          ],
+          "fill": "#4cc9f0"
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              90,
+              64
+            ],
+            [
+              93,
+              58
+            ],
+            [
+              96,
+              54
+            ],
+            [
+              96,
+              62
+            ],
+            [
+              94,
+              66
+            ],
+            [
+              92,
+              66
+            ],
+            [
+              90,
+              64
+            ]
+          ],
+          "fill": "#4cc9f0"
+        }
+      ]
+    }
+  ]
+}

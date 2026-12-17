@@ -145,7 +145,7 @@ def _changed(change: Any) -> list[str]:
         (lambda steps: steps.__delitem__(slice(3, None)), "RECIPE_STEP_COUNT"),
         (
             lambda steps: steps[4]["strokes"].extend(
-                [_line([46, 83], [46, 94]), _line([50, 83], [50, 94])]
+                [_line([40 + n, 83], [40 + n, 94]) for n in range(5)]
             ),
             "RECIPE_TOO_MANY_STROKES_IN_STEP",
         ),
@@ -193,9 +193,10 @@ def test_free_curves_are_allowed() -> None:
 
 def test_the_total_number_of_strokes_is_limited() -> None:
     def many(steps: list[dict[str, Any]]) -> None:
+        steps.extend(dict(step) for step in steps[: 8 - len(steps)])
         for index, step in enumerate(steps):
             step["strokes"] = [
-                _line([20 + index, 60], [20 + index, 40 - extra]) for extra in range(5)
+                _line([20 + index, 60], [20 + index, 40 - extra]) for extra in range(6)
             ]
 
     assert "RECIPE_TOO_MANY_STROKES" in _changed(many)

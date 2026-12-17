@@ -1,328 +1,305 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "elephant",
- "level": "simple",
- "title_vi": "Vẽ con voi",
- "aliases": [
-  "voi",
-  "con voi",
-  "chú voi",
-  "voi con",
-  "elephant"
- ],
- "steps": [
-  {
-   "part": "thân",
-   "instruction_vi": "Vẽ lưng và bụng thành thân to.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "elephant",
+  "level": "simple",
+  "title_vi": "Vẽ con voi",
+  "aliases": [
+    "voi",
+    "con voi",
+    "chú voi",
+    "voi con",
+    "elephant"
+  ],
+  "steps": [
     {
-     "shape": "curve",
-     "points": [
-      [
-       60,
-       34
-      ],
-      [
-       46,
-       22
-      ],
-      [
-       14,
-       24
-      ],
-      [
-       14,
-       50
-      ],
-      [
-       14,
-       66
-      ],
-      [
-       20,
-       72
-      ],
-      [
-       28,
-       72
-      ],
-      [
-       40,
-       76
-      ],
-      [
-       54,
-       74
-      ],
-      [
-       62,
-       68
+      "part": "thân",
+      "instruction_vi": "Vẽ thân voi to tròn.",
+      "strokes": [
+        {
+          "shape": "oval",
+          "center": [
+            60,
+            56
+          ],
+          "rx": 30,
+          "ry": 24,
+          "fill": "#9fb4c7"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            60,
+            66
+          ],
+          "rx": 18,
+          "ry": 10,
+          "fill": "#b9c9d8"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đầu",
-   "instruction_vi": "Vẽ một nét cong làm đầu.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       60,
-       34
-      ],
-      [
-       66,
-       18
-      ],
-      [
-       88,
-       20
-      ],
-      [
-       88,
-       50
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "vòi",
-   "instruction_vi": "Vẽ chiếc vòi dài cong lên.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       88,
-       50
-      ],
-      [
-       88,
-       64
-      ],
-      [
-       84,
-       80
-      ],
-      [
-       95,
-       80
-      ]
-     ]
     },
     {
-     "shape": "line",
-     "from": [
-      95,
-      80
-     ],
-     "to": [
-      95,
-      88
-     ]
+      "part": "đầu",
+      "instruction_vi": "Vẽ cái đầu tròn ở bên trái.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            28,
+            46
+          ],
+          "radius": 17,
+          "fill": "#9fb4c7"
+        }
+      ]
     },
     {
-     "shape": "curve",
-     "points": [
-      [
-       95,
-       88
-      ],
-      [
-       76,
-       92
-      ],
-      [
-       76,
-       72
-      ],
-      [
-       75,
-       58
+      "part": "vòi",
+      "instruction_vi": "Vẽ chiếc vòi dài cong xuống.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              17,
+              53
+            ],
+            [
+              10,
+              63
+            ],
+            [
+              9,
+              75
+            ],
+            [
+              13,
+              86
+            ],
+            [
+              21,
+              91
+            ],
+            [
+              26,
+              87
+            ],
+            [
+              21,
+              81
+            ],
+            [
+              19,
+              71
+            ],
+            [
+              22,
+              61
+            ],
+            [
+              28,
+              56
+            ]
+          ],
+          "fill": "#9fb4c7"
+        },
+        {
+          "shape": "line",
+          "from": [
+            13,
+            68
+          ],
+          "to": [
+            19,
+            68
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            13,
+            77
+          ],
+          "to": [
+            19,
+            77
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cằm",
-   "instruction_vi": "Nối cằm, chấm mắt, thêm chiếc ngà.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       75,
-       58
-      ],
-      [
-       70,
-       66
-      ],
-      [
-       66,
-       68
-      ],
-      [
-       62,
-       68
-      ]
-     ]
     },
     {
-     "shape": "dot",
-     "center": [
-      77,
-      36
-     ],
-     "radius": 2
+      "part": "mắt",
+      "instruction_vi": "Vẽ mắt tròn nhỏ có lông mi.",
+      "strokes": [
+        {
+          "shape": "oval",
+          "center": [
+            23,
+            41
+          ],
+          "rx": 3.4,
+          "ry": 3.4,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "dot",
+          "center": [
+            23,
+            41
+          ],
+          "radius": 1.6
+        }
+      ]
     },
     {
-     "shape": "curve",
-     "points": [
-      [
-       73,
-       63
-      ],
-      [
-       70,
-       76
-      ],
-      [
-       76,
-       80
-      ],
-      [
-       80,
-       74
+      "part": "tai",
+      "instruction_vi": "Vẽ chiếc tai to như cái quạt.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              34,
+              32
+            ],
+            [
+              48,
+              26
+            ],
+            [
+              56,
+              40
+            ],
+            [
+              48,
+              56
+            ],
+            [
+              38,
+              54
+            ],
+            [
+              34,
+              44
+            ],
+            [
+              34,
+              32
+            ]
+          ],
+          "fill": "#c6d4e1"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "tai",
-   "instruction_vi": "Vẽ một chiếc tai to.",
-   "strokes": [
+    },
     {
-     "shape": "curve",
-     "points": [
-      [
-       62,
-       34
-      ],
-      [
-       48,
-       32
-      ],
-      [
-       44,
-       56
-      ],
-      [
-       55,
-       60
-      ],
-      [
-       66,
-       62
-      ],
-      [
-       72,
-       46
-      ],
-      [
-       66,
-       36
+      "part": "chân trước",
+      "instruction_vi": "Vẽ hai chân trước to khỏe.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            44,
+            72
+          ],
+          "width": 10,
+          "height": 20,
+          "fill": "#9fb4c7"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            56,
+            72
+          ],
+          "width": 10,
+          "height": 20,
+          "fill": "#9fb4c7"
+        },
+        {
+          "shape": "line",
+          "from": [
+            46,
+            89
+          ],
+          "to": [
+            52,
+            89
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            58,
+            89
+          ],
+          "to": [
+            64,
+            89
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "chân trước",
-   "instruction_vi": "Vẽ chân trước.",
-   "strokes": [
+    },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       48,
-       74
-      ],
-      [
-       48,
-       92
-      ],
-      [
-       58,
-       92
-      ],
-      [
-       58,
-       72
+      "part": "chân sau",
+      "instruction_vi": "Vẽ hai chân sau.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            71,
+            72
+          ],
+          "width": 10,
+          "height": 20,
+          "fill": "#9fb4c7"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            83,
+            72
+          ],
+          "width": 10,
+          "height": 20,
+          "fill": "#9fb4c7"
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "chân sau",
-   "instruction_vi": "Vẽ chân sau.",
-   "strokes": [
+    },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       20,
-       72
-      ],
-      [
-       20,
-       92
-      ],
-      [
-       31,
-       92
-      ],
-      [
-       31,
-       73
+      "part": "đuôi",
+      "instruction_vi": "Vẽ chiếc đuôi nhỏ có chùm lông.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              88,
+              48
+            ],
+            [
+              94,
+              53
+            ],
+            [
+              95,
+              62
+            ],
+            [
+              92,
+              68
+            ]
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            92,
+            71
+          ],
+          "rx": 3,
+          "ry": 3.5,
+          "fill": "#7f93a6"
+        }
       ]
-     ]
     }
-   ]
-  },
-  {
-   "part": "đuôi",
-   "instruction_vi": "Vẽ đuôi nhỏ ở phía sau.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       14,
-       48
-      ],
-      [
-       5,
-       52
-      ],
-      [
-       9,
-       62
-      ],
-      [
-       5,
-       71
-      ]
-     ]
-    }
-   ]
-  }
- ]
+  ]
 }
