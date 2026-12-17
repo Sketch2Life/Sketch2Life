@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Công cụ chia bước vẽ cho giáo viên</title>
+<style>
+:root{--ink:#2b2438;--red:#e63946;--sel:#f59e0b;--bg:#faf6ef;--card:#fff;--line:#e4dccf;--pri:#6d3fc7}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0}
+select,button,input,textarea{font:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--pri)}button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}button:disabled{opacity:.4;cursor:default}
+main{display:grid;grid-template-columns:minmax(320px,560px) 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#stage{width:100%;aspect-ratio:1;background:#fffdf8;border-radius:10px;touch-action:none;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}.chip small{opacity:.7;margin-left:4px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;align-items:center}
+label{display:block;font-weight:600;margin:8px 0 3px}
+input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.hint{color:#6b6478;font-size:12px}.warn{color:#b45309;font-size:12px;min-height:16px}
+.stroke{fill:none;stroke-linecap:round;stroke-linejoin:round;cursor:pointer}
+.hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.anim{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s ease forwards}
+@media(prefers-reduced-motion:reduce){.anim{animation:none;stroke-dashoffset:0}}
+</style></head><body>
+<header>
+ <h1>Chia bước vẽ</h1>
+ <label style="margin:0">Chủ đề <select id="subj"></select></label>
+ <button id="undo">Hoàn tác</button><button id="reset">Về bản tự động</button>
+ <button id="export" class="pri">Lưu JSON</button>
+ <span class="hint" id="saved"></span>
+</header>
+<main>
+ <section class="card">
+  <svg id="stage" viewBox="0 0 768 768"></svg>
+  <div class="row">
+   <label style="margin:0"><input type="checkbox" id="showPhoto"> Ảnh gốc mờ</label>
+   <label style="margin:0"><input type="checkbox" id="showFuture" checked> Nét các bước sau (mờ)</label>
+   <button id="play">▶ Xem bước này</button><button id="playAll">▶ Xem từ đầu</button>
+  </div>
+  <div class="hint">Bấm một nét để chọn, bấm lại để bỏ chọn. Nhấp đúp để chọn cả cụm nét nối liền. Kéo trên nền trống để chọn nhiều nét trong khung. Nét đang chọn màu cam.</div>
+ </section>
+ <section class="card">
+  <div class="chips" id="steps"></div>
+  <div class="row">
+   <button id="toThis">Chuyển nét chọn vào bước này</button>
+   <button id="toPrev">← Bước trước</button><button id="toNext">Bước sau →</button>
+   <button id="newStep">Tách thành bước mới</button>
+   <button id="del">Xóa nét chọn</button>
+   <button id="merge">Gộp bước này vào bước trước</button>
+   <button id="moveL">Đẩy bước lên</button><button id="moveR">Đẩy bước xuống</button>
+  </div>
+  <div class="warn" id="warn"></div>
+  <label for="name">Tên bộ phận của bước</label><input type="text" id="name" placeholder="ví dụ: đầu, hai tai, mắt">
+  <label for="text">Lời hướng dẫn cho bé (tối đa 12 từ)</label><textarea id="text" rows="2" placeholder="Vẽ hai cái tai nhọn trên đầu."></textarea>
+  <div class="hint" id="count"></div>
+ </section>
+</main>
+<script>
+const SUBJ="cat dog chicken fish elephant car bicycle boat train airplane doctor teacher chef firefighter police".split(" ");
+const VI={cat:"Mèo",dog:"Chó",chicken:"Gà",fish:"Cá",elephant:"Voi",car:"Xe hơi",bicycle:"Xe đạp",boat:"Thuyền",train:"Tàu hỏa",airplane:"Máy bay",doctor:"Bác sĩ",teacher:"Giáo viên",chef:"Đầu bếp",firefighter:"Lính cứu hỏa",police:"Cảnh sát"};
+const S=document.getElementById("stage"),$=id=>document.getElementById(id);
+let DATA=null,subject="cat",model=null,cur=0,sel=new Set(),hist=[],playing=null;
+const NS="http://www.w3.org/2000/svg";
+const key=s=>"guide-tool-"+s;
+function fromAuto(sj){let id=0;return DATA[sj].map((st,i)=>({name:"",text:"",strokes:st.map(p=>({id:id++,p}))}));}
+function load(sj){subject=sj;const saved=localStorage.getItem(key(sj));model=saved?JSON.parse(saved):fromAuto(sj);cur=0;sel.clear();hist=[];draw();}
+function save(){localStorage.setItem(key(subject),JSON.stringify(model));$("saved").textContent="Đã lưu tạm trong trình duyệt";}
+function snap(){hist.push(JSON.stringify(model));if(hist.length>60)hist.shift();}
+function pathD(p){return p.map((q,i)=>(i?"L":"M")+q[0]+" "+q[1]).join(" ");}
+function stepOf(id){return model.findIndex(s=>s.strokes.some(x=>x.id===id));}
+function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e;}
+function draw(animate){
+  S.innerHTML="";
+  if($("showPhoto").checked){const im=el("image",{href:"ref/"+subject+".jpg",x:0,y:0,width:768,height:768,opacity:.18});S.appendChild(im);}
+  const showF=$("showFuture").checked;
+  model.forEach((st,i)=>{
+    if(i>cur&&!showF)return;
+    st.strokes.forEach(s=>{
+      const isSel=sel.has(s.id);
+      const col=isSel?"#f59e0b":i<cur?"#2b2438":i===cur?"#e63946":"#cfc8d8";
+      const w=i===cur||isSel?6:5;
+      const g=el("g",{});
+      const path=el("path",{d:pathD(s.p),class:"stroke"+(animate&&i===cur?" anim":""),stroke:col,"stroke-width":w,pathLength:1,opacity:i>cur?.55:1});
+      const hit=el("path",{d:pathD(s.p),class:"hit"});
+      hit.addEventListener("click",e=>{e.stopPropagation();sel.has(s.id)?sel.delete(s.id):sel.add(s.id);draw();});
+      hit.addEventListener("dblclick",e=>{e.stopPropagation();groupOf(s).forEach(id=>sel.add(id));draw();});
+      g.appendChild(path);g.appendChild(hit);S.appendChild(g);
+    });
+  });
+  if(box){S.appendChild(el("rect",{x:Math.min(box.x0,box.x1),y:Math.min(box.y0,box.y1),width:Math.abs(box.x1-box.x0),height:Math.abs(box.y1-box.y0),fill:"rgba(109,63,199,.12)",stroke:"#6d3fc7","stroke-dasharray":"6 4"}));}
+  const ch=$("steps");ch.innerHTML="";
+  model.forEach((st,i)=>{const b=document.createElement("button");b.className="chip"+(i===cur?" on":"");b.innerHTML=(i+1)+(st.name?" "+st.name:"")+"<small>"+st.strokes.length+"</small>";b.onclick=()=>{cur=i;sel.clear();draw();};ch.appendChild(b);});
+  const st=model[cur];$("name").value=st.name;$("text").value=st.text;
+  const words=st.text.trim()?st.text.trim().split(/\s+/).length:0;
+  $("count").textContent=model.length+" bước · bước "+(cur+1)+" có "+st.strokes.length+" nét · lời nói "+words+" từ"+(sel.size?" · đang chọn "+sel.size+" nét":"");
+  const warns=[];
+  if(model.length<8)warns.push("Cần ít nhất 8 bước cho bé 3–6 tuổi (hiện "+model.length+").");
+  if(st.strokes.length>12)warns.push("Bước này có nhiều nét ("+st.strokes.length+"), nên tách nhỏ.");
+  if(st.strokes.length===0)warns.push("Bước này đang trống.");
+  if(words>12)warns.push("Lời hướng dẫn dài hơn 12 từ.");
+  $("warn").textContent=warns.join(" ");
+  $("toPrev").disabled=cur===0;$("toNext").disabled=cur===model.length-1;$("merge").disabled=cur===0;
+  $("moveL").disabled=cur===0;$("moveR").disabled=cur===model.length-1;
+  save();
+}
+function groupOf(start){
+  const all=model[stepOf(start.id)].strokes,ends=s=>[s.p[0],s.p[s.p.length-1]];
+  const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=16;
+  const seen=new Set([start.id]),queue=[start];
+  while(queue.length){const c=queue.pop();all.forEach(o=>{if(seen.has(o.id))return;
+    if(ends(c).some(a=>ends(o).some(b=>near(a,b)))){seen.add(o.id);queue.push(o);}});}
+  return seen;}
+let box=null,drag=null;
+function pt(e){const r=S.getBoundingClientRect();return{x:(e.clientX-r.left)*768/r.width,y:(e.clientY-r.top)*768/r.height};}
+S.addEventListener("pointerdown",e=>{if(e.target!==S&&e.target.tagName!=="image")return;const p=pt(e);drag=true;box={x0:p.x,y0:p.y,x1:p.x,y1:p.y};S.setPointerCapture(e.pointerId);});
+S.addEventListener("pointermove",e=>{if(!drag)return;const p=pt(e);box.x1=p.x;box.y1=p.y;draw();});
+S.addEventListener("pointerup",e=>{if(!drag)return;drag=false;const b=box;box=null;
+  if(Math.abs(b.x1-b.x0)<6&&Math.abs(b.y1-b.y0)<6){sel.clear();draw();return;}
+  const x0=Math.min(b.x0,b.x1),x1=Math.max(b.x0,b.x1),y0=Math.min(b.y0,b.y1),y1=Math.max(b.y0,b.y1);
+  model.forEach(st=>st.strokes.forEach(s=>{const cx=s.p.reduce((a,q)=>a+q[0],0)/s.p.length,cy=s.p.reduce((a,q)=>a+q[1],0)/s.p.length;if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1)sel.add(s.id);}));draw();});
+function take(){const out=[];model.forEach(st=>{st.strokes=st.strokes.filter(s=>{if(sel.has(s.id)){out.push(s);return false}return true});});return out;}
+function cleanup(){model=model.filter(s=>s.strokes.length||false);if(!model.length)model=[{name:"",text:"",strokes:[]}];if(cur>=model.length)cur=model.length-1;}
+$("toThis").onclick=()=>{if(!sel.size)return;snap();const t=model[cur];const m=take();t.strokes.push(...m);sel.clear();draw();};
+$("toPrev").onclick=()=>{if(!sel.size||cur===0)return;snap();const m=take();model[cur-1].strokes.push(...m);sel.clear();cleanup();draw();};
+$("toNext").onclick=()=>{if(!sel.size||cur===model.length-1)return;snap();const m=take();model[cur+1].strokes.push(...m);sel.clear();draw();};
+$("newStep").onclick=()=>{if(!sel.size)return;snap();const m=take();model.splice(cur+1,0,{name:"",text:"",strokes:m});sel.clear();cleanup();cur=Math.min(cur+1,model.length-1);draw();};
+$("del").onclick=()=>{if(!sel.size)return;snap();take();sel.clear();cleanup();draw();};
+$("merge").onclick=()=>{if(cur===0)return;snap();const s=model.splice(cur,1)[0];model[cur-1].strokes.push(...s.strokes);cur--;sel.clear();draw();};
+$("moveL").onclick=()=>{if(cur===0)return;snap();[model[cur-1],model[cur]]=[model[cur],model[cur-1]];cur--;draw();};
+$("moveR").onclick=()=>{if(cur===model.length-1)return;snap();[model[cur+1],model[cur]]=[model[cur],model[cur+1]];cur++;draw();};
+$("undo").onclick=()=>{if(!hist.length)return;model=JSON.parse(hist.pop());if(cur>=model.length)cur=model.length-1;sel.clear();draw();};
+$("reset").onclick=()=>{if(!confirm("Bỏ mọi chỉnh sửa của chủ đề này và về bản tự động?"))return;localStorage.removeItem(key(subject));load(subject);};
+$("name").oninput=e=>{model[cur].name=e.target.value;save();const b=$("steps").children[cur];if(b)b.firstChild.textContent=(cur+1)+(e.target.value?" "+e.target.value:"");};
+$("text").oninput=e=>{model[cur].text=e.target.value;save();};
+$("text").onchange=()=>draw();$("name").onchange=()=>draw();
+$("showPhoto").onchange=()=>draw();$("showFuture").onchange=()=>draw();
+$("play").onclick=()=>{sel.clear();draw(true);};
+$("playAll").onclick=async()=>{sel.clear();const keep=cur;for(let i=0;i<model.length;i++){cur=i;draw(true);await new Promise(r=>setTimeout(r,1300));}cur=keep;draw();};
+$("export").onclick=()=>{const out={subject,steps:model.map((st,i)=>({step:i+1,part:st.name,instruction:st.text,strokes:st.strokes.map(s=>({shape:"polyline",points:s.p.slice(0,25)}))}))};
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:"application/json"}));a.download=subject+".steps.json";a.click();};
+SUBJ.forEach(s=>{const o=document.createElement("option");o.value=s;o.textContent=VI[s];$("subj").appendChild(o);});
+$("subj").onchange=e=>load(e.target.value);
+fetch("vec4.json").then(r=>r.json()).then(d=>{DATA=d;load("cat");});
+</script></body></html>
