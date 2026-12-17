@@ -586,6 +586,8 @@ function renderLearningStep(
     onAudio={parent.setAudio}
     onGuideToggle={parent.setGuideEnabled}
     onGenerateGuide={() => void parent.createGuide()}
+    sharedGuides={parent.sharedGuides}
+    onOpenSharedGuide={(item) => void parent.openSharedGuide(item)}
     onOpenLessons={() => void parent.openLessons('picker')}
     onContinue={parent.openDrawingGuide}
     onBack={() => parent.setStep(parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
@@ -594,6 +596,9 @@ function renderLearningStep(
     topic={parent.topic}
     layout={null}
     draft={parent.guideDraft}
+    audioSource={parent.guideAudioSource}
+    photoSource={parent.guidePhotoSource}
+    videoSource={parent.guideVideoSource}
     catalogChecked
     busy={parent.guideBusy}
     error={parent.guideError}

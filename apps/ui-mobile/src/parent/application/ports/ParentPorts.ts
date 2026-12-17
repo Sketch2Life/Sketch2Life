@@ -72,7 +72,7 @@ import type {
   StoryRun,
 } from '../../domain/types';
 import type { ParentPaymentProvider } from '../parentQuota';
-import type { SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
+import type { SharedGuideItemV1, SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
 
 export interface ParentIdentityPort {
   currentUser(): Promise<ParentUser | null>;
@@ -155,6 +155,9 @@ export interface ParentApiPort {
     input: { kind: ContextEntryKind; text: string; approximateDate?: string | null },
   ): Promise<ContextEntry>;
   listTopicSuggestions(draftId: string, excludedSetIds: string[], requestId: string): Promise<ParentTopicSuggestionSetV1>;
+  guidePhotoSource(photoId: string): Promise<{ uri: string; headers: Record<string, string> }>;
+  guideVideoSource(videoId: string): Promise<{ uri: string; headers: Record<string, string> }>;
+  guideAudioSource(clipId: string): Promise<{ uri: string; headers: Record<string, string> }>;
   listDrawingSubjectSuggestions(input: {
     draftId: string;
     topicId: string;
@@ -165,6 +168,8 @@ export interface ParentApiPort {
   }): Promise<ParentDrawingSubjectSuggestionSetV1>;
   validateCustomSubject(input: { topicId: string; topic: string; subject: string }): Promise<ParentCustomSubjectValidationV1>;
   generateSketchGuide(topic: string, intendedSubject?: string): Promise<SketchGuideResult>;
+  sharedGuides(): Promise<SharedGuideItemV1[]>;
+  openSharedGuide(item: SharedGuideItemV1): Promise<SketchGuideResult>;
   createStoryRun(input: StoryRunCreateInput): Promise<{ request_id: string; story_run: StoryRun }>;
   createStoryRunV1(input: ParentStoryRunCreateV1, actionIdentity: ParentActionIdentity): Promise<ParentStoryRunEnvelopeV1>;
   confirmStoryRunContextV1(runId: string, input: ParentStoryContextConfirmationV1, actionIdentity: ParentActionIdentity): Promise<ParentStoryRunEnvelopeV1>;

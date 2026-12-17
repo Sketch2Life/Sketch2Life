@@ -69,7 +69,10 @@ export interface ParentApplicationModule {
     | 'listTopicSuggestions'
     | 'listDrawingSubjectSuggestions'
     | 'validateCustomSubject'
-    | 'generateSketchGuide'> & {
+    | 'generateSketchGuide'
+    | 'guideAudioSource'
+    | 'guidePhotoSource'
+    | 'guideVideoSource'> & {
       getActiveRunV1(): Promise<ParentActiveStoryRunEnvelopeV1>;
     };
   platform: Pick<ParentPlatformUseCases,

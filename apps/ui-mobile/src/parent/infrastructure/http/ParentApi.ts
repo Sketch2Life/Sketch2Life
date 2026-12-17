@@ -107,7 +107,7 @@ import {
   readParentQuotaReconcileResult,
   readParentVideoQuota,
 } from '../../application/parentQuota';
-import type { SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
+import type { SharedGuideItemV1, SvgTopicStrokeGuideDraftV1 } from '../../domain/svgGuide';
 import { buildPlaybackSource, isPlaybackGrantForRun } from '../../application/parentPhaseB';
 import {
   readNotificationPageV1,
@@ -812,6 +812,36 @@ export class ParentApi implements ParentApiPort {
     return this.request<ParentTopicSuggestionSetV1>(`/api/parent/v1/topics/suggestions?${query.toString()}`, 'GET');
   }
 
+  /** Where the photograph of a subject is fetched from (FEAT-113). */
+  async guidePhotoSource(photoId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    const baseUrl = this.apiBaseUrl.replace(/\/+$/, '');
+    if (!baseUrl) throw new Error('Thiếu SKETCH2LIFE_MOBILE_API_BASE_URL trong .env gốc.');
+    return {
+      uri: `${baseUrl}/api/parent/v1/guide-photo/${encodeURIComponent(photoId)}.jpg`,
+      headers: { Authorization: `Bearer ${await this.auth.getIdToken()}` },
+    };
+  }
+
+  /** Where a short clip shown with a drawing guide is fetched from (FEAT-113). */
+  async guideVideoSource(videoId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    const baseUrl = this.apiBaseUrl.replace(/\/+$/, '');
+    if (!baseUrl) throw new Error('Thiếu SKETCH2LIFE_MOBILE_API_BASE_URL trong .env gốc.');
+    return {
+      uri: `${baseUrl}/api/parent/v1/guide-video/${encodeURIComponent(videoId)}.webm`,
+      headers: { Authorization: `Bearer ${await this.auth.getIdToken()}` },
+    };
+  }
+
+  /** Where one recorded clip of a drawing guide is fetched from (FEAT-113); the bearer travels in headers. */
+  async guideAudioSource(clipId: string): Promise<{ uri: string; headers: Record<string, string> }> {
+    const baseUrl = this.apiBaseUrl.replace(/\/+$/, '');
+    if (!baseUrl) throw new Error('Thiếu SKETCH2LIFE_MOBILE_API_BASE_URL trong .env gốc.');
+    return {
+      uri: `${baseUrl}/api/parent/v1/guide-audio/${encodeURIComponent(clipId)}.wav`,
+      headers: { Authorization: `Bearer ${await this.auth.getIdToken()}` },
+    };
+  }
+
   listDrawingSubjectSuggestions(input: {
     draftId: string;
     topicId: string;
@@ -835,6 +865,15 @@ export class ParentApi implements ParentApiPort {
       'POST',
       { topic_id: input.topicId, topic: input.topic, subject: input.subject },
     );
+  }
+
+  async sharedGuides(): Promise<SharedGuideItemV1[]> {
+    const response = await this.request<{ items: SharedGuideItemV1[] }>('/api/parent/v1/guide-library', 'GET');
+    return Array.isArray(response?.items) ? response.items : [];
+  }
+
+  openSharedGuide(item: SharedGuideItemV1) {
+    return this.request<SvgTopicStrokeGuideDraftV1>(`/api/parent/v1/guide-library/${item.kind}/${encodeURIComponent(item.id)}`, 'GET', undefined, 60_000);
   }
 
   generateSketchGuide(topic: string, intendedSubject?: string) {
