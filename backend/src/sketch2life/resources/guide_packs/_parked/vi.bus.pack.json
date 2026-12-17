@@ -1,0 +1,456 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "bus",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Xe buýt là xe lớn có nhiều chỗ ngồi, chở nhiều người đi chung một tuyến đường.",
+    "group_vi": "Xe buýt là phương tiện giao thông đường bộ.",
+    "daily_life_vi": "Con có thể thấy xe buýt ở trạm dừng, trước cổng trường hoặc trên phố.",
+    "safety_vi": "Chờ xe ở trạm, chỉ lên xe khi xe đã dừng hẳn và luôn đi cùng người lớn.",
+    "try_at_home_vi": "Chơi trò xe buýt: xếp ghế thành hàng, bé làm hành khách, người lớn làm tài xế.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ xe buýt.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về xe buýt."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân xe",
+      "term_vi": "thân xe buýt",
+      "callout_vi": "Thân dài, nhiều chỗ ngồi",
+      "knowledge": {
+        "core_vi": "Thân xe buýt dài và cao. Bên trong có nhiều ghế.",
+        "more_vi": "Nhờ thân xe dài, xe chở được rất nhiều người cùng lúc.",
+        "challenge_vi": "Xe buýt chở được nhiều hay ít người?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân xe buýt.",
+          "Thân xe buýt dài và cao.",
+          "Bên trong có nhiều ghế."
+        ],
+        "more": [
+          "Nhờ thân xe dài, xe chở được rất nhiều người cùng lúc."
+        ]
+      },
+      "photo": "bus_body",
+      "videos": [
+        "bus_airport"
+      ]
+    },
+    {
+      "part": "bánh xe",
+      "term_vi": "bánh xe",
+      "callout_vi": "Bánh tròn lăn trên đường",
+      "knowledge": {
+        "core_vi": "Bánh xe buýt tròn và to. Bánh quay giúp xe chạy.",
+        "more_vi": "Bánh xe to giúp xe chở nặng mà vẫn chạy êm.",
+        "challenge_vi": "Bánh xe có hình gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh xe.",
+          "Bánh xe buýt tròn và to.",
+          "Bánh quay giúp xe chạy."
+        ],
+        "more": [
+          "Bánh xe to giúp xe chở nặng mà vẫn chạy êm."
+        ]
+      },
+      "photo": "bus_wheel",
+      "videos": [
+        "bus_maz"
+      ]
+    },
+    {
+      "part": "trục",
+      "term_vi": "trục bánh xe",
+      "callout_vi": "Trục nối hai bánh",
+      "knowledge": {
+        "core_vi": "Trục là thanh nối các bánh xe với nhau.",
+        "more_vi": "Trục giữ bánh xe thẳng hàng để xe chạy đúng đường.",
+        "challenge_vi": "Trục nối cái gì với cái gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là trục bánh xe.",
+          "Trục là thanh nối các bánh xe với nhau."
+        ],
+        "more": [
+          "Trục giữ bánh xe thẳng hàng để xe chạy đúng đường."
+        ]
+      },
+      "photo": "bus_axle"
+    },
+    {
+      "part": "cửa sổ",
+      "term_vi": "cửa sổ",
+      "callout_vi": "Nhìn ra ngoài đường",
+      "knowledge": {
+        "core_vi": "Xe buýt có nhiều cửa sổ. Khách ngồi nhìn ra đường.",
+        "more_vi": "Cửa sổ giúp xe sáng sủa. Con nhớ không thò tay ra ngoài.",
+        "challenge_vi": "Con không được làm gì ở cửa sổ xe?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa sổ.",
+          "Xe buýt có nhiều cửa sổ.",
+          "Khách ngồi nhìn ra đường."
+        ],
+        "more": [
+          "Cửa sổ giúp xe sáng sủa.",
+          "Con nhớ không thò tay ra ngoài."
+        ]
+      },
+      "photo": "bus_window"
+    },
+    {
+      "part": "cửa xe",
+      "term_vi": "cửa xe",
+      "callout_vi": "Cửa mở ở trạm dừng",
+      "knowledge": {
+        "core_vi": "Cửa xe buýt mở ra khi xe dừng ở trạm.",
+        "more_vi": "Khách lên xe bằng cửa trước và xuống xe khi xe đã dừng hẳn.",
+        "challenge_vi": "Khi nào cửa xe buýt mở ra?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa xe.",
+          "Cửa xe buýt mở ra khi xe dừng ở trạm."
+        ],
+        "more": [
+          "Khách lên xe bằng cửa trước và xuống xe khi xe đã dừng hẳn."
+        ]
+      },
+      "photo": "bus_door"
+    },
+    {
+      "part": "vạch",
+      "term_vi": "vạch trên thân xe",
+      "callout_vi": "Vạch giúp dễ nhận ra",
+      "knowledge": {
+        "core_vi": "Vạch màu trên thân giúp mọi người dễ nhận ra xe.",
+        "more_vi": "Mỗi tuyến xe buýt có thể có màu và số riêng.",
+        "challenge_vi": "Con thấy vạch màu gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vạch trên thân xe.",
+          "Vạch màu trên thân giúp mọi người dễ nhận ra xe."
+        ],
+        "more": [
+          "Mỗi tuyến xe buýt có thể có màu và số riêng."
+        ]
+      },
+      "photo": "bus_stripe"
+    },
+    {
+      "part": "đèn",
+      "term_vi": "đèn xe",
+      "callout_vi": "Đèn sáng khi trời tối",
+      "knowledge": {
+        "core_vi": "Đèn xe sáng để tài xế nhìn đường.",
+        "more_vi": "Đèn cũng giúp người khác thấy xe từ xa vào buổi tối.",
+        "challenge_vi": "Đèn xe giúp ai nhìn thấy?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đèn xe.",
+          "Đèn xe sáng để tài xế nhìn đường."
+        ],
+        "more": [
+          "Đèn cũng giúp người khác thấy xe từ xa vào buổi tối."
+        ]
+      },
+      "photo": "bus_light"
+    },
+    {
+      "part": "đường",
+      "term_vi": "con đường",
+      "callout_vi": "Xe chạy trên đường",
+      "knowledge": {
+        "core_vi": "Xe buýt chạy trên đường, theo tuyến mỗi ngày.",
+        "more_vi": "Xe dừng ở các trạm để đón và trả khách.",
+        "challenge_vi": "Xe buýt dừng ở đâu để đón khách?"
+      },
+      "voice": {
+        "core": [
+          "Đây là con đường.",
+          "Xe buýt chạy trên đường, theo tuyến mỗi ngày."
+        ],
+        "more": [
+          "Xe dừng ở các trạm để đón và trả khách."
+        ]
+      },
+      "photo": "bus_road",
+      "videos": [
+        "bus_maz"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cửa sổ xe buýt ở đâu nào?",
+    "ask_recall_vi": "Lên xe buýt, con ngồi thế nào cho an toàn?",
+    "riddle_vi": "Mình to, có nhiều cửa sổ, chở nhiều bạn nhỏ đi học. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ xe buýt và biết: xe chở nhiều người, dừng ở trạm và mình luôn ngồi yên cho an toàn.",
+    "say_vi": [
+      "Con vẽ xong xe buýt rồi!",
+      "Con chỉ giúp mình cửa sổ xe buýt ở đâu nào?",
+      "Lên xe buýt, con ngồi thế nào cho an toàn?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "xe buýt",
+      "name_en": "bus",
+      "scientific_name": "",
+      "aliases_vi": [
+        "xe bus",
+        "xe buýt",
+        "chiếc xe buýt"
+      ],
+      "one_line_vi": "Xe buýt là xe lớn chở nhiều người cùng đi một tuyến đường."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện giao thông đường bộ",
+      "group_vi": "xe chở khách",
+      "sorting_vi": "khác ô tô con ở chỗ chở được rất nhiều người"
+    },
+    "parts": [
+      {
+        "part": "thân xe",
+        "term_vi": "thân xe buýt",
+        "function_vi": "chở khách",
+        "extra_vi": "Dài và cao."
+      },
+      {
+        "part": "bánh xe",
+        "term_vi": "bánh xe",
+        "function_vi": "lăn trên đường",
+        "extra_vi": "To và tròn."
+      },
+      {
+        "part": "trục",
+        "term_vi": "trục bánh xe",
+        "function_vi": "nối bánh xe",
+        "extra_vi": "Thanh nối."
+      },
+      {
+        "part": "cửa sổ",
+        "term_vi": "cửa sổ",
+        "function_vi": "nhìn, lấy sáng",
+        "extra_vi": "Không thò tay ra."
+      },
+      {
+        "part": "cửa xe",
+        "term_vi": "cửa xe",
+        "function_vi": "lên xuống xe",
+        "extra_vi": "Mở khi xe dừng."
+      },
+      {
+        "part": "vạch",
+        "term_vi": "vạch trên thân xe",
+        "function_vi": "dễ nhận ra",
+        "extra_vi": "Có số tuyến."
+      },
+      {
+        "part": "đèn",
+        "term_vi": "đèn xe",
+        "function_vi": "chiếu sáng",
+        "extra_vi": "Hai đèn phía trước."
+      },
+      {
+        "part": "đường",
+        "term_vi": "con đường",
+        "function_vi": "xe đi",
+        "extra_vi": "Có trạm dừng."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "xe buýt",
+        "plain_vi": "xe lớn chở nhiều người"
+      },
+      {
+        "term": "trạm dừng",
+        "plain_vi": "nơi xe buýt đỗ đón khách"
+      },
+      {
+        "term": "tài xế",
+        "plain_vi": "người lái xe"
+      },
+      {
+        "term": "tay vịn",
+        "plain_vi": "thanh để bám khi xe chạy"
+      },
+      {
+        "term": "vé",
+        "plain_vi": "giấy để đi xe"
+      },
+      {
+        "term": "tuyến",
+        "plain_vi": "đường xe đi mỗi ngày"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "đường phố, trạm xe buýt, cổng trường",
+      "roles_vi": [
+        "chở người đi học, đi làm",
+        "đi theo tuyến cố định"
+      ],
+      "care_vi": [
+        "rửa xe",
+        "kiểm tra bánh và đèn",
+        "đổ nhiên liệu hoặc sạc"
+      ],
+      "habits_vi": [
+        "dừng ở trạm",
+        "mở cửa cho khách",
+        "bật đèn khi trời tối"
+      ]
+    },
+    "safety": [
+      "Chờ xe ở trạm, đứng cách xa mép đường.",
+      "Lên xe khi xe đã dừng hẳn.",
+      "Ngồi yên trên ghế hoặc bám tay vịn.",
+      "Không thò đầu, thò tay ra ngoài cửa sổ.",
+      "Đi xe cùng người lớn."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là thân xe buýt. Đây là bánh xe. Đây là trục bánh xe.",
+        "find_vi": "Chỉ cho mình thân xe buýt. Chỉ cho mình bánh xe.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "thân xe",
+        "bánh xe",
+        "trục",
+        "cửa sổ",
+        "cửa xe",
+        "vạch",
+        "đèn",
+        "đường"
+      ],
+      "classification_vi": "khác ô tô con ở chỗ chở được rất nhiều người",
+      "activities_vi": [
+        "Chơi xếp hàng chờ xe buýt, nhường người lớn tuổi.",
+        "Đếm cửa sổ và bánh xe.",
+        "Ghép thẻ xe buýt, ô tô, xe đạp."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Xe buýt có mấy bánh nhìn thấy?",
+        "Con chỉ cửa sổ ở đâu?",
+        "Xe buýt chở ai?"
+      ],
+      "age_5_6": [
+        "Vì sao xe buýt dừng ở trạm?",
+        "Lên xe buýt phải làm gì để an toàn?",
+        "Xe buýt khác ô tô con ở đâu?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "trạm xe buýt, đường phố, cổng trường",
+      "characters_vi": [
+        "tài xế",
+        "bé và mẹ",
+        "các bạn nhỏ"
+      ],
+      "safe_actions_vi": [
+        "xe dừng ở trạm",
+        "bé lên xe cùng mẹ",
+        "xe chạy qua phố"
+      ],
+      "tone_vi": "vui, ngăn nắp",
+      "motion_hints": [
+        "xe chạy",
+        "cửa mở ra",
+        "bánh xe quay"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh bé chạy sát lòng đường.",
+      "Không đưa cảnh thò đầu ra cửa sổ."
+    ],
+    "power": {
+      "vi": "động cơ chạy bằng dầu, khí hoặc điện",
+      "note_vi": "Xe buýt điện ít tiếng ồn hơn."
+    },
+    "carries": {
+      "vi": [
+        "hành khách",
+        "cặp sách",
+        "túi đồ"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường phố theo tuyến cố định",
+      "stops_vi": [
+        "trạm dừng",
+        "đèn đỏ",
+        "ngã tư"
+      ]
+    },
+    "who_operates": {
+      "vi": "tài xế đã học lái và có bằng lái",
+      "note_vi": "Trẻ em đi xe cùng người lớn."
+    },
+    "how_it_works": {
+      "vi": "Động cơ làm bánh xe quay nên xe chạy. Cửa tự mở ở trạm để khách lên xuống."
+    },
+    "history": {
+      "vi": "Xe buýt giúp nhiều người cùng đi chung một xe, đỡ chật đường."
+    }
+  },
+  "facts": [
+    {
+      "id": "bus-1",
+      "text": "Xe buýt chở nhiều hành khách đi cùng một tuyến.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "bus-2",
+      "text": "Xe buýt đón và trả khách ở các trạm dừng.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "bus-3",
+      "text": "Hành khách cần ngồi yên hoặc bám tay vịn khi xe chạy.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "bus-4",
+      "text": "Xe buýt do tài xế có bằng lái điều khiển.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "bus-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

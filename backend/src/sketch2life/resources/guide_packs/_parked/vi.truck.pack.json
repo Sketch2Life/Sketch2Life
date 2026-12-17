@@ -1,0 +1,447 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "truck",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Xe tải là xe lớn có thùng phía sau để chở hàng từ nơi này đến nơi khác.",
+    "group_vi": "Xe tải là phương tiện đường bộ chở hàng.",
+    "daily_life_vi": "Con có thể thấy xe tải chở rau ra chợ, chở gạo hoặc đồ đạc khi chuyển nhà.",
+    "safety_vi": "Đứng cách xa xe tải đang chạy hoặc đang lùi vì tài xế khó nhìn thấy người nhỏ gần xe.",
+    "try_at_home_vi": "Dùng khối gỗ làm hàng, xếp vào xe đồ chơi rồi chở đến kho.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ xe tải.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về xe tải."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thùng xe",
+      "term_vi": "thùng xe",
+      "callout_vi": "Thùng to để chở hàng",
+      "knowledge": {
+        "core_vi": "Thùng xe là nơi để hàng. Thùng xe tải rất lớn.",
+        "more_vi": "Hàng được xếp chắc chắn trong thùng để không rơi ra đường.",
+        "challenge_vi": "Thùng xe dùng để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thùng xe.",
+          "Thùng xe là nơi để hàng.",
+          "Thùng xe tải rất lớn."
+        ],
+        "more": [
+          "Hàng được xếp chắc chắn trong thùng để không rơi ra đường."
+        ]
+      },
+      "photo": "truck_bed",
+      "videos": [
+        "truck_log"
+      ]
+    },
+    {
+      "part": "đầu xe",
+      "term_vi": "cabin",
+      "callout_vi": "Chỗ tài xế ngồi",
+      "knowledge": {
+        "core_vi": "Cabin là phần đầu xe, nơi tài xế ngồi lái.",
+        "more_vi": "Từ cabin tài xế nhìn đường và điều khiển xe.",
+        "challenge_vi": "Ai ngồi trong cabin?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cabin.",
+          "Cabin là phần đầu xe, nơi tài xế ngồi lái."
+        ],
+        "more": [
+          "Từ cabin tài xế nhìn đường và điều khiển xe."
+        ]
+      },
+      "photo": "truck_cab"
+    },
+    {
+      "part": "gầm xe",
+      "term_vi": "gầm xe",
+      "callout_vi": "Gầm cao nâng thân xe",
+      "knowledge": {
+        "core_vi": "Gầm xe nâng thân xe lên cao khỏi mặt đường.",
+        "more_vi": "Gầm cao giúp xe đi qua đường gồ ghề mà không bị cọ vào mặt đường.",
+        "challenge_vi": "Gầm xe ở trên hay dưới thân xe?"
+      },
+      "voice": {
+        "core": [
+          "Đây là gầm xe.",
+          "Gầm xe nâng thân xe lên cao khỏi mặt đường."
+        ],
+        "more": [
+          "Gầm cao giúp xe đi qua đường gồ ghề mà không bị cọ vào mặt đường."
+        ]
+      },
+      "photo": "truck_under"
+    },
+    {
+      "part": "bánh xe",
+      "term_vi": "bánh xe",
+      "callout_vi": "Nhiều bánh để chở nặng",
+      "knowledge": {
+        "core_vi": "Xe tải có nhiều bánh tròn lớn.",
+        "more_vi": "Nhiều bánh chia sức nặng của hàng, nên xe chạy vững hơn.",
+        "challenge_vi": "Vì sao xe tải có nhiều bánh?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh xe.",
+          "Xe tải có nhiều bánh tròn lớn."
+        ],
+        "more": [
+          "Nhiều bánh chia sức nặng của hàng, nên xe chạy vững hơn."
+        ]
+      },
+      "photo": "truck_wheel"
+    },
+    {
+      "part": "trục",
+      "term_vi": "trục bánh xe",
+      "callout_vi": "Trục nối các bánh",
+      "knowledge": {
+        "core_vi": "Trục nối các bánh xe với thân xe.",
+        "more_vi": "Trục chịu sức nặng của xe và hàng, nên rất chắc.",
+        "challenge_vi": "Trục nối các bánh với gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là trục bánh xe.",
+          "Trục nối các bánh xe với thân xe."
+        ],
+        "more": [
+          "Trục chịu sức nặng của xe và hàng, nên rất chắc."
+        ]
+      },
+      "photo": "truck_axle"
+    },
+    {
+      "part": "cửa sổ",
+      "term_vi": "cửa sổ",
+      "callout_vi": "Tài xế nhìn đường",
+      "knowledge": {
+        "core_vi": "Cửa sổ giúp tài xế nhìn đường rõ.",
+        "more_vi": "Gương bên ngoài giúp tài xế nhìn phía sau xe.",
+        "challenge_vi": "Tài xế nhìn đường qua đâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa sổ.",
+          "Cửa sổ giúp tài xế nhìn đường rõ."
+        ],
+        "more": [
+          "Gương bên ngoài giúp tài xế nhìn phía sau xe."
+        ]
+      },
+      "photo": "truck_window"
+    },
+    {
+      "part": "vạch",
+      "term_vi": "vạch trên xe",
+      "callout_vi": "Vạch giúp dễ thấy",
+      "knowledge": {
+        "core_vi": "Vạch màu giúp mọi người dễ thấy xe tải.",
+        "more_vi": "Xe tải lớn cần được nhìn thấy từ xa, nhất là ban đêm.",
+        "challenge_vi": "Vạch màu giúp ai nhìn thấy xe?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vạch trên xe.",
+          "Vạch màu giúp mọi người dễ thấy xe tải."
+        ],
+        "more": [
+          "Xe tải lớn cần được nhìn thấy từ xa, nhất là ban đêm."
+        ]
+      },
+      "photo": "truck_stripe"
+    },
+    {
+      "part": "đèn",
+      "term_vi": "đèn xe",
+      "callout_vi": "Đèn chiếu sáng đường",
+      "knowledge": {
+        "core_vi": "Đèn xe tải sáng để nhìn đường.",
+        "more_vi": "Đèn cũng báo cho mọi người biết xe sắp đi tới.",
+        "challenge_vi": "Khi nào xe cần bật đèn?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đèn xe.",
+          "Đèn xe tải sáng để nhìn đường."
+        ],
+        "more": [
+          "Đèn cũng báo cho mọi người biết xe sắp đi tới."
+        ]
+      },
+      "photo": "truck_light"
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình thùng xe ở đâu nào?",
+    "ask_recall_vi": "Vì sao mình phải đứng xa xe tải?",
+    "riddle_vi": "Mình có thùng to phía sau, chở rau và gạo đến chợ. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ xe tải và biết: thùng xe chở hàng, cabin là chỗ tài xế và mình đứng xa xe đang chạy.",
+    "say_vi": [
+      "Con vẽ xong xe tải rồi!",
+      "Con chỉ giúp mình thùng xe ở đâu nào?",
+      "Vì sao mình phải đứng xa xe tải?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "xe tải",
+      "name_en": "truck",
+      "scientific_name": "",
+      "aliases_vi": [
+        "xe tải",
+        "ô tô tải",
+        "xe chở hàng"
+      ],
+      "one_line_vi": "Xe tải là xe lớn có thùng, chở hàng đi xa."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện giao thông đường bộ",
+      "group_vi": "xe chở hàng",
+      "sorting_vi": "khác xe buýt ở chỗ xe tải chở hàng, không chở khách"
+    },
+    "parts": [
+      {
+        "part": "thùng xe",
+        "term_vi": "thùng xe",
+        "function_vi": "chở hàng",
+        "extra_vi": "Rộng và chắc."
+      },
+      {
+        "part": "đầu xe",
+        "term_vi": "cabin",
+        "function_vi": "lái xe",
+        "extra_vi": "Có kính chắn gió."
+      },
+      {
+        "part": "gầm xe",
+        "term_vi": "gầm xe",
+        "function_vi": "nâng thân xe",
+        "extra_vi": "Nằm dưới thân."
+      },
+      {
+        "part": "bánh xe",
+        "term_vi": "bánh xe",
+        "function_vi": "chở nặng",
+        "extra_vi": "To và nhiều."
+      },
+      {
+        "part": "trục",
+        "term_vi": "trục bánh xe",
+        "function_vi": "nối và đỡ",
+        "extra_vi": "Rất chắc."
+      },
+      {
+        "part": "cửa sổ",
+        "term_vi": "cửa sổ",
+        "function_vi": "nhìn đường",
+        "extra_vi": "Có gương bên cạnh."
+      },
+      {
+        "part": "vạch",
+        "term_vi": "vạch trên xe",
+        "function_vi": "dễ thấy",
+        "extra_vi": "Màu sáng."
+      },
+      {
+        "part": "đèn",
+        "term_vi": "đèn xe",
+        "function_vi": "chiếu sáng",
+        "extra_vi": "Hai đèn phía trước."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "xe tải",
+        "plain_vi": "xe lớn chở hàng"
+      },
+      {
+        "term": "thùng xe",
+        "plain_vi": "chỗ để hàng"
+      },
+      {
+        "term": "cabin",
+        "plain_vi": "chỗ tài xế ngồi"
+      },
+      {
+        "term": "hàng hóa",
+        "plain_vi": "đồ vật được chở đi"
+      },
+      {
+        "term": "kho",
+        "plain_vi": "nơi cất hàng"
+      },
+      {
+        "term": "tài xế",
+        "plain_vi": "người lái xe"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "đường phố, kho hàng, chợ, công trường",
+      "roles_vi": [
+        "chở hàng",
+        "chở rau, gạo, đồ dùng"
+      ],
+      "care_vi": [
+        "kiểm tra phanh và bánh",
+        "xếp hàng chắc chắn",
+        "đổ nhiên liệu"
+      ],
+      "habits_vi": [
+        "đỗ ở kho",
+        "chở hàng đi chợ",
+        "chạy chậm khi chở nặng"
+      ]
+    },
+    "safety": [
+      "Không chơi gần xe tải đang chạy hoặc đang lùi.",
+      "Tài xế khó thấy người nhỏ ở sát xe.",
+      "Đứng cách xa khi xe đang chất hàng.",
+      "Không leo lên thùng xe."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là thùng xe. Đây là cabin. Đây là gầm xe.",
+        "find_vi": "Chỉ cho mình thùng xe. Chỉ cho mình cabin.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "thùng xe",
+        "đầu xe",
+        "gầm xe",
+        "bánh xe",
+        "trục",
+        "cửa sổ",
+        "vạch",
+        "đèn"
+      ],
+      "classification_vi": "khác xe buýt ở chỗ xe tải chở hàng, không chở khách",
+      "activities_vi": [
+        "Chơi chở hàng bằng xe đồ chơi: xếp khối vào thùng.",
+        "Ghép thẻ hàng hóa với nơi chở đến.",
+        "So sánh xe tải, xe buýt, ô tô con."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Xe tải chở gì?",
+        "Con chỉ thùng xe ở đâu?",
+        "Xe tải có mấy bánh nhìn thấy?"
+      ],
+      "age_5_6": [
+        "Vì sao xe tải có nhiều bánh?",
+        "Xe tải khác xe buýt ở đâu?",
+        "Vì sao đứng xa xe tải khi xe lùi?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "kho hàng, đường quê, chợ",
+      "characters_vi": [
+        "tài xế",
+        "bé",
+        "các bác bốc xếp"
+      ],
+      "safe_actions_vi": [
+        "xe chở rau ra chợ",
+        "xe dừng ở kho",
+        "bác tài vẫy tay chào"
+      ],
+      "tone_vi": "vui, chắc chắn",
+      "motion_hints": [
+        "xe chạy",
+        "thùng xe rung nhẹ",
+        "bánh xe quay"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh trẻ chơi sát xe đang chạy.",
+      "Không đưa cảnh trẻ leo lên thùng xe."
+    ],
+    "power": {
+      "vi": "động cơ dầu mạnh",
+      "note_vi": "Xe tải càng nặng càng cần động cơ khỏe."
+    },
+    "carries": {
+      "vi": [
+        "rau",
+        "gạo",
+        "đồ gia dụng",
+        "vật liệu xây nhà"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường phố và đường dài",
+      "stops_vi": [
+        "kho hàng",
+        "chợ",
+        "công trường"
+      ]
+    },
+    "who_operates": {
+      "vi": "tài xế có bằng lái xe tải",
+      "note_vi": "Trẻ em không được lái xe."
+    },
+    "how_it_works": {
+      "vi": "Động cơ làm các bánh quay. Thùng xe giữ hàng, cabin là chỗ tài xế điều khiển."
+    },
+    "history": {
+      "vi": "Xe tải giúp đưa hàng nhanh đến nhiều nơi, nhờ vậy cửa hàng luôn có hàng."
+    }
+  },
+  "facts": [
+    {
+      "id": "truck-1",
+      "text": "Xe tải chở hàng hóa trong thùng xe.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "truck-2",
+      "text": "Tài xế ngồi ở cabin phía trước.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "truck-3",
+      "text": "Xe tải lớn có vùng tài xế khó nhìn thấy gần xe.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "truck-4",
+      "text": "Xe tải thường có nhiều bánh để chở nặng.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "truck-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

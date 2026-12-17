@@ -1,0 +1,514 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "dog",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Chó là người bạn thân thiết của con người. Chó mẹ nuôi chó con bằng sữa của mình.",
+    "group_vi": "Chó thuộc nhóm thú: có xương sống, có lông mao và nuôi con bằng sữa, giống mèo, thỏ và voi.",
+    "daily_life_vi": "Chó giữ nhà, đi dạo cùng gia đình, và có những chú chó được huấn luyện để giúp người.",
+    "safety_vi": "Không lại gần chó lạ. Hỏi chủ trước khi vuốt, không giật đuôi và không làm phiền chó lúc đang ăn hay ngủ.",
+    "try_at_home_vi": "Nhìn một chú chó đi dạo: khi vui, chú vẫy đuôi thế nào? Chú đánh hơi những gì?",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chú chó.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về chó."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân",
+      "callout_vi": "Thân chó khỏe để chạy nhảy",
+      "knowledge": {
+        "core_vi": "Thân chó khỏe và nhanh nhẹn nên chó chạy, nhảy và chơi được lâu.",
+        "more_vi": "Chó chạy, nhảy, đào đất và bơi được. Mỗi ngày chó cần đi dạo để cơ thể khỏe và tâm trạng vui vẻ.",
+        "challenge_vi": "Theo con, vì sao chó cần được đi dạo mỗi ngày?",
+        "facts_vi": [
+          "Chó ít đổ mồ hôi, nên khi nóng chó thè lưỡi thở hổn hển để mát hơn.",
+          "Lông chó có nhiều kiểu: ngắn, dài hoặc xoăn, tùy từng giống chó.",
+          "Chó cần được đi dạo mỗi ngày để chạy nhảy và gặp bạn."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là thân chó.",
+          "Thân chó khỏe và nhanh nhẹn nên chó chạy, nhảy và chơi được lâu."
+        ],
+        "more": [
+          "Chó chạy, nhảy, đào đất và bơi được.",
+          "Mỗi ngày chó cần đi dạo để cơ thể khỏe và tâm trạng vui vẻ."
+        ]
+      },
+      "photo": "dog_body"
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu và mõm",
+      "callout_vi": "Mõm dài để ngửi và ăn",
+      "knowledge": {
+        "core_vi": "Đầu chó có mõm dài, giúp chó ngửi, cắn và ăn.",
+        "more_vi": "Mũi ở đầu mõm rất nhạy nên chó biết nhiều điều xung quanh nhờ ngửi. Trời nóng, chó thè lưỡi ra để làm mát người.",
+        "challenge_vi": "Con chỉ mõm của chó nhé. Mõm chó khác mặt mèo ở chỗ nào?",
+        "facts_vi": [
+          "Chó nghiêng đầu khi nghe người nói, như đang lắng nghe.",
+          "Chó có răng nanh nhọn để giữ và xé thức ăn, răng hàm để nghiền.",
+          "Mõm dài giúp chó có chỗ cho cái mũi rất nhạy."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu chó.",
+          "Đầu chó có mõm dài, giúp chó ngửi, cắn và ăn."
+        ],
+        "more": [
+          "Mũi ở đầu mõm rất nhạy nên chó biết nhiều điều xung quanh nhờ ngửi.",
+          "Trời nóng, chó thè lưỡi ra để làm mát người."
+        ]
+      },
+      "photo": "dog_head",
+      "videos": [
+        "dog_eat",
+        "dog_pups"
+      ]
+    },
+    {
+      "part": "tai",
+      "term_vi": "tai",
+      "callout_vi": "Tai nghe được âm thanh xa",
+      "knowledge": {
+        "core_vi": "Tai chó nghe được tiếng động ở xa. Có chó tai cụp, có chó tai dựng.",
+        "more_vi": "Chó nghe được những âm thanh cao mà người không nghe thấy, nên chó biết có người đến trước cả khi ta nghe.",
+        "challenge_vi": "Khi nghe tiếng chuông cửa, chó làm gì? Con thử quan sát nhé.",
+        "facts_vi": [
+          "Tai chó có nhiều cơ nhỏ nên xoay và dựng về phía tiếng động.",
+          "Chó nghe được âm thanh cao hơn người, như tiếng còi mà người không nghe thấy.",
+          "Tai dựng là chó đang chú ý. Tai ép sát đầu có thể là chó đang sợ."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là tai chó.",
+          "Tai chó nghe được tiếng động ở xa."
+        ],
+        "more": [
+          "Chó nghe được cả những âm thanh cao mà người không nghe thấy.",
+          "Nên chó biết có người đến từ rất sớm.",
+          "Tai chó có nhiều cơ nhỏ nên xoay và dựng về phía tiếng động."
+        ]
+      },
+      "photo": "dog_ear"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và mũi",
+      "callout_vi": "Mũi chó ngửi rất giỏi",
+      "knowledge": {
+        "core_vi": "Mũi chó ngửi giỏi hơn mũi người rất nhiều. Mũi chó thường ướt và mát.",
+        "more_vi": "Có những chú chó được học để dùng mũi tìm người bị lạc hay tìm đồ vật. Đó là chó nghiệp vụ.",
+        "challenge_vi": "Nếu không có mũi giỏi, chó nghiệp vụ tìm người bị lạc bằng cách nào?",
+        "facts_vi": [
+          "Chó ngửi để biết mọi điều xung quanh, như người ta nhìn.",
+          "Mắt chó thấy rất rõ vật chuyển động, nhưng nhìn màu kém hơn người.",
+          "Chó nghiệp vụ ở sân bay và đội cứu hộ dùng mũi để tìm đồ vật và người."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và mũi chó.",
+          "Mũi chó ngửi giỏi hơn mũi người rất nhiều."
+        ],
+        "more": [
+          "Có những chú chó được học để dùng mũi tìm người bị lạc.",
+          "Đó là chó nghiệp vụ.",
+          "Chó ngửi để biết mọi điều xung quanh, như người ta nhìn."
+        ]
+      },
+      "photo": "dog_eye"
+    },
+    {
+      "part": "chân trước",
+      "term_vi": "chân trước",
+      "callout_vi": "Chân trước đỡ và đào",
+      "knowledge": {
+        "core_vi": "Chân trước giúp chó chạy, đỡ thân khi nhảy và đào đất.",
+        "more_vi": "Móng chó không thu vào được như móng mèo. Móng chạm đất khi chó chạy nên giúp chó bám chắc.",
+        "challenge_vi": "Chân chó và chân mèo giống và khác nhau thế nào?",
+        "facts_vi": [
+          "Chân trước chó thường có năm ngón, ngón thứ năm nhỏ và cao hơn.",
+          "Đệm chân giúp chó bám đất và đỡ sốc khi nhảy.",
+          "Chó đào đất bằng hai chân trước để tìm chỗ mát hoặc giấu đồ."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là chân trước của chó.",
+          "Chân trước giúp chó chạy, nhảy và đào đất."
+        ],
+        "more": [
+          "Móng chó không thu vào được như móng mèo.",
+          "Móng giúp chó bám chắc khi chạy.",
+          "Chân trước chó thường có năm ngón, ngón thứ năm nhỏ và cao hơn."
+        ]
+      },
+      "photo": "dog_foreleg",
+      "videos": [
+        "dog_walk"
+      ]
+    },
+    {
+      "part": "chân sau",
+      "term_vi": "chân sau",
+      "callout_vi": "Chân sau đẩy chó tiến lên",
+      "knowledge": {
+        "core_vi": "Chân sau đẩy cơ thể chó tiến lên, giúp chó chạy nhanh và nhảy xa.",
+        "more_vi": "Chó có bốn chân nên chạy rất vững. Khi chạy, cả bốn chân cùng phối hợp nhịp nhàng.",
+        "challenge_vi": "Con đếm xem chó có tất cả mấy chân?",
+        "facts_vi": [
+          "Chân sau khỏe là sức đẩy giúp chó phóng lên khi chạy.",
+          "Nhiều chú chó bơi giỏi, chúng bơi bằng cả bốn chân.",
+          "Chó gãi tai bằng chân sau rất khéo."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là chân sau của chó.",
+          "Chân sau đẩy chó tiến lên, giúp chó chạy nhanh."
+        ],
+        "more": [
+          "Chó có bốn chân nên chạy rất vững.",
+          "Khi chạy, cả bốn chân phối hợp nhịp nhàng.",
+          "Chân sau khỏe là sức đẩy giúp chó phóng lên khi chạy."
+        ]
+      },
+      "photo": "dog_hindleg"
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi",
+      "callout_vi": "Đuôi cho biết chó đang cảm thấy gì",
+      "knowledge": {
+        "core_vi": "Chó vẫy đuôi để bày tỏ cảm xúc. Chó thường vẫy đuôi khi gặp người quen.",
+        "more_vi": "Vẫy đuôi chưa chắc là chó đang vui. Hãy nhìn cả tai và dáng người của chó, và hỏi chủ trước khi lại gần.",
+        "challenge_vi": "Con thử nghĩ: ngoài vẫy đuôi, chó còn cho ta biết cảm xúc bằng cách nào?",
+        "facts_vi": [
+          "Đuôi chó là phần nối dài của xương sống.",
+          "Đuôi cụp giữa hai chân thường là chó đang sợ hoặc lo.",
+          "Khi chạy rẽ gấp, đuôi giúp chó giữ thăng bằng."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi chó.",
+          "Chó vẫy đuôi để cho biết cảm xúc, nhất là khi gặp người quen."
+        ],
+        "more": [
+          "Vẫy đuôi chưa chắc là chó đang vui.",
+          "Hãy hỏi chủ trước khi lại gần chó.",
+          "Đuôi chó là phần nối dài của xương sống."
+        ]
+      },
+      "photo": "dog_tail",
+      "videos": [
+        "dog_wag"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mõm của chú chó ở đâu nào?",
+    "ask_recall_vi": "Chú chó dùng bộ phận nào để ngửi thật giỏi?",
+    "riddle_vi": "Mình có bốn chân, mũi ngửi rất giỏi, hay vẫy đuôi khi gặp bạn và kêu gâu gâu. Mình là con gì?",
+    "recap_vi": "Hôm nay con đã vẽ chó và biết: mũi ngửi giỏi, tai nghe xa, chân chạy nhanh, đuôi vẫy khi vui.",
+    "say_vi": [
+      "Con vẽ xong chú chó rồi!",
+      "Con chỉ giúp mình mõm của chó nào?",
+      "Chú chó ngửi bằng bộ phận nào nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "chó",
+      "name_en": "dog",
+      "scientific_name": "Canis familiaris",
+      "aliases_vi": [
+        "con chó",
+        "chú chó",
+        "cún",
+        "cún con",
+        "chó nhà"
+      ],
+      "one_line_vi": "Chó là thú nuôi trung thành, ngửi và nghe rất giỏi, sống gần con người từ rất lâu."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, nhóm thú (động vật có vú).",
+      "body_cover_vi": "lông mao",
+      "feeds_young_vi": "bằng sữa mẹ",
+      "domestic": true,
+      "diet_group_vi": "ăn thịt và cả cơm, rau (ăn tạp)"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân",
+        "function_vi": "Thân chó khỏe để chạy nhảy",
+        "extra_vi": "Chó cần được đi dạo và chạy nhảy mỗi ngày để cơ thể khỏe và tâm trạng vui vẻ."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu và mõm",
+        "function_vi": "Mõm dài để ngửi và ăn",
+        "extra_vi": "Mũi ở đầu mõm rất nhạy. Chó nhận ra người quen và biết nhiều điều xung quanh nhờ ngửi."
+      },
+      {
+        "part": "tai",
+        "term_vi": "tai",
+        "function_vi": "Tai nghe được âm thanh xa",
+        "extra_vi": "Chó nghe được những âm thanh cao mà người không nghe thấy, nên chó biết có người đến trước cả khi ta nghe."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và mũi",
+        "function_vi": "Mũi chó ngửi rất giỏi",
+        "extra_vi": "Có những chú chó được học để dùng mũi tìm người bị lạc hay tìm đồ vật. Đó là chó nghiệp vụ."
+      },
+      {
+        "part": "chân trước",
+        "term_vi": "chân trước",
+        "function_vi": "Chân trước đỡ và đào",
+        "extra_vi": "Móng chó không thu vào được như móng mèo. Móng chạm đất khi chó chạy nên giúp chó bám chắc."
+      },
+      {
+        "part": "chân sau",
+        "term_vi": "chân sau",
+        "function_vi": "Chân sau đẩy chó tiến lên",
+        "extra_vi": "Chó có bốn chân nên chạy rất vững. Khi chạy, cả bốn chân cùng phối hợp nhịp nhàng."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi",
+        "function_vi": "Đuôi cho biết chó đang cảm thấy gì",
+        "extra_vi": "Vẫy đuôi chưa chắc là chó đang vui. Hãy nhìn cả tai và dáng người của chó, và hỏi chủ trước khi lại gần."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "thú",
+        "plain_vi": "nhóm động vật có lông mao và nuôi con bằng sữa"
+      },
+      {
+        "term": "mõm",
+        "plain_vi": "phần nhô ra phía trước đầu, có mũi và miệng"
+      },
+      {
+        "term": "đánh hơi",
+        "plain_vi": "ngửi để tìm mùi"
+      },
+      {
+        "term": "chó nghiệp vụ",
+        "plain_vi": "chó được huấn luyện để giúp người làm việc"
+      },
+      {
+        "term": "trung thành",
+        "plain_vi": "luôn gắn bó với người nuôi"
+      },
+      {
+        "term": "huấn luyện",
+        "plain_vi": "dạy và tập cho quen một việc"
+      },
+      {
+        "term": "gâu gâu",
+        "plain_vi": "tiếng sủa của chó"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trong nhà, ngoài sân, công viên, trên đường đi dạo",
+      "roles_vi": [
+        "giữ nhà",
+        "làm bạn",
+        "dẫn đường cho người khiếm thị",
+        "tìm kiếm cứu nạn",
+        "chăn gia súc"
+      ],
+      "care_vi": [
+        "cho ăn đúng bữa",
+        "luôn có nước sạch",
+        "dắt đi dạo mỗi ngày",
+        "chỗ ngủ sạch và an toàn",
+        "tiêm phòng theo lời bác sĩ thú y"
+      ],
+      "habits_vi": [
+        "đánh hơi mọi thứ",
+        "thè lưỡi khi nóng",
+        "vẫy đuôi",
+        "gặm đồ chơi",
+        "sủa khi có người lạ"
+      ]
+    },
+    "safety": [
+      "Không lại gần hoặc chạm vào chó lạ; hỏi chủ trước.",
+      "Không giật đuôi, kéo tai hay trêu chó.",
+      "Không làm phiền chó khi đang ăn, ngủ hoặc chăm con.",
+      "Nếu chó gầm gừ hoặc sủa gắt, đứng yên, không chạy, rồi lùi chậm và gọi người lớn.",
+      "Rửa tay với xà phòng sau khi chơi với chó."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mõm. Đây là tai. Đây là đuôi.",
+        "find_vi": "Chỉ cho mình mõm của chó. Chỉ cho mình đuôi của chó.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay: để lúc khác rồi nhắc lại bài."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đầu và mõm",
+        "tai",
+        "mắt và mũi",
+        "chân trước",
+        "chân sau",
+        "đuôi"
+      ],
+      "classification_vi": "Xếp chó vào nhóm thú cùng mèo, thỏ, voi: có lông mao, nuôi con bằng sữa.",
+      "activities_vi": [
+        "Trò đố: đọc vài đặc điểm của chó mà không nói tên để bé đoán.",
+        "So sánh chó và mèo: tai, mõm, móng, tiếng kêu.",
+        "Đếm bốn chân chó, hai tai, một đuôi.",
+        "In dấu chân chó trên đất sét rồi ghép với ảnh con vật."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 43 Phán đoán, 47 Các loài động vật có vú, 48 Các bộ xếp hình động vật, 51 Dấu vết của các con vật",
+        "Lillard, Montessori: A Modern Approach: thẻ phân loại động vật và thẻ bộ phận"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Chó kêu thế nào?",
+        "Chó có mấy chân?",
+        "Con chỉ đuôi chó nào?"
+      ],
+      "age_5_6": [
+        "Chó dùng gì để ngửi?",
+        "Vì sao chó thè lưỡi khi nóng?",
+        "Chó giúp người làm những việc gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "ngoài sân, công viên, trước cửa nhà",
+      "characters_vi": [
+        "chó con",
+        "chó mẹ",
+        "bé cùng người lớn dắt chó đi dạo"
+      ],
+      "safe_actions_vi": [
+        "chó vẫy đuôi đón người nhà",
+        "chó đánh hơi trên cỏ",
+        "chó chạy theo quả bóng",
+        "chó uống nước",
+        "chó ngồi nghe lời"
+      ],
+      "tone_vi": "vui, năng động, có tiếng gâu gâu và bước chân chạy",
+      "motion_hints": [
+        "chó vẫy đuôi",
+        "chó chạy theo bóng",
+        "chó đánh hơi"
+      ]
+    },
+    "avoid": [
+      "Không nói chó nào cũng hiền: nhắc luôn hỏi chủ trước khi chạm.",
+      "Không nói vẫy đuôi luôn có nghĩa là vui.",
+      "Không cho chó ăn sô cô la, hành, tỏi hay nho; hỏi bác sĩ thú y về món nên cho ăn.",
+      "Không đưa cảnh trẻ bị chó dữ cắn, hay chó bị đánh, bị bỏ rơi."
+    ],
+    "habitat": {
+      "home_vi": "nhà người, sân, vườn",
+      "needs_vi": [
+        "chỗ ngủ",
+        "nước sạch",
+        "đi dạo",
+        "người bạn đồng hành"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "thịt",
+        "cá",
+        "cơm",
+        "rau củ nấu chín",
+        "thức ăn dành cho chó"
+      ],
+      "note_vi": "Một số món người ăn có hại cho chó; hỏi người lớn."
+    },
+    "young": {
+      "name_vi": "chó con",
+      "care_vi": "chó mẹ cho con bú, liếm và giữ ấm cho con",
+      "note_vi": "Chó con cần được dạy dần để biết nghe lời."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "gâu gâu",
+        "ư ử",
+        "gầm gừ"
+      ],
+      "movement_vi": [
+        "chạy",
+        "nhảy",
+        "đào đất",
+        "bơi (một số chó)"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "ngửi rất nhạy",
+        "nghe âm cao",
+        "nhìn chuyển động tốt"
+      ]
+    },
+    "body_covering": {
+      "vi": "lông mao; chó thè lưỡi để làm mát vì ít ra mồ hôi qua da"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "chó con bú mẹ",
+        "chó con tập chạy và học nghe lời",
+        "chó lớn làm bạn và giữ nhà"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "dog-nose",
+      "text": "Khứu giác là giác quan mạnh nhất của chó, nhạy hơn người rất nhiều lần.",
+      "sources": [
+        "pbs-dog-nose",
+        "petmd-dog-nose"
+      ]
+    },
+    {
+      "id": "dog-wet-nose",
+      "text": "Lớp chất nhầy trên mũi ướt giúp chó bắt các hạt mùi.",
+      "sources": [
+        "pbs-dog-nose",
+        "petmd-dog-nose"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "pbs-dog-nose",
+      "kind": "WEB_REFERENCE",
+      "title": "PBS NOVA: dogs' sense of smell",
+      "url": "https://www.pbs.org/wgbh/nova/article/dogs-sense-of-smell",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "petmd-dog-nose",
+      "kind": "WEB_REFERENCE",
+      "title": "PetMD: dog nose facts",
+      "url": "https://www.petmd.com/blogs/thedailyvet/dr-coates/2015/february/your-dogs-nose-even-more-powerful-you-think-32503",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

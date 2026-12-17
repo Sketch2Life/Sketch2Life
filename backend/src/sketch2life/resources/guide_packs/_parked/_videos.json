@@ -1,0 +1,90 @@
+{
+  "rabbit_eat": {
+    "title": "Pet rabbit eating grass.webm",
+    "author": "金色黎明",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Pet_rabbit_eating_grass.webm",
+    "subject": "rabbit",
+    "label_vi": "Ăn cỏ",
+    "aspect": 1.767,
+    "seconds": 12
+  },
+  "duck_swim": {
+    "title": "Mallards pond 2009.ogv",
+    "author": "Nesnad",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Mallards_pond_2009.ogv",
+    "subject": "duck",
+    "label_vi": "Bơi",
+    "aspect": 1.5,
+    "seconds": 7
+  },
+  "bus_airport": {
+    "title": "Letiště Ruzyně, autobus linky 119 u výjezdové závory.webm",
+    "author": "ŠJů",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Leti%C5%A1t%C4%9B_Ruzyn%C4%9B,_autobus_linky_119_u_v%C3%BDjezdov%C3%A9_z%C3%A1vory.webm",
+    "subject": "bus",
+    "label_vi": "Xe buýt ra trạm",
+    "aspect": 1.779,
+    "seconds": 11
+  },
+  "bus_maz": {
+    "title": "Buso MAZ en Tjumeno.webm",
+    "author": "RG72",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Buso_MAZ_en_Tjumeno.webm",
+    "subject": "bus",
+    "label_vi": "Chạy trên đường",
+    "aspect": 1.779,
+    "seconds": 6
+  },
+  "truck_log": {
+    "title": "Loading an Oregon logging truck (33614800031).webm",
+    "author": "BLM Oregon & Washington",
+    "license": "Public domain",
+    "license_url": "",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Loading_an_Oregon_logging_truck_(33614800031).webm",
+    "subject": "truck",
+    "label_vi": "Chở gỗ",
+    "aspect": 1.779,
+    "seconds": 9
+  },
+  "astro_moon": {
+    "title": "Astronaut Charles Duke During an Apollo 16 Lunar Surface EVA.webm",
+    "author": "NASA Johnson",
+    "license": "Public domain",
+    "license_url": "",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Astronaut_Charles_Duke_During_an_Apollo_16_Lunar_Surface_EVA.webm",
+    "subject": "astronaut",
+    "label_vi": "Đi trên Mặt Trăng",
+    "aspect": 1.333,
+    "seconds": 10
+  },
+  "farmer_hoe": {
+    "title": "Poienile de Sub Munte Obcina 14 2009.OGV",
+    "author": "Joadl",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Poienile_de_Sub_Munte_Obcina_14_2009.OGV",
+    "subject": "farmer",
+    "label_vi": "Cuốc đất",
+    "aspect": 1.333,
+    "seconds": 10
+  },
+  "farmer_harvest": {
+    "title": "Bula Rice harvest WTR.webm",
+    "author": "Yawrei",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Bula_Rice_harvest_WTR.webm",
+    "subject": "farmer",
+    "label_vi": "Gặt lúa",
+    "aspect": 1.778,
+    "seconds": 10
+  }
+}

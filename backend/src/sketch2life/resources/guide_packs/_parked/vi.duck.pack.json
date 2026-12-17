@@ -1,0 +1,417 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "duck",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Vịt là loài chim sống gần nước, có mỏ dẹt và chân có màng để bơi.",
+    "group_vi": "Vịt là chim, có lông vũ và đẻ trứng.",
+    "daily_life_vi": "Con có thể thấy vịt ở ao, ở trang trại hoặc trong tranh vẽ ao hồ.",
+    "safety_vi": "Đứng gần người lớn khi chơi cạnh ao hồ và rửa tay sau khi chạm vào vịt.",
+    "try_at_home_vi": "Nhỏ vài giọt nước lên lá và quan sát nước trượt đi, giống như trên lông vịt.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ con vịt.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về con vịt."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân vịt",
+      "callout_vi": "Thân tròn, nổi trên nước",
+      "knowledge": {
+        "core_vi": "Thân vịt tròn và nhẹ, nên vịt nổi trên mặt nước.",
+        "more_vi": "Lông phủ khắp thân giúp vịt giữ ấm và nổi tốt.",
+        "challenge_vi": "Con thấy thân vịt giống hình gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân vịt.",
+          "Thân vịt tròn và nhẹ, nên vịt nổi trên mặt nước."
+        ],
+        "more": [
+          "Lông phủ khắp thân giúp vịt giữ ấm và nổi tốt."
+        ]
+      },
+      "photo": "duck_body",
+      "videos": [
+        "duck_swim"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu vịt",
+      "callout_vi": "Đầu nhỏ, cổ ngắn",
+      "knowledge": {
+        "core_vi": "Đầu vịt nhỏ, có mắt và mỏ dẹt.",
+        "more_vi": "Vịt cúi đầu xuống nước để tìm thức ăn.",
+        "challenge_vi": "Vịt cúi đầu xuống nước để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu vịt.",
+          "Đầu vịt nhỏ, có mắt và mỏ dẹt."
+        ],
+        "more": [
+          "Vịt cúi đầu xuống nước để tìm thức ăn."
+        ]
+      },
+      "photo": "duck_head"
+    },
+    {
+      "part": "mỏ",
+      "term_vi": "mỏ vịt",
+      "callout_vi": "Mỏ dẹt để tìm thức ăn",
+      "knowledge": {
+        "core_vi": "Mỏ vịt dẹt và rộng. Vịt dùng mỏ để ăn.",
+        "more_vi": "Vịt xúc nước và bùn rồi lọc lấy hạt, cỏ nhỏ để ăn.",
+        "challenge_vi": "Mỏ vịt khác mỏ gà ở đâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mỏ vịt.",
+          "Mỏ vịt dẹt và rộng.",
+          "Vịt dùng mỏ để ăn."
+        ],
+        "more": [
+          "Vịt xúc nước và bùn rồi lọc lấy hạt, cỏ nhỏ để ăn."
+        ]
+      },
+      "photo": "duck_bill"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt vịt",
+      "callout_vi": "Mắt tròn nhỏ",
+      "knowledge": {
+        "core_vi": "Mắt vịt ở hai bên đầu nên nhìn được rộng.",
+        "more_vi": "Vịt nhìn quanh để thấy sớm nguy hiểm khi đang bơi.",
+        "challenge_vi": "Vịt nhìn quanh để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt vịt.",
+          "Mắt vịt ở hai bên đầu nên nhìn được rộng."
+        ],
+        "more": [
+          "Vịt nhìn quanh để thấy sớm nguy hiểm khi đang bơi."
+        ]
+      },
+      "photo": "duck_eye"
+    },
+    {
+      "part": "cánh",
+      "term_vi": "cánh vịt",
+      "callout_vi": "Cánh vẫy để giữ thăng bằng",
+      "knowledge": {
+        "core_vi": "Vịt có hai cánh phủ lông vũ.",
+        "more_vi": "Vịt vỗ cánh để giữ thăng bằng và bay một đoạn ngắn. Lông cánh cũng giúp nước trượt đi.",
+        "challenge_vi": "Vịt dùng cánh làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh vịt.",
+          "Vịt có hai cánh phủ lông vũ."
+        ],
+        "more": [
+          "Vịt vỗ cánh để giữ thăng bằng và bay một đoạn ngắn.",
+          "Lông cánh cũng giúp nước trượt đi."
+        ]
+      },
+      "photo": "duck_wing"
+    },
+    {
+      "part": "chân",
+      "term_vi": "chân vịt",
+      "callout_vi": "Chân có màng để bơi",
+      "knowledge": {
+        "core_vi": "Chân vịt có màng nối các ngón. Màng giúp vịt bơi.",
+        "more_vi": "Khi bơi, vịt đạp nước bằng chân như chèo thuyền. Trên bờ vịt đi lạch bạch.",
+        "challenge_vi": "Chân vịt giúp vịt làm gì dưới nước?"
+      },
+      "voice": {
+        "core": [
+          "Đây là chân vịt.",
+          "Chân vịt có màng nối các ngón.",
+          "Màng giúp vịt bơi."
+        ],
+        "more": [
+          "Khi bơi, vịt đạp nước bằng chân như chèo thuyền.",
+          "Trên bờ vịt đi lạch bạch."
+        ]
+      },
+      "videos": [
+        "duck_swim"
+      ],
+      "photo": "duck_foot"
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mỏ vịt ở đâu nào?",
+    "ask_recall_vi": "Chân vịt giúp vịt làm gì?",
+    "riddle_vi": "Mình có mỏ dẹt, chân có màng, thích bơi dưới ao. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ con vịt và biết: mỏ để ăn, lông giúp nước trượt đi, chân có màng giúp vịt bơi.",
+    "say_vi": [
+      "Con vẽ xong con vịt rồi!",
+      "Con chỉ giúp mình mỏ vịt ở đâu nào?",
+      "Chân vịt giúp vịt làm gì?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "con vịt",
+      "name_en": "duck",
+      "scientific_name": "Anas platyrhynchos domesticus",
+      "aliases_vi": [
+        "vịt",
+        "chú vịt",
+        "vịt con"
+      ],
+      "one_line_vi": "Vịt là loài chim sống gần nước, bơi giỏi và biết đẻ trứng."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, chim",
+      "group_vi": "chim nước",
+      "sorting_vi": "khác gà ở chỗ vịt có chân có màng và thích bơi"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân vịt",
+        "function_vi": "giữ ấm, nổi",
+        "extra_vi": "Phủ lông."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu vịt",
+        "function_vi": "tìm thức ăn",
+        "extra_vi": "Cúi xuống nước."
+      },
+      {
+        "part": "mỏ",
+        "term_vi": "mỏ vịt",
+        "function_vi": "ăn",
+        "extra_vi": "Dẹt và rộng."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt vịt",
+        "function_vi": "nhìn",
+        "extra_vi": "Ở hai bên đầu."
+      },
+      {
+        "part": "cánh",
+        "term_vi": "cánh vịt",
+        "function_vi": "giữ thăng bằng",
+        "extra_vi": "Phủ lông vũ."
+      },
+      {
+        "part": "chân",
+        "term_vi": "chân vịt",
+        "function_vi": "bơi",
+        "extra_vi": "Có màng nối ngón."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "vịt",
+        "plain_vi": "loài chim bơi giỏi"
+      },
+      {
+        "term": "mỏ",
+        "plain_vi": "phần cứng để ăn"
+      },
+      {
+        "term": "lông",
+        "plain_vi": "phủ kín thân vịt"
+      },
+      {
+        "term": "màng chân",
+        "plain_vi": "da nối các ngón chân để bơi"
+      },
+      {
+        "term": "trứng",
+        "plain_vi": "vịt mẹ đẻ ra trứng"
+      },
+      {
+        "term": "ao",
+        "plain_vi": "nơi vịt bơi"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "ao, hồ, đồng ruộng, trang trại",
+      "roles_vi": [
+        "cho trứng",
+        "bơi dưới nước",
+        "con vật trong tranh và truyện"
+      ],
+      "care_vi": [
+        "cho ăn",
+        "giữ chuồng khô",
+        "có nước sạch"
+      ],
+      "habits_vi": [
+        "bơi",
+        "rỉa lông",
+        "đi lạch bạch"
+      ]
+    },
+    "safety": [
+      "Đứng gần người lớn khi chơi cạnh ao hồ.",
+      "Rửa tay sau khi chạm vào vịt hoặc nước ao.",
+      "Không đuổi bắt vịt."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là thân vịt. Đây là đầu vịt. Đây là mỏ vịt.",
+        "find_vi": "Chỉ cho mình thân vịt. Chỉ cho mình đầu vịt.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đầu",
+        "mỏ",
+        "mắt",
+        "cánh",
+        "chân"
+      ],
+      "classification_vi": "khác gà ở chỗ vịt có chân có màng và thích bơi",
+      "activities_vi": [
+        "Ghép thẻ hình vịt, gà, chim bồ câu rồi tìm điểm khác nhau.",
+        "Thí nghiệm: giọt nước trượt trên lá, giống nước trượt trên lông vịt.",
+        "Đi lạch bạch như vịt."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Vịt có gì để ăn?",
+        "Con chỉ mỏ vịt ở đâu?",
+        "Vịt sống ở đâu?"
+      ],
+      "age_5_6": [
+        "Vì sao vịt bơi được?",
+        "Vịt khác gà ở chỗ nào?",
+        "Nước có làm ướt lông vịt không?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "ao sen, bờ ruộng, sân trang trại",
+      "characters_vi": [
+        "vịt mẹ",
+        "đàn vịt con",
+        "bé"
+      ],
+      "safe_actions_vi": [
+        "vịt bơi trên ao",
+        "đàn vịt đi theo mẹ",
+        "bé nhìn vịt từ bờ"
+      ],
+      "tone_vi": "vui, nhẹ nhàng",
+      "motion_hints": [
+        "vịt bơi",
+        "vịt vẫy cánh",
+        "vịt đi lạch bạch"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh bé ở sát mép nước một mình.",
+      "Không đưa cảnh bắt vịt."
+    ],
+    "habitat": {
+      "home_vi": "ao, hồ, ruộng nước, chuồng",
+      "needs_vi": [
+        "nước để bơi",
+        "chỗ khô để ngủ",
+        "cỏ nước"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "cỏ nước",
+        "hạt",
+        "côn trùng",
+        "cá nhỏ"
+      ],
+      "note_vi": "Hỏi người lớn món nên cho vịt ăn."
+    },
+    "young": {
+      "name_vi": "vịt con",
+      "care_vi": "vịt mẹ ấp trứng và dẫn đàn con đi kiếm ăn",
+      "note_vi": "Vịt con nở từ trứng và theo mẹ rất sớm."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "quạc quạc"
+      ],
+      "movement_vi": [
+        "bơi",
+        "đi lạch bạch",
+        "vỗ cánh"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "nhìn rõ",
+        "nghe tốt"
+      ]
+    },
+    "body_covering": {
+      "vi": "lông vũ; vịt rỉa lông và phủ lớp dầu để nước trượt đi"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "trứng",
+        "vịt con",
+        "vịt lớn"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "duck-1",
+      "text": "Vịt là loài chim và đẻ trứng.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "duck-2",
+      "text": "Chân vịt có màng nối các ngón giúp vịt bơi.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "duck-3",
+      "text": "Vịt rỉa lông và phủ lớp dầu nên nước dễ trượt đi.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "duck-4",
+      "text": "Vịt ăn cỏ nước, hạt, côn trùng và cá nhỏ.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "duck-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

@@ -1,0 +1,558 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "cat",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Mèo là vật nuôi quen thuộc trong nhà. Mèo mẹ nuôi mèo con bằng sữa của mình.",
+    "group_vi": "Mèo thuộc nhóm thú: có xương sống, có lông mao và nuôi con bằng sữa.",
+    "daily_life_vi": "Mèo ngủ rất nhiều. Lúc tỉnh, mèo liếm lông, rình đồ chơi, cào móng và chui vào hộp hay chỗ chật.",
+    "safety_vi": "Hỏi chủ mèo trước khi chạm vào. Vuốt thật nhẹ, không kéo đuôi và đừng làm mèo giật mình.",
+    "try_at_home_vi": "Nhìn một chú mèo thật hoặc ảnh mèo: khi có tiếng động, tai mèo quay về phía nào?",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ con mèo.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về mèo."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân",
+      "callout_vi": "Thân mèo mềm và dẻo",
+      "knowledge": {
+        "core_vi": "Thân mèo mềm và dẻo nên mèo cuộn tròn được và chui qua chỗ hẹp.",
+        "more_vi": "Cột sống mèo rất dẻo nên mèo vươn người, xoay mình và thường tiếp đất bằng bốn chân. Mèo rình khẽ rồi vồ rất nhanh.",
+        "challenge_vi": "Vì sao mèo hay ngủ cuộn tròn như quả bóng?",
+        "facts_vi": [
+          "Mèo ngủ khoảng mười hai đến mười sáu giờ mỗi ngày.",
+          "Khi nhảy xuống, mèo xoay người giữa không trung để tiếp đất bằng bốn chân.",
+          "Ngủ dậy, mèo vươn vai và duỗi chân, giống như người ta duỗi tay chân."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là thân mèo.",
+          "Thân mèo mềm và dẻo nên mèo cuộn tròn được và chui qua chỗ hẹp."
+        ],
+        "more": [
+          "Cột sống mèo rất dẻo nên mèo vươn người, xoay mình và thường tiếp đất bằng bốn chân.",
+          "Mèo rình khẽ rồi vồ rất nhanh."
+        ]
+      },
+      "photo": "cat_body",
+      "videos": [
+        "cat_groom"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu",
+      "callout_vi": "Đầu có mắt, tai, mũi, miệng",
+      "knowledge": {
+        "core_vi": "Đầu mèo có mắt, tai, mũi và miệng để nhìn, nghe, ngửi và ăn.",
+        "more_vi": "Mèo dùng cùng lúc mắt, tai và mũi để biết ai đang lại gần và có gì ăn được hay không.",
+        "challenge_vi": "Con kể giúp mình: đầu mèo có những bộ phận nào?",
+        "facts_vi": [
+          "Mèo xoay đầu nhìn quanh mà không cần xoay cả người.",
+          "Mèo dụi đầu vào chân người quen để chào.",
+          "Mèo con mới sinh mắt còn nhắm, vài ngày sau mới mở."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu mèo.",
+          "Đầu mèo có mắt, tai, mũi và miệng."
+        ],
+        "more": [
+          "Mèo dùng cùng lúc mắt, tai và mũi.",
+          "Nhờ vậy mèo biết ai đang lại gần và có gì để ăn.",
+          "Mèo xoay đầu nhìn quanh mà không cần xoay cả người."
+        ]
+      },
+      "photo": "cat_head"
+    },
+    {
+      "part": "tai",
+      "term_vi": "tai",
+      "callout_vi": "Tai xoay để nghe rõ",
+      "knowledge": {
+        "core_vi": "Tai mèo nhọn và xoay được để nghe tiếng động rất nhỏ.",
+        "more_vi": "Mỗi tai mèo xoay được riêng, nên mèo nghe được cả những tiếng động xa hoặc nhỏ mà người khó nghe thấy.",
+        "challenge_vi": "Khi có tiếng động, tai mèo quay về phía nào? Con thử quan sát nhé.",
+        "facts_vi": [
+          "Tai mèo có nhiều cơ nhỏ nên mỗi tai xoay riêng về phía tiếng động.",
+          "Tai dựng về phía trước là mèo đang chú ý. Tai ép ra sau là mèo đang sợ hoặc khó chịu.",
+          "Mèo nghe được cả tiếng kêu rất nhỏ của chuột, là âm thanh cao mà người khó nghe."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là tai mèo.",
+          "Tai mèo nhọn và xoay được để nghe tiếng động rất nhỏ."
+        ],
+        "more": [
+          "Mỗi tai mèo xoay được riêng.",
+          "Mèo nghe được cả tiếng động xa hoặc nhỏ mà người khó nghe thấy.",
+          "Tai mèo có nhiều cơ nhỏ nên mỗi tai xoay riêng về phía tiếng động."
+        ]
+      },
+      "photo": "cat_ear"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và mũi",
+      "callout_vi": "Mắt nhìn tối, mũi đánh hơi",
+      "knowledge": {
+        "core_vi": "Mắt mèo nhìn rõ cả khi trời gần tối. Mũi giúp mèo ngửi thức ăn.",
+        "more_vi": "Con ngươi mèo co lại khi sáng và mở to khi tối, nên mèo nhìn tốt ở nơi ít ánh sáng. Mũi mèo ngửi rất nhạy.",
+        "challenge_vi": "Ban ngày con ngươi mèo hẹp lại, buổi tối thì to ra. Theo con, vì sao?",
+        "facts_vi": [
+          "Ban ngày con ngươi mèo hẹp như một khe nhỏ, buổi tối thì tròn và to.",
+          "Chiếu đèn vào, mắt mèo lóe sáng vì đáy mắt có lớp phản chiếu ánh sáng.",
+          "Gặp món lạ, mèo đưa mũi lại ngửi trước rồi mới thử."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và mũi mèo.",
+          "Mắt mèo nhìn rõ cả khi trời gần tối, mũi giúp mèo ngửi thức ăn."
+        ],
+        "more": [
+          "Con ngươi mèo co lại khi sáng và mở to khi tối.",
+          "Nhờ vậy mèo nhìn tốt ở nơi ít ánh sáng.",
+          "Ban ngày con ngươi mèo hẹp như một khe nhỏ, buổi tối thì tròn và to."
+        ]
+      },
+      "photo": "cat_eye"
+    },
+    {
+      "part": "miệng",
+      "term_vi": "miệng",
+      "callout_vi": "Răng nhọn, lưỡi ráp",
+      "knowledge": {
+        "core_vi": "Mèo ăn thịt và cá nên răng mèo nhọn để cắn và xé thức ăn.",
+        "more_vi": "Lưỡi mèo ráp như giấy nhám. Mèo dùng lưỡi liếm sạch lông và liếm hết thức ăn.",
+        "challenge_vi": "Mèo không tắm bằng nước. Mèo làm sạch lông bằng cách nào?",
+        "facts_vi": [
+          "Lưỡi mèo có những gai nhỏ cong về phía sau, dùng để chải lông.",
+          "Mèo uống nước bằng cách hớt từng chút nước lên bằng lưỡi.",
+          "Mèo con có răng sữa, lớn lên thì thay bằng răng cứng."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là miệng mèo.",
+          "Mèo ăn thịt và cá nên răng mèo nhọn."
+        ],
+        "more": [
+          "Lưỡi mèo ráp như giấy nhám.",
+          "Mèo dùng lưỡi liếm sạch lông và liếm hết thức ăn.",
+          "Lưỡi mèo có những gai nhỏ cong về phía sau, dùng để chải lông."
+        ]
+      },
+      "photo": "cat_mouth",
+      "videos": [
+        "cat_yawn",
+        "cat_eat",
+        "cat_drink"
+      ]
+    },
+    {
+      "part": "râu",
+      "term_vi": "râu",
+      "callout_vi": "Râu giúp mèo cảm nhận",
+      "knowledge": {
+        "core_vi": "Râu mèo rất nhạy, giúp mèo cảm nhận đồ vật xung quanh, nhất là lúc trời tối.",
+        "more_vi": "Râu mèo, còn gọi là ria, giúp mèo ước chừng xem mình có chui qua được chỗ hẹp hay không.",
+        "challenge_vi": "Vì sao không nên cắt râu của mèo?",
+        "facts_vi": [
+          "Râu mọc ở hai bên mõm, phía trên mắt và một ít ở sau chân trước.",
+          "Chân râu cắm sâu và có nhiều dây thần kinh, nên chạm nhẹ là mèo biết.",
+          "Râu mèo rụng tự nhiên rồi mọc lại. Đừng bao giờ cắt râu mèo."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là râu mèo.",
+          "Râu mèo rất nhạy, giúp mèo cảm nhận đồ vật xung quanh."
+        ],
+        "more": [
+          "Râu mèo còn gọi là ria.",
+          "Râu giúp mèo ước chừng xem mình có chui qua được chỗ hẹp không.",
+          "Râu mọc ở hai bên mõm, phía trên mắt và một ít ở sau chân trước."
+        ]
+      },
+      "photo": "cat_whisker"
+    },
+    {
+      "part": "chân",
+      "term_vi": "chân",
+      "callout_vi": "Đệm chân êm, móng thu vào",
+      "knowledge": {
+        "core_vi": "Chân mèo có đệm thịt mềm nên mèo bước đi rất khẽ.",
+        "more_vi": "Móng mèo thu vào được. Cần leo trèo hay bắt mồi, mèo mới thò móng ra. Mèo nhảy cao gấp mấy lần thân mình.",
+        "challenge_vi": "Con nghe thử xem: mèo đi trên sàn nhà có kêu thành tiếng không?",
+        "facts_vi": [
+          "Mèo đi bằng đầu ngón chân nên bước nhẹ và êm.",
+          "Mỗi chân trước của mèo có năm ngón, mỗi chân sau có bốn ngón.",
+          "Mèo cào móng vào cột gỗ để mài móng và để lại mùi của mình."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là chân mèo.",
+          "Chân mèo có đệm thịt mềm nên mèo bước đi rất khẽ."
+        ],
+        "more": [
+          "Móng mèo thu vào được.",
+          "Cần leo trèo hay bắt mồi, mèo mới thò móng ra.",
+          "Mèo nhảy cao gấp mấy lần thân mình."
+        ]
+      },
+      "photo": "cat_paw",
+      "videos": [
+        "cat_play"
+      ]
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi",
+      "callout_vi": "Đuôi giữ thăng bằng",
+      "knowledge": {
+        "core_vi": "Đuôi giúp mèo giữ thăng bằng khi chạy, nhảy và đi trên chỗ hẹp.",
+        "more_vi": "Mèo còn dùng đuôi để báo cho nhau. Đuôi dựng thẳng thường là mèo đang vui khi gặp người quen.",
+        "challenge_vi": "Đuôi mèo xù to lên thì mèo đang cảm thấy thế nào? Con đoán thử.",
+        "facts_vi": [
+          "Đuôi dựng thẳng và hơi cong ở đầu là mèo đang vui khi gặp bạn.",
+          "Đuôi xù to, lông dựng lên là mèo đang sợ hoặc giận, hãy lùi ra.",
+          "Mèo con hay đuổi theo chính cái đuôi của mình khi chơi."
+        ]
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi mèo.",
+          "Đuôi giúp mèo giữ thăng bằng khi chạy và nhảy."
+        ],
+        "more": [
+          "Mèo còn dùng đuôi để báo cho nhau.",
+          "Đuôi dựng thẳng thường là mèo đang vui khi gặp người quen.",
+          "Đuôi dựng thẳng và hơi cong ở đầu là mèo đang vui khi gặp bạn."
+        ]
+      },
+      "photo": "cat_tail"
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình xem tai của chú mèo ở đâu nào?",
+    "ask_recall_vi": "Râu của mèo giúp mèo làm gì nhỉ?",
+    "riddle_vi": "Mình có bốn chân êm như nhung, hay ngủ, kêu meo meo và có râu dài. Mình là con gì?",
+    "recap_vi": "Hôm nay con đã vẽ mèo và biết: tai nghe giỏi, râu cảm nhận, đệm chân êm, đuôi giữ thăng bằng.",
+    "say_vi": [
+      "Con vẽ xong chú mèo rồi!",
+      "Con chỉ giúp mình tai của mèo nào?",
+      "Râu của mèo giúp mèo làm gì nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "mèo",
+      "name_en": "cat",
+      "scientific_name": "Felis catus",
+      "aliases_vi": [
+        "con mèo",
+        "chú mèo",
+        "mèo con",
+        "mèo nhà"
+      ],
+      "one_line_vi": "Mèo là thú nuôi nhỏ, nhanh nhẹn, ăn thịt, sống gần con người."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, nhóm thú (động vật có vú).",
+      "body_cover_vi": "lông mao",
+      "feeds_young_vi": "bằng sữa mẹ",
+      "domestic": true,
+      "diet_group_vi": "ăn thịt"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân",
+        "function_vi": "Thân mèo mềm và dẻo",
+        "extra_vi": "Cột sống của mèo rất linh hoạt. Nhờ vậy mèo vươn người, xoay mình và thường tiếp đất bằng bốn chân khi nhảy xuống."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu",
+        "function_vi": "Đầu có mắt, tai, mũi, miệng",
+        "extra_vi": "Mèo dùng cùng lúc mắt, tai và mũi để biết ai đang lại gần và có gì ăn được hay không."
+      },
+      {
+        "part": "tai",
+        "term_vi": "tai",
+        "function_vi": "Tai xoay để nghe rõ",
+        "extra_vi": "Mỗi tai mèo xoay được riêng, nên mèo nghe được cả những tiếng động xa hoặc nhỏ mà người khó nghe thấy."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và mũi",
+        "function_vi": "Mắt nhìn tối, mũi đánh hơi",
+        "extra_vi": "Con ngươi mèo co lại khi sáng và mở to khi tối, nên mèo nhìn tốt ở nơi ít ánh sáng. Mũi mèo ngửi rất nhạy."
+      },
+      {
+        "part": "miệng",
+        "term_vi": "miệng",
+        "function_vi": "Răng nhọn, lưỡi ráp",
+        "extra_vi": "Lưỡi mèo ráp như giấy nhám. Mèo dùng lưỡi liếm sạch lông và liếm hết thức ăn."
+      },
+      {
+        "part": "râu",
+        "term_vi": "râu",
+        "function_vi": "Râu giúp mèo cảm nhận",
+        "extra_vi": "Râu mèo, còn gọi là ria, giúp mèo ước chừng xem mình có chui qua được chỗ hẹp hay không."
+      },
+      {
+        "part": "chân",
+        "term_vi": "chân",
+        "function_vi": "Đệm chân êm, móng thu vào",
+        "extra_vi": "Móng mèo thu vào được trong chân. Khi cần leo trèo hoặc bắt mồi, mèo mới thò móng ra."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi",
+        "function_vi": "Đuôi giữ thăng bằng",
+        "extra_vi": "Mèo còn dùng đuôi để báo cho nhau. Đuôi dựng thẳng thường là mèo đang vui khi gặp người quen."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "thú",
+        "plain_vi": "nhóm động vật có lông mao và nuôi con bằng sữa"
+      },
+      {
+        "term": "vật nuôi",
+        "plain_vi": "con vật được nuôi trong nhà"
+      },
+      {
+        "term": "râu (ria)",
+        "plain_vi": "những sợi lông cứng và dài hai bên mặt, rất nhạy"
+      },
+      {
+        "term": "móng vuốt",
+        "plain_vi": "móng nhọn của mèo, thu vào được"
+      },
+      {
+        "term": "đệm chân",
+        "plain_vi": "phần thịt mềm dưới bàn chân"
+      },
+      {
+        "term": "rình mồi",
+        "plain_vi": "nằm im, nhìn chăm chú rồi bất ngờ vồ"
+      },
+      {
+        "term": "gừ gừ",
+        "plain_vi": "tiếng kêu nhỏ trong cổ họng khi mèo thấy dễ chịu"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trong nhà, ngoài sân, trên mái nhà, ở hiên nhà hàng xóm",
+      "roles_vi": [
+        "làm bạn với gia đình",
+        "bắt chuột trong nhà và kho"
+      ],
+      "care_vi": [
+        "cho ăn đúng bữa",
+        "luôn có nước sạch",
+        "chỗ ngủ ấm và yên tĩnh",
+        "dọn chỗ đi vệ sinh sạch"
+      ],
+      "habits_vi": [
+        "ngủ nhiều trong ngày",
+        "liếm lông cho sạch",
+        "cào móng vào đồ cứng",
+        "chui vào hộp và chỗ chật"
+      ]
+    },
+    "safety": [
+      "Hỏi chủ mèo trước khi chạm vào.",
+      "Vuốt nhẹ từ đầu đến lưng, không kéo đuôi hay râu.",
+      "Không làm mèo giật mình hoặc ôm chặt khi mèo không muốn.",
+      "Rửa tay với xà phòng sau khi chơi với mèo.",
+      "Nếu mèo gầm gừ, rít hoặc xù lông, hãy lùi ra và để mèo yên."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là tai. Đây là râu. Đây là đuôi.",
+        "find_vi": "Chỉ cho mình tai của mèo. Chỉ cho mình đuôi của mèo.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, không sửa ngay: để một lúc rồi nhắc lại bài, như sách Montessori khuyên."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đầu",
+        "tai",
+        "mắt và mũi",
+        "miệng",
+        "râu",
+        "chân",
+        "đuôi"
+      ],
+      "classification_vi": "Xếp mèo vào nhóm thú cùng chó, thỏ, voi: có lông mao, nuôi con bằng sữa.",
+      "activities_vi": [
+        "Trò đố: đọc vài dòng đặc điểm của mèo, không nói tên, để bé đoán (như hoạt động Phán đoán).",
+        "Xếp hình các bộ phận của mèo rồi gắn thẻ tên bộ phận.",
+        "Phân loại: ghép mèo với bộ lông mao, chim với lông vũ, cá với vảy.",
+        "In dấu chân mèo trên đất sét hoặc cát rồi so với chân chó."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 43 Phán đoán, 47 Các loài động vật có vú, 48 Các bộ xếp hình động vật, 53 Lông mao, lông vũ, bộ da",
+        "Lillard, Montessori: A Modern Approach: bài học ba giai đoạn; thẻ phân loại và thẻ bộ phận"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Mèo kêu thế nào?",
+        "Con chỉ tai mèo nào?",
+        "Mèo có mấy chân?"
+      ],
+      "age_5_6": [
+        "Râu mèo giúp mèo làm gì?",
+        "Vì sao mèo bước đi khẽ?",
+        "Mèo ăn gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "trong nhà, ngoài sân, bên cửa sổ",
+      "characters_vi": [
+        "mèo con",
+        "mèo mẹ",
+        "bé và người lớn trong nhà"
+      ],
+      "safe_actions_vi": [
+        "mèo ngủ cuộn tròn",
+        "mèo rình quả bóng",
+        "mèo liếm lông",
+        "mèo dụi đầu vào chân người quen",
+        "mèo leo lên ghế"
+      ],
+      "tone_vi": "nhẹ nhàng, tò mò, nhiều âm thanh nhỏ: meo meo, gừ gừ",
+      "motion_hints": [
+        "mèo rón rén bước",
+        "mèo vươn vai",
+        "mèo nhảy lên ghế"
+      ]
+    },
+    "avoid": [
+      "Không nói mèo có chín mạng.",
+      "Không nói mèo ghét nước hoàn toàn: chỉ nói nhiều mèo không thích bị ướt.",
+      "Không đưa mèo vào cảnh nguy hiểm: mèo bị nhốt, mèo bị đánh, mèo ở gần xe chạy.",
+      "Không khẳng định mèo nhìn được trong bóng tối hoàn toàn: chỉ nói nhìn tốt ở nơi ít sáng."
+    ],
+    "habitat": {
+      "home_vi": "nhà người, sân, mái nhà",
+      "needs_vi": [
+        "chỗ ấm",
+        "chỗ trốn yên tĩnh",
+        "nơi cào móng"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "thịt",
+        "cá",
+        "thức ăn dành riêng cho mèo"
+      ],
+      "note_vi": "Mèo cần thức ăn dành cho mèo; hỏi người lớn về món nên cho."
+    },
+    "young": {
+      "name_vi": "mèo con",
+      "care_vi": "mèo mẹ cho con bú sữa, liếm lông cho con và giữ con ấm",
+      "note_vi": "Mèo con mới sinh mắt còn nhắm, vài ngày sau mới mở."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "meo meo",
+        "gừ gừ",
+        "rít khi sợ"
+      ],
+      "movement_vi": [
+        "bước rón rén",
+        "chạy nhanh",
+        "nhảy cao",
+        "leo trèo"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "nghe rất tinh",
+        "nhìn tốt ở nơi ít sáng",
+        "ngửi nhạy",
+        "râu cảm nhận"
+      ]
+    },
+    "body_covering": {
+      "vi": "lông mao mềm; mèo liếm lông để giữ sạch và ấm"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "mèo con bú sữa mẹ",
+        "mèo con tập đi và chơi",
+        "mèo lớn tự đi săn hoặc ăn thức ăn của người nuôi"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "cat-whiskers",
+      "text": "Râu mèo là bộ phận cảm nhận rất nhạy, giúp mèo nhận biết vật xung quanh.",
+      "sources": [
+        "aaha-cats",
+        "catster-kids"
+      ]
+    },
+    {
+      "id": "cat-ears",
+      "text": "Tai mèo xoay được để xác định tiếng động đến từ đâu.",
+      "sources": [
+        "catster-kids",
+        "aaha-cats"
+      ]
+    },
+    {
+      "id": "cat-claws",
+      "text": "Móng mèo thu vào được và thò ra khi cần leo trèo hoặc bắt mồi.",
+      "sources": [
+        "catster-kids",
+        "aaha-cats"
+      ]
+    },
+    {
+      "id": "cat-tail",
+      "text": "Đuôi giúp mèo giữ thăng bằng khi nhảy và đi trên chỗ hẹp.",
+      "sources": [
+        "catster-kids",
+        "aaha-cats"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "aaha-cats",
+      "kind": "WEB_REFERENCE",
+      "title": "AAHA: interesting facts about cats",
+      "url": "https://www.aaha.org/resources/lets-get-purr-sonal-interesting-facts-about-cats/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "catster-kids",
+      "kind": "WEB_REFERENCE",
+      "title": "Catster: cat facts for kids",
+      "url": "https://www.catster.com/lifestyle/cat-facts-for-kids/",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

@@ -1,0 +1,452 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "police",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Công an giữ trật tự, hướng dẫn giao thông và giúp đỡ mọi người. Nhờ công an, đường phố và xóm làng được an toàn.",
+    "group_vi": "Công an là nghề bảo vệ an ninh trật tự, làm việc ở đồn công an và trên đường phố.",
+    "daily_life_vi": "Con có thể thấy chú công an giúp qua đường, hướng dẫn xe cộ hoặc giúp người bị lạc tìm lại gia đình.",
+    "safety_vi": "Nếu lạc người lớn, đứng yên tại chỗ và nhờ công an hoặc người bán hàng gần đó giúp. Số công an là 113.",
+    "try_at_home_vi": "Học thuộc tên và số điện thoại của người lớn trong gia đình để nhờ chú công an giúp khi cần.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chú công an.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về chú công an."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo",
+      "term_vi": "áo công an",
+      "callout_vi": "Đồng phục để mọi người nhận ra",
+      "knowledge": {
+        "core_vi": "Đồng phục giúp mọi người dễ nhận ra công an khi cần giúp đỡ.",
+        "more_vi": "Khi cần giúp, con tìm người mặc đồng phục như công an, cô bán hàng hay bảo vệ ở nơi đông người.",
+        "challenge_vi": "Khi bị lạc, con tìm ai để nhờ giúp?"
+      },
+      "voice": {
+        "core": [
+          "Đây là áo của công an.",
+          "Đồng phục giúp mọi người dễ nhận ra công an khi cần giúp đỡ."
+        ],
+        "more": [
+          "Khi cần giúp, con tìm người mặc đồng phục như công an, cô bán hàng hay bảo vệ ở nơi đông người."
+        ]
+      },
+      "videos": [
+        "police_mers"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Công an nhìn và lắng nghe",
+      "knowledge": {
+        "core_vi": "Công an nhìn và lắng nghe để giúp đúng người, đúng việc.",
+        "more_vi": "Khi con kể rõ tên và nhà của mình, công an giúp con về với gia đình nhanh hơn.",
+        "challenge_vi": "Con có nhớ tên bố mẹ mình không?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt của công an.",
+          "Công an nhìn và lắng nghe để giúp đúng người, đúng việc."
+        ],
+        "more": [
+          "Khi con kể rõ tên và nhà của mình, công an giúp con về với gia đình nhanh hơn."
+        ]
+      }
+    },
+    {
+      "part": "mũ",
+      "term_vi": "mũ",
+      "callout_vi": "Mũ có huy hiệu",
+      "highlight_strokes": [
+        0,
+        1,
+        2
+      ],
+      "knowledge": {
+        "core_vi": "Mũ của công an có huy hiệu để mọi người nhận ra.",
+        "more_vi": "Công an thường đứng làm việc ngoài đường, nên mũ giúp che nắng.",
+        "challenge_vi": "Vì sao công an phải đứng ngoài trời lâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mũ của công an.",
+          "Mũ của công an có huy hiệu để mọi người nhận ra."
+        ],
+        "more": [
+          "Công an thường đứng làm việc ngoài đường, nên mũ giúp che nắng."
+        ]
+      }
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Quan sát để giữ an toàn giao thông",
+      "knowledge": {
+        "core_vi": "Công an quan sát xe cộ và người đi đường để giữ an toàn giao thông.",
+        "more_vi": "Công an giơ tay ra hiệu cho xe dừng hay đi và giúp người đi bộ qua đường. Đèn đỏ thì dừng, đèn xanh thì đi.",
+        "challenge_vi": "Con nhìn trái, nhìn phải khi qua đường để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng.",
+          "Công an quan sát xe cộ và người đi đường để giữ an toàn giao thông."
+        ],
+        "more": [
+          "Công an giơ tay ra hiệu cho xe dừng hay đi và giúp người đi bộ qua đường.",
+          "Đèn đỏ thì dừng, đèn xanh thì đi."
+        ]
+      }
+    },
+    {
+      "part": "huy hiệu",
+      "term_vi": "huy hiệu",
+      "callout_vi": "Huy hiệu như lời hứa giữ an toàn",
+      "knowledge": {
+        "core_vi": "Huy hiệu cho mọi người biết đây là công an, người luôn sẵn sàng giúp đỡ.",
+        "more_vi": "Huy hiệu như một lời hứa giữ an toàn cho mọi người. Khi cần giúp, người lớn gọi số 113.",
+        "challenge_vi": "Con thấy huy hiệu ở đâu trên áo?"
+      },
+      "voice": {
+        "core": [
+          "Đây là huy hiệu của công an.",
+          "Huy hiệu cho mọi người biết đây là công an, người luôn sẵn sàng giúp đỡ."
+        ],
+        "more": [
+          "Huy hiệu như một lời hứa giữ an toàn cho mọi người.",
+          "Khi cần giúp, người lớn gọi số 113."
+        ]
+      }
+    },
+    {
+      "part": "cà vạt",
+      "term_vi": "cà vạt",
+      "callout_vi": "Công an giúp nhiều việc",
+      "knowledge": {
+        "core_vi": "Công an giữ trật tự, hướng dẫn giao thông, giúp người bị lạc và giúp khi có sự cố.",
+        "more_vi": "Nhờ có công an, đường phố và xóm làng được an toàn hơn cho mọi người.",
+        "challenge_vi": "Con kể xem công an đã giúp ai mà con biết?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cà vạt của công an.",
+          "Công an giữ trật tự, hướng dẫn giao thông, giúp người bị lạc và giúp khi có sự cố."
+        ],
+        "more": [
+          "Nhờ có công an, đường phố và xóm làng được an toàn hơn cho mọi người."
+        ]
+      }
+    },
+    {
+      "part": "túi áo",
+      "term_vi": "túi áo",
+      "callout_vi": "Túi áo đựng sổ, bút",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Túi áo đựng sổ và bút để công an ghi lại thông tin cần thiết.",
+        "more_vi": "Ghi chép giúp công an nhớ chính xác để giúp mọi người tốt hơn.",
+        "challenge_vi": "Vì sao ghi chép giúp ích khi làm việc?"
+      },
+      "voice": {
+        "core": [
+          "Đây là túi áo của công an.",
+          "Túi áo đựng sổ và bút để công an ghi lại thông tin cần thiết."
+        ],
+        "more": [
+          "Ghi chép giúp công an nhớ chính xác để giúp mọi người tốt hơn."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mũ của chú công an ở đâu nào?",
+    "ask_recall_vi": "Vì sao mọi người cần công an nhỉ?",
+    "riddle_vi": "Mình mặc đồng phục, đứng giữ giao thông và giúp người bị lạc. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ công an và biết: công an giữ trật tự, giúp người bị lạc, hướng dẫn giao thông.",
+    "say_vi": [
+      "Con vẽ xong công an rồi!",
+      "Con chỉ giúp mình huy hiệu nào?",
+      "Vì sao mọi người cần công an nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "chú công an",
+      "name_en": "police officer",
+      "scientific_name": "",
+      "aliases_vi": [
+        "công an",
+        "cảnh sát",
+        "chú cảnh sát"
+      ],
+      "one_line_vi": "Chú công an là người giữ gìn an ninh và trật tự, giúp mọi người an toàn."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng.",
+      "group_vi": "nghề giữ gìn an ninh trật tự",
+      "sorting_vi": "khác lính cứu hỏa (dập lửa) và bác sĩ (chữa bệnh)"
+    },
+    "parts": [
+      {
+        "part": "áo",
+        "term_vi": "áo công an",
+        "function_vi": "Đồng phục để mọi người nhận ra",
+        "extra_vi": "Khi cần giúp, con tìm người mặc đồng phục như công an, cô bán hàng hay bảo vệ ở nơi đông người."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "Công an nhìn và lắng nghe",
+        "extra_vi": "Khi con kể rõ tên và nhà của mình, công an giúp con về với gia đình nhanh hơn."
+      },
+      {
+        "part": "mũ",
+        "term_vi": "mũ",
+        "function_vi": "Mũ có huy hiệu",
+        "extra_vi": "Công an thường đứng làm việc ngoài đường, nên mũ giúp che nắng."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Quan sát để giữ an toàn giao thông",
+        "extra_vi": "Công an hướng dẫn xe đi đúng đường và giúp người đi bộ qua đường an toàn."
+      },
+      {
+        "part": "huy hiệu",
+        "term_vi": "huy hiệu",
+        "function_vi": "Huy hiệu như lời hứa giữ an toàn",
+        "extra_vi": "Huy hiệu như một lời hứa giữ an toàn cho mọi người. Khi cần giúp, người lớn gọi số 113."
+      },
+      {
+        "part": "cà vạt",
+        "term_vi": "cà vạt",
+        "function_vi": "Công an giúp nhiều việc",
+        "extra_vi": "Nhờ có công an, đường phố và xóm làng được an toàn hơn cho mọi người."
+      },
+      {
+        "part": "túi áo",
+        "term_vi": "túi áo",
+        "function_vi": "Túi áo đựng sổ, bút",
+        "extra_vi": "Ghi chép giúp công an nhớ chính xác để giúp mọi người tốt hơn."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "công an",
+        "plain_vi": "người giữ gìn an ninh và trật tự"
+      },
+      {
+        "term": "đồng phục",
+        "plain_vi": "quần áo giống nhau của một nghề"
+      },
+      {
+        "term": "huy hiệu",
+        "plain_vi": "biểu tượng gắn trên mũ hoặc áo"
+      },
+      {
+        "term": "đồn công an",
+        "plain_vi": "nơi chú công an làm việc"
+      },
+      {
+        "term": "trật tự",
+        "plain_vi": "mọi thứ ngăn nắp, đúng luật"
+      },
+      {
+        "term": "giao thông",
+        "plain_vi": "việc đi lại của người và xe"
+      },
+      {
+        "term": "tuần tra",
+        "plain_vi": "đi vòng quanh để giữ an toàn"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "đồn công an, ngã tư đường, trước cổng trường, nơi đông người",
+      "roles_vi": [
+        "giữ trật tự",
+        "hướng dẫn giao thông",
+        "giúp người lạc",
+        "dạy trẻ an toàn"
+      ],
+      "care_vi": [
+        "kiểm tra thiết bị",
+        "tập luyện",
+        "trao đổi với người dân"
+      ],
+      "habits_vi": [
+        "chào hỏi lịch sự",
+        "đứng trực giao thông",
+        "lắng nghe người cần giúp"
+      ]
+    },
+    "safety": [
+      "Nếu bị lạc, đứng yên tại chỗ và nhờ chú công an hoặc người bán hàng gần đó.",
+      "Không đi theo người lạ dù họ hứa cho kẹo hay đồ chơi.",
+      "Học thuộc tên và số điện thoại của người lớn trong nhà.",
+      "Số công an là 113 (cần kiểm tra lại); người lớn sẽ gọi.",
+      "Qua đường theo đèn và vạch kẻ, nghe hiệu lệnh của chú công an giao thông."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mũ. Đây là huy hiệu. Đây là cà vạt.",
+        "find_vi": "Chỉ cho mình cái mũ. Chỉ cho mình huy hiệu.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo công an",
+        "khuôn mặt",
+        "mũ",
+        "mắt và miệng",
+        "huy hiệu",
+        "cà vạt",
+        "túi áo"
+      ],
+      "classification_vi": "Xếp công an vào nhóm người giúp ích cho cộng đồng, cùng bác sĩ, giáo viên, đầu bếp, lính cứu hỏa.",
+      "activities_vi": [
+        "Đóng vai trò chơi an toàn: bị lạc thì làm gì.",
+        "Ghép thẻ hình nghề nghiệp với dụng cụ của nghề.",
+        "Trò chơi đèn giao thông: đỏ dừng, xanh đi.",
+        "Thực hành đời sống: nói tên và số điện thoại của người lớn."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình và từ vựng về nghề nghiệp, người giúp việc trong cộng đồng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng, thực hành đời sống",
+        "Sách Herrmann không có mục riêng về nghề nghiệp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Chú công an mặc gì?",
+        "Con chỉ cái mũ nào?",
+        "Chú công an giúp ai?"
+      ],
+      "age_5_6": [
+        "Khi bị lạc, con làm gì?",
+        "Vì sao cần nghe chú công an giao thông?",
+        "Con nhớ số điện thoại của ai?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "ngã tư có đèn giao thông, cổng trường, đồn công an",
+      "characters_vi": [
+        "chú công an",
+        "bé và mẹ",
+        "người đi đường"
+      ],
+      "safe_actions_vi": [
+        "chú công an giúp bé qua đường",
+        "chú hướng dẫn xe dừng",
+        "chú giúp bé tìm mẹ",
+        "chú chào mọi người"
+      ],
+      "tone_vi": "yên tâm, trật tự, thân thiện",
+      "motion_hints": [
+        "chú giơ tay chỉ đường",
+        "bé cười chào",
+        "đèn giao thông đổi màu"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh bắt giữ, còng tay hay vũ khí.",
+      "Không đưa cảnh trẻ bị lạc khóc sợ.",
+      "Không dùng công an để dọa trẻ.",
+      "Không nói người mặc đồng phục nào cũng là công an thật; trẻ nên nhờ người lớn kiểm chứng."
+    ],
+    "what_they_do": {
+      "vi": "giữ trật tự, hướng dẫn giao thông, giúp người lạc, bảo vệ cộng đồng"
+    },
+    "tools": {
+      "vi": [
+        "còi",
+        "sổ ghi chép",
+        "bộ đàm",
+        "xe tuần tra"
+      ]
+    },
+    "workplace": {
+      "vi": "đồn công an, đường phố, nơi đông người"
+    },
+    "who_they_help": {
+      "vi": "người dân, trẻ em, người đi đường"
+    },
+    "skills": {
+      "vi": [
+        "bình tĩnh",
+        "công bằng",
+        "lịch sự",
+        "giao tiếp rõ ràng",
+        "làm việc nhóm"
+      ]
+    },
+    "uniform": {
+      "vi": "mũ có huy hiệu, áo đồng phục, cà vạt"
+    }
+  },
+  "facts": [
+    {
+      "id": "police-job",
+      "text": "Công an giữ trật tự, hướng dẫn giao thông và giúp đỡ khi có sự cố.",
+      "sources": [
+        "pbs-police",
+        "bens-police"
+      ]
+    },
+    {
+      "id": "police-badge",
+      "text": "Huy hiệu và đồng phục giúp mọi người nhận ra người sẵn sàng giúp đỡ.",
+      "sources": [
+        "pbs-police",
+        "bens-police"
+      ]
+    },
+    {
+      "id": "police-113",
+      "text": "Số công an ở Việt Nam là 113.",
+      "sources": [
+        "gov-vn",
+        "mfat-vn"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "bens-police",
+      "kind": "WEB_REFERENCE",
+      "title": "Ben's Guide (archive): police officer",
+      "url": "https://webarchive.library.unt.edu/eot2008/20081105041933/http:/bensguide.gpo.gov/k-2/neighborhood/policeofficer.html",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "gov-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "UK government: Vietnam, getting help",
+      "url": "https://gov.uk/foreign-travel-advice/vietnam/getting-help",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "mfat-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "New Zealand MFAT: essential numbers in Viet Nam",
+      "url": "https://mfat.govt.nz/en/countries-and-regions/asia/viet-nam/new-zealand-embassy/essential-numbers",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "pbs-police",
+      "kind": "WEB_REFERENCE",
+      "title": "PBS Meet the Helpers: police officer",
+      "url": "https://www.pbs.org/video/meet-the-helpers-police-officer-in-depth-pxd7ms",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "rabbit",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Thỏ là con thú nhỏ, tai dài, thích ăn cỏ và rau, đi bằng cách nhảy.",
+    "group_vi": "Thỏ là động vật có lông mao, ăn thực vật.",
+    "daily_life_vi": "Con có thể thấy thỏ trong vườn thú, trang trại hoặc trong những quyển truyện.",
+    "safety_vi": "Hỏi người lớn trước khi chạm vào thỏ, không xách thỏ bằng tai và rửa tay sau khi chơi.",
+    "try_at_home_vi": "Cho thỏ đồ chơi ăn: hỏi con thỏ thích ăn gì, rồi xếp thẻ cà rốt và rau.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ con thỏ.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về con thỏ."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân thỏ",
+      "callout_vi": "Thân tròn, lông mềm",
+      "knowledge": {
+        "core_vi": "Thân thỏ tròn và phủ lông mềm.",
+        "more_vi": "Lông giữ ấm cho thỏ. Thỏ hay liếm lông và rửa mặt bằng chân trước.",
+        "challenge_vi": "Con thấy lông thỏ mềm hay cứng?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân thỏ.",
+          "Thân thỏ tròn và phủ lông mềm."
+        ],
+        "more": [
+          "Lông giữ ấm cho thỏ.",
+          "Thỏ hay liếm lông và rửa mặt bằng chân trước."
+        ]
+      },
+      "photo": "rabbit_body"
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu thỏ",
+      "callout_vi": "Đầu nhỏ, nhìn quanh luôn",
+      "knowledge": {
+        "core_vi": "Đầu thỏ nhỏ, có tai, mắt, mũi và miệng.",
+        "more_vi": "Thỏ hay nhìn quanh để phát hiện nguy hiểm. Mũi thỏ khụt khịt liên tục.",
+        "challenge_vi": "Con kể tên các bộ phận trên đầu thỏ nhé?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu thỏ.",
+          "Đầu thỏ nhỏ, có tai, mắt, mũi và miệng."
+        ],
+        "more": [
+          "Thỏ hay nhìn quanh để phát hiện nguy hiểm.",
+          "Mũi thỏ khụt khịt liên tục."
+        ]
+      },
+      "photo": "rabbit_head"
+    },
+    {
+      "part": "tai",
+      "term_vi": "đôi tai dài",
+      "callout_vi": "Tai dài để nghe rõ",
+      "knowledge": {
+        "core_vi": "Tai thỏ rất dài. Tai giúp thỏ nghe tiếng động từ xa.",
+        "more_vi": "Thỏ xoay tai về nhiều phía để nghe. Tai dài còn giúp thỏ đỡ nóng.",
+        "challenge_vi": "Vì sao thỏ cần nghe thật rõ?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đôi tai dài.",
+          "Tai thỏ rất dài.",
+          "Tai giúp thỏ nghe tiếng động từ xa."
+        ],
+        "more": [
+          "Thỏ xoay tai về nhiều phía để nghe.",
+          "Tai dài còn giúp thỏ đỡ nóng."
+        ]
+      },
+      "photo": "rabbit_ear"
+    },
+    {
+      "part": "lòng tai",
+      "term_vi": "lòng tai",
+      "callout_vi": "Phía trong tai hồng hồng",
+      "knowledge": {
+        "core_vi": "Phía trong tai thỏ mềm và có màu hồng nhạt.",
+        "more_vi": "Trong tai có nhiều mạch máu nhỏ giúp thỏ tản bớt nóng khi trời oi.",
+        "challenge_vi": "Con chỉ lòng tai ở đâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là lòng tai.",
+          "Phía trong tai thỏ mềm và có màu hồng nhạt."
+        ],
+        "more": [
+          "Trong tai có nhiều mạch máu nhỏ giúp thỏ tản bớt nóng khi trời oi."
+        ]
+      },
+      "photo": "rabbit_earin"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và mũi",
+      "callout_vi": "Mắt tròn, mũi khụt khịt",
+      "knowledge": {
+        "core_vi": "Mắt thỏ ở hai bên đầu. Mũi thỏ giúp ngửi thức ăn.",
+        "more_vi": "Mắt ở hai bên giúp thỏ nhìn được cả phía sau. Mũi thỏ động đậy khi ngửi.",
+        "challenge_vi": "Mũi thỏ giúp thỏ tìm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và mũi.",
+          "Mắt thỏ ở hai bên đầu.",
+          "Mũi thỏ giúp ngửi thức ăn."
+        ],
+        "more": [
+          "Mắt ở hai bên giúp thỏ nhìn được cả phía sau.",
+          "Mũi thỏ động đậy khi ngửi."
+        ]
+      },
+      "photo": "rabbit_eye"
+    },
+    {
+      "part": "miệng",
+      "term_vi": "miệng",
+      "callout_vi": "Miệng nhỏ, hay gặm",
+      "knowledge": {
+        "core_vi": "Thỏ dùng miệng để gặm cỏ, rau và củ.",
+        "more_vi": "Răng cửa của thỏ mọc dài mãi nên thỏ phải gặm để răng mòn bớt.",
+        "challenge_vi": "Thỏ thích gặm món gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là miệng.",
+          "Thỏ dùng miệng để gặm cỏ, rau và củ."
+        ],
+        "more": [
+          "Răng cửa của thỏ mọc dài mãi nên thỏ phải gặm để răng mòn bớt."
+        ]
+      },
+      "videos": [
+        "rabbit_eat"
+      ],
+      "photo": "rabbit_mouth"
+    },
+    {
+      "part": "râu",
+      "term_vi": "râu",
+      "callout_vi": "Râu giúp thỏ cảm nhận",
+      "knowledge": {
+        "core_vi": "Râu thỏ là những sợi dài ở hai bên mũi.",
+        "more_vi": "Râu giúp thỏ biết chỗ hẹp có chui qua được không, nhất là khi trời tối.",
+        "challenge_vi": "Con có râu như thỏ không?"
+      },
+      "voice": {
+        "core": [
+          "Đây là râu.",
+          "Râu thỏ là những sợi dài ở hai bên mũi."
+        ],
+        "more": [
+          "Râu giúp thỏ biết chỗ hẹp có chui qua được không, nhất là khi trời tối."
+        ]
+      },
+      "photo": "rabbit_whisker"
+    },
+    {
+      "part": "chân",
+      "term_vi": "chân thỏ",
+      "callout_vi": "Chân sau khỏe để nhảy",
+      "knowledge": {
+        "core_vi": "Chân sau của thỏ dài và khỏe. Thỏ nhảy thật xa.",
+        "more_vi": "Thỏ chạy và nhảy để trốn nguy hiểm. Chân trước ngắn hơn, dùng để bám và rửa mặt.",
+        "challenge_vi": "Chân nào của thỏ khỏe hơn?"
+      },
+      "voice": {
+        "core": [
+          "Đây là chân thỏ.",
+          "Chân sau của thỏ dài và khỏe.",
+          "Thỏ nhảy thật xa."
+        ],
+        "more": [
+          "Thỏ chạy và nhảy để trốn nguy hiểm.",
+          "Chân trước ngắn hơn, dùng để bám và rửa mặt."
+        ]
+      },
+      "photo": "rabbit_foot"
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình tai thỏ ở đâu nào?",
+    "ask_recall_vi": "Thỏ thích ăn gì nhỉ?",
+    "riddle_vi": "Mình có tai dài, nhảy tung tăng, thích ăn cà rốt. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ con thỏ và biết: tai dài để nghe, râu giúp cảm nhận, chân sau khỏe giúp thỏ nhảy.",
+    "say_vi": [
+      "Con vẽ xong con thỏ rồi!",
+      "Con chỉ giúp mình tai thỏ ở đâu nào?",
+      "Thỏ thích ăn gì nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "con thỏ",
+      "name_en": "rabbit",
+      "scientific_name": "Oryctolagus cuniculus",
+      "aliases_vi": [
+        "thỏ",
+        "chú thỏ",
+        "thỏ con"
+      ],
+      "one_line_vi": "Thỏ là loài thú nhỏ có đôi tai dài, ăn cỏ và rau, nhảy rất giỏi."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, thú có lông mao",
+      "group_vi": "thú ăn thực vật",
+      "sorting_vi": "khác mèo và chó (ăn thịt) vì thỏ ăn cỏ, rau"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân thỏ",
+        "function_vi": "giữ ấm",
+        "extra_vi": "Phủ lông mềm."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu thỏ",
+        "function_vi": "nhìn, nghe, ngửi",
+        "extra_vi": "Mũi khụt khịt."
+      },
+      {
+        "part": "tai",
+        "term_vi": "đôi tai dài",
+        "function_vi": "nghe, đỡ nóng",
+        "extra_vi": "Xoay được."
+      },
+      {
+        "part": "lòng tai",
+        "term_vi": "lòng tai",
+        "function_vi": "tản nhiệt",
+        "extra_vi": "Màu hồng nhạt."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và mũi",
+        "function_vi": "nhìn, ngửi",
+        "extra_vi": "Mắt ở hai bên."
+      },
+      {
+        "part": "miệng",
+        "term_vi": "miệng",
+        "function_vi": "ăn, gặm",
+        "extra_vi": "Răng cửa dài."
+      },
+      {
+        "part": "râu",
+        "term_vi": "râu",
+        "function_vi": "cảm nhận",
+        "extra_vi": "Sợi dài ở mũi."
+      },
+      {
+        "part": "chân",
+        "term_vi": "chân thỏ",
+        "function_vi": "nhảy, chạy",
+        "extra_vi": "Chân sau dài."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "thỏ",
+        "plain_vi": "con thú nhỏ có tai dài"
+      },
+      {
+        "term": "tai",
+        "plain_vi": "bộ phận để nghe"
+      },
+      {
+        "term": "râu",
+        "plain_vi": "sợi dài giúp thỏ cảm nhận"
+      },
+      {
+        "term": "hang",
+        "plain_vi": "nơi thỏ ở và trốn"
+      },
+      {
+        "term": "cỏ",
+        "plain_vi": "thức ăn chính của thỏ"
+      },
+      {
+        "term": "cà rốt",
+        "plain_vi": "củ thỏ thích ăn"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "chuồng nuôi, vườn, đồng cỏ",
+      "roles_vi": [
+        "bạn nuôi trong nhà",
+        "con vật trong sách truyện"
+      ],
+      "care_vi": [
+        "cho ăn rau và cỏ",
+        "giữ chuồng sạch",
+        "cho nước sạch"
+      ],
+      "habits_vi": [
+        "nhảy tung tăng",
+        "gặm thức ăn",
+        "rửa mặt bằng chân trước"
+      ]
+    },
+    "safety": [
+      "Hỏi người lớn trước khi chạm vào thỏ.",
+      "Không xách thỏ bằng tai.",
+      "Rửa tay sau khi chơi với thỏ."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là thân thỏ. Đây là đầu thỏ. Đây là đôi tai dài.",
+        "find_vi": "Chỉ cho mình thân thỏ. Chỉ cho mình đầu thỏ.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đầu",
+        "tai",
+        "lòng tai",
+        "mắt",
+        "miệng",
+        "râu",
+        "chân"
+      ],
+      "classification_vi": "khác mèo và chó (ăn thịt) vì thỏ ăn cỏ, rau",
+      "activities_vi": [
+        "Ghép thẻ hình thỏ với thức ăn của thỏ.",
+        "Nhảy như thỏ theo nhạc.",
+        "Phân loại cỏ, rau, thịt: con nào ăn gì."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Thỏ có gì dài?",
+        "Con chỉ tai thỏ ở đâu?",
+        "Thỏ thích ăn gì?"
+      ],
+      "age_5_6": [
+        "Tai dài giúp thỏ làm gì?",
+        "Vì sao thỏ nhảy được xa?",
+        "Thỏ khác mèo ở chỗ nào?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "vườn rau, đồng cỏ, chuồng thỏ",
+      "characters_vi": [
+        "thỏ con",
+        "bé",
+        "thỏ mẹ"
+      ],
+      "safe_actions_vi": [
+        "thỏ gặm cà rốt",
+        "thỏ nhảy qua bãi cỏ",
+        "bé cho thỏ ăn rau"
+      ],
+      "tone_vi": "nhẹ nhàng, vui",
+      "motion_hints": [
+        "thỏ nhảy",
+        "tai thỏ động đậy",
+        "mũi thỏ khụt khịt"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh thỏ bị bắt hoặc bị thương.",
+      "Không xách thỏ bằng tai."
+    ],
+    "habitat": {
+      "home_vi": "hang đất, chuồng nuôi, bãi cỏ",
+      "needs_vi": [
+        "chỗ trốn",
+        "cỏ khô",
+        "nước sạch"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "cỏ",
+        "rau",
+        "cà rốt"
+      ],
+      "note_vi": "Thỏ ăn thực vật; hỏi người lớn món nên cho."
+    },
+    "young": {
+      "name_vi": "thỏ con",
+      "care_vi": "thỏ mẹ cho con bú và giữ con ấm trong ổ",
+      "note_vi": "Thỏ con mới sinh mắt nhắm, chưa có lông."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "khụt khịt",
+        "dập chân khi sợ"
+      ],
+      "movement_vi": [
+        "nhảy",
+        "chạy nhanh",
+        "đứng hai chân nhìn quanh"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "nghe rất tốt",
+        "ngửi nhạy",
+        "nhìn được xung quanh"
+      ]
+    },
+    "body_covering": {
+      "vi": "lông mao mềm, dày"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "thỏ con bú mẹ",
+        "thỏ con mọc lông và ăn cỏ",
+        "thỏ lớn"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "rabbit-1",
+      "text": "Thỏ ăn thực vật như cỏ, rau và củ.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "rabbit-2",
+      "text": "Tai dài giúp thỏ nghe rõ tiếng động nhỏ.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "rabbit-3",
+      "text": "Răng cửa của thỏ mọc dài ra suốt đời nên thỏ hay gặm.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "rabbit-4",
+      "text": "Thỏ con mới sinh mắt còn nhắm và chưa có lông.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "rabbit-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}
