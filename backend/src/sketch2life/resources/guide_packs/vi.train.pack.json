@@ -1,0 +1,399 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "train",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Tàu hỏa là đoàn tàu chạy trên đường ray. Đầu tàu kéo nhiều toa chở người và hàng hóa đi xa.",
+    "group_vi": "Tàu hỏa là phương tiện đường sắt, chạy trên mặt đất theo đường ray cố định, có người lái tàu.",
+    "daily_life_vi": "Nhiều gia đình đi tàu từ Bắc vào Nam. Tàu còn chở hàng hóa như gạo, than và đồ dùng đến nhiều nơi.",
+    "safety_vi": "Không chơi gần đường ray. Ở ga, đứng sau vạch vàng. Qua đường ngang phải dừng lại, nhìn và nghe rồi mới đi.",
+    "try_at_home_vi": "Xếp các khối gỗ hoặc hộp thành đoàn tàu: một đầu tàu và vài toa nối nhau. Đoàn tàu của con có mấy toa?",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chiếc tàu hỏa.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về tàu hỏa."
+    ]
+  },
+  "steps": [
+    {
+      "part": "đầu tàu",
+      "term_vi": "đầu tàu",
+      "callout_vi": "Đầu tàu kéo các toa phía sau",
+      "knowledge": {
+        "core_vi": "Đầu tàu kéo các toa phía sau. Người lái tàu ngồi trong buồng lái.",
+        "more_vi": "Đoàn tàu có đầu tàu và nhiều toa nối nhau: toa chở người, toa chở hàng. Tàu chạy theo đường ray từ ga này đến ga khác.",
+        "challenge_vi": "Tàu dừng ở ga để làm gì? Con đoán thử nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu tàu.",
+          "Đầu tàu kéo các toa phía sau.",
+          "Người lái tàu ngồi trong buồng lái."
+        ],
+        "more": [
+          "Đoàn tàu có đầu tàu và nhiều toa nối nhau: toa chở người, toa chở hàng.",
+          "Tàu chạy theo đường ray từ ga này đến ga khác."
+        ]
+      },
+      "videos": [
+        "train_krl"
+      ]
+    },
+    {
+      "part": "mái",
+      "term_vi": "mái buồng lái",
+      "callout_vi": "Mái che mưa nắng cho người lái",
+      "knowledge": {
+        "core_vi": "Mái che nắng và mưa cho người lái tàu ngồi bên dưới.",
+        "more_vi": "Tàu chạy ngoài trời suốt hành trình nên người lái cần chỗ che chắn để làm việc an toàn.",
+        "challenge_vi": "Nếu không có mái thì người lái tàu gặp mưa sẽ thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mái buồng lái.",
+          "Mái che nắng và mưa cho người lái tàu."
+        ],
+        "more": [
+          "Tàu chạy ngoài trời suốt hành trình.",
+          "Người lái cần chỗ che chắn để làm việc an toàn."
+        ]
+      }
+    },
+    {
+      "part": "cửa sổ",
+      "term_vi": "cửa sổ buồng lái",
+      "callout_vi": "Người lái nhìn đường ray qua cửa sổ",
+      "knowledge": {
+        "core_vi": "Qua cửa sổ, người lái tàu nhìn đường ray và đèn tín hiệu phía trước.",
+        "more_vi": "Đèn xanh thì tàu đi tiếp, đèn đỏ thì tàu phải dừng. Người lái luôn chú ý để tàu chạy an toàn và dừng đúng ga.",
+        "challenge_vi": "Người lái tàu cần nhìn những gì ở phía trước?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa sổ buồng lái.",
+          "Qua cửa sổ, người lái tàu nhìn đường ray và đèn tín hiệu phía trước."
+        ],
+        "more": [
+          "Đèn xanh thì tàu đi tiếp, đèn đỏ thì tàu phải dừng.",
+          "Người lái luôn chú ý để tàu chạy an toàn và dừng đúng ga."
+        ]
+      }
+    },
+    {
+      "part": "ống khói",
+      "term_vi": "ống khói",
+      "callout_vi": "Ống khói thoát khói",
+      "knowledge": {
+        "core_vi": "Ống khói của tàu hơi nước thoát khói từ chỗ đốt than hay củi.",
+        "more_vi": "Tàu hơi nước đốt than để đun nước thành hơi, hơi nước đẩy tàu chạy. Tàu ngày nay chủ yếu chạy bằng động cơ dầu hoặc điện.",
+        "challenge_vi": "Tàu chạy bằng điện có cần ống khói không?"
+      },
+      "voice": {
+        "core": [
+          "Đây là ống khói.",
+          "Ống khói của tàu hơi nước thoát khói ra ngoài."
+        ],
+        "more": [
+          "Tàu hơi nước đốt than để đun nước thành hơi, hơi nước đẩy tàu chạy.",
+          "Tàu ngày nay chủ yếu chạy bằng dầu hoặc điện."
+        ]
+      }
+    },
+    {
+      "part": "bánh xe",
+      "term_vi": "bánh xe tàu",
+      "callout_vi": "Bánh sắt lăn trên đường ray",
+      "knowledge": {
+        "core_vi": "Bánh xe tàu làm bằng sắt thép, lăn trên đường ray.",
+        "more_vi": "Mép bánh có gờ nhỏ để bám vào đường ray, nên tàu không trượt ra ngoài.",
+        "challenge_vi": "Vì sao tàu hỏa không thể đi lên vỉa hè như xe khác?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh xe tàu.",
+          "Bánh xe tàu làm bằng sắt thép và lăn trên đường ray."
+        ],
+        "more": [
+          "Mép bánh có gờ nhỏ để bám vào đường ray.",
+          "Nhờ vậy tàu không trượt ra ngoài."
+        ]
+      },
+      "videos": [
+        "train_bart"
+      ]
+    },
+    {
+      "part": "trục",
+      "term_vi": "trục bánh",
+      "callout_vi": "Trục nối hai bánh cùng quay",
+      "knowledge": {
+        "core_vi": "Trục nối hai bánh ở hai bên đường ray, nên hai bánh cùng quay với nhau.",
+        "more_vi": "Đoàn tàu rất nặng nên có rất nhiều bánh và trục để chia đều sức nặng xuống đường ray.",
+        "challenge_vi": "Vì sao tàu hỏa cần nhiều bánh xe?"
+      },
+      "voice": {
+        "core": [
+          "Đây là trục bánh xe.",
+          "Trục nối hai bánh nên hai bánh cùng quay."
+        ],
+        "more": [
+          "Đoàn tàu rất nặng nên có rất nhiều bánh và trục.",
+          "Nhờ vậy sức nặng được chia đều xuống đường ray."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình ống khói của đoàn tàu ở đâu nào?",
+    "ask_recall_vi": "Tàu hỏa chạy trên cái gì?",
+    "riddle_vi": "Mình có nhiều toa nối nhau, chạy trên hai thanh sắt song song và kéo còi tu tu. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ tàu hỏa và biết: tàu chạy trên đường ray, bánh sắt có gờ, và không chơi gần đường ray.",
+    "say_vi": [
+      "Con vẽ xong chiếc tàu hỏa rồi!",
+      "Con chỉ giúp mình ống khói nào?",
+      "Tàu hỏa chạy trên cái gì nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "tàu hỏa",
+      "name_en": "train",
+      "scientific_name": "",
+      "aliases_vi": [
+        "tàu lửa",
+        "đoàn tàu",
+        "xe lửa"
+      ],
+      "one_line_vi": "Tàu hỏa là đoàn tàu nhiều toa chạy trên đường ray, chở người và hàng hóa."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện đường sắt, thuộc nhóm phương tiện đường bộ có động cơ.",
+      "medium_vi": "đường sắt (mặt đất, theo ray)",
+      "powered_vi": "có động cơ (hơi nước ngày xưa, dầu hoặc điện ngày nay)",
+      "sorting_vi": "khác ô tô vì chỉ đi được trên đường ray"
+    },
+    "parts": [
+      {
+        "part": "đầu tàu",
+        "term_vi": "đầu tàu",
+        "function_vi": "Đầu tàu kéo các toa phía sau",
+        "extra_vi": "Một đoàn tàu gồm đầu tàu và nhiều toa nối với nhau. Có toa chở người, có toa chở hàng."
+      },
+      {
+        "part": "mái",
+        "term_vi": "mái buồng lái",
+        "function_vi": "Mái che mưa nắng cho người lái",
+        "extra_vi": "Tàu chạy ngoài trời suốt hành trình nên người lái cần chỗ che chắn để làm việc an toàn."
+      },
+      {
+        "part": "cửa sổ",
+        "term_vi": "cửa sổ buồng lái",
+        "function_vi": "Người lái nhìn đường ray qua cửa sổ",
+        "extra_vi": "Người lái tàu luôn chú ý tín hiệu đèn và đường ray để tàu chạy an toàn và dừng đúng ga."
+      },
+      {
+        "part": "ống khói",
+        "term_vi": "ống khói",
+        "function_vi": "Ống khói thoát khói",
+        "extra_vi": "Tàu hơi nước đốt than để đun nước thành hơi, hơi nước đẩy tàu chạy. Tàu ngày nay chủ yếu chạy bằng động cơ dầu hoặc điện."
+      },
+      {
+        "part": "bánh xe",
+        "term_vi": "bánh xe tàu",
+        "function_vi": "Bánh sắt lăn trên đường ray",
+        "extra_vi": "Mép bánh có gờ nhỏ để bám vào đường ray, nên tàu không trượt ra ngoài."
+      },
+      {
+        "part": "trục",
+        "term_vi": "trục bánh",
+        "function_vi": "Trục nối hai bánh cùng quay",
+        "extra_vi": "Đoàn tàu rất nặng nên có rất nhiều bánh và trục để chia đều sức nặng xuống đường ray."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "đường ray",
+        "plain_vi": "hai thanh sắt song song để tàu chạy"
+      },
+      {
+        "term": "toa tàu",
+        "plain_vi": "phần chở người hoặc hàng nối sau đầu tàu"
+      },
+      {
+        "term": "đầu tàu",
+        "plain_vi": "phần có động cơ kéo cả đoàn tàu"
+      },
+      {
+        "term": "ga",
+        "plain_vi": "nơi tàu dừng đón và trả khách"
+      },
+      {
+        "term": "người lái tàu",
+        "plain_vi": "người điều khiển tàu"
+      },
+      {
+        "term": "còi tàu",
+        "plain_vi": "tiếng báo hiệu của tàu"
+      },
+      {
+        "term": "đường ngang",
+        "plain_vi": "chỗ đường bộ cắt qua đường sắt"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "nhà ga, đường sắt, đường ngang, tranh sách và đồ chơi",
+      "roles_vi": [
+        "chở hành khách đường xa",
+        "chở hàng hóa",
+        "tàu điện trong thành phố"
+      ],
+      "care_vi": [
+        "kiểm tra đường ray",
+        "giữ an toàn đường ngang",
+        "bảo trì đầu máy và toa"
+      ],
+      "habits_vi": [
+        "chạy đúng giờ",
+        "dừng ở ga",
+        "kéo còi khi qua đường ngang"
+      ]
+    },
+    "safety": [
+      "Không bao giờ chơi trên hay gần đường ray.",
+      "Ở ga, đứng sau vạch vàng cho đến khi tàu dừng hẳn.",
+      "Qua đường ngang phải dừng lại, nhìn và nghe rồi mới đi.",
+      "Không leo lên toa tàu đang đỗ.",
+      "Đi cùng người lớn, không chạy trong ga."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là đầu tàu. Đây là bánh xe. Đây là đường ray.",
+        "find_vi": "Chỉ cho mình đầu tàu. Chỉ cho mình đường ray.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, không sửa ngay; thử lại sau."
+      },
+      "nomenclature_parts": [
+        "đầu tàu",
+        "mái buồng lái",
+        "cửa sổ buồng lái",
+        "ống khói",
+        "bánh xe tàu",
+        "trục bánh"
+      ],
+      "classification_vi": "Tàu hỏa thuộc phương tiện đường sắt; so với ô tô (đường bộ), thuyền (đường thủy), máy bay (đường không).",
+      "activities_vi": [
+        "Xếp đường ray bằng que hoặc khối gỗ rồi lăn đoàn tàu đồ chơi.",
+        "Phân loại thẻ phương tiện: đường bộ, đường sắt, đường thủy, đường không.",
+        "Đếm toa tàu và bánh xe.",
+        "Đóng vai trò chơi an toàn ở ga: đứng sau vạch vàng."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình giao thông và phương tiện cho trò chơi từ vựng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Tàu hỏa kêu thế nào?",
+        "Tàu chạy trên gì?",
+        "Con chỉ ống khói nào?"
+      ],
+      "age_5_6": [
+        "Vì sao tàu cần đường ray?",
+        "Toa tàu chở gì?",
+        "Người lái tàu làm gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "nhà ga, cánh đồng, đường ray chạy qua làng",
+      "characters_vi": [
+        "người lái tàu",
+        "hành khách",
+        "bé và gia đình đi tàu"
+      ],
+      "safe_actions_vi": [
+        "tàu vào ga",
+        "bé đứng sau vạch vàng",
+        "tàu chạy qua cánh đồng",
+        "còi tàu vang lên từ xa"
+      ],
+      "tone_vi": "đều đặn, nhịp bánh xe lăn, có tiếng còi tu tu",
+      "motion_hints": [
+        "bánh tàu lăn",
+        "khói bay lên",
+        "tàu dừng ở ga"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh trẻ chơi trên đường ray hay đứng gần mép sân ga.",
+      "Không đưa cảnh tàu va chạm hay trật bánh.",
+      "Không nói mọi tàu hỏa đều chạy bằng hơi nước.",
+      "Không nói tàu có thể rẽ tự do như ô tô."
+    ],
+    "power": {
+      "vi": "tàu hơi nước đốt than; tàu ngày nay chạy bằng động cơ dầu hoặc điện"
+    },
+    "carries": {
+      "vi": [
+        "hành khách",
+        "hàng hóa",
+        "hành lý"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường sắt, từ ga này đến ga khác, ví dụ tuyến Bắc - Nam ở nước ta",
+      "stops_vi": [
+        "ga",
+        "chỗ đường ngang có rào chắn"
+      ]
+    },
+    "who_operates": {
+      "vi": "người lái tàu và nhân viên đường sắt"
+    },
+    "how_it_works": {
+      "vi": "Đầu tàu có động cơ kéo các toa. Bánh sắt có gờ lăn trên hai thanh ray nên tàu đi đúng đường và rất vững."
+    },
+    "history": {
+      "vi": "Tàu hơi nước xuất hiện cách đây hơn hai trăm năm và thay đổi cách con người đi xa; sau đó đến tàu dầu và tàu điện."
+    }
+  },
+  "facts": [
+    {
+      "id": "train-wheels",
+      "text": "Bánh sắt thép lăn trên hai thanh ray thép, đường ray dẫn hướng cho tàu.",
+      "sources": [
+        "hsw-train",
+        "kiddle-train"
+      ]
+    },
+    {
+      "id": "train-engine",
+      "text": "Đầu tàu tạo lực kéo các toa phía sau; tàu hơi nước đốt nhiên liệu tạo hơi nước.",
+      "sources": [
+        "hsw-train",
+        "kiddle-train"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "hsw-train",
+      "kind": "WEB_REFERENCE",
+      "title": "HowStuffWorks: how trains work",
+      "url": "https://science.howstuffworks.com/transport/engines-equipment/train.htm",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "kiddle-train",
+      "kind": "WEB_REFERENCE",
+      "title": "Kiddle: train facts for kids",
+      "url": "https://kids.kiddle.co/Train",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

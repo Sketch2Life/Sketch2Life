@@ -1,0 +1,454 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "doctor",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Bác sĩ khám bệnh và chữa bệnh. Nhờ bác sĩ, người ốm mau khỏe và mọi người biết cách giữ gìn sức khỏe.",
+    "group_vi": "Bác sĩ là nghề y tế, làm việc ở bệnh viện, phòng khám và trạm y tế.",
+    "daily_life_vi": "Khi con ốm hay đi khám sức khỏe, con gặp bác sĩ. Bác sĩ cũng dặn cách giữ cơ thể khỏe mạnh.",
+    "safety_vi": "Chỉ uống thuốc khi người lớn đưa theo lời bác sĩ. Cần cấp cứu thì người lớn gọi số 115.",
+    "try_at_home_vi": "Chơi trò bác sĩ với gấu bông: nghe tim, hỏi gấu đau ở đâu, rồi dặn gấu nghỉ ngơi.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ bác sĩ.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về bác sĩ."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo choàng",
+      "term_vi": "áo choàng",
+      "callout_vi": "Áo choàng sạch khi khám bệnh",
+      "knowledge": {
+        "core_vi": "Bác sĩ khám bệnh và giúp người ốm mau khỏe. Áo choàng trắng giữ cho sạch.",
+        "more_vi": "Trước khi khám, bác sĩ rửa tay thật sạch. Bác sĩ làm ở bệnh viện, phòng khám và cả trạm y tế gần nhà.",
+        "challenge_vi": "Con thử rửa tay bằng xà phòng thật kỹ như bác sĩ nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là áo choàng.",
+          "Bác sĩ khám bệnh và giúp người ốm mau khỏe.",
+          "Áo choàng trắng giữ cho sạch."
+        ],
+        "more": [
+          "Trước khi khám, bác sĩ rửa tay thật sạch.",
+          "Bác sĩ làm ở bệnh viện, phòng khám và cả trạm y tế gần nhà."
+        ]
+      },
+      "videos": [
+        "doc_wash"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Nhìn, hỏi và lắng nghe",
+      "knowledge": {
+        "core_vi": "Bác sĩ hỏi con đau ở đâu, rồi nghe con kể và nhìn thật kỹ.",
+        "more_vi": "Sau đó bác sĩ khám: sờ trán xem có sốt không, nhìn họng, nghe tim và phổi. Con kể càng rõ thì bác sĩ chữa càng đúng.",
+        "challenge_vi": "Con thử nói cho bác sĩ nghe: con thấy đau hay khó chịu ở đâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt.",
+          "Bác sĩ hỏi con đau ở đâu, rồi nghe con kể và nhìn thật kỹ."
+        ],
+        "more": [
+          "Sau đó bác sĩ khám: sờ trán xem có sốt không, nhìn họng, nghe tim và phổi.",
+          "Con kể càng rõ thì bác sĩ chữa càng đúng."
+        ]
+      }
+    },
+    {
+      "part": "tóc",
+      "term_vi": "tóc",
+      "callout_vi": "Ai cũng có thể làm bác sĩ",
+      "knowledge": {
+        "core_vi": "Ai cũng có thể làm bác sĩ, dù tóc ngắn hay tóc dài, là nam hay nữ.",
+        "more_vi": "Bác sĩ học rất nhiều năm, làm việc cẩn thận và biết thương người bệnh. Khi khám, bác sĩ buộc gọn tóc cho sạch.",
+        "challenge_vi": "Lớn lên con muốn giúp mọi người bằng nghề gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là tóc.",
+          "Ai cũng có thể làm bác sĩ, dù tóc ngắn hay tóc dài, là nam hay nữ."
+        ],
+        "more": [
+          "Bác sĩ học rất nhiều năm, làm việc cẩn thận và biết thương người bệnh.",
+          "Khi khám, bác sĩ buộc gọn tóc cho sạch."
+        ]
+      }
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Nụ cười làm bạn bớt sợ",
+      "knowledge": {
+        "core_vi": "Bác sĩ nhìn kỹ vào mắt, họng và tai để tìm chỗ đau.",
+        "more_vi": "Bác sĩ dùng đèn nhỏ soi vào họng và tai. Bác sĩ mỉm cười và nói trước việc mình sắp làm để con bớt sợ.",
+        "challenge_vi": "Con làm gì để bớt sợ khi đi khám?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng.",
+          "Bác sĩ nhìn kỹ vào mắt, họng và tai để tìm chỗ đau."
+        ],
+        "more": [
+          "Bác sĩ dùng đèn nhỏ soi vào họng và tai.",
+          "Bác sĩ mỉm cười và nói trước việc mình sắp làm để con bớt sợ."
+        ]
+      }
+    },
+    {
+      "part": "cổ áo",
+      "term_vi": "cổ áo",
+      "callout_vi": "Mỗi bác sĩ giỏi một việc",
+      "knowledge": {
+        "core_vi": "Có nhiều loại bác sĩ: bác sĩ nhi khám cho trẻ em, bác sĩ răng chữa răng, bác sĩ mắt khám mắt.",
+        "more_vi": "Mỗi bác sĩ học kỹ một lĩnh vực. Khi cần, nhiều bác sĩ cùng giúp một người bệnh.",
+        "challenge_vi": "Răng của con đau thì con sẽ đến gặp bác sĩ nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cổ áo của bác sĩ.",
+          "Có nhiều loại bác sĩ: bác sĩ nhi khám cho trẻ em, bác sĩ răng chữa răng, bác sĩ mắt khám mắt."
+        ],
+        "more": [
+          "Mỗi bác sĩ học kỹ một lĩnh vực.",
+          "Khi cần, nhiều bác sĩ cùng giúp một người bệnh."
+        ]
+      }
+    },
+    {
+      "part": "ống nghe",
+      "term_vi": "ống nghe",
+      "callout_vi": "Ống nghe để nghe tim và phổi",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Ống nghe giúp bác sĩ nghe tim đập và hơi thở trong phổi.",
+        "more_vi": "Bác sĩ đặt đầu tròn của ống nghe lên ngực con. Tim khỏe đập đều như tiếng trống nhỏ: lub-dub. Nghe xong, bác sĩ biết tim phổi có khỏe không.",
+        "challenge_vi": "Con áp tay lên ngực, đếm xem tim con đập thế nào nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là ống nghe.",
+          "Ống nghe giúp bác sĩ nghe tim đập và hơi thở trong phổi."
+        ],
+        "more": [
+          "Bác sĩ đặt đầu tròn của ống nghe lên ngực con.",
+          "Tim khỏe đập đều như tiếng trống nhỏ: lub-dub.",
+          "Nghe xong, bác sĩ biết tim phổi có khỏe không."
+        ]
+      }
+    },
+    {
+      "part": "túi áo",
+      "term_vi": "túi áo",
+      "callout_vi": "Túi áo đựng bút và đồ nhỏ",
+      "knowledge": {
+        "core_vi": "Túi áo đựng bút và dụng cụ nhỏ để bác sĩ lấy ra nhanh khi cần.",
+        "more_vi": "Bác sĩ ghi lại bệnh để lần sau chữa đúng, rồi dặn con uống thuốc và nghỉ ngơi. Khi cần cấp cứu, người lớn gọi 115.",
+        "challenge_vi": "Vì sao bác sĩ cần ghi chép lại?"
+      },
+      "voice": {
+        "core": [
+          "Đây là túi áo.",
+          "Túi áo đựng bút và dụng cụ nhỏ để bác sĩ lấy ra nhanh khi cần."
+        ],
+        "more": [
+          "Bác sĩ ghi lại bệnh để lần sau chữa đúng, rồi dặn con uống thuốc và nghỉ ngơi.",
+          "Khi cần cấp cứu, người lớn gọi 115."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình ống nghe của bác sĩ ở đâu nào?",
+    "ask_recall_vi": "Vì sao mọi người cần bác sĩ nhỉ?",
+    "riddle_vi": "Mình mặc áo choàng trắng, có ống nghe, khám bệnh cho mọi người. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ bác sĩ và biết: bác sĩ khám bệnh, ống nghe nghe tim, rửa tay sạch, giúp mọi người khỏe lại.",
+    "say_vi": [
+      "Con vẽ xong bác sĩ rồi!",
+      "Con chỉ giúp mình ống nghe nào?",
+      "Vì sao mọi người cần bác sĩ nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "bác sĩ",
+      "name_en": "doctor",
+      "scientific_name": "",
+      "aliases_vi": [
+        "bác sỹ",
+        "thầy thuốc",
+        "bác sĩ nhi"
+      ],
+      "one_line_vi": "Bác sĩ là người khám bệnh, chữa bệnh và giúp mọi người khỏe mạnh."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng.",
+      "group_vi": "nghề chăm sóc sức khỏe",
+      "sorting_vi": "khác giáo viên (dạy học) và đầu bếp (nấu ăn)"
+    },
+    "parts": [
+      {
+        "part": "áo choàng",
+        "term_vi": "áo choàng",
+        "function_vi": "Áo choàng sạch khi khám bệnh",
+        "extra_vi": "Trước khi khám, bác sĩ rửa tay thật sạch để người bệnh không bị lây thêm bệnh. Ai đến khám cũng được an toàn."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "Nhìn, hỏi và lắng nghe",
+        "extra_vi": "Con kể càng rõ, bác sĩ càng dễ tìm ra bệnh và giúp con khỏe lại."
+      },
+      {
+        "part": "tóc",
+        "term_vi": "tóc",
+        "function_vi": "Ai cũng có thể làm bác sĩ",
+        "extra_vi": "Bác sĩ phải học rất nhiều năm, làm việc cẩn thận và biết thương người bệnh."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Nụ cười làm bạn bớt sợ",
+        "extra_vi": "Bác sĩ nói trước mình sẽ làm gì, để bạn nhỏ hiểu và yên tâm."
+      },
+      {
+        "part": "cổ áo",
+        "term_vi": "cổ áo",
+        "function_vi": "Mỗi bác sĩ giỏi một việc",
+        "extra_vi": "Mỗi bác sĩ học kỹ một lĩnh vực. Khi cần, nhiều bác sĩ cùng giúp một người bệnh."
+      },
+      {
+        "part": "ống nghe",
+        "term_vi": "ống nghe",
+        "function_vi": "Ống nghe để nghe tim và phổi",
+        "extra_vi": "Bác sĩ đặt đầu ống nghe lên ngực. Tim khỏe đập đều, nghe như tiếng trống nhỏ: lub-dub."
+      },
+      {
+        "part": "túi áo",
+        "term_vi": "túi áo",
+        "function_vi": "Túi áo đựng bút và đồ nhỏ",
+        "extra_vi": "Bác sĩ ghi lại bệnh tình để lần sau chữa cho đúng. Cần cấp cứu thì người lớn gọi 115."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "bác sĩ",
+        "plain_vi": "người khám và chữa bệnh"
+      },
+      {
+        "term": "bệnh viện",
+        "plain_vi": "nơi chăm sóc người bệnh"
+      },
+      {
+        "term": "ống nghe",
+        "plain_vi": "dụng cụ nghe tim và phổi"
+      },
+      {
+        "term": "khám bệnh",
+        "plain_vi": "kiểm tra xem cơ thể có khỏe không"
+      },
+      {
+        "term": "thuốc",
+        "plain_vi": "chất giúp chữa bệnh, chỉ dùng theo lời bác sĩ"
+      },
+      {
+        "term": "y tá",
+        "plain_vi": "người giúp bác sĩ chăm sóc người bệnh"
+      },
+      {
+        "term": "tiêm chủng",
+        "plain_vi": "tiêm để cơ thể phòng bệnh"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "bệnh viện, phòng khám, trạm y tế, trường học khi khám sức khỏe",
+      "roles_vi": [
+        "khám và chữa bệnh",
+        "tiêm phòng",
+        "dặn cách ăn ngủ và giữ vệ sinh"
+      ],
+      "care_vi": [
+        "rửa tay thường xuyên",
+        "tiệt trùng dụng cụ",
+        "ghi chép bệnh án"
+      ],
+      "habits_vi": [
+        "hỏi thăm",
+        "lắng nghe",
+        "giải thích nhẹ nhàng"
+      ]
+    },
+    "safety": [
+      "Chỉ uống thuốc khi người lớn đưa theo lời bác sĩ.",
+      "Không tự ý uống thuốc, không nếm thuốc.",
+      "Nếu thấy rất khó chịu hay đau, báo ngay người lớn.",
+      "Số cấp cứu y tế là 115 (cần kiểm tra lại trước khi dạy); người lớn sẽ gọi.",
+      "Rửa tay thường xuyên để phòng bệnh."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là ống nghe. Đây là áo choàng. Đây là túi áo.",
+        "find_vi": "Chỉ cho mình ống nghe. Chỉ cho mình áo choàng.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo choàng",
+        "khuôn mặt",
+        "tóc",
+        "mắt và miệng",
+        "cổ áo",
+        "ống nghe",
+        "túi áo"
+      ],
+      "classification_vi": "Xếp bác sĩ vào nhóm người giúp ích cho cộng đồng cùng giáo viên, đầu bếp, lính cứu hỏa, chú công an.",
+      "activities_vi": [
+        "Chơi nhập vai bác sĩ với gấu bông: nghe tim, hỏi đau ở đâu.",
+        "Ghép thẻ hình nghề nghiệp với dụng cụ của nghề.",
+        "Đếm nhịp tim bằng cách đặt tay lên ngực.",
+        "Thực hành đời sống: rửa tay đúng cách."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình và từ vựng về nghề nghiệp, người giúp việc trong cộng đồng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng, thực hành đời sống",
+        "Sách Herrmann không có mục riêng về nghề nghiệp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Bác sĩ mặc áo màu gì?",
+        "Con chỉ ống nghe nào?",
+        "Bác sĩ giúp ai?"
+      ],
+      "age_5_6": [
+        "Ống nghe dùng để làm gì?",
+        "Khi ốm con đi gặp ai?",
+        "Vì sao cần rửa tay?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "phòng khám sáng sủa, hành lang bệnh viện",
+      "characters_vi": [
+        "bác sĩ",
+        "bé và mẹ",
+        "y tá"
+      ],
+      "safe_actions_vi": [
+        "bác sĩ nghe tim cho gấu bông",
+        "bác sĩ mỉm cười chào bé",
+        "bé ngồi ngoan chờ khám",
+        "bác sĩ dặn bé uống nước"
+      ],
+      "tone_vi": "ấm áp, yên tâm, nhẹ nhàng",
+      "motion_hints": [
+        "bác sĩ cầm ống nghe",
+        "bác sĩ ghi chép",
+        "bé cười"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh tiêm đau, mổ, máu hay trẻ khóc sợ.",
+      "Không đưa cảnh trẻ tự uống thuốc.",
+      "Không nói bác sĩ chữa được mọi bệnh ngay lập tức.",
+      "Không dùng thuốc hay dụng cụ y tế thật làm đồ chơi."
+    ],
+    "what_they_do": {
+      "vi": "khám bệnh, hỏi thăm, chẩn đoán, kê đơn thuốc, dặn cách giữ gìn sức khỏe"
+    },
+    "tools": {
+      "vi": [
+        "ống nghe",
+        "nhiệt kế",
+        "đèn soi",
+        "máy đo huyết áp",
+        "sổ khám"
+      ]
+    },
+    "workplace": {
+      "vi": "bệnh viện, phòng khám, trạm y tế"
+    },
+    "who_they_help": {
+      "vi": "người bệnh, trẻ em, người già, cả gia đình"
+    },
+    "skills": {
+      "vi": [
+        "học nhiều năm",
+        "quan sát kỹ",
+        "kiên nhẫn",
+        "nói nhẹ nhàng",
+        "giữ vệ sinh"
+      ]
+    },
+    "uniform": {
+      "vi": "áo choàng trắng, có thể đeo ống nghe"
+    }
+  },
+  "facts": [
+    {
+      "id": "doc-steth",
+      "text": "Bác sĩ dùng ống nghe để nghe tiếng tim, phổi và ruột.",
+      "sources": [
+        "cc-steth",
+        "stanford-steth"
+      ]
+    },
+    {
+      "id": "doc-heart",
+      "text": "Tim khỏe đập đều, nghe như tiếng lub-dub.",
+      "sources": [
+        "cc-steth",
+        "stanford-steth"
+      ]
+    },
+    {
+      "id": "doc-emergency",
+      "text": "Số cấp cứu y tế ở Việt Nam là 115.",
+      "sources": [
+        "gov-vn",
+        "mfat-vn"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "cc-steth",
+      "kind": "WEB_REFERENCE",
+      "title": "Cleveland Clinic: stethoscope",
+      "url": "https://my.clevelandclinic.org/health/articles/stethoscope",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "gov-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "UK government: Vietnam, getting help",
+      "url": "https://gov.uk/foreign-travel-advice/vietnam/getting-help",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "mfat-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "New Zealand MFAT: essential numbers in Viet Nam",
+      "url": "https://mfat.govt.nz/en/countries-and-regions/asia/viet-nam/new-zealand-embassy/essential-numbers",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "stanford-steth",
+      "kind": "WEB_REFERENCE",
+      "title": "Stanford Medicine: listen up",
+      "url": "https://stanmed.stanford.edu/listen-up/",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

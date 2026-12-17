@@ -1,0 +1,421 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "farmer",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Nông dân là người làm ruộng, làm vườn, trồng ra lúa, rau và quả cho mọi người.",
+    "group_vi": "Nông dân là nghề làm ra thức ăn.",
+    "daily_life_vi": "Con có thể thấy bác nông dân ở ruộng lúa, vườn rau hoặc trên đường ra đồng sớm.",
+    "safety_vi": "Không tự vào ruộng, ao, mương nước hay chạm vào máy móc khi chưa có người lớn đi cùng.",
+    "try_at_home_vi": "Gieo vài hạt đậu vào chậu đất, tưới nước mỗi ngày và xem hạt nảy mầm.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ bác nông dân.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về bác nông dân."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo",
+      "term_vi": "áo bác nông dân",
+      "callout_vi": "Áo gọn để làm việc",
+      "knowledge": {
+        "core_vi": "Áo gọn gàng, thoải mái để bác làm việc ngoài ruộng.",
+        "more_vi": "Áo che nắng cho người, nhất là khi làm việc giữa trưa.",
+        "challenge_vi": "Vì sao bác mặc áo gọn gàng?"
+      },
+      "voice": {
+        "core": [
+          "Đây là áo bác nông dân.",
+          "Áo gọn gàng, thoải mái để bác làm việc ngoài ruộng."
+        ],
+        "more": [
+          "Áo che nắng cho người, nhất là khi làm việc giữa trưa."
+        ]
+      },
+      "photo": "farmer_shirt"
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Bác cười hiền",
+      "knowledge": {
+        "core_vi": "Bác nông dân hiền và chăm chỉ.",
+        "more_vi": "Bác dậy sớm ra đồng khi trời còn mát.",
+        "challenge_vi": "Bác dậy sớm để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt.",
+          "Bác nông dân hiền và chăm chỉ."
+        ],
+        "more": [
+          "Bác dậy sớm ra đồng khi trời còn mát."
+        ]
+      },
+      "photo": "farmer_face"
+    },
+    {
+      "part": "nón lá",
+      "term_vi": "nón lá",
+      "callout_vi": "Nón lá che nắng, che mưa",
+      "knowledge": {
+        "core_vi": "Nón lá đan bằng lá, hình chóp.",
+        "more_vi": "Nón che nắng và che mưa cho bác khi làm ngoài ruộng.",
+        "challenge_vi": "Nón lá giúp bác thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là nón lá.",
+          "Nón lá đan bằng lá, hình chóp."
+        ],
+        "more": [
+          "Nón che nắng và che mưa cho bác khi làm ngoài ruộng."
+        ]
+      },
+      "photo": "farmer_hat"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Bác nhìn cây lúa",
+      "knowledge": {
+        "core_vi": "Bác nhìn kỹ cây lúa và mỉm cười.",
+        "more_vi": "Bác nhìn lá và hạt để biết cây có khỏe không.",
+        "challenge_vi": "Bác nhìn cây để biết gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng.",
+          "Bác nhìn kỹ cây lúa và mỉm cười."
+        ],
+        "more": [
+          "Bác nhìn lá và hạt để biết cây có khỏe không."
+        ]
+      },
+      "photo": "farmer_eye"
+    },
+    {
+      "part": "quai nón",
+      "term_vi": "quai nón",
+      "callout_vi": "Quai giữ nón khỏi rơi",
+      "knowledge": {
+        "core_vi": "Quai nón giữ nón ở trên đầu.",
+        "more_vi": "Có quai nón, gió thổi nón cũng không bay đi.",
+        "challenge_vi": "Quai nón giữ cái gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là quai nón.",
+          "Quai nón giữ nón ở trên đầu."
+        ],
+        "more": [
+          "Có quai nón, gió thổi nón cũng không bay đi."
+        ]
+      },
+      "photo": "farmer_strap"
+    },
+    {
+      "part": "cuốc",
+      "term_vi": "cái cuốc",
+      "callout_vi": "Cuốc xới đất cho tơi",
+      "knowledge": {
+        "core_vi": "Cuốc dùng để xới đất cho tơi xốp.",
+        "more_vi": "Đất tơi xốp thì hạt giống dễ nảy mầm và rễ cây dễ phát triển.",
+        "challenge_vi": "Cuốc dùng để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cái cuốc.",
+          "Cuốc dùng để xới đất cho tơi xốp."
+        ],
+        "more": [
+          "Đất tơi xốp thì hạt giống dễ nảy mầm và rễ cây dễ phát triển."
+        ]
+      },
+      "videos": [
+        "farmer_hoe"
+      ],
+      "photo": "farmer_hoe"
+    },
+    {
+      "part": "bông lúa",
+      "term_vi": "bông lúa",
+      "callout_vi": "Hạt lúa nấu thành cơm",
+      "knowledge": {
+        "core_vi": "Bông lúa có nhiều hạt. Hạt lúa xay thành gạo.",
+        "more_vi": "Gạo được nấu thành cơm. Bát cơm có công của bác nông dân.",
+        "challenge_vi": "Bát cơm của con có từ đâu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bông lúa.",
+          "Bông lúa có nhiều hạt.",
+          "Hạt lúa xay thành gạo."
+        ],
+        "more": [
+          "Gạo được nấu thành cơm.",
+          "Bát cơm có công của bác nông dân."
+        ]
+      },
+      "photo": "farmer_rice",
+      "videos": [
+        "farmer_harvest"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình nón lá ở đâu nào?",
+    "ask_recall_vi": "Hạt lúa trở thành gì trong bữa cơm?",
+    "riddle_vi": "Mình đội nón lá, cầm cuốc ra đồng, trồng ra hạt lúa. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ bác nông dân và biết: nón lá che nắng, cuốc xới đất và lúa làm nên bát cơm.",
+    "say_vi": [
+      "Con vẽ xong bác nông dân rồi!",
+      "Con chỉ giúp mình nón lá ở đâu nào?",
+      "Hạt lúa trở thành gì trong bữa cơm?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "nông dân",
+      "name_en": "farmer",
+      "scientific_name": "",
+      "aliases_vi": [
+        "nông dân",
+        "bác nông dân",
+        "người làm ruộng",
+        "farmer"
+      ],
+      "one_line_vi": "Nông dân là người trồng lúa, rau và nuôi gia súc để có thức ăn cho mọi người."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng",
+      "group_vi": "nghề làm ra thức ăn",
+      "sorting_vi": "khác đầu bếp (nấu ăn) vì nông dân trồng ra nguyên liệu"
+    },
+    "parts": [
+      {
+        "part": "áo",
+        "term_vi": "áo bác nông dân",
+        "function_vi": "che nắng, thoải mái",
+        "extra_vi": "Gọn gàng."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "nhìn, nói chuyện",
+        "extra_vi": "Dậy sớm."
+      },
+      {
+        "part": "nón lá",
+        "term_vi": "nón lá",
+        "function_vi": "che nắng mưa",
+        "extra_vi": "Đan bằng lá."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "quan sát cây",
+        "extra_vi": "Mỉm cười."
+      },
+      {
+        "part": "quai nón",
+        "term_vi": "quai nón",
+        "function_vi": "giữ nón",
+        "extra_vi": "Buộc dưới cằm."
+      },
+      {
+        "part": "cuốc",
+        "term_vi": "cái cuốc",
+        "function_vi": "xới đất",
+        "extra_vi": "Cán dài."
+      },
+      {
+        "part": "bông lúa",
+        "term_vi": "bông lúa",
+        "function_vi": "cho hạt",
+        "extra_vi": "Xay thành gạo."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "nông dân",
+        "plain_vi": "người làm ruộng, làm vườn"
+      },
+      {
+        "term": "ruộng",
+        "plain_vi": "đất để trồng lúa"
+      },
+      {
+        "term": "lúa",
+        "plain_vi": "cây cho hạt để nấu cơm"
+      },
+      {
+        "term": "gạo",
+        "plain_vi": "hạt lúa đã xay vỏ"
+      },
+      {
+        "term": "cuốc",
+        "plain_vi": "dụng cụ xới đất"
+      },
+      {
+        "term": "nón lá",
+        "plain_vi": "mũ đan bằng lá che nắng mưa"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "ruộng lúa, vườn rau, trang trại",
+      "roles_vi": [
+        "trồng lúa, rau, cây ăn quả",
+        "nuôi gà, vịt, trâu bò"
+      ],
+      "care_vi": [
+        "tưới nước",
+        "làm cỏ",
+        "thu hoạch đúng mùa"
+      ],
+      "habits_vi": [
+        "dậy sớm",
+        "đội nón lá",
+        "chăm cây mỗi ngày"
+      ]
+    },
+    "safety": [
+      "Không tự vào ruộng, ao hoặc mương nước khi chưa có người lớn.",
+      "Không chạm vào máy móc và thuốc cho cây.",
+      "Rửa tay trước khi ăn."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là áo bác nông dân. Đây là khuôn mặt. Đây là nón lá.",
+        "find_vi": "Chỉ cho mình áo bác nông dân. Chỉ cho mình khuôn mặt.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo",
+        "đầu",
+        "nón lá",
+        "mắt",
+        "quai nón",
+        "cuốc",
+        "bông lúa"
+      ],
+      "classification_vi": "khác đầu bếp (nấu ăn) vì nông dân trồng ra nguyên liệu",
+      "activities_vi": [
+        "Gieo hạt đậu vào chậu, tưới nước mỗi ngày.",
+        "Ghép thẻ: hạt lúa, cây lúa, gạo, bát cơm.",
+        "Cảm ơn người làm ra bát cơm trước khi ăn."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Bác nông dân đội gì?",
+        "Con chỉ cái cuốc ở đâu?",
+        "Bát cơm làm từ cây gì?"
+      ],
+      "age_5_6": [
+        "Nón lá giúp bác nông dân thế nào?",
+        "Từ hạt lúa đến bát cơm có những bước nào?",
+        "Vì sao nên biết ơn bác nông dân?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "ruộng lúa, vườn rau, bờ ruộng",
+      "characters_vi": [
+        "bác nông dân",
+        "bé",
+        "trâu"
+      ],
+      "safe_actions_vi": [
+        "bác cuốc đất",
+        "bác gặt lúa",
+        "bé nhìn bác làm ruộng"
+      ],
+      "tone_vi": "ấm áp, biết ơn",
+      "motion_hints": [
+        "bác vẫy tay",
+        "lúa đung đưa",
+        "bác đội nón lá"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh trẻ một mình ở mép ruộng hoặc mương nước.",
+      "Không đưa cảnh dùng thuốc trừ sâu."
+    ],
+    "what_they_do": {
+      "vi": "trồng lúa, rau, cây ăn quả; nuôi gà, vịt, trâu bò"
+    },
+    "tools": {
+      "vi": [
+        "cuốc",
+        "liềm",
+        "nón lá",
+        "bình tưới"
+      ]
+    },
+    "workplace": {
+      "vi": "ruộng, vườn, trang trại"
+    },
+    "who_they_help": {
+      "vi": "mọi người cần thức ăn mỗi ngày"
+    },
+    "skills": {
+      "vi": [
+        "kiên nhẫn",
+        "chăm chỉ",
+        "hiểu thời tiết và mùa vụ"
+      ]
+    },
+    "uniform": {
+      "vi": "nón lá, áo gọn gàng, ủng khi lội ruộng"
+    }
+  },
+  "facts": [
+    {
+      "id": "farmer-1",
+      "text": "Nông dân trồng lúa, rau, quả và nuôi gia súc.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "farmer-2",
+      "text": "Hạt lúa được xay thành gạo để nấu cơm.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "farmer-3",
+      "text": "Nón lá che nắng và che mưa.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "farmer-4",
+      "text": "Cuốc dùng để xới đất cho tơi trước khi gieo trồng.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "farmer-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

@@ -1,0 +1,362 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "car",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Ô tô là phương tiện có bốn bánh, chạy trên đường và chở người hoặc đồ đạc đi xa.",
+    "group_vi": "Ô tô là phương tiện đi trên mặt đất (đường bộ), có động cơ và có người lái.",
+    "daily_life_vi": "Gia đình đi chơi, đi làm hay đi học bằng ô tô. Con còn thấy xe cứu thương, xe buýt và xe tải trên đường.",
+    "safety_vi": "Luôn thắt dây an toàn hoặc ngồi ghế an toàn dành cho trẻ. Qua đường phải nắm tay người lớn và đi theo vạch kẻ.",
+    "try_at_home_vi": "Đứng ở nơi an toàn cùng người lớn và đếm xem có mấy chiếc xe ô tô đi qua, mỗi xe có mấy bánh.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chiếc ô tô.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về ô tô."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân xe",
+      "term_vi": "thân xe",
+      "callout_vi": "Thân xe che chở người ngồi trong",
+      "knowledge": {
+        "core_vi": "Thân xe là vỏ cứng che mưa nắng cho người ngồi trong. Ô tô chở người và đồ đi xa.",
+        "more_vi": "Trong xe có ghế và dây an toàn. Xe nhà chở gia đình, xe buýt chở nhiều người, xe tải chở hàng, xe cứu thương chở người bệnh.",
+        "challenge_vi": "Ô tô giúp gia đình mình làm được những việc gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân xe.",
+          "Thân xe là vỏ cứng che mưa nắng cho người ngồi trong.",
+          "Ô tô chở người và đồ đi xa."
+        ],
+        "more": [
+          "Trong xe có ghế và dây an toàn.",
+          "Xe nhà chở gia đình, xe buýt chở nhiều người, xe tải chở hàng, xe cứu thương chở người bệnh."
+        ]
+      }
+    },
+    {
+      "part": "bánh xe",
+      "term_vi": "bánh xe",
+      "callout_vi": "Bánh tròn lăn trên đường",
+      "knowledge": {
+        "core_vi": "Ô tô có bốn bánh tròn. Bánh quay thì xe lăn đi trên đường.",
+        "more_vi": "Vỏ bánh bằng cao su có rãnh để bám đường, đỡ trơn khi mưa. Bánh tròn lăn êm, còn bánh vuông thì xe giật nảy.",
+        "challenge_vi": "Vì sao bánh xe hình tròn mà không phải hình vuông?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh xe.",
+          "Ô tô có bốn bánh tròn.",
+          "Bánh quay thì xe lăn đi trên đường."
+        ],
+        "more": [
+          "Vỏ bánh bằng cao su có rãnh để bám đường, đỡ trơn khi mưa.",
+          "Bánh tròn lăn êm, còn bánh vuông thì xe giật nảy."
+        ]
+      },
+      "videos": [
+        "car_drive"
+      ]
+    },
+    {
+      "part": "trục",
+      "term_vi": "trục bánh xe",
+      "callout_vi": "Bánh xe quay quanh trục",
+      "knowledge": {
+        "core_vi": "Bánh xe gắn vào trục. Trục quay thì bánh xe quay theo.",
+        "more_vi": "Động cơ làm trục quay. Người lái đạp chân ga cho xe đi nhanh hơn, đạp phanh cho xe chậm lại và dừng.",
+        "challenge_vi": "Muốn xe đi nhanh hơn, người lái đạp bàn đạp nào: chân ga hay phanh?"
+      },
+      "voice": {
+        "core": [
+          "Đây là trục bánh xe.",
+          "Bánh xe gắn vào trục.",
+          "Trục quay thì bánh xe quay theo."
+        ],
+        "more": [
+          "Động cơ làm trục quay.",
+          "Người lái đạp chân ga cho xe đi nhanh hơn, đạp phanh cho xe chậm lại và dừng."
+        ]
+      }
+    },
+    {
+      "part": "cửa sổ",
+      "term_vi": "cửa sổ",
+      "callout_vi": "Kính trong để nhìn ra ngoài",
+      "knowledge": {
+        "core_vi": "Cửa sổ xe bằng kính trong suốt để người ngồi nhìn ra ngoài và người lái nhìn đường.",
+        "more_vi": "Kính chắn gió và bụi. Khi mưa, cần gạt nước lau kính cho người lái nhìn rõ. Không thò đầu hay tay ra ngoài khi xe chạy.",
+        "challenge_vi": "Vì sao không được thò tay ra ngoài cửa sổ khi xe đang chạy?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa sổ.",
+          "Cửa sổ xe bằng kính trong suốt để người ngồi nhìn ra ngoài và người lái nhìn đường."
+        ],
+        "more": [
+          "Kính chắn gió và bụi.",
+          "Khi mưa, cần gạt nước lau kính cho người lái nhìn rõ.",
+          "Không thò đầu hay tay ra ngoài khi xe chạy."
+        ]
+      }
+    },
+    {
+      "part": "đèn",
+      "term_vi": "đèn xe",
+      "callout_vi": "Đèn để nhìn đường và để người khác thấy xe",
+      "knowledge": {
+        "core_vi": "Đèn trước chiếu sáng đường buổi tối. Đèn còn giúp người khác nhìn thấy xe.",
+        "more_vi": "Đèn phanh màu đỏ sáng khi xe chậm lại. Đèn báo rẽ nháy cho biết xe sắp rẽ. Đèn là lời nhắn không cần nói của người lái.",
+        "challenge_vi": "Đèn báo rẽ giúp người khác biết điều gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đèn xe.",
+          "Đèn trước chiếu sáng đường buổi tối.",
+          "Đèn còn giúp người khác nhìn thấy xe."
+        ],
+        "more": [
+          "Đèn phanh màu đỏ sáng khi xe chậm lại.",
+          "Đèn báo rẽ nháy cho biết xe sắp rẽ.",
+          "Đèn là lời nhắn không cần nói của người lái."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình bánh xe của chiếc ô tô ở đâu nào?",
+    "ask_recall_vi": "Khi ngồi trên ô tô, con cần làm gì để an toàn?",
+    "riddle_vi": "Mình có bốn bánh tròn, có đèn sáng buổi tối, chạy trên đường và chở cả nhà đi chơi. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ ô tô và biết: bánh quay quanh trục, đèn báo hiệu, và luôn thắt dây an toàn.",
+    "say_vi": [
+      "Con vẽ xong chiếc ô tô rồi!",
+      "Con chỉ giúp mình bánh xe nào?",
+      "Ngồi trên ô tô, con cần làm gì để an toàn?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "ô tô",
+      "name_en": "car",
+      "scientific_name": "",
+      "aliases_vi": [
+        "xe hơi",
+        "xe ô tô",
+        "chiếc ô tô"
+      ],
+      "one_line_vi": "Ô tô là phương tiện bốn bánh có động cơ, chở người và đồ đạc trên đường."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện đường bộ (đi trên mặt đất), thuộc nhóm phương tiện có động cơ.",
+      "medium_vi": "đường bộ",
+      "powered_vi": "có động cơ",
+      "sorting_vi": "khác xe đạp (sức người), thuyền (nước), máy bay (không trung)"
+    },
+    "parts": [
+      {
+        "part": "thân xe",
+        "term_vi": "thân xe",
+        "function_vi": "Thân xe che chở người ngồi trong",
+        "extra_vi": "Ô tô chở được nhiều người và đồ đạc. Bên trong có ghế ngồi và dây an toàn để mọi người đi xe an toàn."
+      },
+      {
+        "part": "bánh xe",
+        "term_vi": "bánh xe",
+        "function_vi": "Bánh tròn lăn trên đường",
+        "extra_vi": "Vỏ bánh làm bằng cao su có rãnh, giúp xe bám đường và đỡ bị trơn khi trời mưa."
+      },
+      {
+        "part": "trục",
+        "term_vi": "trục bánh xe",
+        "function_vi": "Bánh xe quay quanh trục",
+        "extra_vi": "Động cơ làm các trục quay và kéo bánh quay theo, nhờ vậy xe chạy được. Trục còn giúp đỡ thân xe."
+      },
+      {
+        "part": "cửa sổ",
+        "term_vi": "cửa sổ",
+        "function_vi": "Kính trong để nhìn ra ngoài",
+        "extra_vi": "Kính chắn gió và bụi. Khi xe đang chạy, không được thò đầu hay tay ra ngoài cửa sổ."
+      },
+      {
+        "part": "đèn",
+        "term_vi": "đèn xe",
+        "function_vi": "Đèn để nhìn đường và để người khác thấy xe",
+        "extra_vi": "Xe còn có đèn phanh và đèn báo rẽ. Đèn báo cho người khác biết xe sắp dừng hay sắp rẽ."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "phương tiện",
+        "plain_vi": "thứ giúp con người và đồ vật đi từ nơi này đến nơi khác"
+      },
+      {
+        "term": "động cơ",
+        "plain_vi": "máy tạo sức để xe chạy"
+      },
+      {
+        "term": "tài xế",
+        "plain_vi": "người lái xe"
+      },
+      {
+        "term": "dây an toàn",
+        "plain_vi": "dây giữ người ngồi chắc khi xe chạy"
+      },
+      {
+        "term": "vỉa hè",
+        "plain_vi": "lối dành cho người đi bộ bên đường"
+      },
+      {
+        "term": "vạch kẻ đường",
+        "plain_vi": "những vạch sơn giúp người đi bộ qua đường an toàn"
+      },
+      {
+        "term": "đèn giao thông",
+        "plain_vi": "đèn đỏ, vàng, xanh báo khi nào dừng và khi nào đi"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trên đường, ở bãi đỗ xe, trước cổng trường, trước cửa nhà",
+      "roles_vi": [
+        "chở gia đình đi chơi",
+        "đưa đón đi làm, đi học",
+        "xe cứu thương, xe cứu hỏa giúp cộng đồng"
+      ],
+      "care_vi": [
+        "đổ nhiên liệu hoặc sạc điện",
+        "rửa xe",
+        "kiểm tra bánh, đèn và phanh trước khi đi xa"
+      ],
+      "habits_vi": [
+        "dừng khi đèn đỏ",
+        "bật đèn khi trời tối",
+        "nhường người đi bộ"
+      ]
+    },
+    "safety": [
+      "Luôn thắt dây an toàn; trẻ nhỏ ngồi ghế an toàn dành riêng cho trẻ.",
+      "Không thò đầu, thò tay ra ngoài cửa sổ khi xe chạy.",
+      "Qua đường phải nắm tay người lớn, đi theo vạch kẻ và nhìn đèn tín hiệu.",
+      "Không chạy chơi gần xe đang đỗ hoặc xe đang lùi.",
+      "Chỉ xuống xe khi xe đã dừng hẳn và người lớn cho phép."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là bánh xe. Đây là đèn. Đây là cửa xe.",
+        "find_vi": "Chỉ cho mình bánh xe. Chỉ cho mình cái đèn.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại bài."
+      },
+      "nomenclature_parts": [
+        "thân xe",
+        "bánh xe",
+        "trục bánh xe",
+        "cửa sổ",
+        "đèn xe"
+      ],
+      "classification_vi": "Phân loại phương tiện theo nơi đi: đường bộ (ô tô, xe đạp, tàu hỏa), đường thủy (thuyền), đường không (máy bay).",
+      "activities_vi": [
+        "Phân loại thẻ hình phương tiện theo đường bộ, đường thủy, đường không.",
+        "Ghép thẻ hình bộ phận với thẻ tên bộ phận của ô tô.",
+        "Chơi đèn giao thông: đỏ dừng, xanh đi (trò chơi nhập vai an toàn).",
+        "Đếm bánh xe: ô tô bốn bánh, xe đạp hai bánh."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình phương tiện cho trò chơi từ vựng và phân loại",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng",
+        "Herrmann, 100 hoạt động Montessori: 71 Nổi - chìm (cho thuyền); sách không có mục riêng về ô tô"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Ô tô có mấy bánh?",
+        "Con chỉ đèn xe nào?",
+        "Ô tô chạy ở đâu?"
+      ],
+      "age_5_6": [
+        "Vì sao cần thắt dây an toàn?",
+        "Đèn đỏ nghĩa là gì?",
+        "Bánh xe giúp xe làm gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "con đường quen thuộc, bãi đỗ xe, ngã tư có đèn giao thông",
+      "characters_vi": [
+        "bé và gia đình",
+        "tài xế",
+        "người đi bộ"
+      ],
+      "safe_actions_vi": [
+        "xe dừng chờ đèn đỏ",
+        "bé thắt dây an toàn",
+        "xe bật đèn khi trời tối",
+        "xe nhường người qua đường"
+      ],
+      "tone_vi": "đều đặn, vui, có tiếng động cơ nhẹ và tiếng còi ngắn",
+      "motion_hints": [
+        "xe lăn bánh",
+        "xe dừng ở vạch",
+        "đèn xe sáng lên"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh tai nạn giao thông, xe đâm nhau hay trẻ chạy ra đường.",
+      "Không nói ô tô nào cũng chạy bằng xăng: có xe chạy bằng dầu hoặc điện.",
+      "Không cho trẻ ngồi ghế trước hay không thắt dây an toàn trong cảnh minh họa.",
+      "Không nói ô tô chạy được nhờ bánh tròn; bánh chỉ giúp lăn, sức chạy đến từ động cơ."
+    ],
+    "power": {
+      "vi": "động cơ chạy bằng xăng, dầu hoặc điện",
+      "note_vi": "Xe điện ít tiếng ồn và ít khói hơn."
+    },
+    "carries": {
+      "vi": [
+        "người",
+        "hành lý",
+        "đồ dùng gia đình"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường bộ: đường phố, quốc lộ, đường làng",
+      "stops_vi": [
+        "đèn đỏ",
+        "vạch dừng",
+        "bãi đỗ xe"
+      ]
+    },
+    "who_operates": {
+      "vi": "tài xế (người lái xe) đã học và có bằng lái",
+      "note_vi": "Trẻ em không được lái xe."
+    },
+    "how_it_works": {
+      "vi": "Động cơ tạo sức, sức đó truyền qua các trục làm bánh xe quay, nên xe lăn đi trên đường. Vô lăng giúp xe rẽ, phanh giúp xe dừng."
+    },
+    "history": {
+      "vi": "Ô tô chạy bằng động cơ đầu tiên được chế tạo cách đây hơn một trăm năm; từ đó xe ngày càng an toàn và tiện nghi hơn."
+    }
+  },
+  "facts": [
+    {
+      "id": "car-belt",
+      "text": "Dây an toàn phải đeo thấp qua đùi và qua vai, ngực; trẻ nhỏ ngồi ghế sau.",
+      "sources": [
+        "nhtsa-seat"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "nhtsa-seat",
+      "kind": "WEB_REFERENCE",
+      "title": "NHTSA: car seats and booster seats",
+      "url": "https://www.nhtsa.gov/vehicle-safety/car-seats-and-booster-seats",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}
