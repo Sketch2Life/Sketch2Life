@@ -19,7 +19,17 @@ from sketch2life.infrastructure.identity.firebase_admin_app import (
     provider_error_code,
 )
 
-FIREBASE_AUTH_CLOCK_SKEW_SECONDS = 10
+def _clock_skew_seconds() -> int:
+    """How far the server and the phone/browser clocks may differ (Firebase allows at most 60 s). A local machine whose
+    clock drifts can raise it with SKETCH2LIFE_FIREBASE_CLOCK_SKEW_SECONDS; the default stays strict."""
+
+    try:
+        return max(0, min(60, int(os.environ.get("SKETCH2LIFE_FIREBASE_CLOCK_SKEW_SECONDS", "10"))))
+    except ValueError:
+        return 10
+
+
+FIREBASE_AUTH_CLOCK_SKEW_SECONDS = _clock_skew_seconds()
 _LOGGER = logging.getLogger(__name__)
 
 

@@ -148,6 +148,8 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       SKETCH2LIFE_ENV: local
+      # FEAT-113: teacher/admin drawing-guide layers and uploaded photos survive a restart.
+      SKETCH2LIFE_GUIDE_CUSTOM_DIR: /var/lib/sketch2life/guide-custom
       SKETCH2LIFE_API_HOST: 0.0.0.0
       SKETCH2LIFE_BILLING_SANDBOX_ENABLED: ${SKETCH2LIFE_BILLING_SANDBOX_ENABLED:-false}
       SKETCH2LIFE_BILLING_REAL_PAYMENTS_ENABLED: ${SKETCH2LIFE_BILLING_REAL_PAYMENTS_ENABLED:-false}
@@ -167,6 +169,7 @@ services:
       SKETCH2LIFE_SMTP_PASSWORD: ${SKETCH2LIFE_SMTP_PASSWORD:-}
       SKETCH2LIFE_API_PORT: 8000
       SKETCH2LIFE_CORS_ALLOWED_ORIGINS: ${SKETCH2LIFE_CORS_ALLOWED_ORIGINS:-}
+      SKETCH2LIFE_FIREBASE_CLOCK_SKEW_SECONDS: ${SKETCH2LIFE_FIREBASE_CLOCK_SKEW_SECONDS:-10}
       SKETCH2LIFE_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
       SKETCH2LIFE_REDIS_URL: redis://redis:6379/0
       SKETCH2LIFE_S3_ENDPOINT: ${SKETCH2LIFE_S3_ENDPOINT-http://minio:9000}
@@ -212,6 +215,8 @@ services:
       MODAL_TOKEN_SECRET: ${MODAL_TOKEN_SECRET:-}
     ports:
       - "127.0.0.1:${SKETCH2LIFE_API_PORT:-8000}:8000"
+    volumes:
+      - sketch2life-guide-custom:/var/lib/sketch2life/guide-custom
     depends_on:
       postgres:
         condition: service_healthy
@@ -319,3 +324,4 @@ volumes:
   sketch2life-clamav-database:
   sketch2life-firebase-auth:
   sketch2life-firebase-cache:
+  sketch2life-guide-custom:

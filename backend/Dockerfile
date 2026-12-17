@@ -17,7 +17,7 @@ COPY features/FEAT-028-pixi-topic-asset-library/assets/generated ./features/FEAT
 # output) is copied only when it exists. Without it the API simply does not mount /renderer.
 COPY packages/art-renderer ./packages/art-renderer
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir '/app/backend[image-admission,modal]'
+RUN pip install --no-cache-dir '/app/backend[image-admission,modal,guide-line-art]'
 RUN chmod +x /app/backend/service-start.sh
 
 WORKDIR /app/backend

@@ -17,6 +17,8 @@ from sketch2life.contracts.schemas.svg_engine import (
     SvgReferenceIllustrationDocumentV1,
     SvgReferenceSourceProvenanceV1,
 )
+from sketch2life.infrastructure.svg.guide_customization_store import published as published_customization
+from sketch2life.infrastructure.svg.guide_pack_library import build_learning
 from sketch2life.infrastructure.svg.recipe_guide import build_recipe_guide, find_recipe
 from sketch2life.infrastructure.svg.sanitizer import canonical_json_bytes
 
@@ -74,6 +76,7 @@ def build_parent_svg_guide(
         document=document,
         document_sha256=document_sha256,
         guide=guide,
+        learning=build_learning(source_guide.subject_id, published_customization(source_guide.subject_id)),
         path_count=len(generated.document.paths),
         stage_count=len(generated.stages),
         quality_gates_passed=[
