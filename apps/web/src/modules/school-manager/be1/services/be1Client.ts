@@ -1,5 +1,6 @@
 import { authService } from './authService'
 import { parseApiError } from '../../../../shared/api/errorEnvelope'
+import { sameOriginIfLoopback } from '../../../../shared/api/backendRuntimeConfig'
 import { configuredOrganizationId } from '../../../../shared/api/backendApi'
 
 export class AdminBe1Error extends Error {
@@ -25,7 +26,7 @@ export function adminOrganizationId() {
 }
 
 export async function adminBe1Request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const baseUrl = import.meta.env.VITE_BE1_BASE_URL?.trim()
+  const baseUrl = sameOriginIfLoopback(import.meta.env.VITE_BE1_BASE_URL?.trim())
   if (!baseUrl) throw new Error('Set VITE_BE1_BASE_URL before connecting Admin to BE1.')
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${await authService.getIdToken()}`)
@@ -48,7 +49,7 @@ export async function adminBe1Request<T>(path: string, init: RequestInit = {}): 
 }
 
 export async function adminApiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const baseUrl = import.meta.env.VITE_BE1_BASE_URL?.trim()
+  const baseUrl = sameOriginIfLoopback(import.meta.env.VITE_BE1_BASE_URL?.trim())
   if (!baseUrl) throw new Error('Set VITE_BE1_BASE_URL before connecting Admin to the API.')
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${await authService.getIdToken()}`)

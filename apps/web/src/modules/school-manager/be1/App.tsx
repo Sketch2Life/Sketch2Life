@@ -29,6 +29,8 @@ import { authService } from "./services/authService";
 import { AdminBe1Error } from "./services/be1Client";
 import { classService } from "./services/classService";
 import { InboxPage } from "../../../shared/notifications/InboxPage";
+import { GuideSubjectReview } from "../../../shared/guides/GuideSubjectReview";
+import "../../../shared/guides/guide-studio.css";
 import { SchoolAccountPage } from "./pages/SchoolAccountPage";
 import { ManagerSvgCatalogPage } from "./pages/ManagerSvgCatalogPage";
 
@@ -124,6 +126,15 @@ function SchoolReviewPage() {
   return <div className="s2l-review-wrap"><M01PublicationReviewPage showToast={showToast} /></div>;
 }
 
+function GuideReviewPage() {
+  return (
+    <div className="s2l-page">
+      <PageHeading eyebrow="Quản lý trường · Học liệu" title="Duyệt hình vẽ mới" description="Chủ thể mà giáo viên trường bạn đề xuất. Duyệt thì giáo viên trong trường dùng được; từ chối thì ghi lý do." />
+      <GuideSubjectReview />
+    </div>
+  );
+}
+
 export function SchoolManagerBe1App() {
   const location = useLocation();
 
@@ -144,6 +155,8 @@ export function SchoolManagerBe1App() {
   else if (location.pathname === "/school/billing") page = <SchoolBillingPage />;
   else if (location.pathname === "/school/review-content") page = <SchoolReviewPage />;
   else if (location.pathname === "/school/svg-catalog") page = <ManagerSvgCatalogPage />;
+
+  else if (location.pathname === "/school/guide-review") page = <GuideReviewPage />;
   else if (location.pathname === "/school/inbox") page = <InboxPage />;
   else if (location.pathname === "/school/account") page = <SchoolAccountPage />;
   else if (/^\/school\/[^/]+$/.test(location.pathname)) page = <SchoolUnavailablePage />;

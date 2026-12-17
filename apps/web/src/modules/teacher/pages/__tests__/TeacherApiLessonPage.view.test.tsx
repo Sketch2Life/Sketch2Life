@@ -7,16 +7,14 @@ import { TeacherApiLessonPage } from "../TeacherApiLessonPage";
 import { clearAiWorkflowSession } from "../../services/aiWorkflowSession";
 
 const mocks = vi.hoisted(() => ({
-  listSvgCatalogAssets: vi.fn(),
-  getSvgCatalogAsset: vi.fn(),
+  photoUrl: vi.fn(),
   upload: vi.fn(),
   image: vi.fn(),
 }));
 
-vi.mock("../../../../shared/api/teacherSvgCatalogApi", async () => ({
-  ...(await vi.importActual("../../../../shared/api/teacherSvgCatalogApi")),
-  listSvgCatalogAssets: mocks.listSvgCatalogAssets,
-  getSvgCatalogAsset: mocks.getSvgCatalogAsset,
+vi.mock("../../../../shared/guides/guideApi", async () => ({
+  ...(await vi.importActual("../../../../shared/guides/guideApi")),
+  guideApi: { photoUrl: mocks.photoUrl },
 }));
 
 vi.mock("../../../../shared/api/teacherLessonIllustrationApi", () => ({
@@ -74,16 +72,6 @@ function makeDetail(title: string, revision = 1, illustration?: LessonIllustrati
   } as unknown as TeacherLessonDetail;
 }
 
-const catAsset = {
-  catalog_entry_id: "svg-cat",
-  title_vi: "Con mèo",
-  topic_key: "con-meo",
-  readiness: "STROKE_READY",
-  review_state: "APPROVED",
-  document: { schema_version: "1", view_box: "0 0 10 10", paths: [{ path_id: "p1", d: "M0 0L5 5", fill: null, stroke: null, stroke_width: 1 }] },
-};
-const fishAsset = { ...catAsset, catalog_entry_id: "svg-fish", title_vi: "Con cá", topic_key: "con-ca" };
-
 function renderPage() {
   return render(<MemoryRouter><PortalSessionProvider><TeacherApiLessonPage /></PortalSessionProvider></MemoryRouter>);
 }
@@ -112,8 +100,7 @@ beforeEach(() => {
     items: [{ contract: "LessonSummaryV1", lesson_id: "lesson-1", title: "Bài con mèo", topic: "Động vật", current_version_no: 1, review_state: "DRAFT", visibility: "PRIVATE", activity_count: 1, updated_at: "2026-12-08T00:00:00Z" }],
     next_cursor: null,
   } as unknown as Awaited<ReturnType<typeof backendApi.lessons>>);
-  mocks.listSvgCatalogAssets.mockResolvedValue({ items: [], total: 0 });
-  mocks.getSvgCatalogAsset.mockImplementation(async (_org: string, id: string) => (id === "svg-fish" ? fishAsset : catAsset));
+  mocks.photoUrl.mockImplementation(async (id: string) => `blob:${id}`);
 });
 
 afterEach(() => {
@@ -156,8 +143,8 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     const updateLesson = vi.spyOn(backendApi, "updateLesson");
     const { container } = renderPage();
     fireEvent.click(await openLesson());
-    fireEvent.click(screen.getByRole("button", { name: "Chọn hình vẽ" }));
-    const search = screen.getByLabelText("Tìm trong kho hình vẽ");
+    fireEvent.click(screen.getByRole("button", { name: "Đổi hình vẽ" }));
+    const search = screen.getByLabelText("Tìm hình hướng dẫn vẽ");
     fireEvent.change(search, { target: { value: "cá" } });
     expect(fireEvent.keyDown(search, { key: "Enter", code: "Enter" })).toBe(false);
     expect(updateLesson).not.toHaveBeenCalled();
@@ -191,8 +178,8 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     expect(container.querySelector("form.teacher-lesson-form")).toBeNull();
     expect(screen.queryByRole("button", { name: "Lưu" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Hủy" })).toBeNull();
-    // No drawing fits and no picture is uploaded: one quiet line, no error.
-    expect(await screen.findByText("Chưa có hình minh họa cho giáo án này.")).toBeTruthy();
+    // The lesson is about a cat: the cat drawing guide is suggested, and no picture is uploaded.
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Mèo" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
     expect(screen.getByRole("heading", { name: "Cập nhật giáo án" })).toBeTruthy();
@@ -246,19 +233,16 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     expect((screen.getByLabelText(/Tiêu đề/) as HTMLInputElement).value).toBe("Bài con mèo");
   });
 
-  it("shows the catalog drawing that fits the lesson, and saves a removed or changed pick", async () => {
+  it("shows the drawing guide that fits the lesson, and saves a removed or changed pick", async () => {
     vi.spyOn(backendApi, "teacherLesson").mockResolvedValue(makeDetail("Bài con mèo"));
     const updateLesson = vi.spyOn(backendApi, "updateLesson")
       .mockResolvedValueOnce(makeDetail("Bài con mèo", 2, { svg_catalog_entry_id: null, svg_hidden: true, image_asset_ref: null }))
-      .mockResolvedValueOnce(makeDetail("Bài con mèo", 3, { svg_catalog_entry_id: "svg-fish", svg_hidden: false, image_asset_ref: null }));
-    mocks.listSvgCatalogAssets.mockImplementation(async (_org: string, options: { query?: string }) => (
-      options.query === "Con mèo" ? { items: [{ ...catAsset, document: null }], total: 1 } : { items: [{ ...fishAsset, document: null }], total: 1 }
-    ));
+      .mockResolvedValueOnce(makeDetail("Bài con mèo", 3, { svg_catalog_entry_id: "guide:fish", svg_hidden: false, image_asset_ref: null }));
     renderPage();
     const edit = await openLesson();
 
-    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Con mèo" })).toBeTruthy();
-    expect(mocks.listSvgCatalogAssets).toHaveBeenCalledWith("org-test", expect.objectContaining({ query: "Con mèo", reviewState: "APPROVED" }));
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Mèo" })).toBeTruthy();
+    expect(mocks.photoUrl).toHaveBeenCalledWith("ill_cat");
     expect(screen.queryByRole("button", { name: "Bỏ hình vẽ" })).toBeNull();
 
     fireEvent.click(edit);
@@ -273,13 +257,13 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa" }));
     fireEvent.click(screen.getByRole("button", { name: "Chọn hình vẽ" }));
-    fireEvent.change(screen.getByLabelText("Tìm trong kho hình vẽ"), { target: { value: "cá" } });
-    fireEvent.click(await screen.findByRole("button", { name: "Chọn hình Con cá" }));
-    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Con cá" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Tìm hình hướng dẫn vẽ"), { target: { value: "cá" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Chọn hình Cá" }));
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Cá" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await waitFor(() => expect(updateLesson).toHaveBeenCalledTimes(2));
-    expect(updateLesson.mock.calls[1][2].illustration).toEqual({ svg_catalog_entry_id: "svg-fish", svg_hidden: false, image_asset_ref: null });
-    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Con cá" })).toBeTruthy();
+    expect(updateLesson.mock.calls[1][2].illustration).toEqual({ svg_catalog_entry_id: "guide:fish", svg_hidden: false, image_asset_ref: null });
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Cá" })).toBeTruthy();
   });
 
   it("sends no illustration key for a lesson without illustration choices", async () => {
@@ -341,8 +325,8 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     const edit = await openLesson();
     expect(await screen.findByRole("img", { name: "Tranh minh họa của giáo án" })).toBeTruthy();
     expect(mocks.image).toHaveBeenCalledWith("org-test", "lesson-1", "upl_saved", expect.anything());
-    // The drawing was removed from this lesson, so the catalog is not asked.
-    expect(mocks.listSvgCatalogAssets).not.toHaveBeenCalled();
+    // The drawing was removed from this lesson, so no guide picture is asked for.
+    expect(mocks.photoUrl).not.toHaveBeenCalled();
 
     fireEvent.click(edit);
     fireEvent.change(screen.getByLabelText("Chọn tệp tranh minh họa"), { target: { files: [new File(["a"], "to.gif", { type: "image/gif" })] } });

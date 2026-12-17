@@ -77,6 +77,7 @@ const guideRevision: SvgGuideRevisionReceiptV1 = {
 };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/?tab=shapes"); // the old list is reached only through this link now
   window.sketch2lifeConfig = { apiBaseUrl: "https://api.example.test", organizationId: "org-1" };
   api.listSvgCatalogAssets.mockResolvedValue({ items: [{ ...asset, document: null }], total: 1 });
   api.getSvgCatalogAsset.mockResolvedValue(asset);
@@ -102,8 +103,8 @@ describe("TeacherSvgCatalogPage", () => {
     const { container } = render(<TeacherSvgCatalogPage />);
     expect(container.querySelector("main")).toBeNull();
     expect(container.querySelector(".s2l-page.teacher-workspace")?.tagName).toBe("DIV");
-    expect(await screen.findByRole("heading", { name: "Danh mục SVG" })).toBeTruthy();
-    expect(screen.getByText(/hình công khai đã duyệt của trường khác và hình do bạn tạo/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Danh mục hình vẽ" })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull(); // the drawing guides replace the old drawing list
     expect(screen.queryByText("Thư viện tổ chức")).toBeNull();
     expect(screen.getByText("Bản nháp AI chưa khả dụng.").closest(".s2l-page-heading-action")).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Thêm SVG cho tổ chức" })).toBeNull();

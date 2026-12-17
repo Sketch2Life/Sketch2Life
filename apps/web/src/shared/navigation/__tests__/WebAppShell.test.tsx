@@ -114,7 +114,7 @@ describe("cozy role shell", () => {
     renderRoleShell("Giáo viên", TEACHER_NAVIGATION, "teacher", "/teacher/t12-activities");
     const sidebar = screen.getByRole("navigation", { name: "Điều hướng Giáo viên" });
     expect(within(sidebar).queryAllByRole("button")).toHaveLength(0);
-    expect(within(sidebar).getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Giáo án", "Danh mục SVG", "Phản hồi giáo án", "Lớp được phân công", "Buổi dạy"]);
+    expect(within(sidebar).getAllByRole("link").map((link) => link.textContent)).toEqual(["Tổng quan", "Giáo án", "Danh mục hình vẽ", "Phản hồi giáo án", "Lớp được phân công", "Buổi dạy"]);
     expect(within(sidebar).getByRole("link", { name: "Giáo án" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByText("Hoạt động", { selector: '[aria-current="page"]' })).toBeTruthy();
   });
@@ -218,13 +218,13 @@ describe("cozy role shell", () => {
 
   it("shows the Teacher SVG catalog as an available learning resource", () => {
     const catalog = TEACHER_NAVIGATION.flatMap((group) => group.items).find((item) => item.href === "/teacher/svg-catalog");
-    expect(catalog?.label).toBe("Danh mục SVG");
+    expect(catalog?.label).toBe("Danh mục hình vẽ");
     expect(catalog?.state).toBe("available");
   });
 
   it("keeps the requested Teacher navigation order with AI help inside the lesson entry", () => {
     expect(TEACHER_NAVIGATION.map((group) => group.label)).toEqual([""]);
-    expect(TEACHER_NAVIGATION[0].items.map((item) => item.label)).toEqual(["Tổng quan", "Giáo án", "Danh mục SVG", "Phản hồi giáo án", "Lớp được phân công", "Buổi dạy"]);
+    expect(TEACHER_NAVIGATION[0].items.map((item) => item.label)).toEqual(["Tổng quan", "Giáo án", "Danh mục hình vẽ", "Phản hồi giáo án", "Lớp được phân công", "Buổi dạy"]);
     expect(TEACHER_NAVIGATION.flatMap((group) => group.items).some((item) => item.href === "/teacher/t13-ai-lesson-workflow")).toBe(false);
     expect(TEACHER_NAVIGATION.flatMap((group) => group.items).some((item) => item.href === "/teacher/t02-presentation")).toBe(false);
   });
@@ -235,7 +235,7 @@ describe("cozy role shell", () => {
       { href: "/teacher/t14-feedback", label: "Phản hồi giáo án" },
       { href: "/school/data-requests", label: "Yêu cầu dữ liệu" },
       { href: "/school/account", label: "Thông tin tài khoản" },
-      { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG" },
+      { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục hình vẽ" },
       { href: "/platform/a02-platform-operations?panel=settings", label: "Email hệ thống" },
     ]) {
       expect(entries.find((item) => item.href === expected.href)).toMatchObject({ ...expected, state: "available" });

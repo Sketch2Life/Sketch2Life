@@ -18,6 +18,7 @@ import { configuredOrganizationId } from "../../../shared/api/backendApi";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { SvgDrawing } from "../../../shared/components/SvgDrawing";
 import { Alert, EmptyState, Button, Select, StatusBadge } from "../../../shared/ui";
+import { GuideStudio } from "../../../shared/guides/GuideStudio";
 import { SvgAssetList, svgReadinessMeta } from "../components/SvgAssetList";
 import { SvgGuideAuthoring } from "../components/SvgGuideAuthoring";
 import { SvgGuidePlayer } from "../components/SvgGuidePlayer";
@@ -74,6 +75,7 @@ function readinessReasonCopy(reasons: string[]): string {
 }
 
 export function TeacherSvgCatalogPage() {
+  const [tab] = useState<"shapes" | "guide">(() => (new URLSearchParams(window.location.search).get("tab") === "shapes" ? "shapes" : "guide"));
   const organizationId = configuredOrganizationId();
   const [assets, setAssets] = useState<SvgCatalogAssetResponseV1[]>([]);
   const [total, setTotal] = useState(0);
@@ -256,20 +258,21 @@ export function TeacherSvgCatalogPage() {
     <div className="s2l-page teacher-workspace">
       <PageHeading
         eyebrow="Giáo viên · Học liệu"
-        title="Danh mục SVG"
-        description="Quản lý hình vẽ SVG để sử dụng trong giáo án."
+        title="Danh mục hình vẽ"
+        description="Hướng dẫn vẽ từng bước dùng trong giáo án và ở ứng dụng của phụ huynh."
       />
-      <p className="teacher-svg-note">Nguồn: hình của Sketch2Life, hình đã duyệt của trường, hình công khai đã duyệt của trường khác và hình do bạn tạo. Hình mới chỉ bạn nhìn thấy cho đến khi quản trị viên nội dung duyệt.</p>
+      {/* The hand-made SVG drawings are replaced by the drawing guides; only a link with ?tab=shapes reaches the old list. */}
+      {!selectedAssetId && tab === "guide" ? <GuideStudio role="teacher" /> : <>
 
       {selectedAssetId && <p style={{ margin: 0 }}><StatusBadge tone="neutral">Bản nháp AI chưa khả dụng.</StatusBadge></p>}
       {!selectedAssetId && (
         <>
 
 
-          {loadingAssets && <Alert>Đang tải danh mục SVG…</Alert>}
+          {loadingAssets && <Alert>Đang tải danh mục hình vẽ…</Alert>}
           {assetError && (
             <Alert tone="danger"><div className="cozy-form-stack">
-              <strong>{assetError.status === 503 ? "Dịch vụ đang tạm thời chưa sẵn sàng." : "Chưa thể tải danh mục SVG."}</strong>
+              <strong>{assetError.status === 503 ? "Dịch vụ đang tạm thời chưa sẵn sàng." : "Chưa thể tải danh mục hình vẽ."}</strong>
               <span>{assetError.message}</span>
               <div><Button type="button" variant="secondary" size="sm" onClick={() => void refreshAssets(true)}>Thử lại</Button></div>
             </div></Alert>
@@ -442,6 +445,7 @@ export function TeacherSvgCatalogPage() {
           onSkip={() => setPlayingRevisionId(null)}
         />
       )}
+      </>}
     </div>
   );
 }
