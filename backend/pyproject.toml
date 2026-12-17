@@ -87,6 +87,12 @@ whiteboard-renderer = [
 modal = [
   "modal==1.6.3",
 ]
+# FEAT-113: cutting a picture of a new subject into drawing steps (CPU, no model).
+guide-line-art = [
+  "numpy>=1.26",
+  "scipy>=1.11,<2",
+  "scikit-image>=0.22,<1",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sketch2life"]

@@ -112,6 +112,7 @@ from sketch2life.infrastructure.persistence.parent_story_profile_lookup import (
 from sketch2life.infrastructure.persistence.parent_story_repository import (
     SqlParentStoryRunRepository,
 )
+from sketch2life.infrastructure.svg import new_subject_guide
 from sketch2life.infrastructure.svg.parent_guide import (
     ParentSvgGuideUnavailable,
     build_parent_svg_guide,
@@ -377,7 +378,11 @@ def generate_sketch_guide(
     request_id = getattr(request.state, "be1_request_id", str(uuid4()))
     response.headers["X-Request-ID"] = request_id
     try:
-        result = _catalog_guide(request, db, payload, request_id)
+        taught = new_subject_guide.find(payload.topic, payload.intended_subject)
+        result = (
+            new_subject_guide.build(taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id)
+            if taught is not None else _catalog_guide(request, db, payload, request_id)
+        )
         if result is None:
             result = build_parent_svg_guide(
                 topic=payload.topic,
