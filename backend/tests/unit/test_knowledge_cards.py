@@ -127,8 +127,8 @@ def test_each_fact_is_one_short_sentence_with_its_terms(change, code) -> None:
     assert caught.value.code == code
 
 
-# FEAT-098: five, six and seven facts; a card may be one fact short (here it has four parts).
-@pytest.mark.parametrize(("age", "count"), [(48, 5), (84, 6), (114, 6)])
+# FEAT-098: four, six and seven facts; a card may be one fact short (here it has four parts).
+@pytest.mark.parametrize(("age", "count"), [(48, 4), (84, 6), (114, 6)])
 def test_the_child_gets_the_name_then_parts_then_the_use(age: int, count: int) -> None:
     facts = facts_for_child(parse_card(_card()), age_months=age, visible_features=[])
 
@@ -205,7 +205,7 @@ def test_every_card_shipped_with_the_backend_is_valid_and_has_unique_labels() ->
     labels = [label.casefold() for card in cards for label in card.subject_labels]
     assert len(labels) == len(set(labels))
     for card in cards:
-        assert len(facts_for_child(card, age_months=48, visible_features=[])) == 5, card.card_id
+        assert len(facts_for_child(card, age_months=48, visible_features=[])) == 4, card.card_id
         told = facts_for_child(card, age_months=114, visible_features=[])
         assert len(told) in (6, 7), card.card_id
         if card.status == "APPROVED":

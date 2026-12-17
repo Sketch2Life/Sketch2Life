@@ -12,7 +12,7 @@ from sketch2life.benchmark.part_masks.scorer import (
     summarise,
 )
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
-from sketch2life.infrastructure.story_video.layers.parts import PartMask, part_boxes_from_masks
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask, part_boxes_from_masks
 
 
 @pytest.fixture(scope="module")

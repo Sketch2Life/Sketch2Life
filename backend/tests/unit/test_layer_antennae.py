@@ -15,12 +15,12 @@ from sketch2life.domain.layer_rig import antennae_among
 from sketch2life.domain.layer_scene import Beat, plan_scene
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.knowledge.card_repository import KnowledgeCardRepository
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
     subject_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 from sketch2life.infrastructure.story_video.modal_part_reading import PartReading
 
 # The painted bee, as cut: two feelers out to the left at mid height, four legs under the body.

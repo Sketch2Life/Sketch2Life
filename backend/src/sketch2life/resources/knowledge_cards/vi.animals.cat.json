@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.cat",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con mèo",
     "mèo",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Mèo là vật nuôi nhỏ, đi bằng bốn chân.",
       "key_terms": [
         "mèo",
         "bốn chân"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "ria",
       "min_age_months": 36,
       "text": "Ria giúp mèo biết khe hở rộng hay hẹp.",
       "key_terms": [
         "ria",
         "mèo"
-      ]
+      ],
+      "part": "ria"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "tai",
       "min_age_months": 36,
       "text": "Đôi tai mèo nghe được tiếng động rất khẽ.",
       "key_terms": [
         "tai",
         "nghe"
-      ]
+      ],
+      "part": "tai"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Đệm thịt dưới chân giúp mèo đi thật êm.",
       "key_terms": [
         "đệm thịt",
         "êm"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "đuôi",
       "min_age_months": 72,
       "text": "Cái đuôi giúp mèo giữ thăng bằng khi leo trèo.",
       "key_terms": [
         "đuôi",
         "thăng bằng"
-      ]
+      ],
+      "part": "đuôi"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Mèo làm bạn trong nhà và hay bắt chuột.",
       "key_terms": [
         "mèo",
         "bắt chuột"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "ad24b85c328e164a1bc6664906d266e060715388d115db3eea1949529938025e"
 }

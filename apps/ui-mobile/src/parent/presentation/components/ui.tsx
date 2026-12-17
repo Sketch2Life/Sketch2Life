@@ -448,7 +448,7 @@ export function TextButton({ label, onPress, disabled = false }: { label: string
   );
 }
 
-export function Field({ label, multiline, style, onFocus, onBlur, accessibilityLabel, ...props }: TextInputProps & { label: string }): React.JSX.Element {
+export function Field({ label, showCount, multiline, style, onFocus, onBlur, accessibilityLabel, ...props }: TextInputProps & { label: string; showCount?: boolean }): React.JSX.Element {
   const [focused, setFocused] = useState(false);
 
   return (
@@ -470,6 +470,9 @@ export function Field({ label, multiline, style, onFocus, onBlur, accessibilityL
         selectionColor={palette.violet}
         style={[styles.field, multiline && styles.multilineField, focused && styles.fieldFocused, style]}
       />
+      {showCount && props.maxLength !== undefined ? (
+        <Text style={styles.fieldCounter}>{props.value?.length ?? 0}/{props.maxLength} ký tự</Text>
+      ) : null}
     </View>
   );
 }
@@ -587,6 +590,7 @@ const styles = StyleSheet.create({
   confirmActionDestructive: { backgroundColor: palette.dangerFill },
   confirmActionText: { alignSelf: 'stretch', color: palette.actionText, fontSize: textSize.body, lineHeight: 20, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
   fieldWrap: { gap: 6, minWidth: 0 },
+  fieldCounter: { alignSelf: 'flex-end', color: palette.muted, fontSize: textSize.small },
   fieldLabel: { color: palette.ink, fontSize: textSize.small, lineHeight: 18, fontWeight: '700', flexShrink: 1 },
   field: { borderWidth: 1, borderColor: palette.fieldBorder, borderRadius: radius.s, minHeight: 48, paddingHorizontal: 12, paddingVertical: 10, color: palette.ink, backgroundColor: palette.white, fontSize: textSize.body, flexShrink: 1 },
   fieldFocused: { borderWidth: focusWidth, borderColor: palette.violet },

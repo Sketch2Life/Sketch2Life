@@ -12,6 +12,7 @@ same literal paths with another contract (``story_demo_replaced_routers`` record
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Callable
 from typing import Annotated, Any, NoReturn
@@ -19,6 +20,7 @@ from typing import Annotated, Any, NoReturn
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Request, Response, status
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 
 from sketch2life.application.ports.identity import VerifiedPrincipal
 from sketch2life.application.ports.upload_sessions import (
@@ -37,6 +39,7 @@ from sketch2life.infrastructure.uploads.service import UploadSessionError, Uploa
 from sketch2life.interfaces.http.api_conventions import parse_idempotency_key, raise_stale_revision
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 
+_LOG = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1/upload-sessions", tags=["Upload Sessions"])
 
 IdempotencyKeyHeader = Annotated[
@@ -167,7 +170,7 @@ async def put_upload_part(
     x_part_sha256: Annotated[str, Header(alias="X-Part-SHA256", pattern=r"^[0-9a-f]{64}$")],
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     service: UploadSessionService = Depends(get_upload_session_service),
-) -> dict[str, Any]:
+) -> dict[str, Any] | Response:
     content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
     if content_type != _OCTET_STREAM:
         raise HTTPException(status_code=415, detail={"code": "UNSUPPORTED_MEDIA_TYPE"})
@@ -176,12 +179,16 @@ async def put_upload_part(
     chunks: list[bytes] = []
     received = 0
     if not oversize:
-        async for chunk in request.stream():
-            received += len(chunk)
-            if received > UPLOAD_PART_SIZE_BYTES:
-                oversize = True
-                break
-            chunks.append(chunk)
+        try:
+            async for chunk in request.stream():
+                received += len(chunk)
+                if received > UPLOAD_PART_SIZE_BYTES:
+                    oversize = True
+                    break
+                chunks.append(chunk)
+        except ClientDisconnect:
+            _LOG.info("upload_part_client_disconnected part=%d received=%d", part_no, received)
+            return Response(status_code=499)
     body = b"" if oversize else b"".join(chunks)
     result = await run_in_threadpool(
         _call,

@@ -8,18 +8,19 @@ from typing import Any
 
 import pytest
 from PIL import Image, ImageDraw
+from test_video_layers_engine import Reader, job, png
+from test_video_pipeline_orchestrator import _learning_source, _pipeline, _Prep
+
 from sketch2life.application.video_pipeline.ports import PictureRequest, VideoPipelineError
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio, _Wanted
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     setting_of,
     subject_of,
 )
-from sketch2life.infrastructure.story_video.layers.painted import PictureStudio, _Wanted
-from sketch2life.infrastructure.story_video.layers.things import prop_picture
-from test_video_layers_engine import Reader, job, png
-from test_video_pipeline_orchestrator import _learning_source, _pipeline, _Prep
 
 GREEN = (40, 160, 60)
 RED = (200, 30, 40)

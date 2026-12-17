@@ -10,15 +10,15 @@ from test_layer_rig_cutting import share
 
 from sketch2life.domain.layer_scene import Event
 from sketch2life.domain.layer_stage import SceneWords, Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
     LayersSceneRenderer,
     _crossings_of,
 )
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 
 def test_crossings_require_a_different_setting_on_both_sides(monkeypatch):
@@ -32,12 +32,12 @@ def test_crossings_require_a_different_setting_on_both_sides(monkeypatch):
     job = SimpleNamespace(layers=assets, words=words, scene=SimpleNamespace(index=1),
                           scene_count=2)
     monkeypatch.setattr(
-        "sketch2life.infrastructure.story_video.layers.engine.plan_stages",
+        "sketch2life.infrastructure.story_video.layers.scene.engine.plan_stages",
         lambda *args, **kwargs: (Stage("garden"), Stage("garden")),
     )
     assert _crossings_of(job, setting) == (False, False)
     monkeypatch.setattr(
-        "sketch2life.infrastructure.story_video.layers.engine.plan_stages",
+        "sketch2life.infrastructure.story_video.layers.scene.engine.plan_stages",
         lambda *args, **kwargs: (Stage("garden"), Stage("road")),
     )
     assert _crossings_of(job, setting) == (False, False)

@@ -8,10 +8,10 @@ from PIL import ImageChops, ImageDraw
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
 from sketch2life.domain.layer_scene import Event, LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.parts import cropped, part_boxes_from_masks
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.parts import cropped, part_boxes_from_masks
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE, FPS = (640, 360), 12
 
@@ -152,7 +152,7 @@ def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) 
 def test_stage_travel_plants_feet_and_keeps_the_cut_continuous() -> None:
     from test_layer_bend import BLUE, GREEN, PAPER, RED, animal, where
 
-    from sketch2life.infrastructure.story_video.layers.art import SubjectArt
+    from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 
     sketch = animal()
     made = LayerRenderer(
@@ -199,14 +199,19 @@ def test_stage_travel_plants_feet_and_keeps_the_cut_continuous() -> None:
     idle, _, _, idle_corner = made._pose(rest_scene, 800, 1.0)
     assert idle_corner == first_corner
     assert where(idle, GREEN).tobytes() != where(first, GREEN).tobytes()
-    assert where(idle, RED).tobytes() == where(first, RED).tobytes()
-    assert where(idle, BLUE).tobytes() == where(first, BLUE).tobytes()
+    # Standing, it breathes (the body sinks a little toward its feet) but takes no step: the
+    # feet stay where they were planted.
+    for colour in (RED, BLUE):
+        still, moved = where(first, colour).getbbox(), where(idle, colour).getbbox()
+        assert still is not None and moved is not None
+        assert moved[3] == still[3] and abs(moved[0] - still[0]) <= 1
+        assert abs(moved[2] - still[2]) <= 1
 
 
 def test_filling_cutout_holes_matches_edge_connected_flood_fill() -> None:
     from PIL import Image, ImageDraw
 
-    from sketch2life.infrastructure.story_video.layers.cutout import filled_in
+    from sketch2life.infrastructure.story_video.layers.core.cutout import filled_in
 
     mask = Image.new("L", (40, 30))
     draw = ImageDraw.Draw(mask)

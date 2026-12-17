@@ -154,7 +154,7 @@ export function CaptureScreen({
           disabled={closingRun || busy || analysisBusy}
           onPress={onCloseUnresolvedRun}
         /> : !analysisBusy ? <PrimaryButton
-          label={runExists && !photo ? 'Kiểm tra trạng thái buổi học' : photo?.analysisRetryable ? 'Thử lại nhận diện tranh' : photo?.analysisError ? 'Kiểm tra trạng thái buổi học' : 'Nhận diện tranh'}
+          label={runExists && !photo ? 'Kiểm tra trạng thái buổi học' : photo?.analysisRetryable ? 'Thử lại nhận diện tranh' : photo?.analysisError ? 'Gửi lại tranh để nhận diện' : 'Nhận diện tranh'}
           disabled={runExists && !photo ? busy : !photo || !canAnalyze || busy || analysisBusy}
           onPress={runExists && !photo ? (onCheckStatus ?? onContinue) : onContinue}
         /> : null}

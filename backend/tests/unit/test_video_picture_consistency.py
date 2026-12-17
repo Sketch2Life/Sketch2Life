@@ -10,8 +10,8 @@ from PIL import Image
 
 from sketch2life.application.video_pipeline.narration_qc import analyse_wav
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "deployment" / "modal" / "srs_v23"))
 import video_director as director  # noqa: E402

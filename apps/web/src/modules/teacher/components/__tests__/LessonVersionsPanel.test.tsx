@@ -51,7 +51,7 @@ describe("LessonVersionsPanel", () => {
     fireEvent.click(second);
     expect(await screen.findByRole("article", { name: "Nội dung phiên bản 2" })).toBeTruthy();
     expect(screen.getByText("Bài bản hai")).toBeTruthy();
-    expect(screen.getByText("Nhóm tuổi:").parentElement?.textContent).toBe("Nhóm tuổi: 72–107 tháng");
+    expect(screen.getByText("Nhóm tuổi:").parentElement?.textContent).toBe("Nhóm tuổi: Nhóm tuổi khác");
     expect(screen.getByText(/Đi dạo/)).toBeTruthy();
     expect(api.getLessonVersion).toHaveBeenCalledWith("org-1", "lesson-1", "version-2", expect.any(AbortSignal));
 

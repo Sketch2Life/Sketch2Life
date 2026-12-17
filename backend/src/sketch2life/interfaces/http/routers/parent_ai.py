@@ -94,6 +94,10 @@ from sketch2life.infrastructure.ai.modal_function_client import (
     prepare_drawing_input,
 )
 from sketch2life.infrastructure.ai.story_generator import to_dev_story_worker_input
+from sketch2life.infrastructure.catalog.svg_assets import (
+    SqlSvgCatalogRepository,
+    SvgCatalogPersistenceError,
+)
 from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.lesson_library.parent_activity_catalog import (
     LessonLibraryParentActivityCatalogAdapter,
@@ -113,10 +117,6 @@ from sketch2life.infrastructure.svg.parent_guide import (
     build_parent_svg_guide,
     build_parent_svg_guide_from_catalog,
     catalog_topic_key,
-)
-from sketch2life.infrastructure.catalog.svg_assets import (
-    SqlSvgCatalogRepository,
-    SvgCatalogPersistenceError,
 )
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.lesson_library import get_lesson_library_service

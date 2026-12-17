@@ -356,8 +356,9 @@ class FfmpegAssembler:
             source = first if index == 0 else f"sub{index - 1}"
             target = "vout" if index == len(job.cues) - 1 else f"sub{index}"
             rgb = "format=rgb:shortest=1:" if job.text_free_check else ""
+            y = "18" if job.captions_top else "H-h-18"
             graph.append(
-                f"[{source}][{index + 1}:v]overlay=x=(W-w)/2:y=H-h-18:{rgb}"
+                f"[{source}][{index + 1}:v]overlay=x=(W-w)/2:y={y}:{rgb}"
                 f"enable='gte(t,{cue.start_ms / 1000:.3f})*lt(t,{cue.end_ms / 1000:.3f})'[{target}]"
             )
         labels: list[str] = []
@@ -375,6 +376,15 @@ class FfmpegAssembler:
             )
             labels.append(f"[{label}]")
         if labels:
+            if job.bed is not None:  # already quiet: mixed with the voices before loudness
+                path = work / "bed.wav"
+                path.write_bytes(job.bed)
+                command += ["-i", str(path)]
+                graph.append(
+                    f"[{len(job.cues) + len(job.chunks) + 1}:a]aresample={SAMPLE_RATE},"
+                    "aformat=channel_layouts=mono[bed]"
+                )
+                labels.append("[bed]")
             graph.append(
                 "".join(labels) + f"amix=inputs={len(labels)}:normalize=0:dropout_transition=0,"
                 f"loudnorm=I={TARGET_LUFS}:TP=-1.5:LRA=11,apad=whole_dur={total_seconds}[aout]"

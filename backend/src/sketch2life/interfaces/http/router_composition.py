@@ -45,6 +45,9 @@ from sketch2life.interfaces.http.routers.parent_ai import router as parent_ai_ro
 from sketch2life.interfaces.http.routers.parent_consent_policy import (
     router as parent_consent_policy_router,
 )
+from sketch2life.interfaces.http.routers.parent_learning_path import (
+    router as parent_learning_path_router,
+)
 from sketch2life.interfaces.http.routers.parent_profiles import router as parent_profiles_router
 from sketch2life.interfaces.http.routers.parent_share_grants import (
     router as parent_share_grants_router,
@@ -191,6 +194,7 @@ def mount_all_routers(
     application.include_router(lesson_feedback_router)
     application.include_router(parent_ai_router)
     application.include_router(parent_topic_suggestions_router)
+    application.include_router(parent_learning_path_router)
     application.include_router(svg_catalog_router)
     if include_parent_story_runs:
         application.include_router(parent_story_runs_router)

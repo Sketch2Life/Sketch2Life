@@ -7,7 +7,7 @@ import { LessonSearchField } from '../components/LessonSearchField';
 import type { LessonFeedbackState } from '../navigation/useLessonFeedback';
 import { Card, Notice, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette } from '../components/ui';
 import { ALL_LESSONS_TOPIC, buildLessonCatalogViewModel } from './catalogViewModel';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 
 type Props = {
   lessons: LessonSummary[];
@@ -128,7 +128,7 @@ function LessonRow({
     >
       <View style={[styles.lessonIconTile, isOpen && styles.lessonIconTileOpen]}>
         {/* FEAT-115: the topic picture says what the lesson is about, so the topic line is gone. */}
-        <Image source={pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
+        <Image source={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
         {busy ? <View style={styles.lessonBusy}><ActivityIndicator size="small" color={colors.purple} /></View> : null}
       </View>
       <View style={styles.lessonRowCopy}>
@@ -534,11 +534,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F1E7FF',
     borderRadius: 12,
-    height: 52,
+    height: 64,
     justifyContent: 'center',
-    width: 52,
+    overflow: 'hidden',
+    width: 64,
   },
-  lessonPicture: { height: 72, width: 72 },
+  lessonPicture: { height: '100%', width: '100%' },
   lessonBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.7)' },
   lessonIconTileOpen: { backgroundColor: '#E5D4FF' },
   lessonRowCopy: { flex: 1, gap: 3, minWidth: 0 },

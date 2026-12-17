@@ -1,0 +1,63 @@
+{
+  "directory": "resources/sounds",
+  "sounds": [
+    {
+      "code": "airplane",
+      "source": "file",
+      "file": "airplane.ogg"
+    },
+    {
+      "code": "bicycle",
+      "source": "file",
+      "file": "bicycle.ogg"
+    },
+    {
+      "code": "boat",
+      "source": "file",
+      "file": "boat.ogg"
+    },
+    {
+      "code": "car",
+      "source": "file",
+      "file": "car.ogg"
+    },
+    {
+      "code": "cat",
+      "source": "file",
+      "file": "cat.mp3"
+    },
+    {
+      "code": "chicken",
+      "source": "file",
+      "file": "chicken.ogg"
+    },
+    {
+      "code": "dog",
+      "source": "file",
+      "file": "dog.mp3"
+    },
+    {
+      "code": "elephant",
+      "source": "file",
+      "file": "elephant.mp3"
+    },
+    {
+      "code": "fish",
+      "source": "file",
+      "file": "fish.ogg"
+    },
+    {
+      "code": "train",
+      "source": "file",
+      "file": "train.ogg"
+    },
+    {
+      "code": "wind",
+      "source": "ride_bed"
+    },
+    {
+      "code": "tweet",
+      "source": "ride_bed"
+    }
+  ]
+}

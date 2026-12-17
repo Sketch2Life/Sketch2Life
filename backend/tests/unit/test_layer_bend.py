@@ -7,9 +7,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
 from sketch2life.domain.layer_rig import STEP_SECONDS, plan_walk
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.bend import build_bending_rig
-from sketch2life.infrastructure.story_video.layers.parts import PartMask, cropped
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.bend import build_bending_rig
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask, cropped
 
 PAPER = (247, 244, 236)
 SIZE = (320, 220)

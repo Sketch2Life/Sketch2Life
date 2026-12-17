@@ -51,7 +51,7 @@ export function UnderstandingScreen(props: Props): React.JSX.Element {
         <Field
           label="Chủ thể trong tranh"
           value={props.subject}
-          onChangeText={props.onSubject}
+          onChangeText={props.onSubject} maxLength={160} showCount
           placeholder="Ví dụ: một chú thỏ"
           returnKeyType="done"
         />

@@ -13,8 +13,8 @@ from sketch2life.application.video_pipeline.ports import VideoPipelineError, Vid
 from sketch2life.application.video_pipeline.timeline_planner import PlannerSubject
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
 from sketch2life.domain.layer_beats import scene_facts
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
-from sketch2life.infrastructure.story_video.layers.stills import LayersSceneStills
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.scene.stills import LayersSceneStills
 
 DOG = draw_subject(load_recipe("dog"), "filled")
 FACTS = [

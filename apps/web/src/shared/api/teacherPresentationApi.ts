@@ -1,6 +1,6 @@
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
-import { authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
+import { TEACHER_AI_TIMEOUT_MS, mediaReadSignal, authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
 
 export type PresentationPlacement = "FULL" | "LEFT" | "RIGHT";
 export type PresentationSourceState = "CURRENT" | "STALE";
@@ -207,8 +207,11 @@ async function writeWithRetryAfter(path: string, key: string, body: unknown): Pr
   headers.set("Idempotency-Key", key);
   headers.set("X-Request-ID", requestId);
   let response: Response;
-  try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "POST", headers, body: JSON.stringify(body) }); }
-  catch { throw new BackendApiError("Không kết nối được dịch vụ.", "NETWORK_ERROR", 0, requestId); }
+  try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TEACHER_AI_TIMEOUT_MS) }); }
+  catch (cause) {
+    if (cause instanceof Error && cause.name === "TimeoutError") throw new BackendApiError("Đã hết thời gian chờ. Hãy kiểm tra lại trạng thái.", "REQUEST_TIMEOUT", 0, requestId);
+    throw new BackendApiError("Không kết nối được dịch vụ.", "NETWORK_ERROR", 0, requestId);
+  }
   const text = await response.text();
   let result: unknown = null;
   if (text) {
@@ -304,7 +307,7 @@ export const teacherPresentationApi = {
     headers.set("Accept", "image/jpeg, image/png, image/webp");
     headers.set("X-Request-ID", requestId);
     let response: Response;
-    try { response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/images/${enc(assetRef)}`, { method: "GET", headers, signal }); }
+    try { response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/images/${enc(assetRef)}`, { method: "GET", headers, signal: mediaReadSignal(signal) }); }
     catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") throw cause;
       throw new BackendApiError(NO_IMAGE, "NETWORK_ERROR", 0, requestId);

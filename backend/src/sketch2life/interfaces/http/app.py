@@ -104,6 +104,7 @@ from sketch2life.infrastructure.documents.factory import (
     build_upload_media_validator,
 )
 from sketch2life.infrastructure.documents.lesson_parser import DeterministicLessonDocumentParser
+from sketch2life.infrastructure.gemini.flow import picture_studio_override
 from sketch2life.infrastructure.identity.firebase_admin_account_provisioner import (
     FirebaseAdminAccountProvisioner,
 )
@@ -131,19 +132,16 @@ from sketch2life.infrastructure.story_inputs.modal_adapters import (
 )
 from sketch2life.infrastructure.story_run_lite.composition import runtime_lifespan
 from sketch2life.infrastructure.story_video.composition import build_story_video_adapters
-from sketch2life.infrastructure.story_video.layers.backdrop import load_reviewed
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import load_reviewed
+from sketch2life.infrastructure.story_video.layers.core.things import load_reviewed_things
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     PAINTED_THINGS,
     PICTURES,
     LayersScenePreparation,
 )
-from sketch2life.infrastructure.story_video.layers.stills import LayersSceneStills
-from sketch2life.infrastructure.story_video.layers.things import load_reviewed_things
-from sketch2life.infrastructure.story_video.modal_media_warm_up import (
-    compose_story_media_warm_up,
-)
+from sketch2life.infrastructure.story_video.layers.scene.stills import LayersSceneStills
+from sketch2life.infrastructure.story_video.modal_media_warm_up import _VoiceWarmUp
 from sketch2life.infrastructure.story_video.modal_narration import ModalNarrationSynthesizer
-from sketch2life.infrastructure.story_video.modal_picture_painter import modal_picture_studio
 from sketch2life.infrastructure.story_video.playback_tokens import build_playback_codec
 from sketch2life.infrastructure.story_video.prepare_ahead import VideoPrepareAhead
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
@@ -1426,15 +1424,21 @@ def create_app(
             application.state.story_knowledge = compose_story_knowledge(
                 storage_example_settings, runtime.session_factory
             )
-        application.state.story_media_warm_up = compose_story_media_warm_up(
-            storage_example_settings
-        )
+        if (
+            storage_example_settings.story_pipeline
+            and storage_example_settings.story_video_warm_up
+            and storage_example_settings.story_video_engine == "layers"
+            and storage_example_settings.story_video_adapters != "unconfigured"
+        ):
+            application.state.story_media_warm_up = _VoiceWarmUp()
         if (
             storage_example_settings.story_video_prepare_ahead
             and storage_example_settings.story_video_adapters != "unconfigured"
         ):
             painting = (
-                LayersScenePreparation(studio=modal_picture_studio())
+                LayersScenePreparation(
+                    studio=picture_studio_override(storage_example_settings)
+                )
                 if storage_example_settings.story_pipeline else None
             )
             application.state.video_prepare_ahead = VideoPrepareAhead(

@@ -3,15 +3,15 @@ from io import BytesIO
 import pytest
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from sketch2life.infrastructure.story_video.layers.art import (
+from sketch2life.infrastructure.story_video.layers.core.art import (
     clean_subject_mask,
     cut_subject,
     outlined_subject_mask,
     photo_paper_bounds,
     photo_subject_mask,
-    plant_subject_mask,
     vehicle_subject,
 )
+from sketch2life.infrastructure.story_video.layers.families.plant.cutout import plant_subject_mask
 
 
 def test_full_frame_seedling_drawing_keeps_the_whole_image() -> None:
@@ -235,7 +235,7 @@ def test_plant_outline_keeps_white_bloom_and_green_stem_without_the_grass() -> N
     draw.ellipse((177, 97, 223, 142), fill="gold")
     draw.rectangle((50, 390, 350, 411), fill="forestgreen")
     drawn = photo_subject_mask(image)
-    chosen = outlined_subject_mask(image, drawn)
+    chosen = outlined_subject_mask(image, drawn, attached=False)  # as the engine cuts a plant
     mask = plant_subject_mask(image, drawn, chosen)
     assert mask.getpixel((152, 110)) == 255
     assert mask.getpixel((200, 330)) == 255

@@ -16,6 +16,7 @@ from sketch2life.resources.parent_topic_catalog_vi_v2 import TOPICS
 
 # Catalog cards that are drawn with the recipe of the same thing (plan amendment A).
 SHARED_RECIPES = {"toy-train": "train", "toy-car": "car", "school-bus": "bus"}
+PATH_ONLY_SUBJECTS = {"doctor", "teacher", "police_officer", "firefighter", "chef"}
 # Every drawing card the app can offer, with the recipe that draws it.
 CARDS = [
     (card[2], SHARED_RECIPES.get(card[0], card[0].replace("-", "_")))
@@ -29,8 +30,25 @@ FILES = sorted(RECIPE_DIRECTORY.glob("*.json"))
 def test_every_subject_has_exactly_one_guide() -> None:
     # FEAT-099: one level only, the one written for about 6 to 10 years.
     assert len(SUBJECTS) == 150
-    expected = sorted(f"vi.{subject}.simple.json" for subject in SUBJECTS)
+    assert PATH_ONLY_SUBJECTS.isdisjoint(SUBJECTS)
+    expected = sorted(f"vi.{subject}.simple.json" for subject in set(SUBJECTS) | PATH_ONLY_SUBJECTS)
     assert [path.name for path in FILES] == expected
+
+
+@pytest.mark.parametrize("subject", sorted(PATH_ONLY_SUBJECTS))
+def test_occupation_recipe_and_aliases(subject: str) -> None:
+    path = RECIPE_DIRECTORY / f"vi.{subject}.simple.json"
+    recipe = parse_recipe(json.loads(path.read_text(encoding="utf-8")))
+    assert 5 <= len(recipe.steps) <= 7
+    assert sum(len(step.strokes) for step in recipe.steps) <= 14
+    for alias in recipe.aliases:
+        assert find_recipe([alias]).subject_id == subject
+    assert build_recipe_guide([recipe.aliases[0]]) is not None
+
+
+@pytest.mark.parametrize("text", ["xe cứu hỏa", "vẽ chiếc xe cứu hỏa", "xe chữa cháy"])
+def test_fire_engine_is_a_vehicle(text: str) -> None:
+    assert find_recipe([text]).subject_id == "truck"
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)

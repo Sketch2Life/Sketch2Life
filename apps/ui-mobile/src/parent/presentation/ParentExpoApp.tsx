@@ -32,6 +32,7 @@ import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
 import { LearningPathScreen } from './screens/LearningPathScreen';
+import { PreschoolPathScreen } from './screens/PreschoolPathScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { ParentBottomBar } from './screens/ParentBottomBar';
 import { ParentVisualPreviewHarness } from './ParentVisualPreviewHarness';
@@ -331,7 +332,9 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       runContents={runContents.contents}
       onWatchRun={(runId) => void parent.watchHistoryRun(runId)}
       onOpenHistory={openHistory}
-      lessons={homeLessons}
+      lessons={homeLessons.items}
+      lessonStatus={homeLessons.status}
+      onRetryLessons={homeLessons.retry}
       onOpenLesson={(lessonId) => void parent.openLessonInLibrary(lessonId)}
     />);
   }
@@ -456,7 +459,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
         (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
         videoQuotaSummaryLoaded ? platform.quota : null, openQuota)}
     </LearningHomeNavigation>
-    <VideoWatcher run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
+    <VideoWatcher connectionNotice={parent.videoConnectionNotice} run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
   </View>;
 }
 
@@ -500,8 +503,12 @@ function renderLearningStep(
     error={parent.error}
     onTopic={() => { clearPendingCaptureIntent(); void parent.beginTopicPath(); }}
     onLesson={() => { clearPendingCaptureIntent(); parent.beginLessonPath(); }}
+    onPreschool={() => { clearPendingCaptureIntent(); void parent.openPreschoolPath(); }}
     onBack={() => parent.setStep('home')}
   />;
+  if (step === 'preschool-path') return <PreschoolPathScreen path={parent.preschoolPath} loading={parent.pathLoading}
+    error={parent.pathError} onRetry={() => void parent.openPreschoolPath()}
+    onSelect={(item) => void parent.choosePathLesson(item)} onBack={() => parent.setStep('entry')} />;
   if (step === 'topic') return <TopicScreen
     topic={parent.topic}
     selectedTopicId={parent.selectedTopicId}
@@ -538,6 +545,7 @@ function renderLearningStep(
     onBack={() => parent.setStep('topic')}
   />;
   if (step === 'idea') return <IdeaScreen
+    pathLesson={Boolean(parent.pathLesson)}
     topic={parent.topic}
     idea={parent.idea}
     audio={parent.audio}
@@ -554,9 +562,11 @@ function renderLearningStep(
     onGenerateGuide={() => void parent.createGuide()}
     onOpenLessons={() => void parent.openLessons('picker')}
     onContinue={parent.openDrawingGuide}
-    onBack={() => parent.setStep(parent.lesson ? 'drawing-guide' : parent.selectedTopicId ? 'subject' : 'topic')}
+    onBack={() => parent.setStep(parent.pathLesson ? 'preschool-path' : parent.hasDrawingGuide ? 'drawing-guide' : parent.selectedTopicId ? 'subject' : 'topic')}
   />;
   if (step === 'sketch-guide') return <SketchGuideScreen
+    subjectId={parent.pathLesson?.subject_id}
+    packKey={parent.pathLesson?.pack_key}
     topic={parent.topic}
     layout={null}
     draft={parent.guideDraft}
@@ -594,7 +604,7 @@ function renderLearningStep(
     onRetryCreate={() => void parent.retryContextCreation()}
     onConfirm={() => void parent.confirmContext()}
     onContinue={parent.continueToCapture}
-    onBack={parent.contextRun?.context_confirmed ? undefined : parent.contextRun ? () => parent.setStep('activity') : () => parent.setStep('drawing-guide')}
+    onBack={parent.contextRun?.context_confirmed ? undefined : parent.contextRun ? () => parent.setStep('activity') : () => parent.setStep(parent.hasDrawingGuide ? 'drawing-guide' : 'idea')}
   />;
   if (step === 'capture') return <CaptureScreen
     photo={parent.photo}
@@ -637,7 +647,7 @@ function renderLearningStep(
     saving={parent.busy === 'activity-selection'}
     attempted={parent.activityAttempted}
     error={parent.activityError || parent.error}
-    onRetry={() => void parent.requestActivityList(true)}
+    onRetry={parent.activityCanRetry ? () => void parent.requestActivityList(true) : undefined}
     onSelect={parent.chooseActivity}
     onContinue={() => void parent.selectActivity()}
     onCancel={() => void parent.cancelEmptyActivityRun()}
@@ -663,7 +673,7 @@ function renderLearningStep(
     runId={parent.contextRun?.run_id ?? null}
     activity={parent.contextRun?.main_activity?.selected ?? null}
     busy={['video-request', 'video-playback', 'video-unsuitable', 'video-complete', 'video-refresh'].includes(parent.busy) ? parent.busy : ''}
-    error={parent.error}
+    error={parent.error || parent.videoConnectionNotice}
     playback={parent.playback}
     reason={parent.videoReason}
     markingUnsuitable={parent.markingUnsuitable}

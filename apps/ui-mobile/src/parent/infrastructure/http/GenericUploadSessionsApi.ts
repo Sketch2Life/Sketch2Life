@@ -14,7 +14,7 @@ import { executeParentRequest, readJsonObject, type ParentHttpDependencies } fro
 export const GENERIC_UPLOAD_PART_MAX_BYTES = 4 * 1024 * 1024;
 
 const JSON_TIMEOUT_MS = 30_000;
-const PART_TIMEOUT_MS = 120_000;
+const TRANSFER_TIMEOUT_MS = 120_000;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const OPAQUE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const UPLOAD_ID = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -81,7 +81,7 @@ export class GenericUploadSessionsApi {
 
   constructor(
     auth: AuthTokenPort,
-    fetcher: typeof fetch = fetch,
+    fetcher: typeof fetch = (input, init) => fetch(input, init),
     apiBaseUrl: string = parentConfig.apiBaseUrl,
   ) {
     this.dependencies = { auth, fetcher, apiBaseUrl };
@@ -120,7 +120,7 @@ export class GenericUploadSessionsApi {
     return this.send<GenericUploadPartReceiptV1>(`${path}/parts/${partNo}`, 'PUT', exactBuffer(bytes), {
       'Content-Type': 'application/octet-stream',
       'X-Part-SHA256': partSha256,
-    }, PART_TIMEOUT_MS, signal);
+    }, TRANSFER_TIMEOUT_MS, signal);
   }
 
   /** Verifies parts, media type and the malware scan, then returns the 202 completion with the asset handle. */
@@ -138,7 +138,7 @@ export class GenericUploadSessionsApi {
     }), {
       'Content-Type': 'application/json',
       'Idempotency-Key': idempotencyKey,
-    }, JSON_TIMEOUT_MS, signal);
+    }, TRANSFER_TIMEOUT_MS, signal);
   }
 
   /** Aborts an open session with the strong `If-Match: "<revision>"` of the last answer. */

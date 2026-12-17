@@ -12419,7 +12419,7 @@ def _selection_responses(
 MOUNTED_OPERATIONS[("post", "/v1/lesson-occurrences/{occurrence_id}/child-selections")] = {
     "purpose": "Offer one randomly selected eligible child of the occurrence's class for the sample "
     "run (the responsible Teacher at the current assignment only). The server draws with equal "
-    "probability among the active, enrolled, synthetic children of 36 to 120 months; the body names "
+    "probability among the active, enrolled, synthetic children of 36 to 71 months; the body names "
     "no child and no field filters or orders the set. The same live offer is returned while it stays "
     "valid (200); an offer that expired, a re-approved plan or a failed run re-offers the SAME "
     "child; a child that became ineligible is replaced once per occurrence (a second stale offer, "
@@ -13726,7 +13726,7 @@ MOUNTED_OPERATIONS[
     "revision and move the head, with the display name, age and interests projected in the same "
     "transaction. Send `Idempotency-Key` and the `expected_revision` (the head `revision_no`) "
     "in the body, with at least one of `display_name` (it must start with `Synthetic `), "
-    "`age_months` (36 to 120) and `structured_interests` (at most 20 labels of at most 80 "
+    "`age_months` (36 to 71) and `structured_interests` (at most 20 labels of at most 80 "
     "characters, no duplicates; `[]` clears them); an omitted field keeps its value and an "
     "explicit null is 400. A stale `expected_revision` is 409 `STALE_REVISION` with "
     "`current_version`; a reused key with another request is 400 `INVALID_IDEMPOTENCY_KEY`; an "

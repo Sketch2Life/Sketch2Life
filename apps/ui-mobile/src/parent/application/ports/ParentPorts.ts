@@ -97,6 +97,7 @@ export function createParentActionIdentity(): ParentActionIdentity {
 }
 
 export interface ParentApiPort {
+  getLearningPath(): Promise<import('../learningPathViewModel').LearningPath>;
   getConsentPolicy(): Promise<{ request_id: string; policy: ConsentPolicy }>;
   listProfiles(): Promise<{ request_id: string; profiles: ParentProfile[] }>;
   listProfilesV1(limit?: number, cursor?: string | null): Promise<ParentProfilePageV1>;
@@ -156,6 +157,7 @@ export interface ParentApiPort {
     requestId: string;
   }): Promise<ParentDrawingSubjectSuggestionSetV1>;
   validateCustomSubject(input: { topicId: string; topic: string; subject: string }): Promise<ParentCustomSubjectValidationV1>;
+  getPathGuide(packKey: string): Promise<SketchGuideResult>;
   generateSketchGuide(topic: string, intendedSubject?: string): Promise<SketchGuideResult>;
   createStoryRun(input: StoryRunCreateInput): Promise<{ request_id: string; story_run: StoryRun }>;
   createStoryRunV1(input: ParentStoryRunCreateV1, actionIdentity: ParentActionIdentity): Promise<ParentStoryRunEnvelopeV1>;

@@ -1,5 +1,5 @@
 import { apiBaseUrl, BackendApiError } from "./backendApi";
-import { authorizedHeaders } from "./teacherHttp";
+import { authorizedHeaders, mediaReadSignal } from "./teacherHttp";
 import { teacherRunApi } from "./teacherRunApi";
 import type { TeacherRun } from "./teacherRunApi";
 
@@ -35,7 +35,7 @@ export async function readTeacherPlayback(runId: string, signal: AbortSignal, ge
     const headers = await authorizedHeaders();
     headers.set("X-Playback-Token", token);
     if (!whole) headers.set("Range", `bytes=${offset}-${offset + PART - 1}`);
-    const response = await fetch(`${apiBaseUrl()}${path}`, { headers, signal });
+    const response = await fetch(`${apiBaseUrl()}${path}`, { headers, signal: mediaReadSignal(signal) });
     if (response.status === 401 && !refreshed) { token = await grant(); refreshed = true; continue; }
     if (response.status === 416 && total !== undefined && offset === total) break;
     if (response.status !== 200 && response.status !== 206) throw new BackendApiError("", "PLAYBACK_FAILED", response.status);

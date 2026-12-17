@@ -7,16 +7,17 @@ from dataclasses import replace
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw, ImageStat
+from test_layer_renderer import LEGS, _art, _event, _scene
+
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_moves import HOME_X, move_at
 from sketch2life.domain.layer_scene import Subject, plan_scene
 from sketch2life.domain.layer_stage import ACTIONS, THINGS, Proposal, SceneWords, Stage, plan_stages
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.things import thing_picture
-from test_layer_renderer import LEGS, _art, _event, _scene
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.things import thing_picture
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 SIZE = (640, 360)
 
@@ -339,7 +340,7 @@ def test_the_same_stage_gives_the_same_frames() -> None:
 
 
 def _on_painting(stage: Stage, effect: str = "none", events: tuple = (), motion: str = "float"):
-    from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
 
     painted = ScenePictures(Image.new("RGB", (1280, 768), (90, 150, 90)))
     renderer = LayerRenderer(_art(), size=SIZE, fps=12)

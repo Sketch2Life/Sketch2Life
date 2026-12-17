@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { quotaCardCopy, type QuotaCardState } from '../../application/parentQuotaCard';
 import { runCardCopy, type RunContent } from '../../application/parentRunContent';
 import type { LessonSummary, ParentProfileViewV1, ParentStoryRunSummary, ParentStoryRunV1, ParentVideoQuota } from '../../domain/types';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 import { Notice, ScreenScrollView, StepPath, palette, radius, type FlowStage } from '../components/ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -32,6 +32,8 @@ type Props = {
   onWatchRun?: (runId: string) => void;
   onOpenHistory?: () => void;
   lessons?: LessonSummary[];
+  lessonStatus?: 'idle' | 'loading' | 'ready' | 'error';
+  onRetryLessons?: () => void;
   onOpenLesson?: (lessonId: string) => void;
 };
 
@@ -59,6 +61,8 @@ export function HomeScreen({
   onWatchRun = ignore,
   onOpenHistory = ignore,
   lessons = [],
+  lessonStatus,
+  onRetryLessons,
   onOpenLesson = ignore,
 }: Props): React.JSX.Element {
   const [profilePickerVisible, setProfilePickerVisible] = useState(false);
@@ -178,6 +182,10 @@ export function HomeScreen({
           <HowItWorks />
         )}
 
+        {lessonStatus === 'loading' ? <Notice text="Đang tải giáo án…" /> : null}
+        {lessonStatus === 'error' ? (
+          <Notice tone="error" text="Chưa tải được giáo án." actionLabel="Thử lại" onAction={onRetryLessons} />
+        ) : null}
         {lessons.length > 0 ? (
           <View style={styles.section}>
             <SectionHeader title="Giáo án cho bé" onMore={onOpenLessons} moreLabel="Mở kho giáo án" />
@@ -185,7 +193,8 @@ export function HomeScreen({
               {lessons.map((lesson) => (
                 <PictureCard
                   key={lesson.lesson_id}
-                  picture={pictureForText(lesson.topic, lesson.title)}
+                  picture={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)}
+                  drawing={lessonPicture(lesson.title) !== undefined}
                   title={lesson.title}
                   caption={lesson.activity_count > 0 ? `${lesson.activity_count} hoạt động` : undefined}
                   spoken={`Giáo án ${lesson.title}`}
@@ -235,8 +244,9 @@ function SectionHeader({ title, onMore, moreLabel }: { title: string; onMore: ()
 }
 
 /** A picture with a short name under it; the picture says what it is about. */
-function PictureCard({ picture, title, caption, badge, spoken, onPress }: {
+function PictureCard({ picture, drawing = false, title, caption, badge, spoken, onPress }: {
   picture: ImageSourcePropType;
+  drawing?: boolean;
   title: string;
   caption?: string;
   badge?: 'play';
@@ -246,7 +256,7 @@ function PictureCard({ picture, title, caption, badge, spoken, onPress }: {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={({ pressed }) => [styles.pictureCard, pressed && styles.pressed]}>
       <View>
-        <Image source={picture} resizeMode="cover" style={styles.pictureImage} accessible={false} />
+        <Image source={picture} resizeMode={drawing ? 'contain' : 'cover'} style={[styles.pictureImage, drawing && styles.pictureDrawing]} accessible={false} />
         {badge === 'play' ? (
           <View style={styles.playBadge} accessible={false}>
             <Ionicons name="play" size={16} color={palette.actionText} accessible={false} />
@@ -449,6 +459,7 @@ const styles = StyleSheet.create({
   pictureCard: { width: 156, gap: 6 },
   pictureImage: { width: 156, height: 108, borderRadius: radius.s, backgroundColor: palette.lavender },
   playBadge: { position: 'absolute', right: 8, bottom: 8, width: 32, height: 32, borderRadius: radius.full, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
+  pictureDrawing: { backgroundColor: '#FEFAF2' },
   pictureTitle: { color: palette.ink, fontSize: 15, lineHeight: 20, fontWeight: '800' },
   pictureCaption: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   howCard: { paddingVertical: 16, paddingHorizontal: 12, borderRadius: radius.m, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },

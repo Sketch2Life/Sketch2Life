@@ -20,8 +20,8 @@ from sketch2life.domain.story_video.approved_catalogue import (
     place_description,
     prop_description,
 )
-from sketch2life.infrastructure.story_video.layers.painted import _wanted
-from sketch2life.infrastructure.story_video.layers.things import PROP_CODES, prop_picture
+from sketch2life.infrastructure.story_video.layers.core.painted import _wanted
+from sketch2life.infrastructure.story_video.layers.core.things import PROP_CODES, prop_picture
 
 MODAL_DIR = Path(__file__).resolve().parents[3] / "deployment/modal/srs_v23"
 
@@ -212,3 +212,11 @@ def test_the_writer_lexicon_says_only_colours_the_prop_drawing_has(
         assert drawn > 0.005, (code, colour, shares)
     if code == "flower":
         assert shares.get("đỏ", 0) + shares.get("hồng", 0) < 0.01, shares
+
+
+def test_station_places_are_approved_and_match_the_story_writer() -> None:
+    assert {"police_station", "fire_station"} <= set(PLACES)
+    assert nearest_place("police station") == "police_station"
+    assert nearest_place("firehouse") == "fire_station"
+    assert nearest_place("the police station on the road") == "police_station"
+    assert nearest_place("a station") == DEFAULT_PLACE

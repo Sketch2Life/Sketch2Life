@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.train",
+  "topic_key": "vehicles",
+  "order": 3,
+  "subject_id": "train",
+  "content": {
+    "title": "Tàu hỏa",
+    "topic": "Phương tiện",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên tàu hỏa.",
+      "Biết đầu tàu khỏe đi trước, kéo nhiều toa để chở được nhiều.",
+      "Bắt chước tiếng xình xịch, tu tu và biết còi báo tàu đến.",
+      "Nói được tàu chạy trên đường ray, đường ray giữ tàu đi đúng lối."
+    ],
+    "drawing_subject": "tàu hỏa",
+    "drawing_steps_text": "Vẽ buồng lái và đầu tàu, rồi vẽ mái che, cửa sổ vuông, ống khói loe miệng, các bánh xe, trục giữa mỗi bánh, đám khói bay lên và đường ray thẳng.",
+    "subject_learning_notes": "Đây là tàu hỏa. Đầu tàu khỏe kéo nhiều toa để chở nhiều. Tàu hỏa kêu tu tu để báo tàu sắp qua. Đường ray giữ tàu chạy đúng lối.",
+    "script_direction": "Tàu Nhỏ muốn chở các bạn thú đến hội chợ. Các bạn đông quá, đầu tàu khỏe kéo nhiều toa chở hết. Đường ray dẫn Tàu Nhỏ đi đúng lối qua cánh đồng. Gần chỗ đông người, Tàu Nhỏ kéo còi tu tu báo tàu đến. Tàu chạy xình xịch tới hội chợ, các bạn xuống toa cùng chơi.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Đoàn tàu ngoài sân",
+        "objective": "Bé chơi làm đoàn tàu để thấy đầu tàu kéo các toa đi theo.",
+        "materials_text": "Phấn hoặc sợi dây dài để làm đường ray.",
+        "preparation_text": "Người lớn vẽ hai đường phấn song song trên sân bằng phẳng làm đường ray.",
+        "instructions_text": "Người lớn làm đầu tàu, bé làm toa và đặt tay lên vai phía trước, trên sân nhà. Cả đoàn đi chậm theo đường ray và nói xình xịch. Trước khi chạy, bé kêu tu tu để mọi người biết mà tránh. Bé quan sát xem đầu tàu rẽ hay dừng thì toa làm gì. Người lớn nói: “Đầu tàu kéo nên các toa đi theo. Nghe còi tàu thì con tránh xa đường ray.” Rồi đổi cho bé làm đầu tàu. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là tàu hỏa.” Rồi hỏi: “Con chỉ tàu hỏa nào?” Sau cùng hỏi: “Đây là cái gì?”",
+        "observation_notes": "Bé có nhận ra toa đi theo đầu tàu và nói được còi để báo không.",
+        "safety_notes": "Đi chậm trên sân bằng phẳng, không xô đẩy. Không chơi gần đường ray thật, người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

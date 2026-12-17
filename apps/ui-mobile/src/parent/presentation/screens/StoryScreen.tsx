@@ -71,7 +71,7 @@ export function StoryScreen(props: Props): React.JSX.Element {
         <ScrollView keyboardShouldPersistTaps="handled" style={styles.revisionScroll}>
           <View style={styles.revision}>
             <Text style={styles.bodyText}>Còn {props.rewritesLeft} lần viết lại. Bản hiện tại được giữ đến khi truyện mới sẵn sàng.</Text>
-            <Field label="Bạn muốn thay đổi điều gì?" value={props.rewriteInstruction} onChangeText={props.onRewriteInstruction} placeholder="Ví dụ: thêm một người bạn mới" multiline editable={props.storyReady && !props.busy} autoFocus={props.storyReady && !props.busy} showSoftInputOnFocus={props.storyReady && !props.busy} />
+            <Field label="Bạn muốn thay đổi điều gì?" value={props.rewriteInstruction} onChangeText={props.onRewriteInstruction} maxLength={400} showCount placeholder="Ví dụ: thêm một người bạn mới" multiline editable={props.storyReady && !props.busy} autoFocus={props.storyReady && !props.busy} showSoftInputOnFocus={props.storyReady && !props.busy} />
             <PrimaryButton label="Viết lại câu chuyện" disabled={!props.storyReady || !props.rewriteInstruction.trim() || props.busy} onPress={() => { setRewriteOpen(false); props.onRewrite(); }} />
           </View>
         </ScrollView>

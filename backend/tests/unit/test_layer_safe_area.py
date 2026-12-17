@@ -7,9 +7,9 @@ from test_layer_renderer import _art, _scene
 from test_video_layers_engine import WORDS, Cutter, Encoder, Reader, prepared, render_job
 
 from sketch2life.domain.layer_stage import ACTIONS, Stage
-from sketch2life.infrastructure.story_video.layers.engine import LayersSceneRenderer
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersSceneRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE = (640, 360)
 MARGIN = 0.05

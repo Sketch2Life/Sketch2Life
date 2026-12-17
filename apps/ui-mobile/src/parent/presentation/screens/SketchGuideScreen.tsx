@@ -7,10 +7,14 @@ import type {
   SvgTopicStrokeGuideDraftV1,
 } from '../../domain/svgGuide';
 import { ButtonRow, Card, Notice, PrimaryButton, ScreenFrame, SecondaryButton, TextButton, palette } from '../components/ui';
+import { pathQuestion } from '../components/pathQuestions';
+import { narrationKey, useGuideNarration } from '../components/guideNarration';
 import { ProgressiveSvgGuide } from '../components/ProgressiveSvgGuide';
 
 type Props = {
   topic: string;
+  subjectId?: string;
+  packKey?: string;
   layout: ParentSvgGuidePageV1 | null;
   draft: SvgTopicStrokeGuideDraftV1 | null;
   catalogChecked: boolean;
@@ -61,6 +65,14 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
     setSelectedId('');
     setDraftAccepted(false);
   }, [props.topic, props.layout, props.draft?.request_id]);
+
+  const pathGuide = Boolean(props.packKey && isRecipe && guideValid);
+  const narration = useGuideNarration(pathGuide, narrationKey(
+    props.subjectId,
+    referenceDraft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
+      ? referenceDraft.derivation.source_guide_sha256 : null,
+    stage?.step_index,
+  ));
 
   const title = props.draft?.guide.title_vi || selected?.title_vi || props.topic || 'Gợi ý nét vẽ';
   const showFinalReferenceAlongside = Boolean(!isRecipe && referenceIllustration && stageIndex === stageCount - 1);
@@ -134,8 +146,14 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
             sourceExactPathSequence={sourceExactPathSequence}
             guide={guide}
             stageIndex={stageIndex}
+            onReplay={narration.replay}
+            finalQuestion={pathGuide ? pathQuestion(props.packKey) : undefined}
           />
         </View>
+        {pathGuide && narration.muted !== null ? <TextButton
+          label={narration.muted ? 'Bật lời hướng dẫn' : 'Tắt lời hướng dẫn'}
+          onPress={narration.toggle}
+        /> : null}
         {showFinalReferenceAlongside && referenceSource ? <Text style={{
           color: palette.muted,
           fontSize: 13,

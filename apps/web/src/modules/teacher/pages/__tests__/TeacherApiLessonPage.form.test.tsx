@@ -205,6 +205,13 @@ describe("Teacher lesson form: required fields, activity order, picture checks",
     expect(moveListItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
   });
 
+  it("permits an unchanged older band only on an existing lesson", () => {
+    const stored = { ...makeDetail("Bài con mèo").current_version.content!,
+      target_age_band_ref: "age-72-107-months-v1", target_age_band_version: 1 };
+    expect(missingRequiredFields(stored).some((field) => field.key === "ageBand")).toBe(true);
+    expect(missingRequiredFields({ ...stored, title: "Mèo" }, stored)).toEqual([]);
+  });
+
   it("lists missing required fields in form order", () => {
     const content = makeDetail("  ").current_version.content!;
     const missing = missingRequiredFields({ ...content, target_age_band_ref: "", activities: [{ ...content.activities[0], objective: " " }] });

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
@@ -24,7 +25,8 @@ from sketch2life.application.video_pipeline.orchestrator import VideoPipeline
 from sketch2life.application.video_pipeline.ports import SceneClip, VideoPipelineError
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.infrastructure.config.settings import Settings
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
 )
@@ -169,6 +171,20 @@ def fitted(source, narration=None) -> tuple[list[Any], Any]:
     return renderer.jobs, result
 
 
+def test_the_thirty_second_padding_goes_first_to_inviting_and_counting_scenes() -> None:
+    source = learning_source()
+    said = ["Chó chạy.", "Chó có bốn chân.", "Chó chạy.", "Chó chạy.", "Mình cùng chạy."]
+    for scene, text in zip(source.learning["scenes"], said, strict=True):
+        scene["narration"] = text
+
+    result = fitted(source)[1]
+
+    frames = [scene.target_frames for scene in result.plan.scenes]
+    plain = max(frames[0], frames[2], frames[3])
+    assert sum(frames) == result.plan.total_frames == 30 * 24
+    assert frames[1] >= plain + 20 and frames[4] >= plain + 48
+
+
 def voiced(source, words: int, sentences: int = 3):
     """The same script with this many sentences of so many words in every scene."""
 
@@ -190,7 +206,14 @@ def test_a_scene_ends_soon_after_its_voice_when_the_renderer_can_make_any_length
         spoken_until = max(beat.end_ms for beat in job.beats)
         assert scene.hold_frames == 0 and 5_000 <= scene.duration_ms <= 10_000
         assert 80 <= scene.duration_ms - spoken_until <= 650
-        assert all(line.start_ms == scene.start_ms + 100 for line in scene.lines)
+        if scene.index == 1:
+            # The picture is seen before the first word: padding from after the voice, moved.
+            assert all(
+                scene.start_ms + 100 < line.start_ms <= scene.start_ms + 100 + 16 * 1000 // 24
+                for line in scene.lines
+            )
+        else:
+            assert all(line.start_ms == scene.start_ms + 100 for line in scene.lines)
     assert result.plan.total_frames == sum(scene.target_frames for scene in result.plan.scenes)
     assert all(
         later.start_frame == earlier.start_frame + earlier.target_frames
@@ -382,12 +405,15 @@ def test_an_unknown_route_is_refused() -> None:
 
 
 def test_scene_pictures_are_painted_only_with_the_story_pipeline_on_the_layers_engine() -> None:
-    painting = build_modal_pipeline(engine="layers", paint=True)
-    drawing = build_modal_pipeline(engine="layers")
+    studio = Mock(spec=PictureStudio)
+    painting = build_modal_pipeline(engine="layers", paint=True, painted_by=studio)
+    drawing = build_modal_pipeline(engine="layers", painted_by=studio)
+    without_studio = build_modal_pipeline(engine="layers", paint=True)
 
     assert painting._preparation.parallel > 1
-    assert type(painting._preparation._studio).__name__ == "PictureStudio"
+    assert painting._preparation._studio is studio
     assert drawing._preparation._studio is None
+    assert without_studio._preparation._studio is None
 
 
 def test_the_video_worker_service_is_told_about_the_story_pipeline() -> None:
@@ -564,3 +590,15 @@ def test_scene_lengths_follow_the_narration_and_the_video_is_at_most_35_seconds(
     for line, length in zip(lines, lengths, strict=True):
         letters = sum(ch.isalnum() for ch in line)
         assert letters / SPEECH_LETTERS_PER_SECOND * 1000 + VOICE_MARGIN_MS <= length, (line, length)
+
+
+def test_the_first_word_waits_for_the_picture_without_making_the_video_longer() -> None:
+    jobs, result = fitted(voiced(learning_source(), 5))
+    plain = [scene.target_frames for scene in result.plan.scenes]
+    first = result.plan.scenes[0]
+    opening = first.lines[0].start_ms - first.start_ms
+
+    # As much of 0.77 s as the first scene has padding for; here most of it.
+    assert 500 <= opening <= 100 + 16 * 1000 // 24
+    assert first.duration_ms - max(beat.end_ms for beat in jobs[0].beats) >= 80
+    assert result.plan.total_frames == sum(plain) == 30 * 24

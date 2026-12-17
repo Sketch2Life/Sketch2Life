@@ -383,7 +383,7 @@ def _content(title: str = "Bài học bướm tổng hợp") -> dict[str, object
         "locale": "vi-VN",
         "title": title,
         "topic": "Con bướm",
-        "target_age_band_ref": "age-3-6",
+        "target_age_band_ref": "age-36-71-months-v1",
         "target_age_band_version": 1,
         "objectives": ["Quan sát hình dáng và cánh của bướm"],
         "drawing_subject": "Con bướm",

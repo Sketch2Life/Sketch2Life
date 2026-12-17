@@ -41,6 +41,7 @@ from story_writer.final_narration import (
     repair_planned_silence,
 )
 from story_writer.kinds import motion_family
+from story_writer.lesson_scripts import find_script, lesson_story, teacher_story
 from story_writer.observation import observation_story, observes
 from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, code_name
 from story_writer.planned_length import (
@@ -234,6 +235,32 @@ def generate(
 
 
 def generate_reviewed_story(
+    data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]], model: ls.GenerateJson,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The story of the run: a lesson with a fixed script may also be told from it."""
+
+    from story_writer.safety import assess_lines, displayed_lines
+
+    def shown(story: tuple[dict[str, Any], dict[str, Any]]) -> bool:
+        return assess_lines(displayed_lines(story), model).verdict == "PASS"
+
+    script = find_script(data)
+    try:
+        told = teacher_story(data, model)
+    except ls.LearningStoryError:
+        # The teacher's script could not be told: the lesson's ready script is the next best.
+        if script is not None:
+            data = {**data, "learning": {**data["learning"], "script": "READY"}}
+        told = None
+    if told is not None and shown(told):
+        return told
+    if script is None:
+        return _write_reviewed_story(data, facts, model)
+
+    return lesson_story(data, script, lambda asked: _write_reviewed_story(asked, facts, model), shown)
+
+
+def _write_reviewed_story(
     data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]], model: ls.GenerateJson,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Plan the screen, write the five scenes, and repair only the scenes that fail.

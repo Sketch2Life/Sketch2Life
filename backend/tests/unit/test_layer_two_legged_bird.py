@@ -7,12 +7,12 @@ from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.bend import BIRD_WALK, BendingRig
-from sketch2life.infrastructure.story_video.layers.cutout import components
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.bend import BIRD_WALK, BendingRig
+from sketch2life.infrastructure.story_video.layers.core.cutout import components
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 PAPER = (251, 246, 230)
 FEET = ((230, 121, 39), (164, 76, 35))
@@ -222,10 +222,10 @@ def test_duck_body_rocks_and_bobs_with_alternating_steps(facing):
 
 
 @pytest.mark.parametrize(("kind", "facing", "digest"), [
-    ("thin", "right", "eac5e311c1efbf46fe770c2474c42ca5eae1a689fb5b73f2c74b2748812f831b"),
-    ("thin", "left", "8cab670e8f938a922dd5c7a9fb04f0da5f42f28763ae6790c41675011e4f0be4"),
-    ("toes", "right", "8e53ae3b28c9cd745e50d571ec8b405128613d4ed6c7be2cebd83b4612da0d03"),
-    ("toes", "left", "ddade6ff30c85d74e48605ad7babe2c02d42a554884aa05c96ce653221052350"),
+    ("thin", "right", "9d1e2569aa175d6173820367c7047b30529c2a8ed0f98aeb22b40fba134bee73"),
+    ("thin", "left", "d3bef3007be531f6beb1c754a7f50b2a5a4c56d4723882496187fdb65b937d11"),
+    ("toes", "right", "7ed651305d81dab1435a38e0bc69014c87d4e1e6922b55aef73a76fb57b955ef"),
+    ("toes", "left", "57360b61e3f83dcddfb7bf284cec19e9549f52d855be3f8c8b116adced083ba3"),
 ])
 def test_chicken_frames_match_head_before_waddle(kind, facing, digest):
     renderer = _renderer(kind, facing)

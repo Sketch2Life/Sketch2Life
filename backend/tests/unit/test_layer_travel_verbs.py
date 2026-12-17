@@ -1,7 +1,7 @@
 import pytest
 
 from sketch2life.domain.layer_scene import Beat
-from sketch2life.infrastructure.story_video.layers.verbs import (
+from sketch2life.infrastructure.story_video.layers.scene.verbs import (
     ENGINE_VERBS,
     PACES,
     pace_of,

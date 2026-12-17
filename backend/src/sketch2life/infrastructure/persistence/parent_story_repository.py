@@ -1397,6 +1397,7 @@ class SqlParentStoryRunRepository:
         generator_supports_role: bool = True,
         selected_context_entry_ids: tuple[UUID, ...] | None = None,
         resolve_context_entries: ContextEntryResolver | None = None,
+        script_source: str | None = None,
     ) -> ParentStoryRunView:
         operation = "CONFIRM_CONTEXT"
         scope_kind = "STORY_RUN"
@@ -1413,6 +1414,8 @@ class SqlParentStoryRunRepository:
             fingerprint_body["selected_context_entry_ids"] = sorted(
                 str(entry_id) for entry_id in selected_context_entry_ids
             )
+        if script_source is not None:
+            fingerprint_body["script_source"] = script_source
         fingerprint = _sha256_json(fingerprint_body)
         run, access = self._owned_run_access(principal, run_id, lock=True, teacher_capable=True)
         if selected_context_entry_ids is not None:
@@ -1598,7 +1601,11 @@ class SqlParentStoryRunRepository:
         # start runs in this transaction after the stamp and before the receipt; a failure in it
         # rolls the whole command back (it raises its own 503).
         reservation = self._first_story_starter().start_if_ready(
-            run_id, principal, now, generator_supports_role=generator_supports_role
+            run_id,
+            principal,
+            now,
+            generator_supports_role=generator_supports_role,
+            script_source=script_source,
         )
         try:
             self._store_idempotency_receipt(
@@ -3162,6 +3169,7 @@ class SqlParentStoryRunRepository:
         rerun_on_edit: bool = False,
         on_story_started: StoryStartedCallback | None = None,
         generator_supports_role: bool = True,
+        script_source: str | None = None,
     ) -> SubjectConfirmOutcome | ParentStoryLifecycleRecord:
         """Confirm the subject of the latest understanding (SRS l.1666, FR-P-04 l.513, l.394).
 
@@ -3187,6 +3195,8 @@ class SqlParentStoryRunRepository:
         }
         if subject_roles is not None:
             fingerprint_inputs["subject_roles"] = subject_roles
+        if script_source is not None:
+            fingerprint_inputs["script_source"] = script_source
         fingerprint = _sha256_json(fingerprint_inputs)
         self._lock_idempotency(
             principal=principal,
@@ -3377,7 +3387,8 @@ class SqlParentStoryRunRepository:
             )
             reservation = (
                 self._first_story_starter().start_if_ready(
-                    run_id, principal, now, generator_supports_role=generator_supports_role
+                    run_id, principal, now, generator_supports_role=generator_supports_role,
+                    script_source=script_source,
                 )
                 if self._is_teacher
                 else None
@@ -4006,6 +4017,7 @@ class SqlParentStoryRunRepository:
         prompt_version: str,
         instruction_version: str,
         instruction: str,
+        script_source: str | None = None,
     ) -> StoryRewriteOutcome:
         """Accept one story rewrite (SRS l.1668, FR-P-07 l.516, l.866, l.1697-1699).
 
@@ -4025,6 +4037,8 @@ class SqlParentStoryRunRepository:
         fingerprint = _sha256_json(
             {
                 "kind": "STORY_REWRITE_V1",
+                # Absent keeps the fingerprint of the requests made before the choice existed.
+                **({} if script_source is None else {"script_source": script_source}),
                 "expected_story_revision": expected_story_revision,
                 "expected_story_sha256": expected_story_sha256,
                 "hint": hint,
@@ -4292,6 +4306,8 @@ class SqlParentStoryRunRepository:
             )
             if learning_request is not None:
                 worker_input["learning"] = learning_request
+        if script_source == "READY" and isinstance(worker_input.get("learning"), dict):
+            worker_input["learning"]["script"] = "READY"
         snapshot = understanding["result_snapshot"]
         candidate = snapshot.get("result") if isinstance(snapshot, dict) else None
         _main_subject, approved_secondaries = (

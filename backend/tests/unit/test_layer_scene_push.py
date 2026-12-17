@@ -9,11 +9,11 @@ from test_layer_renderer import _scene
 from sketch2life.application.video_pipeline.ports import SceneRenderJob
 from sketch2life.application.video_pipeline.video_plan import ScenePlan
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import LayerAssets, LayersSceneRenderer
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayerAssets, LayersSceneRenderer
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 
 def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
@@ -96,7 +96,7 @@ def test_plant_dissolve_shares_one_full_width_backdrop_at_the_cut(monkeypatch):
 
 
 @pytest.mark.parametrize("view", ["wide", "medium"])
-def test_only_plant_viewports_crop_the_painted_paper_margin(view):
+def test_painted_viewports_crop_the_paper_margin(view):
     size = (320, 180)
     painted = Image.new("RGB", size, "green")
     margin = ImageDraw.Draw(painted)
@@ -111,7 +111,7 @@ def test_only_plant_viewports_crop_the_painted_paper_margin(view):
 
     for index, x in ((3, 0), (1, 319)):
         assert backdrop(index, True).getpixel((x, 90)) == (0, 128, 0)
-        assert backdrop(index, False).getpixel((x, 90)) == (255, 255, 240)
+        assert backdrop(index, False).getpixel((x, 90)) == (0, 128, 0)
 
 
 def test_boat_without_water_uses_push(monkeypatch):
@@ -138,3 +138,32 @@ def test_push_assets_are_picklable_and_labels_stay_fixed(monkeypatch):
         renderer._frame(scene, (count - 1) * 1000 / renderer.fps, 1.0)
         boxes.append([region.box for region in renderer.report.text_mask_regions])
     assert boxes[0] and boxes[0] == boxes[1]
+
+
+def test_traveller_leaves_by_one_edge_and_enters_by_the_other(monkeypatch):
+    dry = Image.new("RGB", (320, 180), (200, 170, 130))
+    engine, jobs = prepare(monkeypatch, "boat", [plate(), dry])
+    prepared = engine._prepare_crossings(jobs)
+    assert prepared[0].layers.pushes[1].direction == prepared[1].layers.pushes[0].direction == 1
+    frames, boxes = [], []
+    for job in prepared:
+        renderer, scene, setting = engine._staged(job)
+        renderer.hide_text = True
+        frames.append(list(renderer.frames(scene, setting)))
+        boxes.append(renderer.report.subject_boxes)
+    leaving, entering = boxes[0][-24:], boxes[1][:24]
+    # Whole in the picture, then out by the right edge and never back.
+    assert boxes[0][-30][0] >= 0 and boxes[0][-30][2] <= 320
+    assert all(a[0] <= b[0] + 4 for a, b in zip(leaving, leaving[1:], strict=False))  # it rocks
+    assert leaving[-1][0] >= 320
+    # In from the left edge, the same way, to where the new scene begins.
+    assert entering[0][2] <= 0
+    assert all(a[0] <= b[0] + 4 for a, b in zip(entering, entering[1:], strict=False))  # it rocks
+    assert boxes[1][30][0] >= 0 and boxes[1][30][2] <= 320
+    # The place changes only while the traveller is out of the picture.
+    changing = [index for index in range(1, 120)
+                if frames[1][index].crop((0, 0, 320, 20)).tobytes()
+                != frames[1][index - 1].crop((0, 0, 320, 20)).tobytes()]
+    assert changing and all(boxes[1][index][2] <= 0 for index in changing)
+    assert (frames[0][-1].crop((0, 0, 320, 20)).tobytes()
+            == frames[1][0].crop((0, 0, 320, 20)).tobytes())

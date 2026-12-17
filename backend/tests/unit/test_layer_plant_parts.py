@@ -20,13 +20,13 @@ from sketch2life.domain.drawn_text_check import DrawnText, DrawnTextCheckResult,
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.families.plant.parts import plant_part_boxes
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
     subject_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import plant_part_boxes
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 _GREEN, _BROWN = (52, 172, 42), (120, 75, 40)
 

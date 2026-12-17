@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.fish",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con cá",
     "cá",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Cá là con vật sống và bơi dưới nước.",
       "key_terms": [
         "cá",
         "dưới nước"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "mang",
       "min_age_months": 36,
       "text": "Cá dùng mang để thở trong nước.",
       "key_terms": [
         "mang",
         "thở"
-      ]
+      ],
+      "part": "mang"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "vây",
       "min_age_months": 36,
       "text": "Vây giúp cá giữ thăng bằng và đổi hướng.",
       "key_terms": [
         "vây",
         "thăng bằng"
-      ]
+      ],
+      "part": "vây"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "đuôi",
       "min_age_months": 36,
       "text": "Cá quẫy đuôi để đẩy mình bơi tới.",
       "key_terms": [
         "đuôi",
         "bơi"
-      ]
+      ],
+      "part": "đuôi"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "vảy",
       "min_age_months": 36,
       "text": "Lớp vảy mỏng bảo vệ thân cá.",
       "key_terms": [
         "vảy",
         "bảo vệ"
-      ]
+      ],
+      "part": "vảy"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
-      "text": "Cá góp phần làm sông hồ thêm sự sống.",
+      "text": "Cá sống ở ao, hồ, sông và biển.",
       "key_terms": [
         "cá",
-        "sông hồ"
-      ]
+        "sông"
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "f2c7c62602c2ca7dacf379639185c8e02ee74c0b8c296df7ab1b46907315271b"
 }

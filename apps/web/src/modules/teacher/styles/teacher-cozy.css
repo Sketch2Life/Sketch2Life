@@ -578,7 +578,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-class-avatar { display:grid;
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header { display:flex; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:14px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header > div { flex:1; min-width:0; overflow-wrap:anywhere; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-header h2, html[data-cozy="1"][data-portal="teacher"] .teacher-class-header p { margin:0; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--s2l-ui-rule); margin:16px 0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs { flex:none; display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--s2l-ui-rule); margin:16px 0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs button { flex:none; min-height:44px; padding:10px 14px; border:0; border-bottom:3px solid transparent; background:transparent; color:var(--s2l-ui-ink-soft); font:inherit; font-weight:650; cursor:pointer; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-tabs button[aria-selected="true"] { color:var(--s2l-ui-primary-ink); border-bottom-color:var(--s2l-ui-primary); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-class-card :is(button,summary,input,select):focus-visible { outline:3px solid #6d34d6; outline-offset:2px; }

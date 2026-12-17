@@ -1,0 +1,51 @@
+{
+  "family_id": "ground_bird",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "đi bộ",
+    "chạy",
+    "mổ",
+    "vỗ cánh",
+    "ngẩng đầu",
+    "kêu"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to",
+    "bob"
+  ],
+  "places": [
+    "yard",
+    "garden",
+    "garden_pond",
+    "meadow",
+    "garden_path",
+    "village_road"
+  ],
+  "props": [
+    "chicken_coop",
+    "rice_pile",
+    "flower",
+    "fence",
+    "puddle",
+    "ball"
+  ],
+  "sounds": [
+    "chicken"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "flight (a chicken stays on the ground)",
+    "walking, pecking and looking up need a side view with two drawn legs",
+    "no sound file for duck, peacock or swan",
+    "safety lesson"
+  ]
+}

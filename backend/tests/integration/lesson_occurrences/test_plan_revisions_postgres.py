@@ -716,7 +716,7 @@ def test_a_whole_24_activity_lesson_and_every_limit_at_its_maximum_is_accepted(a
         occurrence_id,
         0,
         objectives=["đ" * 1000] * 12,
-        teacher_direction="h" * 2000,
+        teacher_direction="h" * 600,
         safety_notes="n" * 2000,
         activities=[{"kind": "LESSON", "lesson_activity_id": i} for i in lesson.activity_ids],
     )
@@ -1875,7 +1875,7 @@ def test_a_full_size_request_with_control_characters_fits_the_cap_and_is_stored(
         occurrence_id,
         0,
         objectives=["\u0001" * 1000] * 12,
-        teacher_direction="\u0001" * 2000,
+        teacher_direction="\u0001" * 600,
         safety_notes="\u0001" * 2000,
         activities=[{"kind": "LESSON", "lesson_activity_id": i} for i in lesson.activity_ids],
     )

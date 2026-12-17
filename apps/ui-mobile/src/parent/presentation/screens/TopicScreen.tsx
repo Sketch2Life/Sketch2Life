@@ -46,7 +46,7 @@ export function TopicScreen(props: Props): React.JSX.Element {
         </Pressable>;
       })}
     </View>
-    <Field label="Chủ đề riêng" value={props.selectedTopicId === 'custom' ? props.topic : ''} onChangeText={props.onTopic} placeholder="Ví dụ: Khu vườn phép thuật" />
+    <Field label="Chủ đề riêng" value={props.selectedTopicId === 'custom' ? props.topic : ''} onChangeText={props.onTopic} maxLength={120} showCount placeholder="Ví dụ: Khu vườn phép thuật" />
   </ScreenFrame>;
 }
 

@@ -12,25 +12,26 @@ from test_video_layers_engine import Cutter, Reader, job, prepared
 
 from sketch2life.application.video_pipeline.ports import PictureRequest
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
-    LayersScenePreparation,
-    setting_of,
-)
-from sketch2life.infrastructure.story_video.layers.painted import (
+from sketch2life.infrastructure.story_video.layers.core.painted import (
     PaintedProp,
     PictureStudio,
     ScenePictures,
 )
-from sketch2life.infrastructure.story_video.layers.things import (
+from sketch2life.infrastructure.story_video.layers.core.things import (
     PROP_CODES,
     prop_code,
     prop_picture,
+)
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
+    LayersScenePreparation,
+    setting_of,
 )
 
 SIZE = (1280, 720)
 APPROVED = (
     "flower", "flower_bush", "puddle", "dry_branch", "white_pebble", "perch_branch", "seaweed",
     "fallen_leaves", "rainbow", "cloud", "raindrops", "market_stall", "ball",
+    "yarn_ball", "chair", "fence", "vegetables",
 )
 # The approved walker4 story: narration, move, declared prop codes.
 STORY = (
@@ -248,8 +249,8 @@ def test_a_thing_of_the_sky_hangs_above_the_subject(code) -> None:
 def test_sky_props_cover_effect_clouds_and_cloud_props(monkeypatch, effect) -> None:
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers import renderer as renderer_module
-    from sketch2life.infrastructure.story_video.layers.setting import Placed, setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import Placed, setting_for
+    from sketch2life.infrastructure.story_video.layers.scene import renderer as renderer_module
 
     assets = prepared(Reader(), Cutter()).layers
     setting = setting_for(Stage("beach", action="stay"), 2, SIZE, key="sky")
@@ -357,7 +358,7 @@ def test_wag_changes_the_rigged_dog_tail() -> None:
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     assets = prepared(Reader(), Cutter()).layers
     renderer = assets.renderer
@@ -373,8 +374,8 @@ def test_wag_moves_the_tail_throughout_the_scene(monkeypatch) -> None:
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.bend import BendingRig
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.bend import BendingRig
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     amounts = []
     wagging = BendingRig.wagging
@@ -400,7 +401,7 @@ def test_success_flower_sways() -> None:
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     assets = prepared(Reader(), Cutter()).layers
     prop = PaintedProp("flower", "right", "medium", prop_picture("flower", 240))
@@ -421,7 +422,7 @@ def test_success_flower_sways() -> None:
 def test_cloud_drifts_away_at_least_its_width(facing) -> None:
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     assets = prepared(Reader(), Cutter()).layers
     prop = PaintedProp("cloud", "right", "medium", prop_picture("cloud", 240))

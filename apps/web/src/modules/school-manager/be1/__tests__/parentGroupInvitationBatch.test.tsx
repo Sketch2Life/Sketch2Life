@@ -170,7 +170,7 @@ describe("Parent group invitation batch behavior", () => {
     submitInvitationBatch();
 
     const results = await screen.findByRole("list", { name: "Kết quả lời mời" });
-    expect(within(results).getByText("sent@gmail.com")).toBeTruthy();
+    expect(within(results).getByText("se***@gmail.com")).toBeTruthy();
     expect(within(results).getByText(`Đã gửi lời mời · Hết hạn ngày ${new Date("2026-12-25T10:00:00Z").toLocaleDateString("vi-VN")}`)).toBeTruthy();
     expect(within(results).getByText("Đã được mời hoặc đang là thành viên.")).toBeTruthy();
     expect(within(results).getByText("Không tìm thấy phụ huynh với email này")).toBeTruthy();

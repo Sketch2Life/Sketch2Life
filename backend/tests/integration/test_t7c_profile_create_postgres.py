@@ -611,14 +611,14 @@ def test_body_rules_names_ages_and_client_fields(api: Api) -> None:
         assert rejected.json()["code"] == "INVALID_REQUEST"
         # The envelope names no unknown field (it never echoes client-chosen names).
         assert rejected.json()["field_errors"] == [{"field": "<unknown>", "code": "UNKNOWN_FIELD"}]
-    for age in (35, 121):
+    for age in (35, 72):
         assert post(d, "t1", class_id, body=body(age_months=age)).status_code == 400
     for name in ("Real Child", "Synthetic", "synthetic lower", ""):
         refused = post(d, "t1", class_id, body=body(display_name=name))
         assert refused.status_code == 400, name
         assert refused.json()["code"] == "INVALID_REQUEST"
     assert profile_count(d, class_id) == 0
-    for age in (36, 120):
+    for age in (36, 71):
         assert post(d, "t1", class_id, body=body(age_months=age)).status_code == 201
     # Duplicate names are allowed (SRS l.543, l.1425): the same name and age under new keys.
     first = post(d, "t1", class_id)

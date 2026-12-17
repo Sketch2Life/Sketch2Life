@@ -249,7 +249,7 @@ def writer_context(plan: _Plan, *, teacher: bool) -> str:
         + ("Do not use \u006e\u0067\u1eedi, h\u00edt ng\u1eedi, or li\u1ebfm.\n" if family == "walker4" else "")
         + (f"NO_FEELING_WORDS: {_json(NO_FEELING_WORDS)}; the character is a thing: never write one of "
            "these words, in any scene.\n" if kind in ("vehicle", "object") else "")
-        + f"TEACHER_DIRECTION: {_json(direction if teacher else '')}\n"
+        + f"TEACHER_DIRECTION: {_json(direction)}\n"
         f"ADULT_IDEA: {_json(idea)}\nADULT_REWRITE_HINT: {_json(hint)}\n"
         f"REWRITE_INSTRUCTION: {_json(instruction)}\n"
         + (f"LESSON_FACTS: {_json(facts)}" if teaches else f"PART_TERMS: {_json(part_terms)}")

@@ -31,6 +31,11 @@ from sketch2life.application.video_pipeline.ports import PipelineResult
 from sketch2life.application.video_pipeline.text_free_check import TextFreeTolerance
 from sketch2life.domain.story_video.model import GenerationState
 from sketch2life.infrastructure.config.settings import Settings, get_settings
+from sketch2life.infrastructure.gemini.flow import (
+    drawing_designer,
+    picture_studio_override,
+    ride_scenery,
+)
 from sketch2life.infrastructure.persistence.database import (
     create_core_engine,
     create_core_session_factory,
@@ -39,24 +44,28 @@ from sketch2life.infrastructure.story_video.composition import build_story_video
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssembler
 from sketch2life.infrastructure.story_video.ffmpeg_tempo import FfmpegVoiceTempo
 from sketch2life.infrastructure.story_video.fixture_runner import FixtureVideoRunner
-from sketch2life.infrastructure.story_video.layers.backdrop import load_reviewed
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import load_reviewed
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.core.things import load_reviewed_things
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     PAINTED_THINGS,
     PICTURES,
     LayersScenePreparation,
     LayersSceneRenderer,
 )
-from sketch2life.infrastructure.story_video.layers.things import load_reviewed_things
 from sketch2life.infrastructure.story_video.modal_narration import ModalNarrationSynthesizer
 from sketch2life.infrastructure.story_video.modal_part_cutter import ModalPartCutter
 from sketch2life.infrastructure.story_video.modal_part_reading import ModalPartReading
 from sketch2life.infrastructure.story_video.modal_picture_check import ModalPictureCheck
-from sketch2life.infrastructure.story_video.modal_picture_painter import modal_picture_studio
 from sketch2life.infrastructure.story_video.modal_timeline import ModalVideoTimelineGenerator
 from sketch2life.infrastructure.story_video.narration_silence import measure_silence
 from sketch2life.infrastructure.story_video.pipeline_renderer import PipelineVideoRenderer
 from sketch2life.infrastructure.story_video.progress_store import SqlVideoProgressStore
 from sketch2life.infrastructure.story_video.repository import SqlStoryVideoRepository
+from sketch2life.infrastructure.story_video.saved_pictures import (
+    SavedDrawingDesigner,
+    SavedRideScenery,
+)
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
 from sketch2life.infrastructure.story_video.technical_validator import TechnicalVideoValidator
 from sketch2life.infrastructure.story_video.video_safety import (
@@ -86,6 +95,9 @@ def build_modal_pipeline(
     part_threshold: float = 0.3,
     processes: int = 0,
     paint: bool = False,  # FEAT-101: paint each scene's background and props (``layers`` only)
+    painted_by: PictureStudio | None = None,
+    designer: Any | None = None,  # the redraw of a vehicle's drawing; off unless given
+    scenery: Any | None = None,  # the painted places of a ride story; off unless given
 ) -> VideoPipeline:
     if engine != "layers":
         raise ValueError("Unsupported video engine")
@@ -95,7 +107,9 @@ def build_modal_pipeline(
         cutter=ModalPartCutter(part_route, threshold=part_threshold) if cutting else None,
         pictures=load_reviewed(PICTURES),
         things=load_reviewed_things(PAINTED_THINGS),
-        studio=modal_picture_studio() if paint else None,
+        studio=painted_by if paint else None,
+        designer=designer,
+        scenery=scenery,
     )
     renderer = LayersSceneRenderer(
         processes=render_processes(processes),
@@ -112,6 +126,18 @@ def build_modal_pipeline(
         assembler=FfmpegAssembler(),
         validator=TechnicalVideoValidator(),
     )
+
+
+def _designer(settings: Settings) -> Any | None:
+    folder = settings.story_video_saved_pictures
+    painter = drawing_designer(settings)  # None unless the redraw setting is on
+    return SavedDrawingDesigner(folder, painter) if folder else painter
+
+
+def _scenery(settings: Settings) -> Any | None:
+    folder = settings.story_video_saved_pictures
+    painter = ride_scenery(settings)
+    return SavedRideScenery(folder, painter) if folder else painter
 
 
 def revoked_checker_versions(listed: str) -> tuple[str, ...]:
@@ -259,6 +285,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                     part_threshold=settings.story_video_part_threshold,
                     processes=settings.story_video_render_processes,
                     paint=settings.story_pipeline,
+                    painted_by=picture_studio_override(settings),
+                    designer=_designer(settings),
+                    scenery=_scenery(settings),
                 ),
                 revoked_checkers=revoked_checker_versions(settings.story_video_revoked_checkers),
                 drawn_text_check=settings.story_video_drawn_text_check,

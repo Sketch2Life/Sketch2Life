@@ -9,9 +9,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.domain.layer_rig import plan_walk
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.rig import build_rig
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.rig import build_rig
 
 SIZE = (400, 300)
 BODY, HEAD = (60, 60, 300, 190), (290, 20, 390, 110)

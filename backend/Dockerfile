@@ -9,6 +9,8 @@ COPY backend/pyproject.toml backend/README.md ./backend/
 COPY backend/alembic.ini ./backend/alembic.ini
 COPY backend/alembic ./backend/alembic
 COPY backend/src ./backend/src
+# The Gemini flow runs the pure-Python story writer and checks in the API process.
+COPY deployment/modal/srs_v23 ./deployment/modal/srs_v23
 COPY backend/service-start.sh ./backend/service-start.sh
 COPY backend/service_processes.py ./backend/service_processes.py
 COPY data/activity-catalog ./data/activity-catalog

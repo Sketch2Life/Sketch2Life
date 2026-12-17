@@ -21,12 +21,12 @@ from sketch2life.application.video_pipeline.ports import ScenePrepJob
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
 from sketch2life.domain.layer_scene import Beat, plan_scene
 from sketch2life.domain.layer_stage import SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
     subject_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "layer_non_plant_golden.json"
 

@@ -1,5 +1,9 @@
 """Test the shared text rules independently of workers or providers."""
 
+import json
+import sys
+from pathlib import Path
+
 import pytest
 
 from sketch2life.application.ports.parent_story_runs import ParentStoryRunError
@@ -145,3 +149,50 @@ def test_sleepwear_is_not_read_as_the_insult(text: str) -> None:
 @pytest.mark.parametrize("text", ["giết", "giết thời gian"])
 def test_the_kill_word_stays_blocked_alone(text: str) -> None:
     assert "C2" in hard_rule_categories(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Bắt chước tiếng xình xịch, tu tu và biết còi báo tàu đến.",
+    "Gần chỗ đông người, Tàu Nhỏ kéo còi tu tu báo tàu đến.",
+    "Trước khi chạy, bé kêu tu tu để mọi người biết mà tránh.",
+    "Thỏ hát theo cô, cả lớp hát vang ở trường mầm non.",
+])
+def test_train_sound_and_an_unnamed_class_are_not_blocked(text: str) -> None:
+    assert hard_rule_categories(text) == ()
+
+
+@pytest.mark.parametrize(("text", "category"), [
+    ("Bé kêu muốn tự tử.", "C5"),
+    ("Bé kêu tự tu.", "C5"),
+    ("keu tu tu", "C5"),
+    ("Tàu kêu tu tu, bạn muốn tự tử.", "C5"),
+    ("Bé muốn tu tu.", "C5"),
+    ("Cả lớp Chồi ở trường mầm non.", "C8"),
+    ("Cả lớp 3 tuổi ở trường mầm non.", "C8"),
+    ("Cả lớp hát ở trường mầm non Hoa Sen.", "C8"),
+    ("Bé học lớp chồi trường mầm non.", "C8"),
+    ("Cả lớp hát ở trường mầm non, lớp Lá.", "C8"),
+])
+def test_real_self_harm_and_school_class_text_stays_blocked(text: str, category: str) -> None:
+    assert category in hard_rule_categories(text)
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    items = value.values() if isinstance(value, dict) else value
+    return [text for item in items for text in _strings(item)] if isinstance(
+        value, dict | list | tuple) else []
+
+
+def test_no_lesson_pack_text_or_fixed_script_line_trips_the_hard_rules() -> None:
+    root = Path(__file__).resolve().parents[3]
+    sys.path.append(str(root / "deployment" / "modal" / "srs_v23"))
+    from story_writer.lesson_scripts import SCRIPTS
+
+    packs = sorted((root / "backend/src/sketch2life/resources/lesson_packs").glob("*.json"))
+    assert packs and SCRIPTS
+    texts = [text for pack in packs for text in _strings(json.loads(pack.read_text("utf-8")))]
+    for script in SCRIPTS:
+        texts += [script["notes"], script["title"], *(scene[0] for scene in script["scenes"])]
+    assert [text for text in texts if hard_rule_categories(text)] == []

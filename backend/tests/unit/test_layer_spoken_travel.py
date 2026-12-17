@@ -6,10 +6,10 @@ from test_layer_bend import PAPER, animal
 
 from sketch2life.domain.layer_scene import Beat, LayerScene
 from sketch2life.domain.layer_stage import Proposal, SceneWords, Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import LayerAssets, setting_of
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayerAssets, setting_of
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE, FPS = (1280, 720), 24
 _SAFE = 0.05
@@ -137,7 +137,7 @@ def test_going_to_a_thing_while_told_is_a_real_way_even_when_a_part_is_taught_af
     from PIL import Image
 
     from sketch2life.domain.layer_scene import Event
-    from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 
     renderer = _renderer()
     flower = Image.new("RGBA", (80, 120), (240, 200, 30, 255))

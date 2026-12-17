@@ -136,7 +136,7 @@ def test_every_approved_place_is_recognised_from_its_description(code):
 @pytest.mark.parametrize("text", [
     "A desert with palm trees and golden sand.",
     "A tall castle with a wide moat.",
-    "A cosy living room with a sofa and a lamp.",
+    "A dark cave with glittering crystals.",
 ])
 def test_a_place_outside_the_catalogue_is_a_specific_fault(text):
     assert approved_place_code(text) is None
@@ -258,3 +258,21 @@ def test_replaying_a_draft_does_not_change_the_draft():
     before = copy.deepcopy(draft)
     adapt_draft(_plan("chó"), draft)
     assert draft == before
+
+
+@pytest.mark.parametrize(
+    ("words", "code"),
+    [
+        ("a police station", "police_station"), ("the police post", "police_station"),
+        ("police", "police_station"), ("a fire station", "fire_station"),
+        ("the firehouse", "fire_station"), ("an old fire house", "fire_station"),
+        ("the police station on the road", "police_station"),
+    ],
+)
+def test_station_words_resolve_to_the_station_codes(words, code):
+    assert code in APPROVED_PLACES
+    assert approved_place_code(words) == code
+
+
+def test_a_bare_station_names_no_approved_place():
+    assert approved_place_code("a station") is None

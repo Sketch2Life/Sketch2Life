@@ -5,8 +5,8 @@ from PIL import ImageStat
 
 from sketch2life.domain.layer_places import PLACES
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.backdrop import drawn_backdrop
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.backdrop import drawn_backdrop
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 # Plain areas away from landmark edges, where the old fills had no horizontal variation.
 PAPER_SAMPLES = {

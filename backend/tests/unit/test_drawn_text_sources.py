@@ -14,15 +14,15 @@ import pytest
 _SOURCE_ROOT = Path(__file__).resolve().parents[2] / "src"
 _STORY_VIDEO = "sketch2life/infrastructure/story_video"
 _ASSEMBLER = f"{_STORY_VIDEO}/ffmpeg_assembler.py"
-_RENDERER = f"{_STORY_VIDEO}/layers/renderer.py"
+_RENDERER = f"{_STORY_VIDEO}/layers/scene/labels.py"
 _WHITEBOARD = "sketch2life/infrastructure/media/whiteboard_renderer_v2.py"
 
 # Each entry gives the current number of occurrences in a specific file and function.
 _ALLOWED_SITES = {
     (_ASSEMBLER, "_subtitle_image", "text"): 1,
     (_ASSEMBLER, "FfmpegAssembler._label_filter", "drawtext"): 1,
-    (_RENDERER, "LayerRenderer._draw_number", "text"): 1,
-    (_RENDERER, "LayerRenderer._draw_pill", "text"): 1,
+    (_RENDERER, "_draw_number", "text"): 1,
+    (_RENDERER, "_draw_pill", "text"): 1,
     (_WHITEBOARD, "_frame", "text"): 1,
     (_WHITEBOARD, "render_scene_pilot", "text"): 2,
 }

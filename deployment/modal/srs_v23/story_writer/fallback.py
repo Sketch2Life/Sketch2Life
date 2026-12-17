@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 
 import learning_story as ls
 from story_lint import _THINGS
-
 from story_writer.checks import (
     _EXTRA_PARTS,
     _FEELINGS,
@@ -741,6 +740,10 @@ def _fallback_fact(plan: _Plan, n: int, line: str, move: str, *, sentence_limit:
     fact = facts[0].rstrip(".!")
     _, have, part = fact.partition(" có ")
     visible_part = _PART_START.match(ls._normal(part)) if have and not _PART_FUNCTION.search(ls._normal(fact)) else None
+    if visible_part and ls._four_ideas(plan.data, plan.block):
+        evidence = " ".join([plan.subject, *plan.data["visible_features"]])
+        if not _part_visible(visible_part["part"], evidence):
+            visible_part = None
     action = line.rstrip(".!")
     if _subject_kind(plan.subject) == "bird" and visible_part and visible_part["part"] == "chân" and move == "land_on":
         tied = f"{action}, bám chắc bằng {part}."

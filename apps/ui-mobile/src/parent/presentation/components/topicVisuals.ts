@@ -60,6 +60,30 @@ export function getDrawingSubjectVisual(subjectId: string, topicId: string, inde
   };
 }
 
+/** A child-style drawing for each learning path lesson, by its title. */
+const LESSON_PICTURES: Readonly<Record<string, ImageSourcePropType>> = {
+  'con mèo': require('../../../../assets/lessons/cat.png'),
+  'con chó': require('../../../../assets/lessons/dog.png'),
+  'con gà': require('../../../../assets/lessons/chicken.png'),
+  'con cá': require('../../../../assets/lessons/fish.png'),
+  'con voi': require('../../../../assets/lessons/elephant.png'),
+  'ô tô': require('../../../../assets/lessons/car.png'),
+  'xe đạp': require('../../../../assets/lessons/bicycle.png'),
+  'con thuyền': require('../../../../assets/lessons/boat.png'),
+  'tàu hỏa': require('../../../../assets/lessons/train.png'),
+  'máy bay': require('../../../../assets/lessons/airplane.png'),
+  'bác sĩ': require('../../../../assets/lessons/doctor.png'),
+  'giáo viên': require('../../../../assets/lessons/teacher.png'),
+  'đầu bếp': require('../../../../assets/lessons/chef.png'),
+  'lính cứu hỏa': require('../../../../assets/lessons/firefighter.png'),
+  'công an': require('../../../../assets/lessons/police_officer.png'),
+};
+
+/** The lesson's own drawing, or nothing when the lesson has none. */
+export function lessonPicture(title: string | null | undefined): ImageSourcePropType | undefined {
+  return LESSON_PICTURES[(title ?? '').trim().toLocaleLowerCase('vi-VN').normalize('NFC')];
+}
+
 /** FEAT-115: words in a lesson topic, story title or drawing subject that pick one of the topic pictures. */
 const PICTURE_WORDS: readonly (readonly [string, readonly string[]])[] = [
   ['ocean', ['biển', 'cá', 'cua', 'sứa', 'bạch tuộc', 'cá heo', 'cá voi', 'sao biển', 'ocean', 'fish', 'sea']],

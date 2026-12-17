@@ -3,11 +3,16 @@
 import heapq
 import math
 import re
+import unicodedata
 from collections.abc import Sequence
 
 _SENTENCE = re.compile(r"(?<=[.!?\u2026])\s+")
 _CLAUSE = re.compile(r"(?<=[,;:])\s+|(?<= [\u2014\u2013-])\s+")
 ESTIMATE_MARGIN_SECONDS = 0.1
+# Copy of the backend's rule: padding goes first after a scene that invites the child or counts.
+INVITE_PAUSE_MS = 2500
+COUNT_PAUSE_MS = 1000
+_COUNTED = re.compile(r"\b(?:hai|ba|bốn|năm) (?:cái|chiếc|chân|cánh|tai|mắt|râu|bánh|toa)\b")
 # The video band of five seven-second scenes (ages 36-71 months), whose length follows the voice.
 BAND_TARGET_SECONDS = 35
 # The synthetic voice that the owner's silence threshold is measured with: 340 letters and digits in
@@ -89,6 +94,12 @@ def _reading(text: str) -> int:
     return sum(max(1200, math.ceil(len(" ".join(group)) / 14 * 1000)) for group in groups) + 40
 
 
+def _child_pause_ms(said: str) -> int:
+    text = unicodedata.normalize("NFC", said).casefold()
+    invited = INVITE_PAUSE_MS if "mình cùng" in text else 0
+    return invited + (COUNT_PAUSE_MS if _COUNTED.search(text) else 0)
+
+
 def planned_scene_seconds(narrations: Sequence[str], tempo: float = 1.0) -> list[float]:
     letters_per_second = 15.74 * checked_tempo(tempo)
     frames: dict[int, int] = {}
@@ -135,6 +146,12 @@ def planned_scene_seconds(narrations: Sequence[str], tempo: float = 1.0) -> list
         while frames[index] < 72:
             add_frame(gaps)
         boundaries.extend(gaps)
+    budget = max(0, 720 - sum(frames.values()))
+    wanted = {index: _child_pause_ms(text) * 24 // 1000 for index, text in enumerate(narrations, 1)}
+    share = min(1.0, budget / sum(wanted.values())) if any(wanted.values()) else 0.0
+    for index, count in wanted.items():
+        frames[index] += min(int(count * share), 473 - frames[index])
+
     heapq.heapify(boundaries)
     for _ in range(720 - sum(frames.values())):
         while boundaries and frames[boundaries[0][1]] == 473:

@@ -75,7 +75,7 @@ describe('School Manager BE1 organization gate', () => {
     expect(within(accountInfo).getByText('Tên hiển thị')).toBeTruthy()
     expect(within(accountInfo).getByText('Nguyễn An')).toBeTruthy()
     expect(within(accountInfo).getByText('Thư điện tử')).toBeTruthy()
-    expect(within(accountInfo).getByText('manager@example.com')).toBeTruthy()
+    expect(within(accountInfo).getByText('ma***@example.com')).toBeTruthy()
     expect(within(accountInfo).getByText('Vai trò')).toBeTruthy()
     expect(within(accountInfo).getByText('Quản lý trường')).toBeTruthy()
     expect(screen.queryByRole('textbox')).toBeNull()

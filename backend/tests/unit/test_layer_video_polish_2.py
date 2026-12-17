@@ -3,12 +3,12 @@ from PIL import Image, ImageDraw, ImageStat
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer, _water_band
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.stage import draw_effect
-from sketch2life.infrastructure.story_video.layers.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.stage import draw_effect
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer, _water_band
 
 
 @pytest.mark.parametrize('size', [(640, 360), (1280, 720)])
@@ -150,7 +150,7 @@ def test_drawn_beach_seaweed_is_sized_to_water_band():
 
 
 def test_raindrops_prop_names_are_recognised_but_rainbow_is_not():
-    from sketch2life.infrastructure.story_video.layers.engine import _is_raindrops
+    from sketch2life.infrastructure.story_video.layers.scene.engine import _is_raindrops
 
     assert _is_raindrops("raindrops")
     assert _is_raindrops("Blue raindrops")

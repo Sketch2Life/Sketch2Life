@@ -1,9 +1,9 @@
 from PIL import Image, ImageDraw
 
-from sketch2life.infrastructure.story_video.layers.art import outlined_subject_mask, photo_subject_mask
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.art import outlined_subject_mask, photo_subject_mask
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from test_video_layers_engine import job
 
 
@@ -27,7 +27,7 @@ def test_cat_is_sized_like_dog():
 
 def test_unmasked_nose_uses_pink_mark_inside_head(monkeypatch):
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
     from test_layer_renderer import _event, _scene
 
     image = Image.new("RGBA", (400, 250), (0, 0, 0, 0))

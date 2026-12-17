@@ -7,6 +7,7 @@ import {
   teacherInvitationService,
   type TeacherInvitationResponse,
 } from "../services/teacherInvitationService";
+import { maskEmail } from "../../../../shared/ui/maskEmail";
 
 interface SessionInvitation {
   accountRef: string;
@@ -22,11 +23,6 @@ interface ResultNotice {
 const MAX_SESSION_INVITATIONS = 5;
 const INVITATION_PENDING_MESSAGE = "Giáo viên cần đăng nhập một lần trước khi được phân công lớp.";
 
-function maskedEmail(email: string): string {
-  const atIndex = email.lastIndexOf("@");
-  return `${email.slice(0, 1)}…@${email.slice(atIndex + 1)}`;
-}
-
 function shortenedAccountRef(accountRef: string): string {
   if (accountRef.length <= 12) return `${accountRef.slice(0, Math.min(4, accountRef.length))}…`;
   return `${accountRef.slice(0, 8)}…${accountRef.slice(-4)}`;
@@ -36,7 +32,7 @@ function successInvitation(
   response: TeacherInvitationResponse,
   email: string,
 ): SessionInvitation {
-  return { accountRef: response.account_ref, maskedEmail: maskedEmail(email) };
+  return { accountRef: response.account_ref, maskedEmail: maskEmail(email) };
 }
 
 function saveSessionInvitation(

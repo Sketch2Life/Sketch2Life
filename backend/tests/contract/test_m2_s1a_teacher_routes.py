@@ -39,10 +39,10 @@ def test_teacher_requests_do_not_accept_client_identity_or_consent_fields() -> N
         )
 
     # T-7c: the class is the path only; `consent_id` is the one optional reference field.
-    profile = CreateProfileRequest(display_name="Synthetic learner", age_months=120)
+    profile = CreateProfileRequest(display_name="Synthetic learner", age_months=71)
     assert profile.model_dump() == {
         "display_name": "Synthetic learner",
-        "age_months": 120,
+        "age_months": 71,
         "consent_id": None,
     }
     assert CreateProfileRequest(

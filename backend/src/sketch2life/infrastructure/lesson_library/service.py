@@ -36,6 +36,7 @@ from sketch2life.domain.lesson_library.model import (
     LessonLibraryRuleError,
     can_read_as_parent,
     canonical_content_hash,
+    lesson_age_issue,
     next_version_number,
     remix_request_fingerprint,
     validate_content,
@@ -389,6 +390,7 @@ class LessonLibraryService:
     ) -> dict[str, Any]:
         content_data = content.stored_dict()
         self._validate_content(content_data)
+        self._require_lesson_age(content_data)
         if _illustration_image_ref(content_data) is not None:
             # An uploaded picture targets an existing lesson, so the first save has none.
             fail(422, "INVALID_REQUEST", "A new lesson cannot reference an uploaded picture")
@@ -516,6 +518,9 @@ class LessonLibraryService:
         self._require_revision(item["revision"], expected_revision)
         if item["state"] != "ACTIVE":
             fail(409, "INVALID_TRANSITION", "Archived lessons cannot be edited")
+        if lesson_age_issue(content_data):
+            current = self._load_version(item["current_version_id"])
+            self._require_lesson_age(content_data, current["content_json"])
         self._require_illustration_image(organization_id, lesson_id, content_data)
 
         def execute() -> dict[str, Any]:
@@ -597,6 +602,7 @@ class LessonLibraryService:
     ) -> dict[str, Any]:
         content_data = content.stored_dict()
         self._validate_content(content_data)
+        self._require_lesson_age(content_data)
         item = self._load_lesson(organization_id, lesson_id, for_update=True)
         scope = f"POST /organizations/{organization_id}/lessons/{lesson_id}/versions"
         payload = {
@@ -670,6 +676,17 @@ class LessonLibraryService:
             organization_id=organization_id, actor=actor, scope=scope,
             key=idempotency_key, payload=payload, execute=execute,
         )
+
+    @staticmethod
+    def _require_lesson_age(
+        content: dict[str, Any], previous: dict[str, Any] | None = None
+    ) -> None:
+        field = lesson_age_issue(content, previous)
+        if field:
+            fail(
+                422, "INVALID_REQUEST", "Choose the preschool age band",
+                field_errors=[{"field": field, "code": "OUT_OF_RANGE"}],
+            )
 
     def _validate_content(self, content: dict[str, Any]) -> None:
         try:
@@ -1053,6 +1070,7 @@ class LessonLibraryService:
             return replay
 
         now = datetime.now(UTC)
+        self._require_lesson_age(source_content)
         derived_lesson_id = str(uuid4())
         derived_version_id = str(uuid4())
         self.db.execute(

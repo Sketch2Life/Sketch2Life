@@ -792,7 +792,9 @@ export function TeacherOccurrencePage() {
                       <h3>Phiên bản {selectedPlan.revision_no} · {PLAN_STATE_LABEL[selectedPlan.state]}</h3>
                       <StatusBadge tone={teacherStatusMeta(selectedPlan.state, "plan").tone} size="sm" dot>{PLAN_STATE_LABEL[selectedPlan.state]}</StatusBadge>
                     </div>
-                    <p>{selectedPlan.objectives.join(" · ")}</p><p>{selectedPlan.teacher_direction}</p>{selectedPlan.safety_notes && <p>{selectedPlan.safety_notes}</p>}
+                    <p>{selectedPlan.objectives.join(" · ")}</p><p>{selectedPlan.teacher_direction}</p>
+                    {charLength(selectedPlan.teacher_direction) > PLAN_LIMITS.directionChars && <p>Chỉ 600 ký tự đầu được dùng cho câu chuyện</p>}
+                    {selectedPlan.safety_notes && <p>{selectedPlan.safety_notes}</p>}
                     {selectedPlan.activities.length > 0 && <ul className="s2l-note">{selectedPlan.activities.map((activity) => <li key={activity.order}>{activity.order}. {activity.title ?? "Hoạt động của giáo án"}</li>)}</ul>}
                     {checklistBlocked && <p className="s2l-note">Bản này có hoạt động cần danh mục kiểm tra an toàn nhưng danh mục chưa được cấu hình, nên chưa thể xác nhận.</p>}
                     <FormActionBar hint={!busy && !checklistBlocked && (selectedPlan.state !== "DRAFT" || selectedPlan.revision_no !== currentHeadPlan?.revision_no) ? "Chỉ xác nhận được bản nháp mới nhất." : undefined}>
@@ -809,7 +811,7 @@ export function TeacherOccurrencePage() {
                       label="Mục tiêu học tập"
                       htmlFor="plan-objectives"
                       required
-                      help={`Mỗi dòng một mục tiêu. Tối đa ${PLAN_LIMITS.objectives} mục, mỗi mục tối đa ${PLAN_LIMITS.objectiveChars} ký tự.`}
+                      help={`Mỗi dòng một mục tiêu. Tối đa ${PLAN_LIMITS.objectives} mục, mỗi mục tối đa ${PLAN_LIMITS.objectiveChars} ký tự. 6 mục tiêu đầu, mỗi mục 200 ký tự, được dùng cho câu chuyện`}
                       error={issueFor("objectives") ?? (objectivesProblem || undefined)}
                     >
                       <textarea id="plan-objectives" className="cozy-textarea" value={objectives} onChange={(event) => setObjectives(event.target.value)} rows={3} required />
@@ -819,7 +821,7 @@ export function TeacherOccurrencePage() {
                       label="Hướng dẫn cho giáo viên"
                       htmlFor="plan-direction"
                       required
-                      help={`Tối đa ${PLAN_LIMITS.directionChars} ký tự.`}
+                      help={`${charLength(direction)}/${PLAN_LIMITS.directionChars} ký tự`}
                       error={issueFor("teacher_direction") ?? (directionProblem || undefined)}
                     >
                       <textarea id="plan-direction" className="cozy-textarea" maxLength={PLAN_LIMITS.directionChars} value={direction} onChange={(event) => setDirection(event.target.value)} rows={3} required />

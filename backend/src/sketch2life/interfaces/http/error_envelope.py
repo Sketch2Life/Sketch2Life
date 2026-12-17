@@ -101,6 +101,7 @@ STATUS_DEFAULT_CODES: Mapping[int, str] = {
 }
 
 MESSAGES: Mapping[str, str] = {
+    "PROFILE_AGE_OUT_OF_SCOPE": "Ứng dụng hiện dành cho bé 36–71 tháng (3 đến dưới 6 tuổi).",
     "PARENT_NOT_FOUND": "Không tìm thấy tài khoản phụ huynh.",
     "SCHOOL_MANAGER_ALREADY_ASSIGNED": (
         "Trường này đã có quản lý được phân công. "
@@ -238,6 +239,7 @@ STATUS_MESSAGE_ONLY = frozenset(
         "SKETCH_DECK_PLAN_INCOMPLETE",
         "SESSION_NOT_IN_LOBBY",
         "SESSION_NOT_OPEN", "SESSION_NOT_RUNNING", "SESSION_OUTCOME_ALREADY_RECORDED",
+        "SESSION_SUPERSEDED",
         "SRS_STAGE_CONTRACT_UNAVAILABLE", "STALE_AGGREGATE", "STALE_CANVAS_REVISION",
         "STALE_SESSION_REVISION", "STALE_STAGE_REVISION", "SUPPORT_NEEDS_UNAVAILABLE",
         "SYNTHETIC_PROFILE_CREATION_UNAVAILABLE",

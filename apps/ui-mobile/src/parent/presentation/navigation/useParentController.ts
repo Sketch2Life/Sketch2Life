@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { ParentApplicationError } from '../../application/ParentApplicationError';
+import type { LearningPath, PathLesson } from '../../application/learningPathViewModel';
+import { loadPathLesson } from '../../application/learningPathViewModel';
 import { createParentActionIdentity } from '../../application/ports/ParentPorts';
 import type { ParentActionIdentity } from '../../application/ports/ParentPorts';
 import type { ParentApplicationModule } from '../../application/ports/ParentApplicationModule';
@@ -106,10 +108,12 @@ import {
   hasUsedDrawingRetake,
   isSafePreDispatchDrawingError,
   terminalDrawingFailureMessage,
+  activityFailure,
   safeParentFlowErrorMessage,
   safeProfileFieldMessages,
   subjectRolesIssueMessage,
   selectProfileById,
+  hasWrittenDrawingGuide,
 } from './parentFlowV1';
 
 const consentState: ParentConsentUiState = createUnavailableParentConsentState('route-not-in-be-handoff');
@@ -128,6 +132,10 @@ type SelectedPhotoWithRunLock = SelectedPhoto & { locked?: boolean };
 
 export function useParentController(application: ParentApplicationModule) {
   const [step, setStep] = useState<AppStep>('auth');
+  const [preschoolPath, setPreschoolPath] = useState<LearningPath | null>(null);
+  const [pathLoading, setPathLoading] = useState(false);
+  const [pathError, setPathError] = useState('');
+  const [pathLesson, setPathLesson] = useState<PathLesson | null>(null);
   const [videoBackStep, setVideoBackStep] = useState<AppStep>('home');
   const [currentUser, setCurrentUser] = useState<ParentUser | null>(null);
   const [profiles, setProfiles] = useState<ParentProfileViewV1[]>([]);
@@ -168,7 +176,10 @@ export function useParentController(application: ParentApplicationModule) {
   const [lessonInvitations, setLessonInvitations] = useState<LessonInvitation[]>([]);
   const [groupInvitations, setGroupInvitations] = useState<ParentGroupInvitation[]>([]);
   const [accountError, setAccountError] = useState('');
-  const [guideEnabled, setGuideEnabled] = useState(false);
+  const [standardGuideEnabled, setStandardGuideEnabled] = useState(false);
+  const [pathGuideEnabled, setPathGuideEnabled] = useState(true);
+  const guideEnabled = pathLesson ? pathGuideEnabled : standardGuideEnabled;
+  const setGuideEnabled = pathLesson ? setPathGuideEnabled : setStandardGuideEnabled;
   const [guideBase64, setGuideBase64] = useState('');
   const [guideBusy, setGuideBusy] = useState(false);
   const [guideDraft, setGuideDraft] = useState<SvgTopicStrokeGuideDraftV1 | null>(null);
@@ -198,7 +209,10 @@ export function useParentController(application: ParentApplicationModule) {
   const [selectedActivityIndex, setSelectedActivityIndex] = useState<number | null>(null);
   const [activityBusy, setActivityBusy] = useState(false);
   const [activityAttempted, setActivityAttempted] = useState(false);
-  const [activityError, setActivityError] = useState('');
+  const [activityIssue, setActivityIssue] = useState({ message: '', canRetry: true });
+  function setActivityError(message: string) {
+    setActivityIssue({ message, canRetry: true });
+  }
   const [story, setStory] = useState<StoryDraft | null>(null);
   const [storyDisplayedRunId, setStoryDisplayedRunId] = useState('');
   const [storyRevisionNo, setStoryRevisionNo] = useState<number | null>(null);
@@ -220,6 +234,7 @@ export function useParentController(application: ParentApplicationModule) {
   const [events, setEvents] = useState<TimedEvent[]>([]);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [videoReadFailures, setVideoReadFailures] = useState<{ runId: string; count: number } | null>(null);
   const [videoQuotaExceeded, setVideoQuotaExceeded] = useState(false);
   const [authError, setAuthError] = useState('');
   const [bootstrapBusy, setBootstrapBusy] = useState(false);
@@ -532,6 +547,8 @@ export function useParentController(application: ParentApplicationModule) {
     }
     if (preflight.activeRun) {
       setError(safeParentFlowErrorMessage({ code: 'ACTIVE_RUN_EXISTS' }));
+      const owner = await resolveResumeProfile(profiles, preflight.activeRun.parent_profile_id, (id) => application.profiles.getV1(id));
+      offerCancelOfUnresumableRun(preflight.activeRun.run_id, owner);
       return;
     }
     if (!ensureLearningProfileAllowed(target)) return;
@@ -542,6 +559,12 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   async function beginTopicPath(): Promise<void> {
+    // A topic story starts from no lesson: drop the path or library lesson and its drawing guide.
+    setPathLesson(null);
+    setLesson(null);
+    setGuideDraft(null);
+    setGuideBase64('');
+    setGuideError('');
     const draftId = Crypto.randomUUID();
     topicSuggestionRequestId.current = Crypto.randomUUID();
     subjectSuggestionRequestId.current = '';
@@ -865,6 +888,7 @@ export function useParentController(application: ParentApplicationModule) {
         return;
       }
       if (galleryMode === 'picker') {
+        setPathLesson(null);
         setLesson(detail);
         setStep('topic');
       } else {
@@ -875,6 +899,43 @@ export function useParentController(application: ParentApplicationModule) {
     } finally {
       setLessonLoadingId('');
     }
+  }
+
+  async function openPreschoolPath(): Promise<void> {
+    setStep('preschool-path');
+    setPathLoading(true);
+    setPathError('');
+    try {
+      setPreschoolPath(await application.lessons.getLearningPath());
+    } catch (cause) {
+      setPreschoolPath(null);
+      setPathError(displayError(cause));
+    } finally { setPathLoading(false); }
+  }
+
+  async function choosePathLesson(item: PathLesson): Promise<void> {
+    if (pathLoading || !item.available || !item.lesson_id || !item.version_id || !item.topic_vi || !item.drawing_subject) return;
+    setPathLoading(true);
+    setPathError('');
+    try {
+      const entry = await loadPathLesson(item, (id) => application.lessons.get(id));
+      if (!entry) {
+        setPathError('Bài học đã thay đổi. Hãy tải lại lộ trình.');
+        return;
+      }
+      setPathLesson(item);
+      setLesson(entry.detail);
+      setTopic(entry.topic);
+      setIntendedDrawingSubject(entry.subject);
+      setIdea(entry.subject);
+      setAudioValue(null);
+      setGuideDraft(null);
+      setGuideBase64('');
+      setGuideError('');
+      setPathGuideEnabled(true);
+      setStep('idea');
+    } catch (cause) { setPathError(displayError(cause)); }
+    finally { setPathLoading(false); }
   }
 
   /** FEAT-115: a lesson tapped on the home screen opens the library on that lesson, read from the fresh list. */
@@ -969,7 +1030,9 @@ export function useParentController(application: ParentApplicationModule) {
     setGuideError('');
     setGuideBusy(true);
     try {
-      const draft = await application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(intendedDrawingSubject.trim() || idea));
+      const draft = pathLesson
+        ? await application.learning.getPathGuide(pathLesson.pack_key)
+        : await application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(intendedDrawingSubject.trim() || idea));
       setGuideDraft(draft);
       setStep('sketch-guide');
     } catch (cause) {
@@ -1110,6 +1173,8 @@ export function useParentController(application: ParentApplicationModule) {
     setStep('capture');
   }
 
+  const hasDrawingGuide = hasWrittenDrawingGuide(lesson?.drawing_steps_text, pathLesson !== null);
+
   function openDrawingGuide(): void {
     if (!ensureLearningProfileAllowed(profile)) return;
     const lessonPin = lessonVersionPinFromDetail(lesson);
@@ -1121,7 +1186,7 @@ export function useParentController(application: ParentApplicationModule) {
     }
     setError('');
     setDrawingGuideIndex(0);
-    setStep(lesson ? 'drawing-guide' : 'capture');
+    setStep(hasDrawingGuide ? 'drawing-guide' : 'capture');
   }
 
   function continueToCapture(): void {
@@ -1672,7 +1737,7 @@ export function useParentController(application: ParentApplicationModule) {
       if (!unknownOutcome) {
         activitySuggestionAction.current = null;
       }
-      setActivityError(safeParentFlowErrorMessage(cause));
+      setActivityIssue(activityFailure(cause));
     } finally {
       setActivityBusy(false);
     }
@@ -1735,7 +1800,7 @@ export function useParentController(application: ParentApplicationModule) {
           const latest = await readLiveRun(runId);
           await handleStoryGateResult(latest, false);
         } catch (reloadError) {
-          setActivityError(safeParentFlowErrorMessage(reloadError));
+          setActivityIssue(activityFailure(reloadError));
         }
       } else if (cause instanceof ParentApplicationError && (
         cause.code === 'RESOURCE_NOT_FOUND' || cause.code === 'PARENT_ACTIVITY_SET_STALE'
@@ -1748,7 +1813,7 @@ export function useParentController(application: ParentApplicationModule) {
         setActivityError('Danh sách hoạt động đã thay đổi. Hãy chọn lại.');
       } else {
         if (isDefinitiveClientError(cause)) activitySelectionAction.current = null;
-        setActivityError(safeParentFlowErrorMessage(cause));
+        setActivityIssue(activityFailure(cause));
       }
     } finally {
       endBusy(busyToken);
@@ -1866,7 +1931,7 @@ export function useParentController(application: ParentApplicationModule) {
       setStep('home');
     } catch (cause) {
       if (isDefinitiveClientError(cause)) activityCancelAction.current = null;
-      setActivityError(safeParentFlowErrorMessage(cause));
+      setActivityIssue(activityFailure(cause));
     } finally {
       endBusy(busyToken);
     }
@@ -1998,6 +2063,34 @@ export function useParentController(application: ParentApplicationModule) {
     }
   }
 
+  /** A run whose child has left the preschool ages cannot be resumed and blocks every other profile. */
+  function offerCancelOfUnresumableRun(runId: string, owner: ParentProfileViewV1 | null | undefined): void {
+    const eligibility = owner ? parentProfileAgeEligibility(owner) : 'unavailable';
+    if (eligibility !== 'outside-preschool' && eligibility !== 'legacy-read-only') return;
+    Alert.alert(
+      'Không thể tiếp tục buổi học',
+      'Bé của buổi học đang mở không còn trong độ tuổi mầm non. Hãy hủy buổi này để bắt đầu buổi mới cho bé khác.',
+      [
+        { text: 'Để sau', style: 'cancel' },
+        { text: 'Hủy buổi học', style: 'destructive', onPress: () => { void cancelUnresumableRun(runId); } },
+      ],
+    );
+  }
+
+  async function cancelUnresumableRun(runId: string): Promise<void> {
+    const busyToken = beginBusy('cancel-unresumable-run');
+    try {
+      const latest = await readLiveRun(runId);
+      await application.platform.cancelRunV1(runId, latest.run_revision, createParentActionIdentity());
+      setActiveRun(null);
+      setError('');
+    } catch (cause) {
+      setError(safeParentFlowErrorMessage(cause));
+    } finally {
+      endBusy(busyToken);
+    }
+  }
+
   async function resumeActiveRun(): Promise<void> {
     const preflight = await inspectActiveRun();
     if (preflight.state === 'unavailable') {
@@ -2010,7 +2103,10 @@ export function useParentController(application: ParentApplicationModule) {
     }
     const run = preflight.activeRun;
     const selected = await resolveResumeProfile(profiles, run.parent_profile_id, (id) => application.profiles.getV1(id));
-    if (!ensureLearningProfileAllowed(selected)) return;
+    if (!ensureLearningProfileAllowed(selected)) {
+      offerCancelOfUnresumableRun(run.run_id, selected);
+      return;
+    }
     resetWorkflow();
     resumedProfile.current = selected;
     retakeUsed.current = hasUsedDrawingRetake(run.current_input_revision);
@@ -2095,11 +2191,11 @@ export function useParentController(application: ParentApplicationModule) {
   async function waitRun(
     runId: string,
     isSettled: (run: ParentStoryRunV1) => boolean,
-    options: { budgetMs?: number; onRun?: (run: ParentStoryRunV1) => void } = {},
+    options: { video?: boolean; budgetMs?: number; onRun?: (run: ParentStoryRunV1) => void } = {},
   ) {
     const signal = startWait();
     return waitForRun<ParentStoryRunV1>({
-      read: () => readLiveRun(runId),
+      read: () => options.video ? readVideoRun(runId, signal) : readLiveRun(runId),
       isSettled: (run) => isSettled(run) || isClosedRunState(run.run_state),
       sleep: delayWithSignal,
       signal,
@@ -2110,7 +2206,19 @@ export function useParentController(application: ParentApplicationModule) {
     });
   }
 
+  async function readVideoRun(runId: string, signal?: AbortSignal): Promise<ParentStoryRunV1> {
+    try {
+      return await readLiveRun(runId);
+    } catch (cause) {
+      if (!signal?.aborted && isTransientReadError(cause)) {
+        setVideoReadFailures((last) => ({ runId, count: last?.runId === runId ? last.count + 1 : 1 }));
+      }
+      throw cause;
+    }
+  }
+
   function adoptPolledRun(run: ParentStoryRunV1): void {
+    setVideoReadFailures(null);
     setContextRun(run);
     setActiveRun(run);
     setContextConfirmed(run.context_confirmed === true);
@@ -2472,7 +2580,7 @@ export function useParentController(application: ParentApplicationModule) {
     const result = await waitRun(
       runId,
       (run) => !BACKGROUND_RUN_STATES.has(run.run_state),
-      { budgetMs: 15 * 60_000, onRun: adoptPolledRun },
+      { video: true, budgetMs: 15 * 60_000, onRun: adoptPolledRun },
     );
     if (result.value) adoptPolledRun(result.value);
     if (result.timedOut) setError('Video đang được tạo. Bạn có thể rời màn hình này và quay lại sau.');
@@ -2489,9 +2597,9 @@ export function useParentController(application: ParentApplicationModule) {
     const run = contextRun;
     if (!run || busy) return;
     try {
-      adoptPolledRun(await readLiveRun(run.run_id));
+      adoptPolledRun(await readVideoRun(run.run_id));
     } catch {
-      // the next tick tries again; a failed quiet read is never shown
+      // The watcher keeps polling while the connection notice is visible.
     }
   }
 
@@ -2859,6 +2967,7 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   function resetWorkflow(): void {
+    setPathLesson(null);
     resumedProfile.current = null;
     activityWaitStopped.current = true;
     setTopic(''); setIdea(''); setLesson(null); setPhotoValue(null); setCandidate(null); setSubject('');
@@ -2873,7 +2982,7 @@ export function useParentController(application: ParentApplicationModule) {
     setStory(null); setStoryDisplayedRunId(''); setStoryRevisionNo(null); setStorySha256('');
     setStoryAttempted(false); setStoryConfirmed(false); setRewriteCount(0); setRewriteInstruction('');
     setVideoBackStep('home');
-    setGuideBase64(''); setGuideDraft(null); setGuideEnabled(false); setEvents([]); setError(''); setBusy('');
+    setGuideBase64(''); setGuideDraft(null); setStandardGuideEnabled(false); setEvents([]); setError(''); setBusy('');
     profileCreateAction.current = null;
     profilePatchActions.current.clear();
     profileDeleteActions.current.clear();
@@ -2900,6 +3009,7 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   return {
+    preschoolPath, pathLoading, pathError, pathLesson, openPreschoolPath, choosePathLesson,
     step, setStep, videoBackStep, currentUser, profiles, profile, setProfile, selectedProfileId, profileBeingEdited, setProfileBeingEdited,
     pendingDeletions, pendingDeletionLoadingId, profileFieldErrors, consentState,
     publicSettings: application.publicSettings,
@@ -2908,14 +3018,15 @@ export function useParentController(application: ParentApplicationModule) {
     subjectSuggestionSets, subjectSuggestions, subjectSuggestionBusy, subjectSuggestionError,
     intendedDrawingSubject, customDrawingSubject, subjectValidationMessage,
     beginTopicPath,
-    beginLessonPath: () => void openLessons('picker'),
+    beginLessonPath: () => { setPathLesson(null); void openLessons('picker'); },
     selectTopicCard, setCustomTopic, refreshTopicSuggestions, continueTopicSelection, skipTopicSelection,
     selectDrawingSubject, setCustomSubject, validateCustomDrawingSubject, refreshSubjectSuggestions,
     continueFromSubjectSelection,
     galleryMode, galleryLesson, lessonInvitations, groupInvitations, accountError, guideEnabled, setGuideEnabled,
     guideBase64, guideDraft, guideBusy, guideError, photo, setPhoto, audio, setAudio,
     contextRun, contextConfirmed, candidate, subject, setSubject, subjectConfirmed, understandingRevision,
-    activitySuggestions, selectedActivityIndex, activityBusy, activityAttempted, activityError,
+    activitySuggestions, selectedActivityIndex, activityBusy, activityAttempted,
+    activityError: activityIssue.message, activityCanRetry: activityIssue.canRetry,
     requestActivityList, chooseActivity, selectActivity, cancelEmptyActivityRun,
     story, storyDisplayedRunId, storyRevisionNo,
     storySha256, storyAttempted,
@@ -2923,7 +3034,7 @@ export function useParentController(application: ParentApplicationModule) {
     loadParentData, authenticate, signInWithGoogle, resetPassword, createProfileAndReturn, updateProfile,
     selectProfile, requestProfileDeletion, refreshPendingDeletion, continueWithProfile, openLessons, chooseLesson, openLessonInLibrary, acceptLessonInvitation,
     clearLessonError: () => setLessonError(''),
-    declineLessonInvitation, acceptGroupInvitation, createGuide, openDrawingGuide, openContextReview, confirmContext,
+    declineLessonInvitation, acceptGroupInvitation, createGuide, openDrawingGuide, hasDrawingGuide, openContextReview, confirmContext,
     continueToCapture, analyzeDrawingForCurrentRun, closeUnresolvedDrawingRun, confirmSubject,
     subjectRoles, renameSecondarySubject, toggleSecondarySubject, makeMainSubject,
     keepMainSubject, mainChoiceNeeded: mainChoiceRequired(candidate, mainChoiceMade),
@@ -2937,6 +3048,8 @@ export function useParentController(application: ParentApplicationModule) {
     retakeAvailable, rewriteStory, rewriteNotice,
     videoPanel: readVideoPanel(contextRun, { spentRevisionNo: spentStoryRevisionNo, confirmedRevisionNo: confirmedStoryRevisionNo }),
     videoQuotaExceeded,
+    videoConnectionNotice: videoReadFailures && videoReadFailures.runId === contextRun?.run_id && videoReadFailures.count >= 3
+      ? 'Mất kết nối, hãy kiểm tra mạng.' : '',
     playback, videoReason, setVideoReason, markingUnsuitable, startUnsuitable, cancelUnsuitable,
     openVideoStep, refreshVideo, pollVideoQuietly, requestVideo, playVideo, onPlaybackError, markVideoUnsuitable, completeRun,
     watchHistoryRun,
@@ -2961,7 +3074,8 @@ function safeProfileActionError(cause: unknown): string {
     : safeParentFlowErrorMessage(cause);
 }
 
-function profileAgeEligibilityMessage(eligibility: 'legacy-read-only' | 'unavailable'): string {
+function profileAgeEligibilityMessage(eligibility: 'outside-preschool' | 'legacy-read-only' | 'unavailable'): string {
+  if (eligibility === 'outside-preschool') return safeParentFlowErrorMessage({ code: 'PROFILE_AGE_OUT_OF_SCOPE' });
   if (eligibility === 'legacy-read-only') {
     return 'Hồ sơ thuộc dải tuổi cũ (121–155 tháng), chỉ có thể xem hoặc xóa; không thể bắt đầu buổi học.';
   }

@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.horse",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con ngựa",
     "ngựa",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Ngựa là con vật to, khỏe và chạy nhanh.",
       "key_terms": [
         "ngựa",
         "chạy nhanh"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "móng",
       "min_age_months": 36,
       "text": "Móng cứng đỡ chân ngựa khi chạy.",
       "key_terms": [
         "móng",
         "chạy"
-      ]
+      ],
+      "part": "móng"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "bờm",
       "min_age_months": 36,
       "text": "Bờm là hàng lông dài trên cổ ngựa.",
       "key_terms": [
         "bờm",
         "cổ"
-      ]
+      ],
+      "part": "bờm"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "đuôi",
       "min_age_months": 36,
       "text": "Ngựa vẫy đuôi dài để xua ruồi muỗi.",
       "key_terms": [
         "đuôi",
         "xua"
-      ]
+      ],
+      "part": "đuôi"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 72,
       "text": "Ngựa có thể ngủ trong khi đang đứng.",
       "key_terms": [
         "ngủ",
         "đứng"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Ngựa giúp người chở hàng và kéo xe.",
       "key_terms": [
         "ngựa",
         "kéo xe"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -90,7 +90,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "813dea240568c54e230fe6d3602dd5fe37f7a55db13bcd229cd2b849ce713184"
 }

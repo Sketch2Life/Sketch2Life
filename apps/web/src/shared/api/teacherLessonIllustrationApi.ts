@@ -1,6 +1,6 @@
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
-import { authorizedHeaders, enc } from "./teacherHttp";
+import { authorizedHeaders, enc, mediaReadSignal } from "./teacherHttp";
 import { uploadPresentationImage, type PresentationUploadKeys } from "./teacherPresentationApi";
 
 const NO_IMAGE = "Tranh minh họa chưa thể hiển thị. Hãy tải lại giáo án.";
@@ -26,7 +26,7 @@ export const teacherLessonIllustrationApi = {
     headers.set("X-Request-ID", requestId);
     const path = `/api/lesson-library/v1/organizations/${enc(organizationId)}/lessons/${enc(lessonId)}/illustration-images/${enc(assetRef)}`;
     let response: Response;
-    try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "GET", headers, signal }); }
+    try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "GET", headers, signal: mediaReadSignal(signal) }); }
     catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") throw cause;
       throw new BackendApiError(NO_IMAGE, "NETWORK_ERROR", 0, requestId);

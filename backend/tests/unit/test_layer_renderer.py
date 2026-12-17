@@ -9,9 +9,9 @@ from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.domain.drawn_text_check import ExpectedDrawnText
 from sketch2life.domain.layer_scene import EFFECTS, MOTIONS, Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 PAPER = (247, 244, 236)
 EARS = ((0.55, 0.0, 0.8, 0.25),)
@@ -339,7 +339,7 @@ def test_frames_become_an_mp4_of_the_scene_length(tmp_path: Path) -> None:
 
 def test_unmasked_dog_ear_and_nose_labels_track_the_head_above_subtitles(monkeypatch):
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     pointers, pills = [], []
     draw_line = ImageDraw.ImageDraw.line

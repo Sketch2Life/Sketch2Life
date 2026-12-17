@@ -86,6 +86,7 @@ import {
   type StatAccent,
   type StatusTone,
 } from "../../../shared/ui";
+import { maskEmail } from "../../../shared/ui/maskEmail";
 
 type ApiHealth = { status: "ok"; service: string };
 async function readApiHealth(): Promise<ApiHealth> {
@@ -206,7 +207,7 @@ export function OrganizationsPage() {
             {managers.loading ? <p>Đang tải quản lý trường…</p> : managers.error ? <p role="alert">{managers.error} <button type="button" onClick={managers.reload}>Thử lại</button></p> : (() => {
               const assigned = (managers.data?.items ?? []).filter((account) => account.organization_ids?.includes(editing.organization_id));
               const unavailable = (managers.data?.items ?? []).some((account) => account.role === 'school_manager' && !Array.isArray(account.organization_ids));
-              return assigned.length ? <ul>{assigned.map((account) => <li key={account.account_id}><span className="pa-avatar" aria-hidden="true"><Users size={18} /></span><div><strong>{account.display_name || 'Quản lý trường'}</strong><span>{account.email || 'Chưa có email'}</span></div><Status value={account.state} /></li>)}</ul> : <p>{unavailable ? 'Chưa tải được thông tin phân công từ máy chủ.' : 'Chưa có quản lý được phân công cho trường này.'}</p>;
+              return assigned.length ? <ul>{assigned.map((account) => <li key={account.account_id}><span className="pa-avatar" aria-hidden="true"><Users size={18} /></span><div><strong>{account.display_name || 'Quản lý trường'}</strong><span>{account.email ? maskEmail(account.email) : 'Chưa có email'}</span></div><Status value={account.state} /></li>)}</ul> : <p>{unavailable ? 'Chưa tải được thông tin phân công từ máy chủ.' : 'Chưa có quản lý được phân công cho trường này.'}</p>;
             })()}
           </section>
           <Form onSubmit={() => {
@@ -887,7 +888,7 @@ export function PermissionsPage({ initialAccount }: { initialAccount?: string } 
                 <option value="">Chọn tài khoản</option>
                 {q.data?.[0].items.map((a) => (
                   <option key={a.account_id} value={a.account_id}>
-                    {a.display_name ?? a.email ?? short(a.account_id)}
+                    {a.display_name ?? (a.email ? maskEmail(a.email) : short(a.account_id))}
                     {a.account_id === q.data?.[1].account_id ? " (Bạn)" : ""}
                   </option>
                 ))}

@@ -56,6 +56,21 @@ def remix_request_fingerprint(
     )
 
 
+def lesson_age_issue(
+    content: dict[str, Any], previous: dict[str, Any] | None = None
+) -> str | None:
+    """Only an edit may retain the existing age pair. Reads and hashes stay age-neutral."""
+    ref = content.get("target_age_band_ref")
+    version = content.get("target_age_band_version")
+    if previous is not None and (ref, version) == (
+        previous.get("target_age_band_ref"), previous.get("target_age_band_version")
+    ):
+        return None
+    if ref != "age-36-71-months-v1":
+        return "target_age_band_ref"
+    return None if version == 1 else "target_age_band_version"
+
+
 def validate_content(content: dict[str, Any]) -> None:
     """Validate content invariants without framework or persistence dependencies."""
     if content.get("locale") != "vi-VN":

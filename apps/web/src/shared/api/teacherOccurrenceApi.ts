@@ -121,7 +121,7 @@ export const JOB_POLL_MAX_MS = 10_000;
 export const LIST_PAGE_LIMIT = 100;
 export const ABORT_STALE_ATTEMPTS = 3;
 // Plan limits of the backend (domain/lesson_occurrences/plan.py); the form checks them before sending.
-export const PLAN_LIMITS = { objectives: 12, objectiveChars: 1000, directionChars: 2000, safetyNotesChars: 2000 } as const;
+export const PLAN_LIMITS = { objectives: 12, objectiveChars: 1000, directionChars: 600, safetyNotesChars: 2000 } as const;
 export const JOB_POLL_MAX_TRANSIENT_FAILURES = 3;
 
 export const TERMINAL_JOB_STATES: ReadonlySet<JobState> = new Set<JobState>(["succeeded", "failed_exhausted", "blocked_unsafe", "cancelled"]);

@@ -8,7 +8,7 @@ from test_video_layers_engine import Cutter, Reader, prepared
 
 from sketch2life.domain.layer_scene import Beat, Event, LayerScene, Subject, plan_scene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 NAMES = ("tai", "mắt", "mũi", "chân", "đuôi", "cánh", "bánh xe", "râu", "vây", "đầu", "thân")
 

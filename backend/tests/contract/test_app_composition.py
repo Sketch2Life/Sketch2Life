@@ -102,6 +102,9 @@ def test_compatibility_app_preserves_baseline_route_surface() -> None:
             # FEAT-066 goal v4 T-2e-a: the Parent main activity (the list and the selection).
             "/v1/activities": ["GET"],
             "/v1/story-runs/{run_id}/activity-selection": ["POST"],
+            # FEAT-118: the Parent learning path and the drawing guide of one lesson.
+            "/api/parent/v1/learning-path": ["GET"],
+            "/api/parent/v1/learning-path/{pack_key}/guide": ["GET"],
         }
     )
     application = create_app()

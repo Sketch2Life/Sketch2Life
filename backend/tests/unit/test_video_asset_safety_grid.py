@@ -9,7 +9,7 @@ from sketch2life.application.video_pipeline.ports import VideoPipelineError
 
 
 def test_the_same_grid_contains_every_background_and_prop_on_retry():
-    from sketch2life.infrastructure.story_video.layers.safety_grid import check_asset_grid
+    from sketch2life.infrastructure.story_video.layers.core.safety_grid import check_asset_grid
 
     backgrounds = [Image.new("RGB", (32, 32), "red"), Image.new("RGB", (32, 32), "green")]
     prop = Image.new("RGBA", (32, 32), "blue")
@@ -29,7 +29,7 @@ def test_the_same_grid_contains_every_background_and_prop_on_retry():
 
 @pytest.mark.parametrize(("verdict", "calls_expected"), [("UNSAFE", 1), ("UNKNOWN", 2)])
 def test_assets_block_after_an_unsafe_verdict_or_two_unknown_verdicts(verdict, calls_expected):
-    from sketch2life.infrastructure.story_video.layers.safety_grid import check_asset_grid
+    from sketch2life.infrastructure.story_video.layers.core.safety_grid import check_asset_grid
 
     calls = []
 
@@ -74,7 +74,7 @@ def test_early_asset_failure_uses_existing_safety_blocked_outcome():
 
 
 def test_duplicate_assets_are_checked_once_across_bounded_grids():
-    from sketch2life.infrastructure.story_video.layers.safety_grid import check_asset_grid
+    from sketch2life.infrastructure.story_video.layers.core.safety_grid import check_asset_grid
 
     assets = [Image.new("RGB", (8, 8), (i, 0, 0)) for i in range(20)]
     grids = []
@@ -91,7 +91,7 @@ def test_duplicate_assets_are_checked_once_across_bounded_grids():
 
 
 def test_unknown_on_later_grid_is_retried_then_blocks():
-    from sketch2life.infrastructure.story_video.layers.safety_grid import check_asset_grid
+    from sketch2life.infrastructure.story_video.layers.core.safety_grid import check_asset_grid
 
     assets = [Image.new("RGB", (8, 8), (i, 0, 0)) for i in range(17)]
     calls = []
@@ -105,7 +105,7 @@ def test_unknown_on_later_grid_is_retried_then_blocks():
 
 
 def test_layers_without_checker_fails_closed():
-    from sketch2life.infrastructure.story_video.layers.engine import LayersSceneRenderer
+    from sketch2life.infrastructure.story_video.layers.scene.engine import LayersSceneRenderer
 
     with pytest.raises(VideoPipelineError, match="^G3_UNKNOWN$"):
         LayersSceneRenderer().check_safety_assets(())

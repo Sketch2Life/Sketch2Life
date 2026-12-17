@@ -1,0 +1,101 @@
+{
+  "card_id": "vi.jobs.chef",
+  "version": 1,
+  "status": "APPROVED",
+  "subject_labels": [
+    "đầu bếp",
+    "chú đầu bếp",
+    "cô đầu bếp"
+  ],
+  "topic_ids": [
+    "occupations"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "min_age_months": 36,
+      "text": "Đầu bếp là người nấu món ăn.",
+      "key_terms": [
+        "đầu bếp",
+        "nấu"
+      ],
+      "part": null
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Mũ cao giữ tóc không rơi vào thức ăn.",
+      "key_terms": [
+        "mũ",
+        "tóc"
+      ],
+      "part": "mũ"
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Tạp dề giúp quần áo đỡ bị bẩn.",
+      "key_terms": [
+        "tạp dề",
+        "bẩn"
+      ],
+      "part": "tạp dề"
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Đôi tay rửa sạch trước khi nấu ăn.",
+      "key_terms": [
+        "tay",
+        "rửa sạch"
+      ],
+      "part": "tay"
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Nồi và chảo giúp đầu bếp nấu chín thức ăn.",
+      "key_terms": [
+        "nồi",
+        "chảo"
+      ],
+      "part": "nồi"
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "min_age_months": 36,
+      "text": "Đầu bếp làm bữa ăn ngon cho mọi người.",
+      "key_terms": [
+        "bữa ăn",
+        "mọi người"
+      ],
+      "part": null
+    }
+  ],
+  "motion_hints": [
+    "đầu bếp khuấy nồi",
+    "đầu bếp vẫy tay"
+  ],
+  "setting": "trong bếp",
+  "sources": [
+    {
+      "title": "Đầu bếp",
+      "url": "https://vi.wikipedia.org/wiki/%C4%90%E1%BA%A7u_b%E1%BA%BFp",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "title": "Chef",
+      "url": "https://en.wikipedia.org/wiki/Chef",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "46246a1c81aeb07f91b3c854bbccbbed7230613d1ff9f80c7cfb3d41dfc4235f"
+}

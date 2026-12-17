@@ -13,6 +13,16 @@ beforeEach(() => {
   };
 });
 
+it("allows two minutes for each lesson part and completion", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({}, 200)));
+  const timer = vi.spyOn(window, "setTimeout");
+  await backendApi.uploadLessonPart("id", 1, new Blob(["a"]), 0, 0, 1, "hash");
+  expect(timer).toHaveBeenCalledWith(expect.any(Function), 120_000);
+  timer.mockClear();
+  await backendApi.completeUpload("id", "key");
+  expect(timer).toHaveBeenCalledWith(expect.any(Function), 120_000);
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

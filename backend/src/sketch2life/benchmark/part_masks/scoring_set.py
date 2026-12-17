@@ -20,7 +20,7 @@ from PIL import Image, ImageChops, ImageDraw
 from sketch2life.domain.drawing_recipe import TOUCH_DISTANCE, Recipe, Stroke, parse_recipe
 from sketch2life.domain.layer_profiles import RIG_FAMILIES
 from sketch2life.domain.layer_rig import concept_of_part, merge_boxes
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
 RECIPES: Final = Path(__file__).resolve().parents[2] / "resources" / "drawing_recipes"
 SIZE: Final = (800, 600)

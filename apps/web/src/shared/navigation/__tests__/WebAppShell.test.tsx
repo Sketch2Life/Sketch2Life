@@ -175,7 +175,7 @@ describe("cozy role shell", () => {
 
     const popover = document.querySelector(".s2l-topbar-popover") as HTMLElement;
     expect(within(popover).getByText("Anh Khoa")).toBeTruthy();
-    expect(within(popover).getByText("admin@example.com")).toBeTruthy();
+    expect(within(popover).getByText("ad***@example.com")).toBeTruthy();
     expect(within(popover).getByText("Quản trị viên")).toBeTruthy();
     expect(within(popover).queryByRole("link", { name: "Cài đặt tài khoản" })).toBeNull();
   });

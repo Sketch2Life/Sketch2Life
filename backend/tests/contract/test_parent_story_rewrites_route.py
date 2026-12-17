@@ -260,6 +260,7 @@ def test_the_published_contract_has_the_202_shapes_no_job_and_no_storage_words(
         "expected_story_revision",
         "expected_story_sha256",
         "hint",
+        "script_source",
     }
     assert schemas["RewriteStoryRequestV1"]["additionalProperties"] is False
     assert schemas["RewriteStoryRequestV1"]["properties"]["expected_story_revision"] == {

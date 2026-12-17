@@ -1,4 +1,5 @@
 import { parentConfig } from '../config';
+import { readLearningPath } from '../../application/learningPathViewModel';
 import { ParentApplicationError, type ParentApplicationErrorMetadata, type ParentSafeFieldError } from '../../application/ParentApplicationError';
 import type { ParentCapabilityId } from '../../application/ports/ParentCapabilityPorts';
 import type {
@@ -153,7 +154,7 @@ export class ParentApiUnavailableError extends ParentApiError {
 export class ParentApi implements ParentApiPort {
   constructor(
     private readonly auth: AuthTokenPort,
-    private readonly fetcher: typeof fetch = fetch,
+    private readonly fetcher: typeof fetch = (input, init) => fetch(input, init),
     private readonly apiBaseUrl: string = parentConfig.apiBaseUrl,
   ) {}
 
@@ -612,23 +613,37 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
+  // Both the gallery and group screens can retry the same invitation. The path includes the action.
+  private readonly invitationKeys = new Map<string, string>();
+
+  private async answerInvitation<T>(path: string, read: (value: unknown) => T | null): Promise<T> {
+    const key = this.invitationKeys.get(path) ?? createIdempotencyKey();
+    this.invitationKeys.set(path, key);
+    try {
+      const result = await this.readChecked(path, read, 'POST', undefined, { 'Idempotency-Key': key });
+      if (this.invitationKeys.get(path) === key) this.invitationKeys.delete(path);
+      return result;
+    } catch (cause) {
+      if (cause instanceof ParentApiError && cause.status !== undefined
+        && cause.status >= 400 && cause.status < 500 && ![408, 429].includes(cause.status)
+        && !cause.retryable && this.invitationKeys.get(path) === key) {
+        this.invitationKeys.delete(path);
+      }
+      throw cause;
+    }
+  }
+
   acceptLessonInvitation(invitationId: string) {
-    return this.request<unknown>(
+    return this.answerInvitation(
       `/api/lesson-library/v1/me/lesson-invitations/${encodeURIComponent(invitationId)}/accept`,
-      'POST',
-      undefined,
-      30_000,
-      { 'Idempotency-Key': createIdempotencyKey() },
+      (value) => value,
     );
   }
 
   declineLessonInvitation(invitationId: string) {
-    return this.request<unknown>(
+    return this.answerInvitation(
       `/api/lesson-library/v1/me/lesson-invitations/${encodeURIComponent(invitationId)}/decline`,
-      'POST',
-      undefined,
-      30_000,
-      { 'Idempotency-Key': createIdempotencyKey() },
+      (value) => value,
     );
   }
 
@@ -640,12 +655,9 @@ export class ParentApi implements ParentApiPort {
   }
 
   acceptParentGroupInvitation(membershipId: string) {
-    return this.request<unknown>(
+    return this.answerInvitation(
       `/api/lesson-library/v1/me/parent-group-invitations/${encodeURIComponent(membershipId)}/accept`,
-      'POST',
-      undefined,
-      30_000,
-      { 'Idempotency-Key': createIdempotencyKey() },
+      (value) => value,
     );
   }
 
@@ -654,12 +666,9 @@ export class ParentApi implements ParentApiPort {
   }
 
   declineParentGroupInvitation(membershipId: string): Promise<ParentGroupMembership> {
-    return this.readChecked(
+    return this.answerInvitation(
       `/api/lesson-library/v1/me/parent-group-invitations/${encodeURIComponent(membershipId)}/decline`,
       readParentGroupMembership,
-      'POST',
-      undefined,
-      { 'Idempotency-Key': createIdempotencyKey() },
     );
   }
 
@@ -768,6 +777,10 @@ export class ParentApi implements ParentApiPort {
     );
   }
 
+  getLearningPath() {
+    return this.readChecked('/api/parent/v1/learning-path', readLearningPath);
+  }
+
   getLesson(lessonId: string) {
     return this.request<LessonDetail>(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}`, 'GET');
   }
@@ -800,6 +813,12 @@ export class ParentApi implements ParentApiPort {
       '/api/parent/v1/topics/custom-subject-validation',
       'POST',
       { topic_id: input.topicId, topic: input.topic, subject: input.subject },
+    );
+  }
+
+  getPathGuide(packKey: string) {
+    return this.request<SvgTopicStrokeGuideDraftV1>(
+      `/api/parent/v1/learning-path/${encodeURIComponent(packKey)}/guide`, 'GET',
     );
   }
 
@@ -992,6 +1011,7 @@ export class ParentApi implements ParentApiPort {
       'POST',
       { product_id: productId, provider, payment_mode: 'MANUAL', return_target: 'mobile' },
       { 'Idempotency-Key': actionIdentity },
+      70_000,
     );
   }
 
@@ -1001,6 +1021,9 @@ export class ParentApi implements ParentApiPort {
       `/api/be1/v1/billing/video-quota/invoices/${encodeURIComponent(invoiceId)}/reconcile`,
       readParentQuotaReconcileResult,
       'POST',
+      undefined,
+      {},
+      70_000,
     );
   }
 
@@ -1019,8 +1042,9 @@ export class ParentApi implements ParentApiPort {
     method: 'GET' | 'POST' = 'GET',
     body?: unknown,
     headers: Record<string, string> = {},
+    timeoutMs = 30_000,
   ): Promise<T> {
-    const payload = await this.request<unknown>(path, method, body, 30_000, headers);
+    const payload = await this.request<unknown>(path, method, body, timeoutMs, headers);
     const result = reader(payload);
     if (result === null) throw new ParentApiError('INVALID_API_RESPONSE', 'local-response', 200);
     return result;
@@ -1046,7 +1070,7 @@ export class ParentApi implements ParentApiPort {
     additionalHeaders: Record<string, string> = {},
   ): Promise<T> {
     const baseUrl = this.apiBaseUrl.replace(/\/+$/, '');
-    if (!baseUrl) throw new Error('Thiếu SKETCH2LIFE_MOBILE_API_BASE_URL trong .env gốc.');
+    if (!baseUrl) throw new Error('Chưa thể kết nối dịch vụ. Hãy liên hệ bộ phận hỗ trợ.');
     const requestId = createRequestId();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -1113,13 +1137,13 @@ function apiErrorMessage(code: string): string {
     PROVIDER_UNAVAILABLE: 'Dịch vụ tạo nội dung hiện chưa khả dụng. Hãy thử lại sau.',
     INVALID_LIMIT: 'Không thể tải danh sách hồ sơ lúc này.',
     ROUTE_NOT_MOUNTED: 'Tính năng này chưa sẵn sàng.',
-    CAPABILITY_UNAVAILABLE: 'Tính năng này chưa có tuyến dịch vụ được xác nhận.',
+    CAPABILITY_UNAVAILABLE: 'Tính năng này chưa sẵn sàng.',
     IDEMPOTENCY_KEY_INVALID: 'Thao tác chưa thể gửi. Vui lòng bắt đầu lại thao tác.',
     PARENT_PROFILE_NOT_AUTHORIZED: 'Hồ sơ chưa có quyền xử lý dữ liệu còn hiệu lực.',
     PARENT_STORY_ACTIVE_RUN_EXISTS: 'Hồ sơ đang có một buổi học chưa hoàn tất.',
-    MODAL_OUTCOME_UNKNOWN: 'Modal chưa xác nhận kết quả. Không tự gửi lại yêu cầu này.',
-    MODAL_MODEL_OUTPUT_INVALID: 'AI đã phản hồi nhưng dữ liệu không đúng cấu trúc yêu cầu.',
-    MODAL_MODEL_REVISION_MISMATCH: 'Phiên bản model trả về không khớp cấu hình.',
+    MODAL_OUTCOME_UNKNOWN: 'Chưa rõ kết quả. Hãy kiểm tra lại trạng thái trước khi gửi lại.',
+    MODAL_MODEL_OUTPUT_INVALID: 'Chưa nhận được nội dung phù hợp. Hãy kiểm tra lại sau.',
+    MODAL_MODEL_REVISION_MISMATCH: 'Dịch vụ tạo nội dung tạm thời gián đoạn. Hãy thử lại sau.',
     MODAL_FUNCTION_UNAVAILABLE: 'Dịch vụ AI hiện chưa sẵn sàng.',
   };
   return messages[code] ?? 'Yêu cầu chưa hoàn tất. Vui lòng kiểm tra lại rồi thử lại sau.';

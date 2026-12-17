@@ -5,9 +5,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from test_layer_bend import PAPER
 from test_layer_legs import BLACK, outlined
 
-from sketch2life.infrastructure.story_video.layers.bend import build_bending_rig
-from sketch2life.infrastructure.story_video.layers.cutout import binary, ink_of
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.bend import build_bending_rig
+from sketch2life.infrastructure.story_video.layers.core.cutout import binary, ink_of
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
 _FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "day43_foot"
 _PHOTO_PAPER = (204, 203, 207)

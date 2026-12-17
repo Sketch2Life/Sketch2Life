@@ -3,7 +3,7 @@ from motion_drawings import BIRD_PARTS, bird_drawing
 from PIL import Image, ImageOps
 from test_video_layers_engine import Reader, job
 
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 
 
 def test_winged_subject_fits_character_size():
@@ -18,7 +18,7 @@ def test_winged_subject_fits_character_size():
 
 @pytest.mark.parametrize("poor_masks", [False, True])
 def test_bird_cut_keeps_feet_and_leaves_perch_and_sky_on_paper(poor_masks):
-    from sketch2life.infrastructure.story_video.layers.parts import PartMask
+    from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
     drawing = bird_drawing()
 
@@ -47,7 +47,7 @@ def test_bird_cut_keeps_feet_and_leaves_perch_and_sky_on_paper(poor_masks):
 
 class BirdCutter:
     def __init__(self, drawing, poor=False, *, mirrored=False):
-        from sketch2life.infrastructure.story_video.layers.art import photo_paper_bounds
+        from sketch2life.infrastructure.story_video.layers.core.art import photo_paper_bounds
 
         self.size = drawing.size
         self.paper_origin = photo_paper_bounds(drawing)[:2]
@@ -57,7 +57,7 @@ class BirdCutter:
     def cut(self, crop, boxes, window):
         from PIL import ImageDraw
 
-        from sketch2life.infrastructure.story_video.layers.parts import PartMask
+        from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
         outlines = BIRD_PARTS
         if self.poor:
@@ -109,7 +109,7 @@ def test_bird_wing_and_feet_move_with_representative_masks():
 def test_narrated_bird_ball_play_hops_and_pecks_without_a_painted_prop():
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import SceneWords
-    from sketch2life.infrastructure.story_video.layers.engine import setting_of
+    from sketch2life.infrastructure.story_video.layers.scene.engine import setting_of
 
     drawing = bird_drawing()
     assets = LayersScenePreparation(reader=Reader("wings"), size=(640, 360)).prepare(
@@ -133,7 +133,7 @@ def test_bird_landing_lines_up_to_the_drawn_perch_and_settles():
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Proposal, SceneWords
-    from sketch2life.infrastructure.story_video.layers.engine import setting_of
+    from sketch2life.infrastructure.story_video.layers.scene.engine import setting_of
 
     class LeftReader(Reader):
         def read(self, crop):
@@ -198,7 +198,7 @@ def test_bird_perch_reaches_the_frame_edge_and_supports_both_feet(facing):
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Proposal, SceneWords
-    from sketch2life.infrastructure.story_video.layers.engine import setting_of
+    from sketch2life.infrastructure.story_video.layers.scene.engine import setting_of
 
     class FacingReader(Reader):
         def read(self, crop):
@@ -292,7 +292,7 @@ def test_lifted_wing_reveals_the_drawings_diagonal_crayon_strokes(mask_offset):
 
     class OffsetWingCutter(BirdCutter):
         def cut(self, crop, boxes, window):
-            from sketch2life.infrastructure.story_video.layers.parts import PartMask
+            from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
             return [
                 PartMask(part.concept, ImageChops.offset(part.mask, mask_offset, 0))
@@ -321,8 +321,8 @@ def _perched_bird(facing, events=(), *, painted=False, foot_drop=0):
 
     from sketch2life.domain.layer_scene import LayerScene
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
+    from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     class FacingReader(Reader):
         def read(self, crop):
@@ -347,7 +347,7 @@ def _perched_bird(facing, events=(), *, painted=False, foot_drop=0):
 @pytest.mark.parametrize("facing", ["left", "right"])
 @pytest.mark.parametrize("painted", [False, True])
 def test_bird_toes_touch_the_branch_and_leaves_connect_to_the_wood(facing, painted):
-    from sketch2life.infrastructure.story_video.layers.cutout import binary, pieces_of
+    from sketch2life.infrastructure.story_video.layers.core.cutout import binary, pieces_of
 
     renderer, scene, setting = _perched_bird(facing, painted=painted, foot_drop=5)
     branch = setting.things[0]

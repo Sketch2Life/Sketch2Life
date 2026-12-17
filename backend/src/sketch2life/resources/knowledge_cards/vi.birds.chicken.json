@@ -1,7 +1,7 @@
 {
   "card_id": "vi.birds.chicken",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con gà",
     "gà",
@@ -18,68 +18,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Gà là loài chim được người nuôi ở nhiều nơi.",
       "key_terms": [
         "gà",
         "nuôi"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "mỏ",
       "min_age_months": 36,
       "text": "Gà dùng mỏ nhọn để mổ hạt.",
       "key_terms": [
         "mỏ",
         "hạt"
-      ]
+      ],
+      "part": "mỏ"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Chân có móng giúp gà bới đất tìm mồi.",
       "key_terms": [
         "chân",
         "bới"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "mào",
       "min_age_months": 36,
       "text": "Mào đỏ nằm trên đầu gà.",
       "key_terms": [
         "mào",
         "đầu"
-      ]
+      ],
+      "part": "mào"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Gà mẹ xòe cánh ủ ấm cho gà con.",
       "key_terms": [
         "cánh",
         "ủ ấm"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Gà đẻ trứng cho người và bắt sâu trong vườn.",
       "key_terms": [
         "trứng",
         "bắt sâu"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -99,7 +99,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "2df066998ad751f91d206445c36f9e33f6ad2d5e3301e6704b7fcc3e139296d8"
 }

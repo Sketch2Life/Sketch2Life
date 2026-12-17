@@ -1,0 +1,830 @@
+{
+  "operation": {
+    "tags": [
+      "Parent learning path v1"
+    ],
+    "summary": "Get Learning Path Guide",
+    "operationId": "get_learning_path_guide_api_parent_v1_learning_path__pack_key__guide_get",
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "pack_key",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "title": "Pack Key"
+        }
+      },
+      {
+        "name": "X-Web-Session-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "X-Web-Session-Id"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/SvgTopicStrokeGuideSourceDraftResponseV1"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Parent required"
+      },
+      "404": {
+        "description": "Guide not found"
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "HTTPValidationError": {
+      "properties": {
+        "detail": {
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          },
+          "type": "array",
+          "title": "Detail"
+        }
+      },
+      "type": "object",
+      "title": "HTTPValidationError"
+    },
+    "SvgDocumentV1": {
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "SvgDocumentV1",
+          "title": "Schema Version",
+          "default": "SvgDocumentV1"
+        },
+        "view_box": {
+          "type": "string",
+          "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+          "title": "View Box"
+        },
+        "paths": {
+          "items": {
+            "$ref": "#/components/schemas/SvgPathV1"
+          },
+          "type": "array",
+          "maxItems": 400,
+          "minItems": 1,
+          "title": "Paths"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "view_box",
+        "paths"
+      ],
+      "title": "SvgDocumentV1"
+    },
+    "SvgModelProvenanceV1": {
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Id"
+        },
+        "revision": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Revision"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "id",
+        "revision"
+      ],
+      "title": "SvgModelProvenanceV1"
+    },
+    "SvgPathV1": {
+      "properties": {
+        "path_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Path Id"
+        },
+        "d": {
+          "type": "string",
+          "maxLength": 8192,
+          "minLength": 1,
+          "title": "D"
+        },
+        "fill": {
+          "type": "string",
+          "title": "Fill"
+        },
+        "stroke": {
+          "type": "string",
+          "title": "Stroke"
+        },
+        "stroke_width": {
+          "type": "number",
+          "maximum": 64.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Stroke Width"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "path_id",
+        "d",
+        "fill",
+        "stroke",
+        "stroke_width"
+      ],
+      "title": "SvgPathV1"
+    },
+    "SvgReferenceIllustrationDocumentV1": {
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "SvgReferenceIllustrationV1",
+          "title": "Schema Version",
+          "default": "SvgReferenceIllustrationV1"
+        },
+        "view_box": {
+          "type": "string",
+          "pattern": "^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)? [+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?$",
+          "title": "View Box"
+        },
+        "paths": {
+          "items": {
+            "$ref": "#/components/schemas/SvgReferenceIllustrationPathV1"
+          },
+          "type": "array",
+          "maxItems": 400,
+          "minItems": 1,
+          "title": "Paths"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "view_box",
+        "paths"
+      ],
+      "title": "SvgReferenceIllustrationDocumentV1"
+    },
+    "SvgReferenceIllustrationPathV1": {
+      "properties": {
+        "path_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Path Id"
+        },
+        "d": {
+          "type": "string",
+          "maxLength": 32768,
+          "minLength": 1,
+          "title": "D"
+        },
+        "fill": {
+          "type": "string",
+          "pattern": "^(?:none|#[0-9a-fA-F]{6})$",
+          "title": "Fill"
+        },
+        "stroke": {
+          "type": "string",
+          "pattern": "^(?:none|#[0-9a-fA-F]{6})$",
+          "title": "Stroke"
+        },
+        "stroke_width": {
+          "type": "number",
+          "maximum": 64.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Stroke Width"
+        },
+        "stroke_linecap": {
+          "type": "string",
+          "enum": [
+            "butt",
+            "round",
+            "square"
+          ],
+          "title": "Stroke Linecap",
+          "default": "round"
+        },
+        "stroke_linejoin": {
+          "type": "string",
+          "enum": [
+            "miter",
+            "round",
+            "bevel"
+          ],
+          "title": "Stroke Linejoin",
+          "default": "round"
+        },
+        "stroke_miterlimit": {
+          "type": "number",
+          "maximum": 10.0,
+          "minimum": 1.0,
+          "title": "Stroke Miterlimit",
+          "default": 4
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "path_id",
+        "d",
+        "fill",
+        "stroke",
+        "stroke_width"
+      ],
+      "title": "SvgReferenceIllustrationPathV1"
+    },
+    "SvgReferenceSourceProvenanceV1": {
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Asset Id"
+        },
+        "dataset_name": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Dataset Name"
+        },
+        "dataset_revision": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Dataset Revision"
+        },
+        "dataset_doi": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80,
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dataset Doi"
+        },
+        "dataset_uri": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Dataset Uri"
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Source Sha256"
+        },
+        "license_id": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "License Id"
+        },
+        "license_uri": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https://",
+          "title": "License Uri"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "asset_id",
+        "dataset_name",
+        "dataset_revision",
+        "source_sha256",
+        "license_id",
+        "license_uri"
+      ],
+      "title": "SvgReferenceSourceProvenanceV1"
+    },
+    "SvgTopicStrokeGuideDerivationV1": {
+      "properties": {
+        "engine_id": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Engine Id"
+        },
+        "engine_revision": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Engine Revision"
+        },
+        "source_guide_uri": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https://"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Guide Uri"
+        },
+        "source_guide_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Guide Sha256"
+        },
+        "method": {
+          "type": "string",
+          "enum": [
+            "MANUAL_HEN_DRAWING_SEQUENCE_V5",
+            "REFERENCE_ALIGNED_CHILD_DRAWING_SEQUENCE_V6",
+            "EXACT_SOURCE_PATH_SEQUENCE_V7",
+            "OPENMOJI_SOURCE_SHAPE_TO_PATH_V1",
+            "OPENCLIPART_SOURCE_CONTOUR_TO_DRAW_PATH_V1",
+            "QWEN_OPENCLIPART_SOURCE_PATH_SEQUENCE_V1",
+            "AUTHORED_SHAPE_RECIPE_V1"
+          ],
+          "title": "Method"
+        },
+        "source_path_count": {
+          "type": "integer",
+          "maximum": 5000.0,
+          "minimum": 1.0,
+          "title": "Source Path Count"
+        },
+        "path_lineage": {
+          "items": {
+            "$ref": "#/components/schemas/SvgTopicStrokeGuidePathLineageV1"
+          },
+          "type": "array",
+          "maxItems": 400,
+          "minItems": 1,
+          "title": "Path Lineage"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "engine_id",
+        "engine_revision",
+        "method",
+        "source_path_count",
+        "path_lineage"
+      ],
+      "title": "SvgTopicStrokeGuideDerivationV1"
+    },
+    "SvgTopicStrokeGuidePartV1": {
+      "properties": {
+        "part_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Part Id"
+        },
+        "label_vi": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Label Vi"
+        },
+        "path_ids": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Path Ids"
+        },
+        "depends_on": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 32,
+          "title": "Depends On"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "part_id",
+        "label_vi",
+        "path_ids"
+      ],
+      "title": "SvgTopicStrokeGuidePartV1"
+    },
+    "SvgTopicStrokeGuidePathLineageV1": {
+      "properties": {
+        "derived_path_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Derived Path Id"
+        },
+        "source_path_ids": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Source Path Ids"
+        },
+        "feature_vi": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Feature Vi"
+        },
+        "operation": {
+          "type": "string",
+          "enum": [
+            "MANUAL_HEN_DRAWING_SEQUENCE_V5",
+            "REFERENCE_ALIGNED_CHILD_DRAWING_SEQUENCE_V6",
+            "EXACT_SOURCE_PATH_SEQUENCE_V7",
+            "OPENMOJI_SOURCE_SHAPE_TO_PATH_V1",
+            "OPENCLIPART_SOURCE_CONTOUR_TO_DRAW_PATH_V1",
+            "QWEN_OPENCLIPART_SOURCE_PATH_SEQUENCE_V1",
+            "AUTHORED_SHAPE_RECIPE_V1"
+          ],
+          "title": "Operation"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "derived_path_id",
+        "source_path_ids",
+        "feature_vi",
+        "operation"
+      ],
+      "title": "SvgTopicStrokeGuidePathLineageV1"
+    },
+    "SvgTopicStrokeGuideSourceDraftResponseV1": {
+      "properties": {
+        "contract": {
+          "type": "string",
+          "const": "SvgTopicStrokeGuideSourceDraftV1",
+          "title": "Contract",
+          "default": "SvgTopicStrokeGuideSourceDraftV1"
+        },
+        "request_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Request Id"
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 2,
+          "title": "Topic"
+        },
+        "intended_subject": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 160,
+              "minLength": 2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Intended Subject"
+        },
+        "status": {
+          "type": "string",
+          "const": "DRAFT",
+          "title": "Status"
+        },
+        "review_required": {
+          "type": "boolean",
+          "const": true,
+          "title": "Review Required"
+        },
+        "persisted": {
+          "type": "boolean",
+          "const": false,
+          "title": "Persisted"
+        },
+        "generation_source": {
+          "type": "string",
+          "enum": [
+            "CURATED_SOURCE_DERIVATION",
+            "QWEN_SOURCE_PATH_DERIVATION"
+          ],
+          "title": "Generation Source"
+        },
+        "model": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/SvgModelProvenanceV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "modal_call_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 96,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Modal Call Id"
+        },
+        "derivation": {
+          "$ref": "#/components/schemas/SvgTopicStrokeGuideDerivationV1"
+        },
+        "reference_source": {
+          "$ref": "#/components/schemas/SvgReferenceSourceProvenanceV1"
+        },
+        "reference_illustration": {
+          "$ref": "#/components/schemas/SvgReferenceIllustrationDocumentV1"
+        },
+        "document": {
+          "$ref": "#/components/schemas/SvgDocumentV1"
+        },
+        "document_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Document Sha256"
+        },
+        "guide": {
+          "$ref": "#/components/schemas/SvgTopicStrokeGuideV1"
+        },
+        "path_count": {
+          "type": "integer",
+          "maximum": 400.0,
+          "minimum": 1.0,
+          "title": "Path Count"
+        },
+        "stage_count": {
+          "type": "integer",
+          "maximum": 8.0,
+          "minimum": 4.0,
+          "title": "Stage Count"
+        },
+        "quality_gates_passed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "maxItems": 16,
+          "minItems": 4,
+          "title": "Quality Gates Passed"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "request_id",
+        "topic",
+        "status",
+        "review_required",
+        "persisted",
+        "generation_source",
+        "derivation",
+        "reference_source",
+        "reference_illustration",
+        "document",
+        "document_sha256",
+        "guide",
+        "path_count",
+        "stage_count",
+        "quality_gates_passed"
+      ],
+      "title": "SvgTopicStrokeGuideSourceDraftResponseV1"
+    },
+    "SvgTopicStrokeGuideStageV1": {
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "maximum": 8.0,
+          "minimum": 1.0,
+          "title": "Step Index"
+        },
+        "instruction_vi": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Instruction Vi"
+        },
+        "part_ids": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Part Ids"
+        },
+        "new_path_ids": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "New Path Ids"
+        },
+        "animation_order": {
+          "items": {
+            "type": "string",
+            "maxLength": 96,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$"
+          },
+          "type": "array",
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Animation Order"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "step_index",
+        "instruction_vi",
+        "part_ids",
+        "new_path_ids",
+        "animation_order"
+      ],
+      "title": "SvgTopicStrokeGuideStageV1"
+    },
+    "SvgTopicStrokeGuideV1": {
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "SvgTopicStrokeGuideV1",
+          "title": "Schema Version",
+          "default": "SvgTopicStrokeGuideV1"
+        },
+        "guide_id": {
+          "type": "string",
+          "maxLength": 96,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Guide Id"
+        },
+        "title_vi": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title Vi"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/components/schemas/SvgTopicStrokeGuidePartV1"
+          },
+          "type": "array",
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Parts"
+        },
+        "stages": {
+          "items": {
+            "$ref": "#/components/schemas/SvgTopicStrokeGuideStageV1"
+          },
+          "type": "array",
+          "maxItems": 8,
+          "minItems": 4,
+          "title": "Stages"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "guide_id",
+        "title_vi",
+        "parts",
+        "stages"
+      ],
+      "title": "SvgTopicStrokeGuideV1"
+    },
+    "ValidationError": {
+      "properties": {
+        "loc": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "type": "array",
+          "title": "Location"
+        },
+        "msg": {
+          "type": "string",
+          "title": "Message"
+        },
+        "type": {
+          "type": "string",
+          "title": "Error Type"
+        },
+        "input": {
+          "title": "Input"
+        },
+        "ctx": {
+          "type": "object",
+          "title": "Context"
+        }
+      },
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "title": "ValidationError"
+    }
+  }
+}

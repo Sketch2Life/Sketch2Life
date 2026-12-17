@@ -21,6 +21,7 @@ MOTIONS: Final = ("rest", "travel", "float", "hop", "sway", "spin")
 EFFECTS: Final = ("none", "dust", "bubbles", "rain", "stars", "clouds", "leaves", "sparkles")
 INVITATION_TEXT: Final = "Mình cùng đếm nhé"
 _REVEAL_MS: Final = 1_500
+_COUNT_IN_MS: Final = 320  # one more number of a count
 _STACKED: Final = 0.5
 _CHANGE_WORDS: Final = ("lớn lên", "mọc", "rụng", "trở thành", "biến thành", "nở")
 _COMPARE_WORDS: Final = (
@@ -70,6 +71,10 @@ class Beat:
     part: str | None = None
     visible_part: bool = False  # the director checked the part against the drawing description
     sentence_end_ms: int | None = None  # a sentence may span more than one spoken clause
+    # When each word is heard, from ``start_ms``, read from the voice; empty when not known.
+    words_ms: tuple[tuple[int, int], ...] = ()
+    # When a real call (a bark, a toot) joined to the clause is loud, from ``start_ms``.
+    calls_ms: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,6 +115,8 @@ class LayerScene:
     events: tuple[Event, ...]
     reveal: bool = False
     invitation: tuple[int, int] | None = None
+    flap_along: tuple[tuple[int, int], ...] = ()
+    is_last: bool = False
 
 
 def _normal(value: str) -> str:
@@ -233,7 +240,12 @@ def _trigger_ms(beat: Beat, trigger: str) -> int:
 def _timed(events: Sequence[Event], duration_ms: int) -> tuple[Event, ...]:
     ordered = sorted(events, key=lambda event: event.start_ms)
     # Reserve room for later labels before deciding how long each may stay.
-    minimums = [0 if event.template == "name" else 2000 for event in ordered]
+    # A count also needs the time its numbers take to come, one by one, before the total rests.
+    minimums = [
+        0 if event.template == "name"
+        else 2000 + (_COUNT_IN_MS * (event.count - 1) if event.template == "count" else 0)
+        for event in ordered
+    ]
     latest = [duration_ms] * (len(ordered) + 1)
     for index in range(len(ordered) - 1, -1, -1):
         latest[index] = max(0, latest[index + 1] - minimums[index])
@@ -285,13 +297,64 @@ def plan_scene(
         events.append(replace(event, start_ms=start, end_ms=end, spoken_end_ms=spoken_end))
     if not events and is_first:
         events = [Event("name", min(_REVEAL_MS, duration_ms), 0, subject.name)]
+    timed = _timed(events, duration_ms)
+    # A part shown is put away before the next sentence is heard, so its mark is not still on
+    # the subject when the words already tell it to do something else; never while the words
+    # that name it are still being said.
+    heard = sorted({beat.start_ms for beat in beats})
+    put_away = []
+    for event in timed:
+        # The words that name it: the last ones begun by the time it is shown, or the first
+        # ones when it is shown before any words begin (its mark may come up a little early).
+        naming = max((start for start in heard if start <= event.start_ms),
+                     default=heard[0] if heard else event.start_ms)
+        following = next((start for start in heard if start > naming), None)
+        said_until = max(
+            (beat.end_ms for beat in beats if beat.start_ms <= naming), default=0,
+        )
+        if (event.template == "part" and following is not None
+                and following - _PUT_AWAY_MS < event.end_ms):
+            end = max(following - _PUT_AWAY_MS, min(said_until, event.end_ms), event.start_ms + 1)
+            event = replace(event, end_ms=end)
+        put_away.append(event)
+    timed = tuple(put_away)
     return LayerScene(
         duration_ms=duration_ms,
         motion=subject.motion,
         effect=subject.effect,
-        events=_timed(events, duration_ms),
+        events=timed,
         reveal=is_first,
+        is_last=is_last,
+        flap_along=_flap_along(beats, duration_ms),
     )
+
+
+_PUT_AWAY_MS: Final = 300  # a part's mark fades out over this long, gone when the next is heard
+_FLAP_PAUSE_MS: Final = 4_000  # the longest the wings go on flapping after the invitation
+
+
+def _flap_along(beats: Sequence[Beat], duration_ms: int) -> tuple[tuple[int, int], ...]:
+    """When the wings flap with the child: while the invitation is spoken and through the pause
+    left after it, in which the child flaps along. Without this the pause is a still picture.
+    """
+
+    spans = []
+    ordered = sorted(beats, key=lambda beat: beat.start_ms)
+    for number, beat in enumerate(ordered):
+        if not _said(beat.text, "vỗ cánh") or not any(
+            _said(beat.text, cue) for cue in ("cùng", "hãy", "thử", "nhé")
+        ):
+            continue
+        spoken = min(beat.end_ms, duration_ms)
+        following = min(
+            (later.start_ms for later in ordered[number + 1:] if later.start_ms >= spoken),
+            default=duration_ms,
+        )
+        until = min(following, spoken + _FLAP_PAUSE_MS)
+        # Whole flaps of one second each, so that the wings are open again when it ends.
+        until = beat.start_ms + (until - beat.start_ms) // 1000 * 1000
+        spans.append((beat.start_ms, max(spoken, until)))
+    return tuple(spans)
 
 
 __all__ = [

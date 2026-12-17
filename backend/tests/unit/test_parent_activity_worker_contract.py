@@ -13,6 +13,12 @@ if str(REPOSITORY_ROOT) not in sys.path:
 
 from deployment.modal.srs_v23 import language_audio_app as worker  # noqa: E402
 
+from sketch2life.application.ports.parent_activity_catalog import (  # noqa: E402
+    ParentActivityLesson,
+)
+from sketch2life.application.services.parent_activity_suggestions import (  # noqa: E402
+    ParentActivitySuggestionService,
+)
 from sketch2life.contracts.schemas.modal_ai import (  # noqa: E402
     PARENT_ACTIVITY_DETAIL_TEXT_MAX_LENGTH,
     ParentActivityFallbackDraftV1,
@@ -260,3 +266,47 @@ def test_backend_contract_accepts_one_to_five_fallback_drafts_and_rejects_six_or
             ParentActivitySuggestionWorkerResponseV2.model_validate(
                 {**payload, "fallback_activities": bad}
             )
+
+
+def test_worker_accepts_the_activity_context_built_from_a_very_long_lesson() -> None:
+    activity = {
+        "title": "Quan sát bướm trong vườn",
+        "objective": "Quan sát cánh bướm và các hình dạng trong khu vườn.",
+        "materials_text": "Giấy và bút sáp tùy chọn.",
+        "preparation_text": "Người lớn chọn khu vườn an toàn và chuẩn bị giấy.",
+        "instructions_text": (
+            "Ngoài trời trong vườn, trẻ tự chọn vị trí để quan sát bướm. "
+            + "Người lớn ở cạnh mời trẻ mô tả điều con nhìn thấy. " * 40
+        ),
+        "observation_notes": "Ghi nhận trẻ chọn quan sát màu sắc hay chuyển động.",
+        "safety_notes": "Không chạm hoặc bắt côn trùng; luôn có người lớn giám sát.",
+        "activity_kind": "outdoor",
+    }
+    lesson = ParentActivityLesson(
+        lesson_id="lesson-1",
+        version_id="version-1",
+        version_no=1,
+        content_sha256="a" * 64,
+        title="Bài học về bướm",
+        topic="Bướm trong khu vườn",
+        drawing_subject="Bướm",
+        target_age_band_ref="age-72-107-months-v1",
+        target_age_band_version=1,
+        access_source="PUBLIC",
+        activities=(activity,),
+    )
+
+    class _Catalog:
+        def list_accessible_lessons(self, *, parent_principal_ref: str):
+            return (lesson,)
+
+    prepared = ParentActivitySuggestionService(_Catalog()).prepare(
+        parent_principal_ref="synthetic-parent",
+        context_snapshot={"age_months": 72},
+        subject_label="Bướm",
+        visible_features=["cánh đối xứng"],
+        pinned_lesson_snapshot=None,
+    )
+
+    assert len(prepared.worker_input["candidate_activities"]) == 1
+    worker._validate_parent_activity_suggestion_input(prepared.worker_input)

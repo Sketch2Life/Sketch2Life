@@ -3,9 +3,9 @@ from test_layer_renderer import _scene
 
 from sketch2life.domain.layer_scene import Event
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 
 def test_grounded_count_recovers_feet_and_reveals_badges_individually():
@@ -75,8 +75,8 @@ def test_part_labels_point_at_torso_tail_ear_and_nose(monkeypatch):
 
 
 def test_angled_leg_keeps_its_narrow_hip_join_connected():
-    from sketch2life.infrastructure.story_video.layers.bend import Bend, BendingRig, _leg
-    from sketch2life.infrastructure.story_video.layers.cutout import components
+    from sketch2life.infrastructure.story_video.layers.core.bend import Bend, BendingRig, _leg
+    from sketch2life.infrastructure.story_video.layers.core.cutout import components
 
     base = Image.new("RGBA", (100, 100))
     ImageDraw.Draw(base).rectangle((0, 0, 40, 34), fill="brown")
@@ -112,7 +112,7 @@ def test_walk_uses_diagonals_and_bobs_above_planted_feet():
         boxes.append((y + top, y + bottom))
     tops, soles = zip(*boxes, strict=True)
     assert set(soles) == {round(size[1] * setting.backdrop.ground_y)}
-    assert max(tops) - min(tops) in (2, 3)
+    assert max(tops) - min(tops) in (3, 4, 5)  # FEAT-118 P15: a larger rise
 
     at_stop = [renderer._pose(scene, ms, 1)[0] for ms in (4900, 5250, 5600)]
     assert len({image.tobytes() for image in at_stop}) > 1

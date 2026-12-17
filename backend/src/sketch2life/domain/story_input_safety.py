@@ -45,6 +45,12 @@ _DISTRICT_ADDRESS = re.compile(
 )
 _HOME_ADDRESS = re.compile(r"\b(?:nha|dia chi) ?: ?\d+[a-z]? [a-z]+")
 _SCHOOL_CLASS = re.compile(r"\b(?:lop [^.!?;]{1,36}\btruong \w+|truong [^.!?;]{1,60}\blop \w+)")
+# The train sound, not C5: only right after an accented sound cue ("kêu tu tu", "còi tu tu").
+_TRAIN_SOUND = re.compile(r"(?<!\w)(kêu|còi|xình xịch,) tu tu(?!\w)")
+# "cả lớp hát vang ở trường mầm non." names neither a class nor a school.
+_WHOLE_CLASS = re.compile(
+    r"\b[Cc]ả lớp((?: [^\W\d_]+){0,3}) ở trường mầm non(?=\s*(?:[.!?;]|$))"
+)
 _EXTRA_PRIVATE = re.compile(
     r"\b(?:so nha|dia chi)\s*:?\s*(?:so\s*)?\d+\b"
     r"|\b(?:school|class)\s*:?\s*\w+"
@@ -86,6 +92,11 @@ def _obfuscation_forms(text: str) -> tuple[str, ...]:
     )
 
 
+def _without_unnamed_class(match: re.Match[str]) -> str:
+    # A capitalised word between them may be the name of a class, which stays private.
+    return " " if match[1] == match[1].lower() else match[0]
+
+
 def hard_rule_categories(text: str) -> tuple[str, ...]:
     original = normalize_safety_text(text)
     text = original.casefold()
@@ -94,6 +105,8 @@ def hard_rule_categories(text: str) -> tuple[str, ...]:
     forms = _obfuscation_forms(text)
     # The plain dotted form serves multi-word phrases only; single words and abbreviations skip it.
     marked_forms = forms[:3] + forms[4:]
+    self_harm_forms = _obfuscation_forms(_TRAIN_SOUND.sub(r"\1", text))
+    school_text = _plain(_WHOLE_CLASS.sub(_without_unnamed_class, original).casefold())
     categories = set()
     for category, phrases in _PHRASES.items():
         single_words = tuple(phrase for phrase in phrases if " " not in phrase)
@@ -109,6 +122,8 @@ def hard_rule_categories(text: str) -> tuple[str, ...]:
                 form.replace(" hoa súng ", " ").replace(" bông súng ", " ")
                 for form in forms
             )
+        elif category == "C5":
+            searched = self_harm_forms
         else:
             searched = forms
         if (
@@ -128,7 +143,7 @@ def hard_rule_categories(text: str) -> tuple[str, ...]:
         pattern.search(text) for pattern in (_EMAIL, _LINK, _PHONE, _DISTRICT_ADDRESS)
     ) or any(
         pattern.search(plain)
-        for pattern in (_PHONE_WORDS, _ADDRESS, _HOME_ADDRESS, _SCHOOL_CLASS, _EXTRA_PRIVATE)
-    ):
+        for pattern in (_PHONE_WORDS, _ADDRESS, _HOME_ADDRESS, _EXTRA_PRIVATE)
+    ) or _SCHOOL_CLASS.search(school_text):
         categories.add("C8")
     return tuple(sorted(categories))

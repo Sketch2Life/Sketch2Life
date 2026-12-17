@@ -5,14 +5,14 @@ from __future__ import annotations
 from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
-from sketch2life.infrastructure.story_video.layers.cutout import (
+from sketch2life.infrastructure.story_video.layers.core.cutout import (
     clean_masks,
     components,
     crossing_lines,
     fill_hidden,
     ink_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
 PAPER = (247, 244, 236)
 SIZE = (200, 120)

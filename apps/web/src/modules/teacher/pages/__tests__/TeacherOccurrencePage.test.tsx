@@ -393,7 +393,14 @@ describe("TeacherOccurrencePage: plan form limits and field errors", () => {
     expect(save.disabled).toBe(true);
     fireEvent.change(objectives, { target: { value: "x".repeat(1000) } });
     expect(save.disabled).toBe(false);
-    expect((screen.getByLabelText(/Hướng dẫn cho giáo viên/) as HTMLTextAreaElement).maxLength).toBe(2000);
+    const direction = screen.getByLabelText(/Hướng dẫn cho giáo viên/) as HTMLTextAreaElement;
+    expect(direction.maxLength).toBe(600);
+    expect(screen.getByText(/6 mục tiêu đầu, mỗi mục 200 ký tự, được dùng cho câu chuyện/)).toBeTruthy();
+    fireEvent.change(direction, { target: { value: "đ".repeat(600) } });
+    expect(screen.getByText("600/600 ký tự")).toBeTruthy();
+    expect(save.disabled).toBe(false);
+    fireEvent.change(direction, { target: { value: "đ".repeat(601) } });
+    expect(save.disabled).toBe(true);
     expect((screen.getByLabelText(/Ghi chú an toàn/) as HTMLTextAreaElement).maxLength).toBe(2000);
     expect(create).not.toHaveBeenCalled();
   });
@@ -675,7 +682,7 @@ describe("TeacherOccurrencePage: pinned plan activities", () => {
 
 describe("TeacherOccurrencePage: plan revisions", () => {
   it("creates a plan revision from the selected one, keeping its lesson activities, against the current head", async () => {
-    const head = { ...planOf(2), activities: [
+    const head = { ...planOf(2), teacher_direction: "a".repeat(2000), activities: [
       { order: 1, kind: "LESSON" as const, lesson_activity_id: "act-1", title: "Dạo vườn", description: null, snapshot_hash: HASH, checklist_required: false, checklist_version: null, confirmed: true },
       { order: 2, kind: "LESSON" as const, lesson_activity_id: "retired-act", title: "Hoạt động cũ", description: null, snapshot_hash: HASH, checklist_required: false, checklist_version: null, confirmed: true },
     ] };
@@ -691,6 +698,8 @@ describe("TeacherOccurrencePage: plan revisions", () => {
     fireEvent.click((await screen.findByText("Kế hoạch", { selector: "summary strong" })).closest("summary")!);
     fireEvent.click(await screen.findByRole("button", { name: /Phiên bản 2 · Bản nháp/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Tạo bản mới từ bản này" }));
+    expect(screen.getByText("Chỉ 600 ký tự đầu được dùng cho câu chuyện")).toBeTruthy();
+    expect((screen.getByLabelText(/Hướng dẫn cho giáo viên/) as HTMLTextAreaElement).value).toBe("a".repeat(2000));
     const copiedActivity = await screen.findByRole("checkbox", { name: /Dạo vườn/ }) as HTMLInputElement;
     const newActivity = screen.getByRole("checkbox", { name: /Hoạt động mới/ }) as HTMLInputElement;
     expect(copiedActivity.checked).toBe(true);

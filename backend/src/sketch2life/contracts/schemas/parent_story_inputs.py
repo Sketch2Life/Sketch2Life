@@ -195,6 +195,8 @@ class RewriteStoryRequestV1(BaseModel):
     expected_story_revision: int = Field(ge=1, le=STORY_REWRITE_REVISION_MAX)
     expected_story_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     hint: str | None = Field(default=None, min_length=1, max_length=REWRITE_HINT_MAX)
+    # Who writes this revision: the model (absent) or the fixed script of the run's lesson.
+    script_source: Literal["AI", "READY"] | None = None
 
     @field_validator("hint")
     @classmethod

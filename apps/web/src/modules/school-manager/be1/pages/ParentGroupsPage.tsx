@@ -5,6 +5,7 @@ import { Alert, Button, ConfirmDialog, FormField, Select, StatusBadge, type Stat
 import { AdminBe1Error } from "../services/be1Client";
 import { managerBusinessService, type ParentGroup, type ParentGroupMember, type ParentGroupMemberCounts, type ParentGroupMemberFilter } from "../services/managerBusinessService";
 import { MAX_PARENT_GROUP_INVITATIONS, isParentEmail, parseParentEmails } from "./parentGroupInvitationBatch";
+import { maskEmail } from "../../../../shared/ui/maskEmail";
 
 function errorMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : "Không hoàn tất được yêu cầu nhóm phụ huynh.";
@@ -697,7 +698,7 @@ export function ParentGroupsPage() {
                 <ul className="manager-business-parent-groups-invite-results" aria-label="Kết quả lời mời">
                   {invitationResults.map((result) => (
                     <li key={result.parentEmail} data-status={result.status}>
-                      <code>{result.parentEmail}</code>
+                      <code>{maskEmail(result.parentEmail)}</code>
                       <span>{result.message}</span>
                     </li>
                   ))}

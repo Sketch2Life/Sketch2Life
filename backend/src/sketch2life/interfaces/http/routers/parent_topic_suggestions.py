@@ -41,7 +41,7 @@ from sketch2life.infrastructure.ai.modal_open_subject import (
     ModalTopicSuggester,
 )
 from sketch2life.infrastructure.ai.modal_qwen_warm_up import QwenWarmUp
-from sketch2life.infrastructure.config.settings import get_settings
+from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.persistence.be1_models import AdultIdentityModel
 from sketch2life.infrastructure.persistence.parent_topic_rotation_repository import (
     SqlParentTopicRotationRepository,
@@ -128,7 +128,7 @@ def _translate_error(exc: ValueError) -> HTTPException:
 def _topic_ai_enabled() -> bool:
     settings = get_settings()
     return (
-        settings.env in {"local", "test"}
+        modal_story_workers_allowed(settings)
         and settings.ai_provider == "modal_dev"
         and settings.parent_topic_subject_ai_enabled
     )

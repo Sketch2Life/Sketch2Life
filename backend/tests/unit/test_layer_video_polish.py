@@ -2,11 +2,11 @@ from PIL import Image, ImageDraw
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer, _water_band
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer, _water_band
 
 
 def test_boat_drifts_inside_frame():

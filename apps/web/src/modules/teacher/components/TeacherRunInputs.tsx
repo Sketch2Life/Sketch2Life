@@ -41,6 +41,9 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
   const [drawingSubmitted, setDrawingSubmitted] = useState(false);
   const [ideaSubmitted, setIdeaSubmitted] = useState(false);
   const [correction, setCorrection] = useState("");
+  // Who writes the first story. Sent with whichever confirmation turns out to start it.
+  const [readyScript, setReadyScript] = useState(false);
+  const scriptName = useId();
   const [subjectDraft, setSubjectDraft] = useState<{ revision: number | null; value: string } | null>(null);
   const [kept, setKept] = useState<Record<string, boolean>>({});
   const [correctedRevision, setCorrectedRevision] = useState<number | null>(null);
@@ -48,6 +51,7 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [uploadFeedback, setUploadFeedback] = useState<{ purpose: RunUploadPurpose; state: "loading" | "success" | "error"; reason?: string } | null>(null);
+  const [transcriptDelayed, setTranscriptDelayed] = useState(false);
   const [pollVersion, setPollVersion] = useState(0);
   const attempts = useRef<Partial<Record<RunUploadPurpose, UploadAttempt>>>({});
   const keys = useRef(new ActionKeys());
@@ -65,17 +69,19 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let delay = 2000;
-    const started = Date.now();
+    setTranscriptDelayed(false);
+    const deadline = Date.now() + 600_000;
     const read = async () => {
       try {
         const result = await readTranscript(controller.signal);
         if (result.state !== "PENDING" || controller.signal.aborted) return;
         const tick = () => {
           timer = setTimeout(() => {
-            if (controller.signal.aborted || Date.now() - started >= 600000) return;
+            if (controller.signal.aborted) return;
+            if (Date.now() >= deadline) { setTranscriptDelayed(true); return; }
             if (document.hidden) { tick(); return; }
             void read();
-          }, delay);
+          }, Math.min(delay, deadline - Date.now()));
           delay = Math.min(delay * 2, 10000);
         };
         tick();
@@ -203,7 +209,7 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
 
   async function confirmContext() {
     if (!run.context_snapshot_sha256) return;
-    await execute(["context", run.run_id, run.context_revision, run.context_snapshot_sha256], (key) => teacherRunApi.confirmContext(run.run_id, run.context_revision, run.context_snapshot_sha256!, key));
+    await execute(["context", run.run_id, run.context_revision, run.context_snapshot_sha256], (key) => teacherRunApi.confirmContext(run.run_id, run.context_revision, run.context_snapshot_sha256!, key, ...(readyScript ? ["READY" as const] : [])));
   }
 
   async function confirmSubject() {
@@ -214,9 +220,12 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
     const roles: SubjectRole[] | undefined = others.length === 0 ? undefined : entities.map((entity) => entity.entity_id === mainId
       ? { entity_id: entity.entity_id, label: value, role: "main" }
       : { entity_id: entity.entity_id, label: entity.label, role: isKept(entity) && entity.label.trim().toLowerCase() !== value.toLowerCase() ? "secondary" : "excluded" });
-    await execute(["subject", run.run_id, run.understanding_revision, value, ...(roles ? [roles] : [])], (key) => roles
-      ? teacherRunApi.confirmSubject(run.run_id, run.understanding_revision!, value, key, roles)
-      : teacherRunApi.confirmSubject(run.run_id, run.understanding_revision!, value, key));
+    const source = readyScript ? ["READY" as const] : [];
+    await execute(["subject", run.run_id, run.understanding_revision, value, ...(roles ? [roles] : []), ...source], (key) => readyScript
+      ? teacherRunApi.confirmSubject(run.run_id, run.understanding_revision!, value, key, roles, "READY")
+      : roles
+        ? teacherRunApi.confirmSubject(run.run_id, run.understanding_revision!, value, key, roles)
+        : teacherRunApi.confirmSubject(run.run_id, run.understanding_revision!, value, key));
   }
 
   const entities = run.candidate?.entities ?? [];
@@ -242,6 +251,15 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
         : actions.artwork
           ? "artwork"
           : "idea";
+
+  const scriptChoice = (
+    <fieldset className="tp-field">
+      <legend><strong>{c.scriptSource}</strong></legend>
+      <label><input type="radio" name={scriptName} checked={!readyScript} onChange={() => setReadyScript(false)} /> {c.scriptByAi}</label>
+      <label><input type="radio" name={scriptName} checked={readyScript} onChange={() => setReadyScript(true)} /> {c.scriptReady}</label>
+      <small>{c.scriptSourceHint}</small>
+    </fieldset>
+  );
 
   return (
     <div className="cozy-form-stack">
@@ -276,7 +294,8 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
           <div className="tp-form-section-intro"><h3>2. Ý tưởng và ghi âm</h3></div>
           <div className="cozy-form-field">
             <label className="cozy-form-label" htmlFor={ideaInputId}>{c.idea}</label>
-            <textarea id={ideaInputId} className="cozy-textarea" rows={3} value={idea} onChange={(e) => setIdea(e.target.value)} />
+            <textarea id={ideaInputId} className="cozy-textarea" rows={3} maxLength={500} value={idea} onChange={(e) => setIdea(e.target.value)} />
+            <small>{idea.length}/500 ký tự</small>
           </div>
           <div className="teacher-file-field">
             <span id={audioLabelId} className="cozy-form-label">{c.audio}</span>
@@ -294,7 +313,7 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
       )}
       {actions.transcript && transcript?.state === "PENDING" && (
         <section className="cozy-form-section cozy-form-stack tp-run-section">
-          <TeacherRunWaiting text={c.pending} />
+          {transcriptDelayed ? <p role="status">Đang lâu hơn dự kiến</p> : <TeacherRunWaiting text={c.pending} />}
           <FormActionBar>
             <button type="button" className="s2l-button" onClick={() => setPollVersion((v) => v + 1)}>{c.refresh}</button>
           </FormActionBar>
@@ -307,7 +326,8 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
           {showCorrection && (
             <div className="cozy-form-field">
               <label className="cozy-form-label" htmlFor={correctionInputId}>{c.correction}</label>
-              <textarea id={correctionInputId} className="cozy-textarea" rows={3} value={correction} onChange={(e) => setCorrection(e.target.value)} />
+              <textarea id={correctionInputId} className="cozy-textarea" rows={3} maxLength={500} value={correction} onChange={(e) => setCorrection(e.target.value)} />
+              <small>{correction.length}/500 ký tự</small>
             </div>
           )}
           <FormActionBar>
@@ -322,9 +342,10 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
           <div className="tp-field-grid" style={{ marginTop: 0 }}>
             <p className="tp-field"><strong>{c.age}</strong><span>{run.context_snapshot.age_months}</span></p>
             {run.context_snapshot.activity_title && <p className="tp-field"><strong>{c.activity}</strong><span>{run.context_snapshot.activity_title}</span></p>}
-            {run.context_snapshot.objectives && <p className="tp-field"><strong>{c.objectives}</strong><span>{run.context_snapshot.objectives.join(", ")}</span></p>}
+            {run.context_snapshot.objectives && <p className="tp-field"><strong>{c.objectives}</strong><span>{run.context_snapshot.objectives.map((item) => item.replace(/[.;,\s]+$/, "")).join("; ")}</span></p>}
             {run.context_snapshot.teacher_direction && <p className="tp-field"><strong>{c.direction}</strong><span>{run.context_snapshot.teacher_direction}</span></p>}
           </div>
+          {!actions.subject && scriptChoice}
           <FormActionBar>
             <button type="button" className={primaryStep === "context" ? "s2l-button is-primary" : "s2l-button"} disabled={busy} onClick={() => void confirmContext()}>{c.confirmContext}</button>
           </FormActionBar>
@@ -335,7 +356,8 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
           <div className="tp-form-section-intro"><h3>4. Xác nhận chủ thể bức tranh</h3></div>
           <div className="cozy-form-field">
             <label className="cozy-form-label" htmlFor={subjectInputId}>{c.subject}</label>
-            <input id={subjectInputId} className="cozy-input" value={subject} onChange={(e) => setSubjectDraft({ revision: run.understanding_revision, value: e.target.value })} />
+            <input id={subjectInputId} className="cozy-input" maxLength={160} value={subject} onChange={(e) => setSubjectDraft({ revision: run.understanding_revision, value: e.target.value })} />
+            <small>{subject.length}/160 ký tự</small>
             {subjectMayDiffer && <p className="s2l-note" role="status">Chủ thể bức tranh có thể khác đối tượng vẽ trong giáo án ({lessonSubject}). Hãy kiểm tra trước khi xác nhận.</p>}
           </div>
           <p className="tp-field"><strong>{c.features}</strong><span>{run.candidate.visible_features.slice(0, 4).join(", ")}</span></p>
@@ -351,6 +373,7 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
               ))}
             </fieldset>
           )}
+          {scriptChoice}
           <FormActionBar>
             <button type="button" className={primaryStep === "subject" ? "s2l-button is-primary" : "s2l-button"} disabled={busy} onClick={() => void confirmSubject()}>{c.confirmSubject}</button>
           </FormActionBar>

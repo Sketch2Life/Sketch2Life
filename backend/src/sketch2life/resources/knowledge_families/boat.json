@@ -1,0 +1,39 @@
+{
+  "family_id": "boat",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "lake_surface",
+    "stream",
+    "beach"
+  ],
+  "props": [
+    "cloud",
+    "rainbow",
+    "seaweed"
+  ],
+  "sounds": [
+    "boat",
+    "wind"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "safety lesson"
+  ]
+}

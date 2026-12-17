@@ -1,11 +1,16 @@
 """Platform authoring and independent review over the canonical Lesson tables."""
 
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from sqlalchemy import func, or_, select
 
-from sketch2life.domain.lesson_library.model import canonical_content_hash, validate_content
+from sketch2life.domain.lesson_library.model import (
+    canonical_content_hash,
+    lesson_age_issue,
+    validate_content,
+)
 from sketch2life.domain.platform_admin import AdminError, independent_reviewer, require_revision
 from sketch2life.infrastructure.lesson_library.publication_tables import PUBLICATION_REVIEWS
 from sketch2life.infrastructure.lesson_library.tables import (
@@ -22,12 +27,15 @@ from sketch2life.infrastructure.platform_admin.pagination import (
     next_datetime_cursor,
 )
 
+if TYPE_CHECKING:
+    from sketch2life.infrastructure.platform_admin.service import PlatformAdminService
+
 
 class PlatformLessonService:
-    def __init__(self, admin):
+    def __init__(self, admin: "PlatformAdminService") -> None:
         self.admin, self.db = admin, admin.db
 
-    def item(self, lesson_id, lock=False):
+    def item(self, lesson_id: str, lock: bool = False) -> Any:
         query = select(LIBRARY_ITEMS).where(
             LIBRARY_ITEMS.c.lesson_id == lesson_id, LIBRARY_ITEMS.c.owner_kind == "PLATFORM"
         )
@@ -38,7 +46,7 @@ class PlatformLessonService:
             raise AdminError("NOT_FOUND", 404)
         return row
 
-    def version(self, version_id):
+    def version(self, version_id: str) -> Any:
         row = (
             self.db.execute(
                 select(LIBRARY_VERSIONS).where(LIBRARY_VERSIONS.c.version_id == version_id)
@@ -170,17 +178,27 @@ class PlatformLessonService:
             )
         return ref
 
-    def write(self, content, key, lesson_id=None, expected_revision=None):
+    def write(
+        self, content: dict[str, Any], key: str, lesson_id: str | None = None,
+        expected_revision: int | None = None,
+    ) -> Any:
         identity = self.admin.identity()
 
         def execute():
             ref = lesson_id or str(uuid4())
             number, revision = 1, 1
+            field = lesson_age_issue(content)
             if lesson_id:
                 item = self.item(ref, lock=True)
                 require_revision(item["revision"], expected_revision)
                 if item["created_by"] != identity.subject:
                     raise AdminError("AUTHOR_REQUIRED", 403)
+                if field:
+                    previous = self.version(item["current_version_id"])["content_json"]
+                    field = lesson_age_issue(content, previous)
+            if field:
+                raise AdminError(field.upper() + "_OUT_OF_SCOPE", 422)
+            if lesson_id:
                 number = (
                     int(
                         self.db.scalar(
@@ -260,6 +278,7 @@ class PlatformLessonService:
                 if action == "request_changes" and not payload.get("reason"):
                     raise AdminError("REASON_REQUIRED", 422)
                 grant = self.db.get(PermissionGrantModel, (identity.subject, "content_admin"))
+                assert grant is not None  # identity(content=True) has already required it
                 review_id = str(uuid4())
                 self.db.execute(
                     PUBLICATION_REVIEWS.insert().values(

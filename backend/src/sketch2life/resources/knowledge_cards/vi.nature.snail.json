@@ -1,7 +1,7 @@
 {
   "card_id": "vi.nature.snail",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con ốc sên",
     "ốc sên",
@@ -15,68 +15,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Ốc sên là con vật thân mềm mang vỏ trên lưng.",
       "key_terms": [
         "ốc sên",
         "vỏ"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "vỏ",
       "min_age_months": 36,
       "text": "Ốc sên rúc vào vỏ khi gặp nguy hiểm.",
       "key_terms": [
         "vỏ",
         "rúc"
-      ]
+      ],
+      "part": "vỏ"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "râu",
       "min_age_months": 36,
-      "text": "Trên đầu ốc sên có râu, mắt nằm ở đầu râu.",
+      "text": "Ốc sên có hai cặp râu, mắt ở đầu cặp râu dài.",
       "key_terms": [
         "râu",
         "mắt"
-      ]
+      ],
+      "part": "râu"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Ốc sên trườn bằng một chiếc chân rộng dưới thân.",
       "key_terms": [
         "chân",
         "trườn"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "nhớt",
       "min_age_months": 72,
       "text": "Chất nhớt giúp ốc sên trườn êm trên đường gồ ghề.",
       "key_terms": [
         "nhớt",
         "trườn"
-      ]
+      ],
+      "part": "nhớt"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Ốc sên ăn lá mục và góp phần làm đất tốt.",
       "key_terms": [
         "lá mục",
         "đất"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -96,7 +96,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "eacd5e694b1773c68dd9d790df78404f3c2e87ac454d458e4df19ca9a41eacd5"
 }

@@ -20,3 +20,10 @@
 !packages/art-renderer/package.json
 !packages/art-renderer/dist-demo/
 !packages/art-renderer/dist-demo/**
+!deployment/
+!deployment/modal/
+!deployment/modal/srs_v23/
+!deployment/modal/srs_v23/**
+deployment/modal/srs_v23/tests/**
+**/__pycache__
+**/.env

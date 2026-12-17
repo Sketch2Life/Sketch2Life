@@ -59,7 +59,7 @@ from sketch2life.infrastructure.persistence.safety_receipt_repository import (
 from sketch2life.infrastructure.story_video import video_safety
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssembler
 from sketch2life.infrastructure.story_video.fixture_runner import FixtureVideoRunner
-from sketch2life.infrastructure.story_video.layers.safety_grid import (
+from sketch2life.infrastructure.story_video.layers.core.safety_grid import (
     check_asset_grid,
     picture_tile,
 )

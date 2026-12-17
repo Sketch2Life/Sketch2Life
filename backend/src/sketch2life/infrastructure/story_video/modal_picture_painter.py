@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from sketch2life.application.video_pipeline.ports import PictureRequest, VideoPipelineError
-from sketch2life.infrastructure.story_video.layers.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
 from sketch2life.infrastructure.story_video.modal_asset_integrity import (
     AssetHashMismatch,
     received_sha256,

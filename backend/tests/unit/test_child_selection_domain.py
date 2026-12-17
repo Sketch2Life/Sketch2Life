@@ -435,7 +435,7 @@ def test_candidate_statement_selects_synthetic_origin_only() -> None:
     assert "data_origin = 'SYNTHETIC_DEV'" in sql
     for word in ("'REAL'", "'LEGACY_UNCLASSIFIED'"):
         assert word not in sql
-    assert "age_months BETWEEN 36 AND 120" in sql
+    assert "age_months BETWEEN 36 AND 71" in sql
     assert "be1_enrollments.state = 'active'" in sql
     assert "be1_managed_profiles.state = 'active'" in sql
     assert "be1_classrooms.state = 'active'" in sql
@@ -454,7 +454,7 @@ def test_the_real_origin_never_appears_in_the_selection_source() -> None:
         assert not re.search(r"""['"]REAL['"]""", text), relative
         assert "consent_is_effective" not in text and "ConsentRecordModel" not in text
     assert domain.SYNTHETIC_ORIGIN == "SYNTHETIC_DEV" == domain.ELIGIBILITY_BASIS
-    assert (domain.MIN_AGE_MONTHS, domain.MAX_AGE_MONTHS) == (36, 120)
+    assert (domain.MIN_AGE_MONTHS, domain.MAX_AGE_MONTHS) == (36, 71)
 
 
 @pytest.mark.parametrize(

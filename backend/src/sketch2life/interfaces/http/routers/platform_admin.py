@@ -2,7 +2,8 @@
 # FastAPI dependency defaults are intentional.
 # ruff: noqa: B008
 
-from typing import Annotated
+from collections.abc import Callable
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from sqlalchemy import func, select
@@ -67,6 +68,13 @@ def _platform_content(content: LessonContentInputV1) -> dict[str, object]:
     return content.model_copy(update={"illustration": None}).stored_dict()
 
 
+def _preschool_activity(payload: CatalogWrite) -> dict[str, object]:
+    """RV3: new or revised activities are for preschool children; older records stay readable."""
+    if payload.age_band != "36-71":
+        raise AdminError("AGE_BAND_OUT_OF_SCOPE", 422)
+    return payload.model_dump(mode="json")
+
+
 def idempotency_key(
     request: Request,
     idempotency_key_header: Annotated[
@@ -104,10 +112,16 @@ def revision(value: Annotated[str | None, Header(alias="If-Match")] = None):
     return int(value[1:-1])
 
 
-def run(operation):
+def run(operation: Callable[[], Any]) -> Any:
     try:
         return operation()
     except AdminError as exc:
+        if exc.code in {"TARGET_AGE_BAND_REF_OUT_OF_SCOPE", "TARGET_AGE_BAND_VERSION_OUT_OF_SCOPE"}:
+            field = exc.code.removesuffix("_OUT_OF_SCOPE").lower()
+            raise HTTPException(422, detail={
+                "code": "INVALID_REQUEST",
+                "field_errors": [{"field": field, "code": "OUT_OF_RANGE"}],
+            }) from None
         raise HTTPException(exc.status, detail={"code": exc.code, "message": exc.code}) from None
 
 
@@ -311,7 +325,7 @@ def catalog_detail(record_id: str, svc=Depends(service)):
 
 @router.post("/catalog", status_code=201)
 def create_catalog(payload: CatalogWrite, key: Key, svc=Depends(service)):
-    return run(lambda: AdminCatalogService(svc).write(payload.model_dump(mode="json"), key))
+    return run(lambda: AdminCatalogService(svc).write(_preschool_activity(payload), key))
 
 
 @router.patch("/catalog/{record_id}")
@@ -324,7 +338,7 @@ def revise_catalog(
 ):
     return run(
         lambda: AdminCatalogService(svc).write(
-            payload.model_dump(mode="json"), key, record_id, expected
+            _preschool_activity(payload), key, record_id, expected
         )
     )
 

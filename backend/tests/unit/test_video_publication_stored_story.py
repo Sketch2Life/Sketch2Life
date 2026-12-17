@@ -42,11 +42,11 @@ from sketch2life.domain.video_manifest import ManifestKind
 from sketch2life.infrastructure.persistence.safety_receipt_repository import (
     InMemorySafetyReceiptRepository,
 )
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
 )
-from sketch2life.infrastructure.story_video.layers.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
 from sketch2life.infrastructure.story_video.video_safety import (
     VideoAssetReceipts,

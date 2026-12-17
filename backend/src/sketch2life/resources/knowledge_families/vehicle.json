@@ -1,0 +1,60 @@
+{
+  "family_id": "vehicle",
+  "views": [
+    "wide",
+    "medium",
+    "close",
+    "three_quarter_front",
+    "rear"
+  ],
+  "actions": [
+    "lăn bánh",
+    "chạy",
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "village_road",
+    "parking_lot",
+    "village_market",
+    "police_station",
+    "fire_station",
+    "airport"
+  ],
+  "props": [
+    "dry_branch",
+    "puddle",
+    "fallen_leaves",
+    "cloud",
+    "rainbow",
+    "fence",
+    "market_stall"
+  ],
+  "sounds": [
+    "car",
+    "train",
+    "bicycle",
+    "wind",
+    "tweet"
+  ],
+  "crossers": [
+    "dry_branch"
+  ],
+  "lessons": [
+    "give_way_on_road"
+  ],
+  "not_supported": [
+    "walkers that cross the road: made by the picture painter per story, no code or picture",
+    "road ride, redrawn views and the give-way stop need the picture painter",
+    "no sound file for ambulance, bus, scooter or truck",
+    "lessons about helmets, seat belts or traffic lights"
+  ]
+}

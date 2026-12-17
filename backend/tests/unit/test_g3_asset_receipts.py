@@ -28,12 +28,12 @@ from sketch2life.domain.safety_receipt import SafetyReceipt, SafetyVerdict, pict
 from sketch2life.infrastructure.persistence.safety_receipt_repository import (
     InMemorySafetyReceiptRepository,
 )
-from sketch2life.infrastructure.story_video.layers.backdrop import Backdrop, Layer
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import Backdrop, Layer
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
 )
-from sketch2life.infrastructure.story_video.layers.safety_grid import (
+from sketch2life.infrastructure.story_video.layers.core.safety_grid import (
     backdrop_tile,
     check_asset_grid,
     composed_digest,

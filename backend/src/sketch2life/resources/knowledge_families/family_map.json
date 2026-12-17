@@ -1,0 +1,114 @@
+{
+  "families": {
+    "vi.transport.ambulance": "vehicle",
+    "vi.transport.bicycle": "vehicle",
+    "vi.transport.bus": "vehicle",
+    "vi.transport.car": "vehicle",
+    "vi.transport.scooter": "vehicle",
+    "vi.transport.train": "vehicle",
+    "vi.transport.truck": "vehicle",
+    "vi.birds.dove": "flying_bird",
+    "vi.birds.owl": "flying_bird",
+    "vi.birds.parrot": "flying_bird",
+    "vi.birds.sparrow": "flying_bird",
+    "vi.birds.chicken": "ground_bird",
+    "vi.birds.duck": "ground_bird",
+    "vi.birds.peacock": "ground_bird",
+    "vi.birds.swan": "ground_bird",
+    "vi.animals.cat": "quadruped",
+    "vi.animals.deer": "quadruped",
+    "vi.animals.dog": "quadruped",
+    "vi.animals.elephant": "quadruped",
+    "vi.animals.horse": "quadruped",
+    "vi.animals.rabbit": "quadruped",
+    "vi.animals.turtle": "quadruped",
+    "vi.ocean.dolphin": "swimmer",
+    "vi.animals.fish": "swimmer",
+    "vi.ocean.seahorse": "swimmer",
+    "vi.ocean.whale": "swimmer",
+    "vi.ocean.octopus": "swimmer",
+    "vi.nature.flower": "plant",
+    "vi.nature.tree": "plant",
+    "vi.transport.airplane": "airplane",
+    "vi.transport.boat": "boat"
+  },
+  "unassigned": [
+    "vi.jobs.chef",
+    "vi.jobs.doctor",
+    "vi.jobs.firefighter",
+    "vi.jobs.police_officer",
+    "vi.jobs.teacher",
+    "vi.insects.ant",
+    "vi.insects.bee",
+    "vi.animals.butterfly",
+    "vi.insects.caterpillar",
+    "vi.insects.dragonfly",
+    "vi.insects.ladybug",
+    "vi.nature.snail",
+    "vi.ocean.crab",
+    "vi.ocean.starfish"
+  ],
+  "jobs": [
+    {
+      "family": "person",
+      "labels": [
+        "đầu bếp",
+        "chú đầu bếp",
+        "cô đầu bếp"
+      ],
+      "places": [
+        "kitchen",
+        "village_market"
+      ]
+    },
+    {
+      "family": "person",
+      "labels": [
+        "bác sĩ",
+        "chú bác sĩ",
+        "cô bác sĩ"
+      ],
+      "places": [
+        "hospital_room",
+        "village_road"
+      ]
+    },
+    {
+      "family": "person",
+      "labels": [
+        "lính cứu hỏa",
+        "chú lính cứu hỏa",
+        "lính cứu hoả"
+      ],
+      "places": [
+        "fire_station",
+        "village_road"
+      ]
+    },
+    {
+      "family": "person",
+      "labels": [
+        "cảnh sát",
+        "chú cảnh sát",
+        "công an",
+        "chú công an"
+      ],
+      "places": [
+        "police_station",
+        "village_road"
+      ]
+    },
+    {
+      "family": "person",
+      "labels": [
+        "giáo viên",
+        "cô giáo",
+        "thầy giáo"
+      ],
+      "places": [
+        "classroom",
+        "living_room"
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ from sketch2life.application.video_pipeline.caption_plan import (
     extend_short_cues,
     lint_cues,
     split_clauses,
+    voice_chunks,
     to_webvtt,
     wrap_caption,
 )
@@ -202,7 +203,10 @@ def test_caption_wrap_is_two_short_lines() -> None:
 def test_cues_use_the_measured_clause_audio_and_match_the_script_words() -> None:
     timeline = _parse()
     narration = timeline.scenes[0].narration
-    line = type(narration)(" ".join(_LONG_CLAUSES), narration.start_ms, narration.end_ms)
+    # Too long for one clip, so the line is read in two.
+    text = " ".join([*_LONG_CLAUSES, *_LONG_CLAUSES])
+    line = type(narration)(text, narration.start_ms, narration.end_ms)
+    assert len(voice_chunks(text)) == 2
     placed = LineAudio(
         line=line, lane="narration", placed_start_ms=narration.start_ms,
         clause_durations_ms=(1_600, 1_300),
@@ -210,9 +214,10 @@ def test_cues_use_the_measured_clause_audio_and_match_the_script_words() -> None
 
     cues = build_cues([placed])
 
-    assert [cue.text for cue in cues] == list(_LONG_CLAUSES)
+    assert [cue.text for cue in cues] == [*_LONG_CLAUSES, *_LONG_CLAUSES]
     assert cues[0].start_ms == narration.start_ms
-    assert cues[1].start_ms == narration.start_ms + 1_600 + CLAUSE_GAP_MS
+    second = len(split_clauses(voice_chunks(text)[0]))
+    assert cues[second].start_ms == narration.start_ms + 1_600 + CLAUSE_GAP_MS
     assert cue_words_match_script([line], cues)
 
 

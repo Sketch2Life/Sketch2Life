@@ -72,6 +72,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
   const [now, setNow] = useState(0);
   const [planFenceRunId, setPlanFenceRunId] = useState<string | null>(null);
   const [pendingRunAction, setPendingRunAction] = useState<PendingRunAction | null>(null);
+  const [pollExpired, setPollExpired] = useState(false);
   const pollStart = useRef<{ id: string; at: number } | null>(null);
   const keys = useRef(new ActionKeys());
   const runEtag = useRef<string | undefined>(undefined);
@@ -194,24 +195,28 @@ function SampleRunForOccurrence({ id }: { id: string }) {
   const pollingRunId = run && run.occurrence_id === id && shouldPoll(run) ? run.run_id : null;
   const pollingState = run?.run_state;
   useEffect(() => {
-    if (!pollingRunId) { pollStart.current = null; return; }
+    if (!pollingRunId) { pollStart.current = null; setPollExpired(false); return; }
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let delay = 2000;
     const marker = `${pollingRunId}:${pollingState}`;
-    if (pollStart.current?.id !== marker) pollStart.current = { id: marker, at: Date.now() };
-    const started = pollStart.current.at;
+    if (pollStart.current?.id !== marker) {
+      pollStart.current = { id: marker, at: Date.now() };
+      setPollExpired(false);
+    }
+    if (pollExpired) return;
+    const deadline = pollStart.current.at + 600_000;
     const tick = () => {
       timer = setTimeout(() => {
-        if (Date.now() - started >= 600000) return;
+        if (Date.now() >= deadline) { setPollExpired(true); return; }
         if (document.hidden) { tick(); return; }
         void (async () => { if (!controller.signal.aborted) await refreshRun(pollingRunId, controller.signal); })()
           .finally(() => { if (!controller.signal.aborted) { delay = Math.min(delay * 2, 10000); tick(); } });
-      }, delay);
+      }, Math.min(delay, deadline - Date.now()));
     };
     tick();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [pollingRunId, pollingState, refreshRun]);
+  }, [pollingRunId, pollingState, refreshRun, pollExpired]);
 
   async function command<T>(fingerprint: unknown[], action: (key: string) => Promise<T>): Promise<T | undefined> {
     if (lock.current) return;
@@ -452,7 +457,18 @@ function SampleRunForOccurrence({ id }: { id: string }) {
           <TeacherRunInputs key={run.run_id} run={run} refresh={async () => { await refreshRun(run.run_id); }} fail={fail} lifecycle={applyRun} />
           </div>}
         </div>
-        <aside className="teacher-panel teacher-sample-run-todo"><h2>Việc cần làm</h2><p>{isOwnRun ? ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? "Video đang được tạo. Bạn có thể chờ trong lúc các cảnh được hoàn thành." : "Theo dõi tiến trình tạo video mẫu." : copy.other}</p>{isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <Button type="button" variant="primary" disabled>Đang tạo video</Button>}<Button type="button" onClick={() => { if (isOwnRun) void refreshRun(run.run_id); else void active().catch(fail); void loadOccurrence().catch(fail); }}>{copy.refresh}</Button>{destructiveAction}</aside>
+        <aside className="teacher-panel teacher-sample-run-todo"><h2>Việc cần làm</h2>
+          {pollExpired && pollingRunId ? <p role="status">Đang lâu hơn dự kiến</p> : <p>{isOwnRun ? ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? "Video đang được tạo. Bạn có thể chờ trong lúc các cảnh được hoàn thành." : "Theo dõi tiến trình tạo video mẫu." : copy.other}</p>}
+          {isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <Button type="button" variant="primary" disabled>Đang tạo video</Button>}
+          <Button type="button" onClick={() => {
+            if (pollExpired) {
+              pollStart.current = null;
+              setPollExpired(false);
+            }
+            if (isOwnRun) void refreshRun(run.run_id);
+            else void active().catch(fail);
+            void loadOccurrence().catch(fail);
+          }}>{copy.refresh}</Button>{destructiveAction}</aside>
         </div>
       )}
 

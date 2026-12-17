@@ -24,6 +24,7 @@ import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
 import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";
 import { teacherStatusMeta } from "../services/teacherStatus";
+import { preschoolNotesWarning } from "../services/preschoolContent";
 import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandLabel } from "../services/ageBands";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea";
 import { LessonAiAssist } from "../components/LessonAiAssist";
@@ -60,12 +61,18 @@ function activityHasDetails(activity: LessonActivity): boolean {
 }
 
 /** Required fields that are still empty, in the order they appear in the form. */
-export function missingRequiredFields(content: LessonContent): Array<{ key: string; controlId: string }> {
+function keepsOlderBand(content: LessonContent, stored?: LessonContent | null) {
+  return content.target_age_band_version === 1 && stored?.target_age_band_version === 1
+    && content.target_age_band_ref === stored.target_age_band_ref
+    && ["age-72-107-months-v1", "age-108-120-months-v1"].includes(content.target_age_band_ref);
+}
+
+export function missingRequiredFields(content: LessonContent, stored?: LessonContent | null): Array<{ key: string; controlId: string }> {
   const missing: Array<{ key: string; controlId: string }> = [];
   const check = (empty: boolean, key: string, controlId: string) => { if (empty) missing.push({ key, controlId }); };
   check(!content.title.trim(), "title", "lesson-title");
   check(!content.topic.trim(), "topic", "lesson-topic");
-  check(!isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "ageBand", "lesson-age-band");
+  check(!keepsOlderBand(content, stored) && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "ageBand", "lesson-age-band");
   check(!content.drawing_subject.trim(), "subject", "lesson-drawing-subject");
   check(!content.objectives.join("").trim(), "objectives", "lesson-objectives");
   check(!content.drawing_steps_text.trim(), "steps", "lesson-drawing-steps");
@@ -157,6 +164,8 @@ export function TeacherApiLessonPage() {
   const organizationId = configuredOrganizationId();
   const hasAuthBridge = hasFirebaseAuthBridge();
   const content = selectedId ? editContent : draft;
+  const storedContent = selectedId ? detail?.current_version.content : null;
+  const keepingOlderBand = keepsOlderBand(content, storedContent);
   const hasUnsavedContent = Boolean(selectedId) && lessonContentSignature(editContent) !== lessonContentSignature(detail?.current_version.content ?? blankContent());
   const viewing = Boolean(selectedId) && !editing;
   const hasNewDraft = JSON.stringify(draft) !== JSON.stringify(BLANK_LESSON);
@@ -412,7 +421,7 @@ export function TeacherApiLessonPage() {
     const payload = normalizedContent();
     // The form has `noValidate`: the browser shows no bubble of its own, so every missing field
     // gets its Vietnamese message under the field and the first one takes the focus.
-    const missing = missingRequiredFields(payload);
+    const missing = missingRequiredFields(payload, storedContent);
     if (missing.length > 0) {
       missing.forEach((field) => touchedFields.touch(field.key));
       setDetailError(null);
@@ -787,22 +796,23 @@ export function TeacherApiLessonPage() {
                       <FormField error={touchedFields.errorFor("topic", !content.topic.trim(), "Nhập chủ đề.")} className="cozy-span-3" label="Chủ đề" htmlFor="lesson-topic" required>
                         <input onBlur={() => touchedFields.touch("topic")} id="lesson-topic" className="cozy-input" maxLength={120} required value={content.topic} onChange={(event) => updateContent({ topic: event.target.value })} />
                       </FormField>
-                      <FormField error={touchedFields.errorFor("ageBand", !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "Hãy chọn nhóm tuổi.")} className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
+                      <FormField error={touchedFields.errorFor("ageBand", !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "Hãy chọn nhóm tuổi.")} className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
                         <Select
                           id="lesson-age-band"
-                          value={isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
+                          value={keepingOlderBand || isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
                           required
-                          aria-describedby={detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? "lesson-age-band-hint" : undefined}
+                          aria-describedby={detail && !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? "lesson-age-band-hint" : undefined}
                           onChange={(event) => {
                             const band = TEACHER_AGE_BANDS.find((item) => item.ref === event.target.value);
                             if (band) updateContent({ target_age_band_ref: band.ref, target_age_band_version: band.version });
                           }}
                         >
+                          {keepingOlderBand && <option value={content.target_age_band_ref} disabled>Nhóm tuổi khác</option>}
                           <option value="" disabled>Chọn nhóm tuổi</option>
                           {TEACHER_AGE_BANDS.map((band) => <option key={band.ref} value={band.ref}>{band.label}</option>)}
                         </Select>
                       </FormField>
-                      {detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) && (
+                      {detail && !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) && (
                         <p id="lesson-age-band-hint" className="cozy-form-hint cozy-span-6">Nhóm tuổi cũ không còn được dùng, hãy chọn lại.</p>
                       )}
                       <FormField error={touchedFields.errorFor("subject", !content.drawing_subject.trim(), "Nhập đối tượng cần vẽ.")} className="cozy-span-3" label="Đối tượng cần vẽ" htmlFor="lesson-drawing-subject" required>
@@ -840,6 +850,13 @@ export function TeacherApiLessonPage() {
                       </FormField>
                       <FormField error={touchedFields.errorFor("notes", !content.subject_learning_notes.trim(), "Nhập ghi chú kiến thức.")} className="cozy-span-3" label="Ghi chú kiến thức" htmlFor="lesson-learning-notes" required>
                         <AutoGrowTextarea onBlur={() => touchedFields.touch("notes")} id="lesson-learning-notes" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={5000} required value={content.subject_learning_notes} onValueChange={(next) => updateContent({ subject_learning_notes: next })} />
+                        {content.target_age_band_ref === "age-36-71-months-v1" && content.subject_learning_notes.trim()
+                          && preschoolNotesWarning(content.subject_learning_notes) && (
+                            <p className="s2l-note" role="status">
+                              Nên viết 4 câu, mỗi câu tối đa 10 từ, lần lượt nêu tên, đặc điểm, âm thanh hoặc công dụng và nơi sống hoặc làm việc.
+                              Tránh chữ số, số đếm trên năm, đơn vị đo và thuật ngữ khoa học.
+                            </p>
+                          )}
                       </FormField>
                       <FormField className="cozy-span-3" label="Định hướng kịch bản" htmlFor="lesson-script-direction" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
                         <AutoGrowTextarea id="lesson-script-direction" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={2000} value={content.script_direction ?? ""} onValueChange={(next) => updateContent({ script_direction: next || null })} />

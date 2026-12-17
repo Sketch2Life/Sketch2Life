@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import os
 import secrets
+from decimal import Decimal
 from functools import lru_cache
 from ipaddress import ip_address
 from pathlib import Path
@@ -206,6 +207,22 @@ class Settings(BaseSettings):
     # Provider calls stay backend-side; Modal is limited to local synthetic validation.
     ai_provider: Literal["disabled", "lightning_dev", "runpod", "modal_dev"] = "disabled"
     teacher_ai_engine: TeacherAIEngine = _TEACHER_AI_ENGINE_DEFAULT
+    # Legacy "modal" keeps Gemini off and uses code-drawn pictures.
+    ai_pictures: Literal["modal", "gemini"] = "gemini"
+    gemini_synthetic_data: bool = False
+    # Staging only; keep off until the provider's under-18 terms question is answered.
+    gemini_allow_deploy: bool = False
+    # Send the child's drawing to Gemini for a clean redraw of a vehicle. Not approved for real
+    # users: it also needs synthetic data, as every Gemini call does.
+    gemini_drawing_redraw: bool = False
+    # Local/test only: a folder that caches redraws and plates; only a missing one asks Gemini.
+    story_video_saved_pictures: Path | None = None
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
+    gemini_image_price_usd: Decimal = Field(default=Decimal("0.034"), gt=0)
+    gemini_run_cap_usd: Decimal = Field(default=Decimal("0.60"), ge=0)
+    gemini_day_cap_usd: Decimal = Field(default=Decimal("0.80"), ge=0)
+    gemini_ledger_path: Path | None = None
+    gemini_image_model: str | None = Field(default=None, validation_alias="GEMINI_IMAGE_MODEL")
     # Checking an adult's own topic with the model (see .env.example); off unless enabled locally.
     parent_topic_subject_ai_enabled: bool = False
     # FEAT-100: how long an adult waits for the model while choosing a subject.
@@ -379,6 +396,9 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def enforce_deployment_provider_policy(self) -> Self:
+        if self.story_video_saved_pictures and self.env not in {"local", "test"}:
+            raise ValueError("saved story pictures are available only in local/test")
+
         # FEAT-107: checked on the configured values, before a per-process key is generated.
         if self.staging_synthetic_profiles_enabled:
             if self.env == "production":
@@ -481,6 +501,11 @@ class Settings(BaseSettings):
 
         if self.ai_provider == "modal_dev" and self.env not in {"local", "test", "staging"}:
             raise ValueError("Modal dev inference is not available in production")
+
+        if self.gemini_ledger_path and self.gemini_ledger_path.resolve().is_relative_to(
+            self._BACKEND_ROOT.parent
+        ):
+            raise ValueError("Gemini ledger must be outside the repository")
 
         return self
 

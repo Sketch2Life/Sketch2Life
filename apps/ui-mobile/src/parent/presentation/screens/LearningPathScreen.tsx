@@ -3,13 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Notice, ScreenFrame, palette, radius } from '../components/ui';
 
-type Props = { error: string; onTopic: () => void; onLesson: () => void; onBack: () => void };
+type Props = { error: string; onTopic: () => void; onLesson: () => void; onPreschool: () => void; onBack: () => void };
 
-export function LearningPathScreen({ error, onTopic, onLesson, onBack }: Props): React.JSX.Element {
+export function LearningPathScreen({ error, onTopic, onLesson, onPreschool, onBack }: Props): React.JSX.Element {
   return <ScreenFrame title="Bắt đầu buổi học" onBack={onBack}>
     {error ? <Notice text={error} tone="error" /> : null}
     <PathTile icon="color-palette-outline" label="Theo chủ đề" spoken="Khám phá chủ đề" onPress={onTopic} />
     <PathTile icon="book-outline" label="Theo bài giảng" spoken="Chọn bài giảng" onPress={onLesson} />
+    <PathTile icon="list-outline" label="Lộ trình cho bé" spoken="Lộ trình cho bé" onPress={onPreschool} />
   </ScreenFrame>;
 }
 

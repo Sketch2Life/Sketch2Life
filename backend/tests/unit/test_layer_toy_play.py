@@ -3,11 +3,11 @@ from test_video_layers_engine import job
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import SceneWords, Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation, setting_of
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation, setting_of
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 
 def test_narrated_play_selects_toy_and_teaching_does_not():
@@ -89,8 +89,9 @@ def test_static_ball_is_grounded_without_changing_other_props():
     painting = ScenePictures(Image.new("RGB", (640, 360), "white"), (ball, rock))
     setting = setting_for(Stage("meadow"), 1, (640, 360), key="still", painted=painting)
     ball_placed, rock_placed = setting.things
+    # A toy stands on the ground in front of the place, as the rock does.
     assert ball_placed.corner[1] + ball_placed.picture.getchannel("A").getbbox()[3] == round(
-        setting.backdrop.ground_y * 360
+        360 * (setting.backdrop.ground_y + 0.012)
     )
     assert rock_placed.corner[1] + rock_placed.picture.height == round(
         360 * (setting.backdrop.ground_y + 0.012)

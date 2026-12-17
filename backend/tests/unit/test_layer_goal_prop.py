@@ -11,12 +11,12 @@ from test_video_layers_engine import Cutter, Reader, job, prepared
 
 from sketch2life.application.video_pipeline.ports import PictureRequest
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     setting_of,
 )
-from sketch2life.infrastructure.story_video.layers.goals import goal_of, props_for
-from sketch2life.infrastructure.story_video.layers.painted import (
+from sketch2life.infrastructure.story_video.layers.core.goals import goal_of, props_for
+from sketch2life.infrastructure.story_video.layers.core.painted import (
     PaintedProp,
     PictureStudio,
     ScenePictures,

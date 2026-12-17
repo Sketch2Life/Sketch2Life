@@ -76,7 +76,7 @@ class CreateProfileRequest(Be1Request):
         str,
         StringConstraints(min_length=11, max_length=200, pattern=r"^Synthetic .+$"),
     ]
-    age_months: int = Field(ge=36, le=120)
+    age_months: int = Field(ge=36, le=71)
     consent_id: Identifier | None = None
 
 
@@ -86,7 +86,7 @@ class EditProfileRequest(Be1Request):
     The expected revision is the head revision number the client last read; at least one of the
     three editable fields must be sent and an omitted field keeps its value. An explicit null is
     refused. The `Synthetic ` name rule of the create schema holds for an edited name (every
-    profile written today is synthetic); the age keeps the new-value range of 36 to 120 months.
+    profile written today is synthetic); the age keeps the new-value range of 36 to 71 months.
     """
 
     expected_revision: int = Field(ge=1)
@@ -97,7 +97,7 @@ class EditProfileRequest(Be1Request):
         ]
         | None
     ) = None
-    age_months: int | None = Field(default=None, ge=36, le=120)
+    age_months: int | None = Field(default=None, ge=36, le=71)
     structured_interests: list[str] | None = Field(default=None, max_length=INTEREST_MAX_ITEMS)
 
     @field_validator("display_name")

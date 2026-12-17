@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.bicycle",
+  "topic_key": "vehicles",
+  "order": 2,
+  "subject_id": "bicycle",
+  "content": {
+    "title": "Xe đạp",
+    "topic": "Phương tiện",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên chiếc xe đạp.",
+      "Chỉ ra hai bánh tròn để xe lăn và yên để mình ngồi.",
+      "Biết mình đạp bàn đạp thì bánh sau quay và xe chạy.",
+      "Nói được xe đạp cất ở nhà xe để mưa không làm xe bị gỉ."
+    ],
+    "drawing_subject": "xe đạp",
+    "drawing_steps_text": "Vẽ bánh sau và trục giữa, rồi vẽ khung xe hình tam giác, càng trước và tay lái, bánh trước và trục giữa, cọc và yên xe, đĩa và bàn đạp, cuối cùng là chiếc giỏ phía trước.",
+    "subject_learning_notes": "Đây là chiếc xe đạp. Xe đạp có hai bánh tròn để lăn đi. Mình đạp bàn đạp thì bánh sau quay. Xe đạp cất ở nhà xe để khỏi gỉ.",
+    "script_direction": "Xe Đạp Đỏ muốn cùng bé chạy vòng quanh sân chơi. Bánh xe xẹp nên khó lăn, bố bơm cho bánh căng tròn. Bé đội mũ bảo hiểm để giữ đầu, bố đi ngay bên cạnh. Chân bé đạp bàn đạp, bánh sau quay và xe chạy vòng. Chiều về, bé cất xe vào nhà xe để mưa không làm gỉ.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Bàn đạp làm bánh xe quay",
+        "objective": "Bé quan sát xe đạp và nhận ra quay bàn đạp thì bánh sau quay.",
+        "materials_text": "Một chiếc xe đạp có chân chống, một tấm chiếu.",
+        "preparation_text": "Người lớn dựng xe đạp vững trên chân chống ở sân nhà và trải chiếu gần đó.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé chỉ hai bánh, yên và bàn đạp. Người lớn nhấc nhẹ bánh sau và lấy tay quay bàn đạp. Bé đứng xa xích, quan sát bánh sau. Người lớn nói: “Đạp bàn đạp thì bánh quay nên xe chạy.” Bé nằm ngửa trên chiếu, đạp hai chân lên không như đạp xe, thử đạp nhanh rồi chậm. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là chiếc xe đạp.” Rồi hỏi: “Con chỉ chiếc xe đạp nào?” Sau cùng hỏi: “Đây là cái gì?”",
+        "observation_notes": "Bé có nhận ra bàn đạp quay thì bánh sau quay theo không.",
+        "safety_notes": "Người lớn giữ chắc xe. Không để bé thò tay vào nan hoa hay xích xe. Chỉ đạp xe trong sân, không đi ra đường.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

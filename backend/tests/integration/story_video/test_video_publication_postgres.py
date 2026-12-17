@@ -45,7 +45,7 @@ from sketch2life.infrastructure.story_video.fixture_runner import (
     FixtureVideoRenderer,
     FixtureVideoRunner,
 )
-from sketch2life.infrastructure.story_video.layers.safety_grid import (
+from sketch2life.infrastructure.story_video.layers.core.safety_grid import (
     check_asset_grid,
     picture_tile,
 )

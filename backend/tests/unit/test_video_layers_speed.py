@@ -25,9 +25,9 @@ from sketch2life.application.video_pipeline.ports import (
 from sketch2life.application.video_pipeline.video_plan import apply_stretches
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssembler
-from sketch2life.infrastructure.story_video.layers import bend
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.engine import LayersSceneRenderer
+from sketch2life.infrastructure.story_video.layers.core import bend
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersSceneRenderer
 
 WORDS = (
     SceneWords(1, "Chú chó ra vườn hoa.", setting="a flower garden"),

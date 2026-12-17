@@ -2,7 +2,7 @@ from motion_drawings import car_drawing
 from test_video_layers_engine import Reader, job
 
 from sketch2life.domain.layer_scene import LayerScene
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 
 def test_unknown_family_car_keeps_headlight_and_turns_the_drawn_wheels():
     drawing = car_drawing()

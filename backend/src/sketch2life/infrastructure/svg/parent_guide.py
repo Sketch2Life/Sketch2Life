@@ -1,21 +1,19 @@
-"""Build private SVG drawing guides for Parent sessions from the project's shape recipes (FEAT-097)."""
+"""Build private SVG drawing guides for Parent sessions from shape recipes (FEAT-097)."""
 
 from __future__ import annotations
 
 import hashlib
-from typing import Any
+from typing import Any, Final
 from uuid import uuid4
 
-from sketch2life.contracts.schemas.svg_engine import (
-    SvgTopicStrokeGuideDerivationV1,
-    SvgTopicStrokeGuidePathLineageV1,
-    SvgTopicStrokeGuideSourceDraftResponseV1,
-    SvgTopicStrokeGuideV1,
-)
 from sketch2life.contracts.schemas.svg_engine import (
     SvgDocumentV1,
     SvgReferenceIllustrationDocumentV1,
     SvgReferenceSourceProvenanceV1,
+    SvgTopicStrokeGuideDerivationV1,
+    SvgTopicStrokeGuidePathLineageV1,
+    SvgTopicStrokeGuideSourceDraftResponseV1,
+    SvgTopicStrokeGuideV1,
 )
 from sketch2life.infrastructure.svg.recipe_guide import build_recipe_guide, find_recipe
 from sketch2life.infrastructure.svg.sanitizer import canonical_json_bytes
@@ -26,7 +24,11 @@ class ParentSvgGuideUnavailable(ValueError):
 
 
 def build_parent_svg_guide(
-    *, topic: str, intended_subject: str | None, request_id: str | None = None
+    *,
+    topic: str,
+    intended_subject: str | None,
+    request_id: str | None = None,
+    subject_id: str | None = None,
 ) -> dict[str, Any] | None:
     """The recipe named by the adult's idea, else by the topic; ``None`` when neither names one."""
     normalized_topic = " ".join(topic.split())
@@ -34,7 +36,9 @@ def build_parent_svg_guide(
     if len(normalized_topic) < 2 or len(normalized_topic) > 120 or len(subject) > 160:
         raise ParentSvgGuideUnavailable("PARENT_SVG_GUIDE_INPUT_INVALID")
 
-    source_guide = build_recipe_guide([text for text in (subject, normalized_topic) if text])
+    source_guide = build_recipe_guide(
+        [text for text in (subject, normalized_topic) if text], subject_id=subject_id
+    )
     if source_guide is None:
         return None
 
@@ -71,7 +75,7 @@ def build_parent_svg_guide(
         derivation=derivation,
         reference_source=source_guide.reference_source,
         reference_illustration=source_guide.reference_illustration,
-        document=document,
+        document=generated.document,
         document_sha256=document_sha256,
         guide=guide,
         path_count=len(generated.document.paths),
@@ -128,7 +132,7 @@ def build_parent_svg_guide_from_catalog(
     labels = {
         path_id: part.label_vi for part in guide.parts for path_id in part.path_ids
     }
-    method = "AUTHORED_SHAPE_RECIPE_V1"
+    method: Final = "AUTHORED_SHAPE_RECIPE_V1"
     derivation = SvgTopicStrokeGuideDerivationV1(
         engine_id="sketch2life-svg-catalog",
         engine_revision="1.0.0",
@@ -168,7 +172,7 @@ def build_parent_svg_guide_from_catalog(
         reference_illustration=SvgReferenceIllustrationDocumentV1.model_validate(
             {"view_box": document_json["view_box"], "paths": document_json["paths"]}
         ),
-        document=document_json,
+        document=document,
         document_sha256=hashlib.sha256(canonical_json_bytes(document_json)).hexdigest(),
         guide=guide,
         path_count=len(document.paths),

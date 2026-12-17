@@ -48,6 +48,15 @@ function fillRequest() {
 const askAi = () => fireEvent.click(screen.getByRole("button", { name: "Gợi ý bằng AI" }));
 
 describe("Admin lesson AI suggestion", () => {
+  it("offers only the preschool age band for a new lesson", async () => {
+    await openEditor(() => response({ suggestion }));
+    const band = screen.getByText("36–71 tháng", { selector: "option" }) as HTMLOptionElement;
+    expect(band.value).toBe("age-36-71-months-v1");
+    expect(band.selected).toBe(true);
+    expect(screen.queryByText("6–8 tuổi")).toBeNull();
+    expect(screen.queryByText("9–10 tuổi")).toBeNull();
+  });
+
   it("does not call AI until topic, objective and drawing subject are entered", async () => {
     const fetch = await openEditor(() => response({ suggestion }));
     askAi();

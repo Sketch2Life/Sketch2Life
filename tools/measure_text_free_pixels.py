@@ -45,8 +45,8 @@ from sketch2life.infrastructure.story_video.ffmpeg_assembler import (
     FfmpegAssembler,
     encode_text_free_pair_clip,
 )
-from sketch2life.infrastructure.story_video.layers.backdrop import painted_backdrop
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import painted_backdrop
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
     LayersScenePreparation,
     LayersSceneRenderer,

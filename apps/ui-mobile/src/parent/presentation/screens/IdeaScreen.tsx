@@ -7,6 +7,7 @@ import type { SelectedAudio } from '../navigation/workflowTypes';
 import { ButtonRow, Card, Field, Notice, PrimaryButton, SecondaryButton, ScreenFrame, SwitchIndicator, palette } from '../components/ui';
 
 type Props = {
+  pathLesson?: boolean;
   topic: string;
   idea: string;
   audio: SelectedAudio | null;
@@ -116,14 +117,15 @@ export function IdeaScreen(props: Props): React.JSX.Element {
     }
   }
 
+  const openPathGuide = props.pathLesson && props.guideEnabled && !props.guideError;
   return (
     <ScreenFrame stage={0}
       title="Ý tưởng buổi vẽ"
       onBack={props.onBack}
       footer={<PrimaryButton
-        label={props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
+        label={openPathGuide ? 'Mở gợi ý nét vẽ' : props.guideError ? 'Tiếp tục không cần gợi ý' : 'Tiếp tục đến bức tranh'}
         disabled={!props.canContinue || props.guideBusy}
-        onPress={props.onContinue}
+        onPress={openPathGuide ? props.onGenerateGuide : props.onContinue}
       />}
     >
       {props.topic ? <View style={styles.topicPill}>
@@ -137,7 +139,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
         <Field
           label="Điều bé muốn vẽ hoặc khám phá"
           value={props.idea}
-          onChangeText={props.onIdea}
+          onChangeText={props.onIdea} maxLength={500} showCount
           placeholder="Ví dụ: một chú thỏ tìm đường về nhà"
           multiline
         />
@@ -158,7 +160,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
       </Card>
 
       <Card style={styles.options}>
-        <TouchableOpacity
+        {!props.pathLesson ? <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={props.lesson ? `Đổi bài học tham khảo. Đang chọn ${props.lesson.title}` : 'Chọn bài học tham khảo từ thư viện'}
           activeOpacity={0.84}
@@ -173,7 +175,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={palette.muted} accessible={false} />
-        </TouchableOpacity>
+        </TouchableOpacity> : null}
         <Pressable
           accessibilityRole="switch"
           accessibilityLabel="Gợi ý nét vẽ"
@@ -189,7 +191,7 @@ export function IdeaScreen(props: Props): React.JSX.Element {
           </View>
           <SwitchIndicator checked={props.guideEnabled} />
         </Pressable>
-        {props.guideEnabled ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
+        {props.guideEnabled && !openPathGuide ? <SecondaryButton label={props.guideBusy ? 'Đang mở gợi ý…' : 'Mở gợi ý nét vẽ'} disabled={props.guideBusy || !props.topic.trim()} onPress={props.onGenerateGuide} /> : null}
         {props.guideError ? <Notice text={props.guideError} tone="warning" /> : null}
       </Card>
     </ScreenFrame>

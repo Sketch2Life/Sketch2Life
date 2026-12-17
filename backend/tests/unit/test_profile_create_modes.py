@@ -144,9 +144,9 @@ def _error(db: FakeSession, **kwargs: Any) -> HTTPException:
 def test_schema_has_no_class_id_and_one_optional_reference() -> None:
     assert set(CreateProfileRequest.model_fields) == {"display_name", "age_months", "consent_id"}
     assert _payload().consent_id is None
-    for age in (36, 120):
+    for age in (36, 71):
         assert _payload(age_months=age).age_months == age
-    for age in (35, 121):
+    for age in (35, 72, 121):
         with pytest.raises(ValidationError):
             _payload(age_months=age)
 

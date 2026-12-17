@@ -101,6 +101,7 @@ def test_published_operation_has_the_headers_and_a_class_less_body(
     schema = published["components"]["schemas"][name]
     assert set(schema["properties"]) == {"display_name", "age_months", "consent_id"}
     assert set(schema["required"]) == {"display_name", "age_months"}
+    assert schema["properties"]["age_months"]["maximum"] == 71
     assert schema["additionalProperties"] is False
     assert "201" in operation["responses"]
 

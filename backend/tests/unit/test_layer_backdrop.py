@@ -12,15 +12,15 @@ from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from sketch2life.domain.layer_places import PLACES, grounded, place_for
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.backdrop import (
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     add_draft,
     approve,
     drawn_backdrop,
     load_reviewed,
     painted_backdrop,
 )
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 SIZE = (640, 360)
 

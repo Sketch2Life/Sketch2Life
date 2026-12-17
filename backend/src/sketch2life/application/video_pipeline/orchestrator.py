@@ -13,6 +13,8 @@ import contextlib
 import heapq
 import logging
 import math
+import re
+import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, replace
@@ -36,6 +38,7 @@ from sketch2life.application.video_pipeline.caption_plan import (
     extend_short_cues,
     lint_cues,
     split_clauses,
+    voice_chunks,
     to_webvtt,
 )
 from sketch2life.application.video_pipeline.drawn_text import expected_drawn_text
@@ -90,6 +93,8 @@ from sketch2life.application.video_pipeline.visual_prompt_guard import (
     is_airborne,
     person_is_drawn,
 )
+from sketch2life.application.video_pipeline.call_sound import invitation_index, with_call
+from sketch2life.application.video_pipeline.word_timing import word_count, word_spans
 from sketch2life.domain.drawn_text_check import DrawnText, TextMaskRegion
 from sketch2life.domain.layer_beats import scene_beats, scene_facts
 from sketch2life.domain.layer_scene import Beat
@@ -110,6 +115,14 @@ MAX_MOTION_SCENE_SECONDS = 12
 # movement to finish), and no scene is shorter than this.
 SCENE_TAIL_MS = 80
 MIN_FITTED_SECONDS = 3
+# Padding up to the 30 s minimum goes first where the child has something to do.
+INVITE_PAUSE_MS = 2500
+COUNT_PAUSE_MS = 1000
+# The picture is seen for a moment before the first word: with the lead-in the voice starts at
+# about 0.77 s. It is the first scene's own padding moved from its end to its start, so no scene
+# and no video gets longer for it.
+OPENING_PAUSE_MS = 16 * 1000 // FPS
+_COUNTED = re.compile(r"\b(?:hai|ba|bốn|năm) (?:cái|chiếc|chân|cánh|tai|mắt|râu|bánh|toa)\b")
 FRAME_WAIT_SECONDS = 90  # a cold checking model is not worth more waiting than this
 # FEAT-094 phase 5 (FR-AI-06): a scene the check rejects is rendered again with a new seed at most
 # this often.
@@ -151,6 +164,8 @@ class _LineAudioResult:
     lane: str
     scene_index: int
     chunks: tuple[tuple[bytes, int, int, int], ...]  # (wav, trim_head, trim_tail, speech_ms) per clause
+    # Per clause: the voice before a joined call, and the call's loud bursts (none: no call).
+    calls: tuple[tuple[int, tuple[tuple[int, int], ...]] | None, ...] = ()
 
     @property
     def clause_durations(self) -> tuple[int, ...]:
@@ -163,7 +178,7 @@ class _LineAudioResult:
         """
 
         prefix = caption_prefix(self.lane, self.line.speaker_ref, labels)
-        clauses = split_clauses(self.line.text)
+        clauses = voice_chunks(self.line.text)
         slots = []
         for position, (clause, duration) in enumerate(zip(clauses, self.clause_durations, strict=True)):
             slot = clause_slot_ms(f"{prefix}{clause}" if position == 0 else clause, duration, max_cps=max_cps)
@@ -262,7 +277,7 @@ def _spoken_clauses(plan: VideoPlan) -> list[str]:
             normalize_for_tts(clause).spoken
             for scene in plan.scenes
             for line in scene.lines
-            for clause in split_clauses(line.text)
+            for clause in voice_chunks(line.text)
         )
     )
 
@@ -539,11 +554,15 @@ class VideoPipeline:
         check_cancel()
         placements = spoken or _slots(line_audio, profile, source)
         plan, chunks, cues = self._place(plan, profile, placements, source)
+        soundbed = getattr(self._renderer, "soundbed", None)
+        on_top = getattr(self._renderer, "captions_on_top", None)
         assembly = AssembleJob(
             plan=plan, clips=tuple(clips), chunks=tuple(chunks), cues=tuple(cues),
             # Part overlays use the renderer's spoken beats. Assembler labels have fixed timing.
             expected_drawn_text=expected_text,
             text_free_check=text_free_check,
+            bed=None if soundbed is None else soundbed(plan, source.call_sound),
+            captions_top=bool(on_top is not None and on_top(plan)),
         )
         assemble_recorded = getattr(self._assembler, "assemble_recorded", None)
         assembled: AssembledVideo | None = (
@@ -691,16 +710,35 @@ class VideoPipeline:
         self, plan: VideoPlan, profile: AgeBandProfile, source: VideoSource, tempo: float = 1.0
     ) -> list[_LineAudioResult]:
         ready = self._spoken_together(_spoken_clauses(plan))
+        every = [clause for scene in plan.scenes for line in scene.lines
+                 for clause in voice_chunks(line.text)]
+        # The lesson's real call follows the last line that invites the child to listen.
+        called_at = invitation_index(every) if source.call_sound else None
         results: list[_LineAudioResult] = []
+        number = 0
         for scene in plan.scenes:
             for line in scene.lines:
                 lane = "dialogue" if line.speaker_ref else "narration"
                 chunks = []
-                for clause in split_clauses(line.text):
-                    chunks.append(self._synthesize_checked(clause, profile, ready, tempo))
+                calls: list[tuple[int, tuple[tuple[int, int], ...]] | None] = []
+                for clause in voice_chunks(line.text):
+                    chunk = self._synthesize_checked(clause, profile, ready, tempo)
+                    call = None
+                    if number == called_at and source.call_sound:
+                        try:
+                            joined = with_call(chunk[0], chunk[1], chunk[3], source.call_sound)
+                        except ValueError:
+                            _LOG.warning("call_sound_skipped code=CALL_SOUND_UNREADABLE")
+                        else:
+                            chunk = (joined.wav, joined.head_ms, joined.tail_ms, joined.speech_ms)
+                            call = (joined.spoken_ms, joined.calls_ms)
+                    chunks.append(chunk)
+                    calls.append(call)
+                    number += 1
                 results.append(
                     _LineAudioResult(
-                        line=line, lane=lane, scene_index=scene.index, chunks=tuple(chunks)
+                        line=line, lane=lane, scene_index=scene.index, chunks=tuple(chunks),
+                        calls=tuple(calls),
                     )
                 )
         return results
@@ -775,11 +813,19 @@ class VideoPipeline:
     ) -> tuple[VideoPlan, _Slots]:
         """Fit to the voice, spreading any padding for the 30 s minimum across the clauses."""
 
-        frames, padded = _spread_fitted_padding(plan, slots)
+        frames, padded, opening_ms = _spread_fitted_padding(plan, slots)
         try:
-            return apply_durations(plan, frames), padded
+            fitted = apply_durations(plan, frames)
         except ValueError as error:
             raise VideoPipelineError(f"VIDEO_NARRATION_{error}") from None
+        if opening_ms and fitted.scenes:
+            first = fitted.scenes[0]
+            lines = tuple(
+                replace(line, start_ms=line.start_ms + opening_ms, end_ms=line.end_ms + opening_ms)
+                for line in first.lines
+            )
+            fitted = replace(fitted, scenes=(replace(first, lines=lines), *fitted.scenes[1:]))
+        return fitted, padded
 
     def _place(
         self,
@@ -883,8 +929,24 @@ def published_text_mask_regions(
 _Slots = dict[tuple[int, str], tuple[_LineAudioResult, tuple[int, ...]]]
 
 
-def _spread_fitted_padding(plan: VideoPlan, slots: _Slots) -> tuple[dict[int, int], _Slots]:
-    """Spend the minimum-length padding at the shortest sentence and scene gaps first."""
+def child_pause_ms(said: str) -> int:
+    """The extra time wanted after a scene that invites the child or counts parts aloud.
+
+    The worker's length estimate (``story_writer.planned_length``) keeps the same rule.
+    """
+
+    text = unicodedata.normalize("NFC", said).casefold()
+    invited = INVITE_PAUSE_MS if "mình cùng" in text else 0
+    return invited + (COUNT_PAUSE_MS if _COUNTED.search(text) else 0)
+
+
+def _spread_fitted_padding(
+    plan: VideoPlan, slots: _Slots,
+) -> tuple[dict[int, int], _Slots, int]:
+    """Spend the minimum-length padding on the wanted pauses, then at the shortest sentence and
+    scene gaps. Pauses never make a video longer than the minimum. The third value is how much
+    later the first scene's lines start: padding left after its voice, moved before it.
+    """
     frames: dict[int, int] = {}
     padding: dict[tuple[int, str, int], int] = {}
     boundaries: list[tuple[int, int, str, int]] = []
@@ -909,7 +971,7 @@ def _spread_fitted_padding(plan: VideoPlan, slots: _Slots) -> tuple[dict[int, in
         for line in scene.lines:
             result, line_slots = slots[index, line.text]
             for clause, (text, slot, speech) in enumerate(zip(
-                split_clauses(line.text), line_slots, result.clause_durations, strict=True
+                voice_chunks(line.text), line_slots, result.clause_durations, strict=True
             )):
                 gap = slot - speech
                 if clause == len(line_slots) - 1 and line == scene.lines[-1]:
@@ -924,6 +986,18 @@ def _spread_fitted_padding(plan: VideoPlan, slots: _Slots) -> tuple[dict[int, in
             add_frame(gaps)
         boundaries.extend(gaps)
 
+    budget = max(0, MIN_TOTAL_SECONDS * FPS - sum(frames.values()))
+    wanted = {
+        scene.index: child_pause_ms(" ".join(line.text for line in scene.lines)) * FPS // 1000
+        for scene in plan.scenes
+    }
+    share = min(1.0, budget / sum(wanted.values())) if any(wanted.values()) else 0.0
+    # The gaps keep their old values, so the even spreading below does not catch the others up.
+    paused: dict[int, int] = {}
+    for index, count in wanted.items():
+        paused[index] = min(int(count * share), MAX_SCENE_FRAMES - frames[index])
+        frames[index] += paused[index]
+
     heapq.heapify(boundaries)
     for _ in range(MIN_TOTAL_SECONDS * FPS - sum(frames.values())):
         while boundaries and frames[boundaries[0][1]] == MAX_SCENE_FRAMES:
@@ -931,14 +1005,35 @@ def _spread_fitted_padding(plan: VideoPlan, slots: _Slots) -> tuple[dict[int, in
         if not boundaries:
             break
         add_frame(boundaries)
-    padded = {
-        (index, line): (result, tuple(
-            slot + math.floor(padding.get((index, line, clause), 0) * 1000 / FPS)
-            for clause, slot in enumerate(line_slots)
-        ))
-        for (index, line), (result, line_slots) in slots.items()
-    }
-    return frames, padded
+    def padded_slots() -> _Slots:
+        return {
+            (index, line): (result, tuple(
+                slot + math.floor(padding.get((index, line, clause), 0) * 1000 / FPS)
+                for clause, slot in enumerate(line_slots)
+            ))
+            for (index, line), (result, line_slots) in slots.items()
+        }
+
+    padded = padded_slots()
+    opening_ms = 0
+    if plan.scenes:
+        first = plan.scenes[0]
+
+        def after_voice() -> int:
+            return (
+                math.floor(frames[first.index] * 1000 / FPS)
+                - (_voice_end_ms(first, padded) - first.start_ms)
+                - max(SCENE_TAIL_MS, TAIL_AFTER_VOICE_MS)
+                - math.ceil(paused.get(first.index, 0) * 1000 / FPS)  # the child's pause stays
+            )
+
+        # What its end does not have comes from the padding between its own sentences.
+        between = [key for key in padding if key[0] == first.index and key[2] >= 0]
+        while after_voice() < OPENING_PAUSE_MS and any(padding[key] for key in between):
+            padding[max(between, key=lambda key: padding[key])] -= 1
+            padded = padded_slots()
+        opening_ms = max(0, min(OPENING_PAUSE_MS, after_voice()))
+    return frames, padded, opening_ms
 
 
 def _slots(
@@ -1010,16 +1105,39 @@ def _beats(scene: ScenePlan, slots: _Slots, source: VideoSource) -> tuple[Beat, 
 
     if not slots:
         return ()
-    clauses: list[tuple[str, int, int]] = []
+    Spans = tuple[tuple[int, int], ...]
+    clauses: list[tuple[str, int, int, Spans, Spans]] = []
     cursor = scene.start_ms
     for line in scene.lines:
         result, line_slots = slots[(scene.index, line.text)]
         start = max(line.start_ms, cursor)
         cursor = start + sum(line_slots) + LINE_GAP_MS
-        texts = split_clauses(line.text)
-        for text, speech, slot in zip(texts, result.clause_durations, line_slots, strict=True):
+        texts = voice_chunks(line.text)
+        called = result.calls or (None,) * len(result.chunks)
+        for text, chunk, call, slot in zip(texts, result.chunks, called, line_slots, strict=True):
+            wav, head, _tail, speech = chunk
             begins = min(start - scene.start_ms, scene.duration_ms)
-            clauses.append((text, begins, min(begins + speech, scene.duration_ms)))
+            spoken, bursts = call if call is not None else (speech, ())
+            # The mouth keeps time with the voice itself, word by word, and with the call.
+            words = word_spans(wav, head, spoken, word_count(text))
+            # The actions still follow each clause of the chunk, timed by its own words.
+            parts = split_clauses(text)
+            if len(parts) < 2 or len(words) != word_count(text):
+                parts = [text]
+            taken = 0
+            for at, part in enumerate(parts):
+                last = at == len(parts) - 1
+                count = word_count(part)
+                own = words[taken:taken + count]
+                taken += count
+                offset = own[0][0] if at and own else 0
+                ends = speech if last or not own else own[-1][1]
+                clauses.append((
+                    part, min(begins + offset, scene.duration_ms),
+                    min(begins + ends, scene.duration_ms),
+                    tuple((start_ms - offset, end_ms - offset) for start_ms, end_ms in own),
+                    bursts if last else (),
+                ))
             start += slot
     learning = source.learning or {}
     direction, _light = _painting_of(source, scene.index)

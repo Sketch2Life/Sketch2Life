@@ -1,0 +1,10 @@
+{
+  "abbreviations": ["km", "km/h", "kg", "g", "cm", "m", "l"],
+  "largeNumbers": ["mươi", "chục", "trăm", "nghìn", "ngàn", "triệu", "tỷ", "tỉ"],
+  "numbers": ["một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "bẩy", "tám", "chín", "mười"],
+  "aboveFive": ["sáu", "bảy", "bẩy", "tám", "chín", "mười"],
+  "units": ["năm", "tháng", "tuần", "ngày", "giờ", "phút", "giây", "tiếng", "tuổi", "mét", "cây số", "ki-lô", "ki-lô-mét", "ký", "kí", "cân", "lạng", "tấn", "phân", "lít", "độ", "phần trăm"],
+  "science": ["quang hợp", "động vật có vú", "lưỡng cư", "bò sát", "động vật có xương sống", "hệ sinh thái", "tế bào", "động cơ đốt trong", "lực nâng", "trọng lực"],
+  "pass": ["mèo", "lá", "hai tai", "bốn bánh xe", "một chú mèo", "có năm cánh", "Một ngày nọ", "sáu chân", "ngày nắng", "kêu gâu gâu"],
+  "block": ["sống năm năm", "một trăm con bò", "5 kg", "nặng năm tấn", "chạy năm cây số", "một ngàn con", "kêu hai tiếng", "km/h", "mười hai tháng", "một ngày", "bẩy ki-lô-mét", "mười lăm phút", "TỈ", "quang hợp"]
+}

@@ -10,6 +10,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
+from sketch2life.domain.knowledge_card import is_servable  # noqa: E402
 from sketch2life.infrastructure.knowledge.card_repository import (  # noqa: E402
     CARD_DIRECTORY,
     KnowledgeCardRepository,
@@ -19,7 +20,9 @@ from tools import knowledge_cards as tool  # noqa: E402
 
 def _copy_card(tmp_path: Path) -> str:
     source = CARD_DIRECTORY / "vi.transport.bicycle.json"
-    (tmp_path / source.name).write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    draft = {**json.loads(source.read_text(encoding="utf-8")), "status": "DRAFT"}
+    draft.update(reviewed_by=None, reviewed_on=None, approved_sha256=None)
+    (tmp_path / source.name).write_text(json.dumps(draft, ensure_ascii=False), encoding="utf-8")
     return "vi.transport.bicycle"
 
 
@@ -68,10 +71,11 @@ def test_list_shows_the_status_of_each_card(tmp_path, capsys) -> None:
     assert f"{card_id}\tDRAFT" in capsys.readouterr().out
 
 
-def test_every_card_names_the_pages_it_was_compared_with_and_stays_a_draft() -> None:
+def test_every_card_names_the_pages_it_was_compared_with_and_is_approved_as_read() -> None:
     cards = KnowledgeCardRepository().all_cards()
 
-    assert len(cards) == 40
+    assert len(cards) == 45
     for card in cards:
-        assert card.status == "DRAFT" and card.reviewed_by is None, card.card_id
-        assert card.sources and all(source.url.startswith("https://") for source in card.sources), card.card_id
+        assert is_servable(card) and card.reviewed_by == "owner", card.card_id
+        assert card.sources, card.card_id
+        assert all(source.url.startswith("https://") for source in card.sources), card.card_id

@@ -61,6 +61,10 @@ export class ParentLearningUseCases {
   validateCustomSubject(input: { topicId: string; topic: string; subject: string }): Promise<ParentCustomSubjectValidationV1> {
     return this.api.validateCustomSubject(input);
   }
+  getPathGuide(packKey: string) {
+    return this.api.getPathGuide(packKey);
+  }
+
   generateSketchGuide(topic: string, intendedSubject?: string) {
     return this.api.generateSketchGuide(topic, intendedSubject);
   }

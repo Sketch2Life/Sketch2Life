@@ -3,8 +3,8 @@
 import pytest
 
 from sketch2life.domain.layer_stage import Proposal, SceneWords, plan_stages
-from sketch2life.infrastructure.story_video.layers.backdrop import drawn_backdrop
-from sketch2life.infrastructure.story_video.layers.renderer import _water_band_level
+from sketch2life.infrastructure.story_video.layers.core.backdrop import drawn_backdrop
+from sketch2life.infrastructure.story_video.layers.scene.renderer import _water_band_level
 
 
 @pytest.mark.parametrize("words", [

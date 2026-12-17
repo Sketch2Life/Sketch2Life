@@ -9,7 +9,6 @@ from typing import Any
 
 import learning_story as ls
 from story_lint import NAMES
-
 from story_writer.checks import (
     _ABOUT_THE_PICTURE,
     _ANIMAL_VI,
@@ -60,17 +59,18 @@ class _Plan:
         self.plot = self.block.get("plot") is True
         self.name = ""
         self.numbers = list(range(1, self.block["scene_count"] + 1))
+        self.assigned: list[list[dict[str, Any]]]
         if self.plot:
             self.assigned = [[] for _ in self.numbers]
             first = 1
             if _subject_kind(self.subject) == "bird":
-                first = 2
+                first = min(2, len(self.numbers) - len(facts))
                 placement = {"cánh": 0, "chân": 1, "mỏ": 2}
                 facts = sorted(facts, key=lambda fact: placement.get(fact["part"], 3))
             for n, fact in enumerate(facts, first):
-                self.assigned[n] = [fact]
+                self.assigned[n] = [dict(fact)]
         else:
-            self.assigned = ls.assign_facts(self.block["scene_count"], list(facts))
+            self.assigned = ls.assign_facts(self.block["scene_count"], [dict(f) for f in facts])
 
     def facts_of(self, number: int) -> list[str]:
         """The fact sentences of a scene; what was seen is said without the drawing medium."""
@@ -252,7 +252,8 @@ def _lesson_statements(data: Mapping[str, Any]) -> list[dict[str, Any]]:
     max_words = _plot_fact_words(data)
     evidence = " ".join(data["visible_features"])
     notes = str(data.get("lesson_subject_learning_notes") or "")
-    facts = []
+    facts: list[dict[str, Any]] = []
+    part: str | None
     for line in re.split(r"(?<=[.!?])\s+|\n+", notes):
         text = line.strip().lstrip("-• ").strip()
         said = ls._normal(text)
@@ -301,8 +302,9 @@ def _plot_facts(data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> 
     observation = data["learning"]["fact_source"] == "OBSERVATION"
     subject = str(data["confirmed_subject"])
     evidence = " ".join([subject, *data["visible_features"]])
-    person = bool(ls._PERSON_WORDS & set(ls._words(subject)))
+    person = ls._person_subject(subject)
     lesson = data["learning"]["fact_source"] == "LESSON"
+    four = ls._four_ideas(data, data["learning"])
     # A visible part gets the label/count when a definition teaches the same count.
     candidates = sorted(facts, key=lambda fact: fact.get("kind") != "PART") if lesson else facts
     for fact in candidates:
@@ -312,6 +314,9 @@ def _plot_facts(data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> 
         part = ls._normal(str(fact.get("part") or "")) if is_part else ""
         text = fact["text"]
         signature = ls._fact_signature(text, subject=subject)
+        picture_text = ls._normal(text)
+        if four:
+            picture_text = picture_text.replace("mọi người", " ")
         if (
             (not is_part and not lesson) or (is_part and (not part or part in parts))
             or signature in signatures
@@ -320,12 +325,14 @@ def _plot_facts(data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> 
             or not ls._usable_fact(dict(fact)) or (is_part and not _says(text, part))
             or _count(text) > _plot_fact_words(data)
             or limit is not None and ls.largest_count(text) > limit
-            or _UNDRAWABLE_ACTION.search(ls._normal(text))
-            or is_part and not _part_visible(part, evidence)
+            or age < 72 and not ls._preschool_text(text)
+            # Lesson statements teach facts, not actions the renderer must perform.
+            or not four and _UNDRAWABLE_ACTION.search(ls._normal(text))
+            or not four and is_part and not _part_visible(part, evidence)
             or any(not _says(evidence, animal) for animal in _ANIMAL_VI.findall(ls._normal(text)))
             or (
                 any(not _says(part, term) for term in fact["key_terms"]) if observation
-                else _ABOUT_THE_PICTURE.search(ls._normal(text))
+                else _ABOUT_THE_PICTURE.search(picture_text)
             )
         ):
             continue
@@ -333,10 +340,12 @@ def _plot_facts(data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> 
         parts.add(part)
         signatures.add(signature)
     if lesson:
-        first_of_kind = {}
+        first_of_kind: dict[str, dict[str, Any]] = {}
         for fact in selected:
             first_of_kind.setdefault(fact["kind"], fact)
         first = list(first_of_kind.values())
+        if four and len(first) == 4:
+            return [first_of_kind[kind] for kind in ls._KINDS]
         selected = [*first, *(fact for fact in selected if fact not in first)]
     return selected[:min(3, data["learning"]["fact_count"])]
 

@@ -21,17 +21,20 @@ from sketch2life.application.video_pipeline.video_plan import ScenePlan
 from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt, photo_paper_bounds
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt, photo_paper_bounds
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
     LayersScenePreparation,
     LayersSceneRenderer,
-    _moving_cut,
     setting_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer, sized_subject
+from sketch2life.infrastructure.story_video.layers.scene.making import _moving_cut
+from sketch2life.infrastructure.story_video.layers.scene.renderer import (
+    LayerRenderer,
+    sized_subject,
+)
 from sketch2life.infrastructure.story_video.modal_part_reading import PartReading
 
 
@@ -136,7 +139,10 @@ def test_photo_cut_excludes_bright_table_edges_and_detached_strokes(turn: int) -
 def test_directed_movement_uses_the_named_painted_destination() -> None:
     from dataclasses import replace
 
-    from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import (
+        PaintedProp,
+        ScenePictures,
+    )
 
     assets = prepared().layers
     prop = Image.new("RGBA", (30, 30), "red")
@@ -396,7 +402,7 @@ def test_recovery_requires_four_separate_visible_legs(cut: str) -> None:
 def test_dog_is_small_against_the_farm_and_room_and_keeps_leg_numbers_readable() -> None:
     from dataclasses import replace
 
-    from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
 
     size = (640, 360)
     assets = prepared(Reader(), Cutter(), size=size).layers
