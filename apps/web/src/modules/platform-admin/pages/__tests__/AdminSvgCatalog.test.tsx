@@ -69,6 +69,7 @@ function session(effective: boolean) {
 const unfiltered = { limit: 25, offset: 0, query: "", reviewState: "", source: "" };
 
 beforeEach(() => {
+  window.history.replaceState(null, "", "/?tab=shapes"); // the old list is reached only through this link now
   readMock.mockReset().mockResolvedValue(session(true));
   listMock.mockReset().mockResolvedValue({ contract: "SvgPlatformCatalogPageV1", items: [{ ...asset, document: null }], total: 1 });
   getMock.mockReset().mockResolvedValue(asset);
@@ -87,7 +88,7 @@ function mount() {
 }
 
 function openCreate() {
-  fireEvent.click(screen.getByRole("button", { name: "Tạo SVG mới" }));
+  fireEvent.click(screen.getByRole("button", { name: "Tạo hình mới" }));
 }
 
 async function openDetail() {
@@ -96,7 +97,7 @@ async function openDetail() {
 }
 
 function startImport() {
-  fireEvent.click(screen.getByRole("button", { name: "Nạp SVG mẫu" }));
+  fireEvent.click(screen.getByRole("button", { name: "Nạp hình mẫu" }));
   fireEvent.click(screen.getByRole("button", { name: "Bắt đầu nạp" }));
 }
 
@@ -105,10 +106,10 @@ function batch(imported: number, alreadyPresent: number, remaining: number, fail
 }
 
 describe("AdminSvgCatalogPage", () => {
-  it("registers the panel and explains the admin's access limits", () => {
+  it("registers the panel with the drawing and guide tabs", () => {
     mount();
-    expect(screen.getByRole("heading", { name: "Danh mục SVG" })).toBeTruthy();
-    expect(screen.getByText(/duyệt một lần cho mỗi mục/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Danh mục hình vẽ" })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull(); // the drawing guides replace the old drawing list
     expect(screen.queryByRole("heading", { name: "Tạo mục SVG" })).toBeNull();
   });
 

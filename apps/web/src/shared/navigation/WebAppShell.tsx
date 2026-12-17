@@ -74,7 +74,7 @@ export const TEACHER_NAVIGATION: PortalNavigationGroup[] = [
     items: [
       { href: "/teacher/t01-lesson-workspace", label: "Tổng quan", icon: LayoutDashboard, state: "available" },
       { href: "/teacher/t02-lesson-authoring", label: "Giáo án", icon: BookOpen, state: "available", alsoActive: ["/teacher/t03-document-import-review", "/teacher/t12-activities"] },
-      { href: "/teacher/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
+      { href: "/teacher/svg-catalog", label: "Danh mục hình vẽ", icon: Shapes, state: "available" },
       { href: "/teacher/t14-feedback", label: "Phản hồi giáo án", icon: MessageSquareText, state: "available" },
       { href: "/teacher/t05-classes-and-children", label: "Lớp được phân công", icon: Users, state: "available", matchPrefix: true },
       { href: "/teacher/t04-session-sketch-deck", label: "Buổi dạy", icon: CalendarDays, state: "available", alsoActive: ["/teacher/t09-history"] },
@@ -99,6 +99,7 @@ export const SCHOOL_MANAGER_NAVIGATION: PortalNavigationGroup[] = [
     label: "Học liệu & phản hồi",
     items: [
       { href: "/school/review-content", label: "Duyệt học liệu", icon: BookOpenCheck, state: "available" },
+      { href: "/school/guide-review", label: "Duyệt hình vẽ mới", icon: BookOpenCheck, state: "available" },
       { href: "/school/feedback", label: "Phản hồi trong trường", icon: MessageSquareText, state: "available" },
     ],
   },
@@ -156,7 +157,7 @@ export const PLATFORM_ADMIN_NAVIGATION: PortalNavigationGroup[] = [
     { href: "/platform/a01-content-moderation", label: "Học liệu", icon: BookOpen, state: "available" },
     { href: "/platform/a02-platform-operations?panel=catalog", label: "Hoạt động", icon: Puzzle, state: "available" },
     { href: "/platform/a02-platform-operations?panel=feedback", label: "Phản hồi", icon: MessageSquareText, state: "available" },
-    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
+    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục hình vẽ", icon: Shapes, state: "available" },
   ] },
   { label: "Tài chính & hạn mức", items: [
     { href: "/platform/a02-platform-operations?panel=billing", label: "Thanh toán", icon: CreditCard, state: "available" },
@@ -177,7 +178,7 @@ export const PLATFORM_ADMIN_SECTIONS = [
     { href: "/platform/a01-content-moderation", label: "Học liệu" },
     { href: "/platform/a02-platform-operations?panel=catalog", label: "Hoạt động" },
     { href: "/platform/a02-platform-operations?panel=feedback", label: "Phản hồi" },
-    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG" },
+    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục hình vẽ" },
   ] },
   { href: "/platform/a02-platform-operations?panel=billing", label: "Tài chính & hạn mức", icon: CreditCard, tabs: [
     { href: "/platform/a02-platform-operations?panel=billing", label: "Thanh toán" },
