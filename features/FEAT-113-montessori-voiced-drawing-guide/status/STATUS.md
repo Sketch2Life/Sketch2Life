@@ -85,3 +85,4 @@ Updated 2026-12-13. Nothing is committed or pushed.
 | 5z | 2026-12-17 | Amendment 14. Library of shared guides, four sharing levels, "Tạo mới", admin system draft needs a second admin. Tests added in backend and web. NOT done: single-person sharing, phone app, school filter checked only with fake data. DRAFT, nothing committed. |
 | 5aa | Amendment 15: topics, new subjects cut from a picture in the API, step texts, review by school manager or admin, approved platform subjects served to parents | Done; backend 18 router tests and web 53 pass; not yet checked on the phone app |
 | 5ab | Amendment 16: share guides with parents (admin approval), parent guide library API, Parent app list | Backend and web tested; Parent app only bundle-checked |
+| 5ac | Amendment 17: Parent topic picker draws 3 random topics and 3 random subjects from guide data; fixes the 3-to-5 card mismatch | Backend tested; Parent app bundle-checked only |

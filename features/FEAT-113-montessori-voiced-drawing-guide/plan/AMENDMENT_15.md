@@ -38,3 +38,13 @@ Owner's words (chat, translated): the "Tạo mới" form should create a drawing
 - Parent app: on "Ý tưởng buổi vẽ", turning on "Gợi ý nét vẽ" shows "Hướng dẫn thầy cô chia sẻ"; tapping one opens it in the existing guide screen.
 - Not done: parents cannot author or share guides (the Parent app has no authoring); no per-class sharing to parents.
 - Evidence: backend router tests 20 pass, web guide tests 54 pass; mobile typecheck and unit tests could not run in this worktree (toolchain not installed); the APK bundle is the compile check.
+
+## Amendment 17: the Parent topic picker draws from the system's guides (2026-12-18)
+
+- Bug: the Parent app showed "Chưa thể hoàn tất thao tác" after a topic was chosen. Cause: the API returned all seven subjects of a topic while the app accepted three to five and refused the set. The API and the app now agree, and the API returns three.
+- `GET /api/parent/v1/topics/suggestions` returns three topics picked at random from the pool: the three curated topics plus every topic an admin created on approval. The same request id gives the same three; a new request gives new ones. The set id is new for every request, so a refresh is never refused as a repeat.
+- `GET /api/parent/v1/topics/{id}/drawing-subject-suggestions` returns three subjects picked at random from the curated subjects of the topic plus the subjects admins approved for the whole platform; subjects already shown are left out while enough remain. A school's own subject and an unapproved one never appear.
+- Ids made from the guide store (`t_…`, `u_…`) reach the app with `_` written as `-`, as the contract requires.
+- The database rotation rows (`parent.topic_rotation_*`) are no longer read by these two routes; the tables stay.
+- The app accepts three to seven subject cards and says what went wrong for the two suggestion errors.
+- Tests: `test_parent_random_guides.py` and the existing topic, catalog, resolution and guide router tests pass.
