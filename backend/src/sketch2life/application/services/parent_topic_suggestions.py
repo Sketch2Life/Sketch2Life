@@ -43,6 +43,15 @@ def _all_topics() -> dict[str, dict[str, Any]]:
 
     topics = {key: {**value, "subjects": tuple(value["subjects"])} for key, value in _TOPICS.items()}
     try:
+        # A curated subject without a voiced pack (the parked ones) would open the plain old guide: no photos, clips or voice.
+        from sketch2life.infrastructure.svg.guide_pack_library import subject_ids_with_pack
+
+        voiced = set(subject_ids_with_pack())
+        for value in topics.values():
+            value["subjects"] = tuple(s for s in value["subjects"] if _parent_id(s[0]).replace("-", "_") in voiced)
+    except Exception:  # noqa: BLE001 - no pack library: keep the whole catalog rather than offer nothing
+        pass
+    try:
         from sketch2life.infrastructure.svg import guide_subject_store as store
 
         approved = [s for s in store.list_subjects() if s.get("status") == "APPROVED" and s.get("scope") == "PLATFORM" and s.get("topic_id")]

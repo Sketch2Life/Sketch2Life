@@ -86,3 +86,4 @@ Updated 2026-12-13. Nothing is committed or pushed.
 | 5aa | Amendment 15: topics, new subjects cut from a picture in the API, step texts, review by school manager or admin, approved platform subjects served to parents | Done; backend 18 router tests and web 53 pass; not yet checked on the phone app |
 | 5ab | Amendment 16: share guides with parents (admin approval), parent guide library API, Parent app list | Backend and web tested; Parent app only bundle-checked |
 | 5ac | Amendment 17: Parent topic picker draws 3 random topics and 3 random subjects from guide data; fixes the 3-to-5 card mismatch | Backend tested; Parent app bundle-checked only |
+| 5ad | Parent picker offers only the 15 subjects that have a voiced pack (parked ones no longer drawn); guide clips ship in the repo | Backend tested; checked on the emulator up to the voiced "Vẽ chú chó" card |
