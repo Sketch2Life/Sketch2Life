@@ -1,3 +1,4 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
@@ -17,7 +18,7 @@ import {
 import { configuredOrganizationId } from "../../../shared/api/backendApi";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { SvgDrawing } from "../../../shared/components/SvgDrawing";
-import { Alert, EmptyState, Button, Select, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, Select, StatusBadge } from "../../../shared/ui";
 import { GuideStudio } from "../../../shared/guides/GuideStudio";
 import { SvgAssetList, svgReadinessMeta } from "../components/SvgAssetList";
 import { SvgGuideAuthoring } from "../components/SvgGuideAuthoring";

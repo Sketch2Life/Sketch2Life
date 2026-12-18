@@ -1,10 +1,11 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, RefreshCw } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { configuredOrganizationId } from "../../../shared/api/backendApi";
 import { BackendApiError } from "../../../shared/api/backendApi";
 import { teacherWorkspaceApi, type TeacherActivity } from "../../../shared/api/teacherWorkspaceApi";
-import { Alert, Button, DataTable, EmptyState, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, DataTable, StatusBadge } from "../../../shared/ui";
 
 import { AccessibleDialog } from "../../../shared/components/ui";
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";

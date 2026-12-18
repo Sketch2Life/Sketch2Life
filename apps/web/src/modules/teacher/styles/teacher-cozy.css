@@ -1122,3 +1122,8 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-tools { disp
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .s2l-ui-button:disabled:not(.tp-quiet-danger) { border-color:color-mix(in srgb, var(--s2l-ui-ink) 20%, var(--s2l-ui-rule)); background:var(--s2l-ui-neutral-soft); color:var(--s2l-ui-neutral-ink); box-shadow:none; opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace [role="tablist"] > [role="tab"]:disabled { color:var(--s2l-ui-neutral-ink); opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .teacher-page-actions .s2l-ui-button.is-ghost:not(:disabled) { color:var(--s2l-ui-primary-hover); }
+html[data-portal="teacher"] .teacher-empty-state > span[aria-hidden="true"] {
+  background: var(--s2l-ui-primary-soft);
+  color: var(--s2l-ui-primary-700);
+  border: 1px solid var(--s2l-ui-primary-300);
+}
