@@ -1,9 +1,10 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { entryLinks } from "../services/teacherRunLogic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { History, RefreshCw, Upload, FileText, ClipboardList, CalendarDays, Check, ChevronDown, Plus } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Alert, EmptyState, Button, DateField, FormField, Select, StatusBadge, formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { Alert, Button, DateField, FormField, Select, StatusBadge, formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from "../../../shared/ui";
 import { TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";

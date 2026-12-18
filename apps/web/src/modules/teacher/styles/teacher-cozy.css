@@ -788,3 +788,9 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profi
 html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-parent-interests { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border:1px dashed var(--s2l-ui-rule); border-radius:14px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-parent-interests p { margin:0; }
 @media (max-width:640px) { html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-edit > :is(:nth-child(2), :nth-child(3)) { grid-column:1 / -1; } html[data-cozy="1"][data-portal="teacher"] .teacher-profile-panel .teacher-profile-interest-entry { flex-wrap:wrap; } }
+
+html[data-portal="teacher"] .teacher-empty-state > span[aria-hidden="true"] {
+  background: var(--s2l-ui-primary-soft);
+  color: var(--s2l-ui-primary-700);
+  border: 1px solid var(--s2l-ui-primary-300);
+}

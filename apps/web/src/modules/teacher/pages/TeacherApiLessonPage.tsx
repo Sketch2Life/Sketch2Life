@@ -1,3 +1,4 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -19,7 +20,7 @@ import { usePortalSession } from "../../../shared/auth/PortalSessionContext";
 import { Icon } from "../components/Icon";
 import { FormActionBar } from "../components/FormActionBar";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { Alert, EmptyState, Button, DataTable, ConfirmDialog, FormField, Select, StatusBadge, Tabs, type TabItem } from "../../../shared/ui";
+import { Alert, Button, DataTable, ConfirmDialog, FormField, Select, StatusBadge, Tabs, type TabItem } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
 import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";

@@ -1,10 +1,11 @@
+import { TeacherEmptyState as EmptyState } from "./TeacherEmptyState";
 import { useState, type ChangeEvent, type FormEvent, type ReactNode, useRef } from "react";
 import {
   type SvgCatalogAssetCreateRequestV1,
   type SvgCatalogAssetResponseV1,
 } from "../../../shared/api/teacherSvgCatalogApi";
 import { SvgThumbnail } from "../../../shared/components/SvgDrawing";
-import { Button, DataTable, EmptyState, FormField, StatusBadge, type DataTableColumn } from "../../../shared/ui";
+import { Button, DataTable, FormField, StatusBadge, type DataTableColumn } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "./FormActionBar";
 import { teacherStatusMeta } from "../services/teacherStatus";
