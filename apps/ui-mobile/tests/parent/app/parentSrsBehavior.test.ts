@@ -502,7 +502,7 @@ describe('R2 backend route boundary', () => {
     expect(ideaScreenSource).toContain("props.lesson ? props.lesson.title : 'Tùy chọn'");
     expect(profileControllerSource).toContain('Định dạng bản ghi âm chưa được hỗ trợ.');
     expect(topicScreenSource).toContain('onPress={() => props.onSelect(card)}');
-    expect(topicScreenSource).toContain('onChangeText={props.onTopic}');
+    expect(topicScreenSource).not.toContain('Chủ đề riêng');
     expect(ideaScreenSource).toContain('Tiếp tục đến bức tranh');
     expect(lessonGallerySource).not.toContain('Có thể tiếp tục không cần bài giảng');
     expect(lessonGallerySource).not.toContain('Tiếp tục không dùng bài giảng');

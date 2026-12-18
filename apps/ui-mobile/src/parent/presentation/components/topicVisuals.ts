@@ -11,8 +11,7 @@ const TOPIC_VISUALS: Readonly<Record<string, TopicVisual>> = {
   animals: { image: require('../../../../assets/topics/topic-animals-landscape.png'), color: '#80C7F5', icon: 'paw-outline' },
   nature: { image: require('../../../../assets/topics/topic-nature-landscape.png'), color: '#82C7F5', icon: 'leaf-outline' },
   transport: { image: require('../../../../assets/topics/topic-transport.png'), color: '#B9E0FF', icon: 'car-outline' },
-  // FEAT-113: no approved picture yet for professions, so it shows an icon (see the FEAT-113 status).
-  professions: { color: '#FFE3C2', icon: 'people-outline' },
+  professions: { image: require('../../../../assets/topics/topic-professions.png'), color: '#FFE3C2', icon: 'people-outline' },
   ocean: { image: require('../../../../assets/topics/topic-ocean.png'), color: '#B7EAF7', icon: 'fish-outline' },
   space: { image: require('../../../../assets/topics/topic-space-landscape.png'), color: '#30206F', icon: 'planet-outline' },
   'fairy-tale': { image: require('../../../../assets/topics/topic-fairy-tale.png'), color: '#F6D9F2', icon: 'sparkles-outline' },
@@ -91,12 +90,12 @@ export function lessonPicture(title: string | null | undefined): ImageSourceProp
 
 /** FEAT-115: words in a lesson topic, story title or drawing subject that pick one of the topic pictures. */
 const PICTURE_WORDS: readonly (readonly [string, readonly string[]])[] = [
-  ['ocean', ['biển', 'cá', 'cua', 'sứa', 'bạch tuộc', 'cá heo', 'cá voi', 'sao biển', 'ocean', 'fish', 'sea']],
-  ['transport', ['thuyền', 'tàu', 'xe', 'máy bay', 'ô tô', 'boat', 'car', 'train', 'plane', 'bus']],
+  ['ocean', ['đại dương', 'biển', 'cá', 'cua', 'sứa', 'bạch tuộc', 'cá heo', 'cá voi', 'sao biển', 'ocean', 'fish', 'sea']],
+  ['transport', ['phương tiện', 'giao thông', 'thuyền', 'tàu', 'xe', 'máy bay', 'ô tô', 'boat', 'car', 'train', 'plane', 'bus']],
   ['space', ['sao', 'trăng', 'mặt trời', 'vũ trụ', 'tên lửa', 'hành tinh', 'space', 'moon', 'star', 'rocket']],
   ['animals', ['chó', 'mèo', 'thỏ', 'gà', 'vịt', 'voi', 'gấu', 'ngựa', 'rùa', 'chim', 'bướm', 'ong', 'kiến',
     'con vật', 'động vật', 'dog', 'cat', 'bird', 'animal', 'butterfly']],
-  ['nature', ['cây', 'hoa', 'lá', 'rừng', 'núi', 'mưa', 'cầu vồng', 'vườn', 'tree', 'flower', 'nature', 'garden']],
+  ['nature', ['thiên nhiên', 'cây', 'hoa', 'lá', 'rừng', 'núi', 'mưa', 'cầu vồng', 'vườn', 'tree', 'flower', 'nature', 'garden']],
   ['fairy-tale', ['cổ tích', 'công chúa', 'lâu đài', 'phép', 'rồng', 'tiên', 'fairy', 'castle', 'dragon']],
 ];
 

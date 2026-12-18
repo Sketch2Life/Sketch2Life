@@ -7,6 +7,7 @@ export type RunContent = {
   activity: ParentActivityV1 | null;
   story: ParentStoryDisplayV1 | null;
   subject: string | null;
+  storyRevisionId?: string | null;
 };
 
 export type RunCardCopy = { title: string; about: string | null; date: string | null };
@@ -15,7 +16,12 @@ export function runContentFromDetail(run: ParentStoryRunV1): RunContent {
   const activity = run.main_activity?.selected
     ?? run.post_video_activities?.find((item) => item.is_main)
     ?? null;
-  return { activity, story: run.story ?? null, subject: run.subject_label?.trim() || null };
+  return {
+    activity,
+    story: run.story ?? null,
+    subject: run.subject_label?.trim() || null,
+    storyRevisionId: run.story_revision_id ?? null,
+  };
 }
 
 /** The activity names a session; without one, its story or drawing does, and the date is the last resort. */

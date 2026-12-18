@@ -1,9 +1,10 @@
 import { Audio } from 'expo-av';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import type { GuideClipV1, GuideLearningStepV1, GuideLearningV1 } from '../../domain/svgGuide';
 import { GuideLessonModal } from './GuideLessonModal';
-import { palette } from './ui';
+import { palette, radius } from './ui';
 
 type Props = Readonly<{
   learning: GuideLearningV1;
@@ -130,7 +131,7 @@ export function GuideLearningCard({ learning, stageIndex, stageCount, audioSourc
           onPress={() => setOpen(true)}
           style={styles.play}
         >
-          <Text style={styles.playGlyph}>▶</Text>
+          <Ionicons name="play" size={24} color={palette.actionText} style={styles.playGlyph} accessible={false} />
         </Pressable>
         {audioSource ? (
           <Pressable
@@ -140,7 +141,7 @@ export function GuideLearningCard({ learning, stageIndex, stageCount, audioSourc
             onPress={() => { if (!muted) void voice.stop(); setMuted((value) => !value); }}
             style={[styles.speaker, muted && styles.speakerOff]}
           >
-            <Text style={styles.speakerGlyph}>{muted ? '🔇' : '🔊'}</Text>
+            <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={22} color={muted ? palette.muted : palette.violetDeep} accessible={false} />
           </Pressable>
         ) : null}
       </View>
@@ -209,16 +210,16 @@ const styles = StyleSheet.create({
   count: { color: palette.muted, fontSize: 13, fontWeight: '700' },
   term: { color: palette.ink, fontSize: 24, lineHeight: 30, fontWeight: '800' },
   play: {
-    width: 56, height: 56, borderRadius: 28, backgroundColor: palette.violet,
+    width: 56, height: 56, borderRadius: radius.full, backgroundColor: palette.violet,
+    borderBottomWidth: 3, borderBottomColor: palette.violetDeep,
     alignItems: 'center', justifyContent: 'center',
   },
-  playGlyph: { color: '#fff', fontSize: 22, marginLeft: 3 },
+  playGlyph: { marginLeft: 3 },
   speaker: {
-    width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff',
+    width: 48, height: 48, borderRadius: radius.full, backgroundColor: '#fff',
     alignItems: 'center', justifyContent: 'center',
   },
   speakerOff: { opacity: 0.55 },
-  speakerGlyph: { fontSize: 20 },
   adult: { borderRadius: 12, paddingHorizontal: 4, gap: 8 },
   adultHead: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   adultTitle: { color: palette.muted, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },

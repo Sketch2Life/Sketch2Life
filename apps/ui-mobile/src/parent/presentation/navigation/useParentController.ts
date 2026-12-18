@@ -703,13 +703,17 @@ export function useParentController(application: ParentApplicationModule) {
     setSubjectSuggestionBusy(true);
     setSubjectSuggestionError('');
     try {
+      const recentSets = subjectSuggestionSets.slice(-3);
+      const excludedSubjects = Array.from(
+        new Set(recentSets.flatMap((set) => set.cards.flatMap((card) => [card.title_vi, card.guide_subject]))),
+      ).slice(-18);
       const result = await application.learning.listDrawingSubjectSuggestions({
         draftId: topicDraftId,
         topicId: selectedTopicId,
         topic,
         requestId,
-        excludedSetIds: subjectSuggestionSets.map((set) => set.set_id),
-        excludedSubjects: subjectSuggestionSets.flatMap((set) => set.cards.flatMap((card) => [card.title_vi, card.guide_subject])),
+        excludedSetIds: subjectSuggestionSets.slice(-8).map((set) => set.set_id),
+        excludedSubjects,
       });
       if (result.request_id !== requestId
         || result.generation_source !== 'CURATED_CATALOG'
@@ -734,6 +738,9 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   function selectDrawingSubject(card: ParentDrawingSubjectCardV1): void {
+    if (card.guide_subject !== intendedDrawingSubject) {
+      setIdea(card.guide_subject);
+    }
     setIntendedDrawingSubject(card.guide_subject);
     setCustomDrawingSubject('');
     setCustomSubjectValidated(false);
@@ -761,8 +768,10 @@ export function useParentController(application: ParentApplicationModule) {
       if (result.contract !== 'ParentCustomSubjectValidationV1') {
         throw new ParentApplicationError('PARENT_CUSTOM_SUBJECT_INVALID', 'Máy chủ chưa xác nhận được chủ đề của đối tượng.');
       }
+      const nextSubject = result.decision === 'ON_TOPIC' ? (result.normalized_subject ?? proposed) : '';
       setCustomSubjectValidated(result.decision === 'ON_TOPIC');
-      setIntendedDrawingSubject(result.decision === 'ON_TOPIC' ? (result.normalized_subject ?? proposed) : '');
+      setIntendedDrawingSubject(nextSubject);
+      if (nextSubject) setIdea(nextSubject);
       setSubjectValidationMessage(result.message_vi);
     } catch (cause) {
       setCustomSubjectValidated(false);

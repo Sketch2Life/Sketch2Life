@@ -1,11 +1,12 @@
 import { ResizeMode, Video, type AVPlaybackStatus } from 'expo-av';
 import React, { useEffect, useState } from 'react';
 import { Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { WebView } from 'react-native-webview';
 import type { GuideLearningStepV1, GuidePhotoV1 } from '../../domain/svgGuide';
 import { isEmbedHost, sourceName } from '../../domain/guideEmbed';
 import { AnnotatedPhoto, PartChips } from './AnnotatedPhoto';
-import { palette } from './ui';
+import { palette, radius } from './ui';
 
 type Source = { uri: string; headers: Record<string, string> };
 
@@ -97,7 +98,7 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
                 ) : null}
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} style={styles.x}>
-                <Text style={styles.xGlyph}>✕</Text>
+                <Ionicons name="close" size={22} color={palette.violetDeep} accessible={false} />
               </Pressable>
             </View>
             {showVideo && embed ? (
@@ -206,7 +207,8 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
                 </Pressable>
               ) : null}
               <Pressable accessibilityRole="button" onPress={() => { setSeeingPhoto(false); setClipIndex(0); onReplay(); }} style={styles.ghost}>
-                <Text style={styles.ghostLabel}>↻ Nghe lại</Text>
+                <Ionicons name="refresh" size={18} color={palette.violetDeep} accessible={false} />
+                <Text style={styles.ghostLabel}>Nghe lại</Text>
               </Pressable>
             </View>
             <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
@@ -225,29 +227,28 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   term: { color: palette.ink, fontSize: 26, fontWeight: '800' },
   dots: { flexDirection: 'row', gap: 5, marginTop: 6, flexWrap: 'wrap' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.line },
+  dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: palette.line },
   dotOn: { width: 22, backgroundColor: palette.violet },
-  x: { width: 44, height: 44, borderRadius: 22, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
-  xGlyph: { color: palette.violetDeep, fontSize: 18, fontWeight: '800' },
-  frame: { width: '100%', maxHeight: 380, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' },
+  x: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
+  frame: { width: '100%', maxHeight: 380, borderRadius: radius.m, overflow: 'hidden', backgroundColor: '#000' },
   light: { backgroundColor: palette.lavender },
   // The small picture sits over the corner of the large one.
   inset: {
-    position: 'absolute', right: 8, top: 8, width: '34%', overflow: 'hidden', borderRadius: 12, borderWidth: 3, borderColor: '#fff',
+    position: 'absolute', right: 8, top: 8, width: '34%', overflow: 'hidden', borderRadius: radius.s, borderWidth: 3, borderColor: '#fff',
     backgroundColor: '#fff', elevation: 4,
   },
   insetPic: { width: '100%', backgroundColor: palette.lavender },
-  insetTag: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 2, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#fff', backgroundColor: 'rgba(43,36,56,0.78)' },
+  insetTag: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 2, textAlign: 'center', fontSize: 13, fontWeight: '800', color: '#fff', backgroundColor: 'rgba(43,36,56,0.78)' },
   label: { color: palette.ink, fontSize: 20, fontWeight: '800' },
   credit: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   link: { color: palette.violet, textDecorationLine: 'underline' },
-  talk: { gap: 6, borderRadius: 16, backgroundColor: '#FFF6E6', padding: 14 },
+  talk: { gap: 6, borderRadius: radius.m, backgroundColor: '#FFF6E6', padding: 14 },
   talkHead: { color: palette.violetDeep, fontSize: 16, fontWeight: '800' },
   talkBody: { color: palette.ink, fontSize: 18, lineHeight: 26 },
   answer: { color: palette.violetDeep, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
-  ghost: { minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 999, backgroundColor: palette.lavender },
+  ghost: { minHeight: 44, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.full, backgroundColor: palette.lavender },
   ghostLabel: { color: palette.violetDeep, fontSize: 15, fontWeight: '800' },
-  close: { minHeight: 52, borderRadius: 999, backgroundColor: palette.violet, alignItems: 'center', justifyContent: 'center' },
+  close: { minHeight: 52, borderRadius: radius.full, backgroundColor: palette.violet, borderBottomWidth: 4, borderBottomColor: palette.violetDeep, alignItems: 'center', justifyContent: 'center' },
   closeLabel: { color: '#fff', fontSize: 18, fontWeight: '800' },
 });
