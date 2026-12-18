@@ -19,15 +19,15 @@ const doc = (patch: Partial<GuideDoc> = {}): GuideDoc => ({ schema_version: "ske
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-it("shows the close-up large and the whole drawing small, and a tap swaps them", () => {
+it("shows one large picture and switches to the whole drawing from the button below", () => {
   vi.spyOn(guideApi, "photoUrl").mockResolvedValue("blob:x");
   render(<GuideLessonPlayer step={step()} />);
-  const inset = screen.getByRole("button", { name: "Xem hình gốc" });
-  expect(inset.textContent).toContain("Hình gốc");
-  expect(inset.querySelectorAll("ellipse.gp-line")).toHaveLength(2); // the rings are on the whole drawing, in the small picture
+  const toggle = screen.getByRole("button", { name: "Xem hình gốc" });
+  expect(toggle.textContent).toContain("hình gốc");
+  expect(document.querySelectorAll(".gp-pair .gp-frame")).toHaveLength(1);
   expect(document.querySelectorAll(".gp-main ellipse")).toHaveLength(0); // none on the close-up
-  fireEvent.click(inset);
-  expect(screen.getByRole("button", { name: "Xem ảnh nhìn gần" }).textContent).toContain("Nhìn gần");
+  fireEvent.click(toggle);
+  expect(screen.getByRole("button", { name: "Xem ảnh nhìn gần" }).textContent).toContain("nhìn gần");
   expect(document.querySelectorAll(".gp-main ellipse.gp-line")).toHaveLength(2);
 });
 
@@ -36,6 +36,21 @@ it("an older guide with one picture and its own rings still shows that picture a
   render(<GuideLessonPlayer step={step({ closeup: null, photo: { photo_id: "gem_cat_03", aspect: 1, marks: [ring("tai", 0.2)], focus: null } })} />);
   expect(screen.queryByRole("button", { name: /Xem/ })).toBeNull();
   expect(document.querySelectorAll(".gp-frame")).toHaveLength(1);
+});
+
+it("puts the selected step's reading cards beside the compact preview", () => {
+  vi.spyOn(guideApi, "photoUrl").mockResolvedValue("blob:x");
+  const host = document.createElement("div");
+  document.body.append(host);
+  try {
+    render(<GuideLessonPlayer step={step()} compact readAloudHost={host} />);
+    expect(host.textContent).toContain("Lời đọc của bước 3");
+    expect(host.textContent).toContain("Tai mèo nhọn.");
+    expect(host.querySelectorAll(".gp-lines li")).toHaveLength(3);
+    expect(document.querySelector(".gp-chips")).toBeNull();
+  } finally {
+    host.remove();
+  }
 });
 
 it("a teacher's rings land on the whole drawing and their own picture becomes the close-up, live", () => {

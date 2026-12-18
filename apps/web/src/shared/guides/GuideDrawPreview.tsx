@@ -55,8 +55,8 @@ export function GuideDrawPreview({ subject, layer }: Props) {
             onClick={() => { setPlaying(false); setAt(index); }}>{index + 1}</button>
         ))}
       </div>
-      <p className="gdp-text"><strong>{now.part || `Bước ${at + 1}`}</strong>{now.text ? ` · ${now.text}` : ""}</p>
-      <div className="gl-actions">
+      <div className="gdp-footer">
+        <p className="gdp-text"><strong>Nét vẽ {at + 1}/{count}</strong>{now.part ? <span>{now.part}</span> : null}{now.text ? <small>{now.text}</small> : null}</p>
         <Button size="sm" variant="primary" iconLeft={playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} onClick={start}>{playing ? "Dừng" : "Phát"}</Button>
       </div>
     </div>

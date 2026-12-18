@@ -44,6 +44,7 @@ export function GuideWorkbench({ workspace, doc, onDoc, onError, busy, locked, r
   const [stepIndex, setStepIndex] = useState(1);
   const [view, setView] = useState<"popup" | "draw">("popup");
   const [tab, setTab] = useState<"lesson" | "draw" | "voice">("lesson");
+  const [readAloudHost, setReadAloudHost] = useState<HTMLDivElement | null>(null);
   const live = useLiveVoice();
   const pick = (next: "lesson" | "draw" | "voice") => { setTab(next); setView(next === "draw" ? "draw" : "popup"); };
   const top = useRef<HTMLDivElement>(null);
@@ -117,13 +118,13 @@ export function GuideWorkbench({ workspace, doc, onDoc, onError, busy, locked, r
                     </>}
               </div>
             )}
-            {view === "draw" ? <GuideDrawPreview subject={doc.subject_id} layer={doc.drawing} /> : step ? <GuideLessonPlayer step={step} live={live} /> : null}
+            {view === "draw" ? <GuideDrawPreview subject={doc.subject_id} layer={doc.drawing} /> : step ? <GuideLessonPlayer step={step} live={live} compact={detail} readAloudHost={detail ? readAloudHost : undefined} /> : null}
           </section>
           {!detail && <GuideReviewPanel checks={workspace.checks} doc={doc} missing={0}>{reviewActions}</GuideReviewPanel>}
         </aside>
         {detail && (
-          <section className="gs-card gs-overview" aria-label="Nội dung các bước">
-            <h3>Nội dung {learning.steps.length} bước</h3>
+          <div className="gs-detail-content"><section className="gs-card gs-overview" aria-label="Nội dung các bước">
+            <h3>Bước bài học · {learning.steps.length} bước</h3>
             <ol>
               {learning.steps.map((item) => (
                 <li key={item.step_index}>
@@ -134,7 +135,7 @@ export function GuideWorkbench({ workspace, doc, onDoc, onError, busy, locked, r
                 </li>
               ))}
             </ol>
-          </section>
+          </section>{view === "popup" && <div ref={setReadAloudHost} className="gs-card gs-detail-reading" aria-label="Lời đọc của bước đang chọn" />}</div>
         )}
         {detail && <div className="gs-side gs-detail-actions">{reviewActions}</div>}
       </div>
