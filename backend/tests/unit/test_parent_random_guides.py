@@ -53,7 +53,7 @@ def test_a_school_subject_and_an_unapproved_one_stay_out(guides) -> None:
     _approved("Cây đàn", topic_id="animals", scope="SCHOOL")
     draft = subjects.new_subject(owner="t1", name="Con gấu", topic_id="animals", topic_name=None, scope="PLATFORM",
                                  organization_id=None, picture_id=None, steps=[[[[0, 0], [50, 50]]]])
-    assert len(ParentTopicSuggestionService().catalog_subject_ids("animals")) == 7 and draft["status"] == "DRAFT"
+    assert len(ParentTopicSuggestionService().catalog_subject_ids("animals")) == 5 and draft["status"] == "DRAFT"
 
 
 def test_three_are_picked_the_same_for_one_request_and_new_for_another() -> None:
@@ -67,3 +67,16 @@ def test_subjects_already_seen_are_left_out_while_enough_remain() -> None:
     for seed in range(30):
         assert not set(pick_three(pool, str(seed), frozenset({"s0", "s1", "s2", "s3"}))) & {"s0", "s1", "s2", "s3"}
     assert len(pick_three(pool, "x", frozenset(pool))) == 3
+
+
+def test_a_curated_subject_without_a_voiced_guide_is_never_offered(guides) -> None:
+    """Six subjects are parked (amendment 5): offering one gives the plain old guide with no photos, clips or voice."""
+
+    from sketch2life.infrastructure.svg.guide_pack_library import subject_ids_with_pack
+
+    voiced = set(subject_ids_with_pack())
+    service = ParentTopicSuggestionService()
+    offered = {s.replace("-", "_") for topic in service.topic_ids() for s in service.catalog_subject_ids(topic)}
+    assert offered, "the pool must not be empty"
+    assert offered <= voiced, sorted(offered - voiced)
+    assert len(service.catalog_subject_ids("animals")) >= 3
