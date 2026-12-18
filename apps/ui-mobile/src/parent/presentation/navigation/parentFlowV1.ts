@@ -725,6 +725,10 @@ export function safeParentFlowErrorMessage(error: unknown): string {
     PARENT_STORY_NOT_CONFIRMABLE: 'Kịch bản chưa có đủ thông tin để xác nhận.',
     PARENT_STORY_REWRITE_LIMIT: 'Đã dùng hết 3 lượt gợi ý viết lại.',
     INVALID_LIMIT: 'Chưa tải được danh sách hồ sơ. Vui lòng thử lại.',
+
+    PARENT_TOPIC_SUGGESTION_INVALID: 'Chưa nhận được ba chủ đề hợp lệ. Hãy bấm tải lại gợi ý.',
+    PARENT_SUBJECT_SUGGESTION_INVALID: 'Chưa nhận được gợi ý phù hợp với chủ đề. Hãy thử lại hoặc chọn chủ đề khác.',
+    PARENT_GROUP_CHILDREN_NOT_SAVED: 'Đã tham gia nhóm nhưng chưa lưu được nhóm này dành cho bé nào. Mở nhóm để chọn lại.',
   };
   if (code === 'RATE_LIMITED' && isRecord(error)
     && typeof error.retryAfterSeconds === 'number'
