@@ -218,8 +218,11 @@
 .gg { display: grid; gap: 16px; min-width: 0; }
 .gg-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .gg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.gg-search { display: flex; align-items: center; gap: 8px; color: var(--s2l-ui-ink-soft); }
-.gg-search .cozy-input { width: min(260px, 60vw); }
+.gg-search { position: relative; display: block; box-sizing: border-box; width: min(100%, 280px); min-height: 44px; color: var(--s2l-ui-ink-soft); }
+.gg-search > svg { position: absolute; z-index: 1; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.gg-search .gg-search-input { display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 0 12px 0 40px; border: 1px solid var(--s2l-ui-rule); border-radius: 14px; outline: 0; background: var(--s2l-ui-paper); box-shadow: none; color: var(--s2l-ui-ink); font: inherit; font-size: 13px; }
+.gg-search .gg-search-input:focus { border-color: var(--s2l-ui-primary); outline: 0; box-shadow: 0 0 0 3px var(--s2l-ui-primary-soft); }
+@media (max-width: 640px) { .gg-search { width: 100%; } }
 .gg-empty { padding: 28px 8px; text-align: center; }
 .gg-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .gg-card { position: relative; min-width: 0; border: 1px solid var(--s2l-ui-rule); border-radius: var(--s2l-radius-card, 16px); background: var(--s2l-ui-paper); box-shadow: var(--s2l-ui-shadow); overflow: hidden; transition: transform .18s ease, border-color .18s ease; }

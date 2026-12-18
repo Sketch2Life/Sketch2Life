@@ -497,28 +497,25 @@ export function LessonsPage() {
           <div className={"pa-content-layout" + (!selected ? " lesson-list-only" : "") + (!q.data?.items.length ? " is-list-empty" : "")}>
             <section className="pa-panel">
               <h2 className="pa-library-title">Danh sách học liệu {q.data?.total != null && <small>{q.data.total}</small>}</h2>
-              <div className="lesson-list-filter"><Field label="Trạng thái duyệt">
-            <AdminSelect
-              value={state}
-              onChange={(e) => {
-                const next = e.target.value;
-                leave.ask(() => {
-                  setState(next);
-                  setSelected("");
-                  setEditing(false);
-                });
-              }}
-            >
-              <option value="">Tất cả học liệu</option>
-              {["DRAFT", "PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED"].map(
-                (s) => (
-                  <option key={s} value={s}>
-                    {label(s)}
-                  </option>
-                ),
-              )}
-            </AdminSelect>
-          </Field></div>
+              <div className="lesson-list-filter">
+                <AdminSelect
+                  aria-label="Trạng thái duyệt"
+                  value={state}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    leave.ask(() => {
+                      setState(next);
+                      setSelected("");
+                      setEditing(false);
+                    });
+                  }}
+                >
+                  <option value="">Tất cả học liệu</option>
+                  {["DRAFT", "PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED"].map((s) => (
+                    <option key={s} value={s}>{label(s)}</option>
+                  ))}
+                </AdminSelect>
+              </div>
               <LoadBoundary {...q}>
                 {q.data?.items.length ? (
                   q.data.items.map((r) => (
@@ -862,8 +859,9 @@ export function CatalogPage() {
                   <h2>Hoạt động</h2>
                   {q.data && <span>{q.data.total} mục</span>}
                 </div>
-                <Field label="Trạng thái">
+                <div className="pa-catalog-filter">
                   <AdminSelect
+                    aria-label="Trạng thái hoạt động"
                     value={state}
                     onChange={(e) => {
                       setState(e.target.value);
@@ -879,7 +877,7 @@ export function CatalogPage() {
                       ),
                     )}
                   </AdminSelect>
-                </Field>
+                </div>
               </div>
               <LoadBoundary {...q}>
                 {q.data?.items.length ? (
