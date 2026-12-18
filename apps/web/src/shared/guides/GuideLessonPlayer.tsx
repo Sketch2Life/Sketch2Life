@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { Image as ImageIcon, Pause, Play, Video, Volume2 } from "lucide-react";
 import { Button } from "../ui";
 import { guideApi, type Clip, type LearningStep, type Mark } from "./guideApi";
@@ -65,10 +66,10 @@ function Frame({ aspect, alt, url, marks = [], shown = [], badges = false, trans
   );
 }
 
-interface Props { step: LearningStep; live?: LiveVoice }
+interface Props { step: LearningStep; live?: LiveVoice; compact?: boolean; readAloudHost?: HTMLDivElement | null }
 
 /** The step the way the child gets it, beside the editor: it follows every change; Phát tells it with voice, circles, then clips. */
-export function GuideLessonPlayer({ step, live }: Props) {
+export function GuideLessonPlayer({ step, live, compact = false, readAloudHost }: Props) {
   const [videoUrls, setVideoUrls] = useState<Record<string, string>>({});
   const [zoomed, setZoomed] = useState(false);
   const [active, setActive] = useState<string | null>(null);
@@ -185,19 +186,13 @@ export function GuideLessonPlayer({ step, live }: Props) {
                   ? <Frame id={photo.photo_id} aspect={photo.aspect ?? 1} alt={`Hình gốc: ${step.term_vi}`} url={urlOf(photo.photo_id)} marks={marks} shown={shownMarks} badges />
                   : <Frame id={closeup.photo_id} aspect={closeup.aspect ?? 1} alt={step.term_vi} url={urlOf(closeup.photo_id)} />}
               </div>
-              <button type="button" className="gp-inset" aria-label={wholeIsBig ? "Xem ảnh nhìn gần" : "Xem hình gốc"} aria-pressed={wholeIsBig} disabled={active !== null}
-                onClick={() => setSwapped((value) => !value)} style={{ width: `${Math.round(36 * Math.min(Math.max(((wholeIsBig ? closeup.aspect : photo.aspect) ?? 1), 0.7), 1.4))}%` }}>
-                {wholeIsBig
-                  ? <Frame id={closeup.photo_id} aspect={closeup.aspect ?? 1} alt="" url={urlOf(closeup.photo_id)} />
-                  : <Frame id={photo.photo_id} aspect={photo.aspect ?? 1} alt="" url={urlOf(photo.photo_id)} marks={marks} shown={shownMarks} />}
-                <span className="gp-inset-tag">{wholeIsBig ? "Nhìn gần" : "Hình gốc"}</span>
-              </button>
             </div>
           ) : (
             <Frame id={photo.photo_id} aspect={photo.aspect ?? 1} alt={step.term_vi} url={urlOf(photo.photo_id)} marks={marks} shown={shownMarks}
               badges={!active && !told} transform={moved ? zoomTransform(view) : undefined} />
           )}
-          {labels.length > 1 && (
+          {pair && <button type="button" className="gp-image-toggle" aria-label={wholeIsBig ? "Xem ảnh nhìn gần" : "Xem hình gốc"} aria-pressed={wholeIsBig} disabled={active !== null} onClick={() => setSwapped((value) => !value)}><ImageIcon size={15} aria-hidden="true" />{wholeIsBig ? "Xem ảnh nhìn gần" : "Xem hình gốc"}</button>}
+          {!compact && labels.length > 1 && (
             <ul className="gp-chips" aria-label="Các bộ phận">
               {labels.map((label, i) => (
                 <li key={label} className={active && active !== label ? "is-dim" : undefined}>
@@ -219,7 +214,16 @@ export function GuideLessonPlayer({ step, live }: Props) {
         ) : null}
         {total > 1 && showClip ? <Button size="sm" onClick={() => setClipAt((at + 1) % total)}>Clip khác</Button> : null}
       </div>
-      <details className="gp-more" open>
+      {(readAloudHost ? createPortal(<details className="gp-more gp-read-cards" open>
+        <summary>Lời đọc của bước {step.step_index}</summary>
+        <ul className="gp-lines">
+          {SECTIONS.map(({ key, slot, label, purpose }) => {
+            const text = step.knowledge[key as "core_vi" | "more_vi" | "challenge_vi" | "answer_vi"] ?? "";
+            if (!text) return null;
+            return <li key={key}><div className="gp-line-head"><b>{label}</b><button type="button" className="gp-say" aria-label={`Nghe ${label.toLowerCase()}`} onClick={() => void sayOne(slot, text)}><Volume2 size={15} aria-hidden="true" /></button></div><span>{text}</span><small className="gp-purpose">{purpose}</small></li>;
+          })}
+        </ul>
+      </details>, readAloudHost) : !compact && <details className="gp-more" open>
         <summary>Lời đọc</summary>
         <ul className="gp-lines">
           {SECTIONS.map(({ key, slot, label, purpose }) => {
@@ -237,7 +241,7 @@ export function GuideLessonPlayer({ step, live }: Props) {
             );
           })}
         </ul>
-      </details>
+      </details>)}
     </div>
   );
 }
