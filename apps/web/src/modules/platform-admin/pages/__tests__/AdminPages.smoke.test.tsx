@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { A02PlatformOperationsPage } from "../AdminScreens";
+import { A01ContentModerationPage, A02PlatformOperationsPage } from "../AdminScreens";
 
 const school = { organization_id: "org-smoke-01", display_name: "Trường Mầm non Hoa Nắng", state: "active", revision: 2 };
 const account = { account_id: "admin-smoke-01", display_name: "Quản trị viên thử nghiệm", email: "admin@example.test", role: "platform_admin", state: "active", revision: 1 };
@@ -71,6 +71,17 @@ afterEach(() => {
 });
 
 describe("Platform Admin page data and interactions", () => {
+  it("keeps the lesson status filter without a visible label above it", async () => {
+    const fetch = fixtureFetch();
+    vi.stubGlobal("fetch", fetch);
+    render(<MemoryRouter initialEntries={["/?state=PENDING_REVIEW"]}><A01ContentModerationPage /></MemoryRouter>);
+    expect(await screen.findByText("Danh sách học liệu")).toBeTruthy();
+    expect(screen.queryByText("Trạng thái duyệt")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Trạng thái duyệt" }));
+    fireEvent.click(screen.getByRole("option", { name: "Chờ duyệt" }));
+    await waitFor(() => expect(fetch.mock.calls.some(([input]) => String(input).includes("/lessons?") && String(input).includes("state=PENDING_REVIEW"))).toBe(true));
+  });
+
   it("previews the audit retention batch from the audit screen", async () => {
     const fetch = fixtureFetch();
     vi.stubGlobal("fetch", fetch);
