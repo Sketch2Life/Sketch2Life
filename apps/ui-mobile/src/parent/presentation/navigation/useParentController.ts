@@ -678,7 +678,7 @@ export function useParentController(application: ParentApplicationModule) {
       const customInputRequired = result.generation_source === 'CUSTOM_INPUT_REQUIRED';
       const cardShapeValid = customInputRequired
         ? cards.length === 0 && result.topic_id.startsWith('custom-')
-        : cards.length >= 3 && cards.length <= 5 && new Set(cards.map((card) => card.subject_id)).size === cards.length;
+        : cards.length >= 3 && cards.length <= 7 && new Set(cards.map((card) => card.subject_id)).size === cards.length;
       if (result.contract !== 'ParentDrawingSubjectSuggestionSetV1'
         || result.request_id !== requestId
         || result.draft_id !== topicDraftId
@@ -726,7 +726,7 @@ export function useParentController(application: ParentApplicationModule) {
         || result.generation_source !== 'CURATED_CATALOG'
         || result.draft_id !== topicDraftId
         || result.cards.length < 3
-        || result.cards.length > 5
+        || result.cards.length > 7
         || result.topic_id !== selectedTopicId
         || new Set(result.cards.map((card) => card.subject_id)).size !== result.cards.length
         || subjectSuggestionSets.some((set) => set.set_id === result.set_id)) {
