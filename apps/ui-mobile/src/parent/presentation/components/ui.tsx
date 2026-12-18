@@ -1,7 +1,6 @@
 import React, { type PropsWithChildren, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle, Path } from 'react-native-svg';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useScreenBack } from './useHardwareBack';
 
@@ -11,11 +10,20 @@ export const palette = {
   violet: '#7435D5',
   violetDeep: '#54239A',
   lavender: '#F1E7FF',
+  lavenderWash: '#EFE7FF',
+  lavenderDeep: '#D8C2F8',
+  cardBorder: '#F0E6FA',
   background: '#FFFAF6',
   white: '#FFFFFF',
   line: '#EDE4F5',
   fieldBorder: '#8F7BB5',
   sun: '#FFC84D',
+  sunDeep: '#D99B16',
+  sunGlow: '#FFE499',
+  skySoft: '#E6F4FD',
+  skyInk: '#12647A',
+  leafSoft: '#DDF5EB',
+  leafBorder: '#6AD4A8',
   idle: '#CDBBEA',
   action: '#7435D5',
   actionText: '#FFFFFF',
@@ -156,26 +164,67 @@ export function ScreenFrame({
 }
 
 const flowStages = ['Tranh', 'Nhân vật', 'Truyện', 'Video'] as const;
+const flowStageIcons: readonly React.ComponentProps<typeof Ionicons>['name'][] = [
+  'brush-outline',
+  'sparkles-outline',
+  'book-outline',
+  'film-outline',
+];
 export type FlowStage = 0 | 1 | 2 | 3;
 
-const stageDots = [8, 109, 211, 312] as const;
-const stageSegments = ['c34-8 66 7 101 0', 's66-7 101 0', 's68 6 102-1'] as const;
-
-/** One drawn line through the four real steps; the part already walked is the logo's yellow. */
+/** Playful storybook 4-step progress bar with icon circles and golden completed connectors. */
 export function StepPath({ stage, labels = true }: { stage: FlowStage; labels?: boolean }): React.JSX.Element {
-  const walked = `M8 12${stageSegments.slice(0, stage).join('')}`;
   return (
-    <View accessible accessibilityLabel={`Bước ${stage + 1} trên ${flowStages.length}: ${flowStages[stage]}`}>
-      <Svg width="100%" style={styles.pathCanvas} viewBox="0 0 320 22">
-        <Path d={`M8 12${stageSegments.join('')}`} fill="none" stroke={palette.line} strokeWidth={5} strokeLinecap="round" />
-        {stage > 0 ? <Path d={walked} fill="none" stroke={palette.sun} strokeWidth={5} strokeLinecap="round" /> : null}
-        {stageDots.map((x, index) => (
-          <Circle key={x} cx={x} cy={index === 3 ? 11 : 12} r={index === stage ? 7 : 5} fill={index <= stage ? palette.violet : palette.idle} />
-        ))}
-      </Svg>
+    <View
+      accessible
+      accessibilityLabel={`Bước ${stage + 1} trên ${flowStages.length}: ${flowStages[stage]}`}
+      style={styles.pathWrap}
+    >
+      <View style={styles.pathRow}>
+        {flowStages.map((name, index) => {
+          const done = index < stage;
+          const active = index === stage;
+          return (
+            <React.Fragment key={name}>
+              {index > 0 ? (
+                <View style={[styles.pathConnector, index <= stage && styles.pathConnectorDone]} />
+              ) : null}
+              <View style={styles.pathNodeWrap}>
+                <View style={[styles.pathHalo, active && styles.pathHaloActive]}>
+                  <View
+                    style={[
+                      styles.pathNode,
+                      done && styles.pathNodeDone,
+                      active && styles.pathNodeActive,
+                    ]}
+                  >
+                    <Ionicons
+                      name={done ? 'checkmark' : flowStageIcons[index]}
+                      size={done ? 15 : 14}
+                      color={active ? palette.white : done ? palette.ink : palette.muted}
+                      accessible={false}
+                    />
+                  </View>
+                </View>
+              </View>
+            </React.Fragment>
+          );
+        })}
+      </View>
       {labels ? (
         <View style={styles.pathLabels}>
-          {flowStages.map((name, index) => <Text key={name} style={[styles.pathLabel, index === stage && styles.pathLabelOn]}>{name}</Text>)}
+          {flowStages.map((name, index) => (
+            <Text
+              key={name}
+              style={[
+                styles.pathLabel,
+                index < stage && styles.pathLabelDone,
+                index === stage && styles.pathLabelOn,
+              ]}
+            >
+              {name}
+            </Text>
+          ))}
         </View>
       ) : null}
     </View>
@@ -294,7 +343,13 @@ export function PrimaryButton({
       onBlur={() => setFocused(false)}
       disabled={disabled || busy}
       activeOpacity={0.86}
-      style={[styles.button, styles.primaryButton, (disabled || busy) && styles.disabledSurface, focused && styles.focusRing]}
+      style={[
+        styles.button,
+        styles.primaryButton,
+        (disabled || busy) && styles.disabledSurface,
+        (disabled || busy) && styles.disabledButtonEdge,
+        focused && styles.focusRing,
+      ]}
     >
       {busy ? <ActivityIndicator color={palette.disabledText} /> : (
         <>
@@ -353,7 +408,13 @@ export function SecondaryButton({ label, onPress, disabled = false, icon, spoken
       onBlur={() => setFocused(false)}
       disabled={disabled}
       activeOpacity={0.86}
-      style={[styles.button, styles.secondaryButton, disabled && styles.disabledSurface, focused && styles.focusRing]}
+      style={[
+        styles.button,
+        styles.secondaryButton,
+        disabled && styles.disabledSurface,
+        disabled && styles.disabledButtonEdge,
+        focused && styles.focusRing,
+      ]}
     >
       {icon ? <Ionicons name={icon} size={20} color={disabled ? palette.disabledText : palette.violetDeep} accessible={false} /> : null}
       <Text style={[styles.secondaryButtonText, !icon && styles.stretched, disabled && styles.disabledLabel]}>{label}</Text>
@@ -538,8 +599,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background },
   safeArea: { flex: 1 },
   topBar: { minHeight: 68, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  backButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
-  homeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  backButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center', shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 2 },
+  homeButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: radius.full, backgroundColor: palette.white, borderWidth: 1, borderColor: palette.cardBorder, alignItems: 'center', justifyContent: 'center', shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 2 },
   heading: { flex: 1, minWidth: 0, color: palette.ink, fontSize: textSize.title, lineHeight: 30, fontWeight: '800' },
   contentScroll: { flex: 1, minHeight: 0 },
   scrollContent: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 4, paddingBottom: 24, gap: 16 },
@@ -547,15 +608,57 @@ const styles = StyleSheet.create({
   footer: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12, gap: 8 },
   buttonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   buttonCell: { flex: 1, minWidth: 0 },
-  pathCanvas: { aspectRatio: 320 / 22 },
-  pathLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 2 },
-  pathLabel: { color: palette.muted, fontSize: textSize.small, lineHeight: 18 },
+  pathWrap: { gap: 4, paddingVertical: 2 },
+  pathRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  pathNodeWrap: { alignItems: 'center', justifyContent: 'center' },
+  pathHalo: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pathHaloActive: { backgroundColor: palette.lavender },
+  pathNode: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.full,
+    borderWidth: 1.5,
+    borderColor: palette.lavenderDeep,
+    backgroundColor: palette.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pathNodeDone: {
+    borderColor: palette.sunDeep,
+    backgroundColor: palette.sun,
+  },
+  pathNodeActive: {
+    borderColor: palette.violet,
+    backgroundColor: palette.violet,
+    shadowColor: palette.violet,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  pathConnector: {
+    flex: 1,
+    height: 4,
+    borderRadius: radius.full,
+    backgroundColor: palette.line,
+    marginHorizontal: 2,
+  },
+  pathConnectorDone: { backgroundColor: palette.sun },
+  pathLabels: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2 },
+  pathLabel: { color: palette.muted, fontSize: textSize.small, lineHeight: 18, fontWeight: '600', textAlign: 'center', minWidth: 52 },
+  pathLabelDone: { color: palette.ink, fontWeight: '700' },
   pathLabelOn: { color: palette.violet, fontWeight: '800' },
   card: { backgroundColor: palette.white, borderRadius: radius.m, padding: 16, gap: 12 },
   switchTrack: { width: 48, height: 28, padding: 4, borderRadius: radius.full, alignItems: 'flex-start', justifyContent: 'center', backgroundColor: '#D8D1DE' },
   switchTrackOn: { alignItems: 'flex-end', backgroundColor: '#CBB0F3' },
   switchThumb: { width: 20, height: 20, borderRadius: radius.full, backgroundColor: palette.white, elevation: 1 },
-  listGroup: { backgroundColor: palette.white, borderRadius: radius.m, paddingHorizontal: 14, paddingVertical: 4 },
+  listGroup: { backgroundColor: palette.white, borderRadius: radius.m, borderWidth: 1, borderColor: palette.cardBorder, paddingHorizontal: 14, paddingVertical: 4, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 1 },
   listDivider: { borderTopWidth: 1, borderTopColor: palette.line },
   listRow: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.s },
   listLabel: { flex: 1, minWidth: 0, color: palette.ink, fontSize: textSize.body, lineHeight: 20, fontWeight: '700' },
@@ -564,8 +667,9 @@ const styles = StyleSheet.create({
   settingsSection: { gap: 8 },
   settingsSectionTitle: { paddingHorizontal: 4, color: palette.muted, fontSize: textSize.small, lineHeight: 18, fontWeight: '800' },
   button: { minHeight: touchTargets.primary, borderRadius: radius.full, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 12 },
-  primaryButton: { backgroundColor: palette.action },
-  secondaryButton: { backgroundColor: palette.lavender },
+  primaryButton: { backgroundColor: palette.action, borderBottomWidth: 4, borderBottomColor: palette.violetDeep, shadowColor: palette.violet, shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.22, shadowRadius: 10, elevation: 4 },
+  secondaryButton: { backgroundColor: palette.lavender, borderBottomWidth: 3, borderBottomColor: palette.lavenderDeep },
+  disabledButtonEdge: { borderBottomWidth: 0, shadowOpacity: 0, elevation: 0 },
   // Full width: Android measures bold centred text too narrow and cuts the last word of a label.
   stretched: { flex: 1 },
   primaryButtonText: { color: palette.actionText, fontSize: textSize.body, lineHeight: 20, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
@@ -600,7 +704,7 @@ const styles = StyleSheet.create({
   noticeAction: { minHeight: touchTargets.minimum, paddingHorizontal: 14, borderRadius: radius.full, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
   noticeActionText: { color: palette.violet, fontSize: textSize.small, lineHeight: 18, fontWeight: '800' },
   sectionTitle: { color: palette.ink, fontSize: textSize.section, lineHeight: 24, fontWeight: '800', minWidth: 0, flexShrink: 1 },
-  choice: { minHeight: 60, minWidth: 0, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.s, borderWidth: 2, borderColor: 'transparent', backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  choice: { minHeight: 60, minWidth: 0, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.s, borderWidth: 2, borderColor: palette.cardBorder, backgroundColor: palette.white, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: palette.violetDeep, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 8, elevation: 1 },
   choiceSelected: { borderColor: palette.violet, backgroundColor: palette.lavender },
   choiceCopy: { flex: 1, minWidth: 0, flexShrink: 1, gap: 2 },
   choiceTitle: { color: palette.ink, fontSize: textSize.body, lineHeight: 20, fontWeight: '700', flexShrink: 1 },
