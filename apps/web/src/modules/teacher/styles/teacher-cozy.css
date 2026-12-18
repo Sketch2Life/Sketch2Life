@@ -1141,6 +1141,7 @@ html[data-cozy="1"][data-portal="teacher"] .s2l-main .gg-search input.gg-search-
   border: 1px solid var(--s2l-ui-rule) !important;
   border-radius: 14px !important;
   outline: 0 !important;
+  padding-left: 40px !important;
   background: var(--s2l-ui-paper) !important;
   box-shadow: none !important;
 }
