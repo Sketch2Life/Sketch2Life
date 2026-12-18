@@ -48,3 +48,6 @@ Owner's words (chat, translated): the "Tạo mới" form should create a drawing
 - The database rotation rows (`parent.topic_rotation_*`) are no longer read by these two routes; the tables stay.
 - The app accepts three to seven subject cards and says what went wrong for the two suggestion errors.
 - Tests: `test_parent_random_guides.py` and the existing topic, catalog, resolution and guide router tests pass.
+- Emulator check (2026-12-18, local API, Metro dev client): sign-in, child profile, three random topics, three random subjects of Phương tiện, then the "Vẽ tàu hỏa" guide (6 steps) opened. Not checked: voice playback, an admin-approved subject, the shared-guides list.
+- Local note: a new Firebase parent account needs `SKETCH2LIFE_PARENT_SELF_REGISTRATION_ENABLED=true` in the ignored `.env` (the code allows it only in `local` and `test`); with the default `false` the app shows "Chưa thể đồng bộ tài khoản với máy chủ" (403 on `/api/auth/v1/me` and `/registrations/complete`).
+- The Parent app debug build is a development client and needs Metro (`node scripts/android-dev.mjs`); it does not run from the embedded bundle alone.
