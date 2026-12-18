@@ -74,6 +74,7 @@ def get_guide_photo(
 
 
 VIDEO_DIRECTORY_ENV = "SKETCH2LIFE_GUIDE_VIDEO_DIR"
+BUNDLED_VIDEO_DIRECTORY = Path(__file__).resolve().parents[3] / "resources" / "guide_video"
 
 
 @router.get(
@@ -85,9 +86,11 @@ def get_guide_video(
     video_id: Annotated[str, PathParam(pattern=r"^[a-z][a-z0-9_]{0,40}$")],
     _principal=Depends(get_verified_adult),
 ) -> FileResponse:
+    # The clips ship with the code (resources/guide_video); a deployment may add or replace some from its own directory.
     directory = os.environ.get(VIDEO_DIRECTORY_ENV, "").strip()
-    target = Path(directory) / f"{video_id}.webm" if directory else None
-    if target is None or not target.is_file():
+    candidates = ([Path(directory) / f"{video_id}.webm"] if directory else []) + [BUNDLED_VIDEO_DIRECTORY / f"{video_id}.webm"]
+    target = next((path for path in candidates if path.is_file()), None)
+    if target is None:
         raise HTTPException(status_code=404, detail={"code": "GUIDE_VIDEO_NOT_FOUND"})
     return FileResponse(
         target,
