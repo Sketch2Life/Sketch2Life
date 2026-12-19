@@ -426,11 +426,27 @@ html[data-portal="teacher"] .s2l-topbar-tools .s2l-manager-inbox:focus-visible {
 .teacher-slide-status .s2l-section-heading { flex: 1 1 18rem; align-items: center; }
 .teacher-slide-status .s2l-section-heading p { margin: 2px 0 0; font-size: 13px; }
 
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .tsl-deck { grid-template-columns: minmax(0, 1fr); }
   .tsl-rail { position: static; max-height: none; grid-template-rows: auto auto; }
   .tsl-rail-list { display: flex; overflow-x: auto; overflow-y: hidden; padding: 0 0 6px; }
   .tsl-rail-item { width: 12.5rem; flex: none; }
+}
+@media (max-width: 960px) {
   .tsl-pane .cozy-form-grid { grid-template-columns: minmax(0, 1fr); }
   .tsl-pane .cozy-form-grid > * { grid-column: 1 / -1 !important; }
 }
+.tsl-savebar { padding: 8px 12px; }
+.tsl-savebar :is(.tp-form-action-bar, .s2l-form-action-bar, [class*="action-bar"]) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.tsl-savebar [class*="action-bar-hint"]:empty, .tsl-savebar p:empty { display: none; }
+@media (max-width: 960px) { .tsl-savebar { position: static; box-shadow: none; } }
+
+/* The inline preview is a fixed 16:9 stage, like the presenter: it never grows, the slide inside scales to fit. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-canvas {
+  width: 100%; max-width: none; min-height: 0; aspect-ratio: 16 / 9; overflow: hidden;
+  container-type: size; justify-content: safe center; gap: clamp(4px, 2cqi, 20px); padding: clamp(8px, 4cqi, 40px);
+}
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-title { max-width: 100%; font-size: clamp(12px, 4.2cqi, 40px); overflow-wrap: anywhere; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-body { max-width: 100%; font-size: clamp(9px, 2.4cqi, 24px); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-canvas .s2l-status-badge { font-size: clamp(8px, 1.6cqi, 11px); }
+.tsl-savebar .tp-form-action-bar-lead:empty { display: none; }
