@@ -129,7 +129,7 @@ function BlockView({ block }: { block: SlideBlock }) {
 function useFitToCanvas(ref: RefObject<HTMLDivElement | null>, key: unknown) {
   useLayoutEffect(() => {
     const el = ref.current;
-    const canvas = el?.closest<HTMLElement>(".tp-slide-presenter-canvas");
+    const canvas = el?.closest<HTMLElement>(".tp-slide-presenter-canvas, .tp-slide-preview-canvas");
     if (!el || !canvas) return;
     let scale = 1;
     const apply = () => el.style.setProperty("--sb-scale", scale.toFixed(3));

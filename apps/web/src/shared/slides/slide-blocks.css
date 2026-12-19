@@ -20,10 +20,10 @@
 .sb-safety { --sb-accent: #e0a020; }
 
 /* In the full-screen presenter the canvas is a size container: scale the whole slide with it. */
-.tp-slide-presenter-canvas .sb { font-size: calc(clamp(9px, 2.35cqi, 44px) * var(--sb-scale, 1)); }
-.tp-slide-presenter-canvas .sb .sb-photo-frame { max-height: calc(42cqh * var(--sb-scale, 1)); }
-.tp-slide-presenter-canvas .sb .sb-draw svg { max-width: calc(50cqh * var(--sb-scale, 1)); }
-.tp-slide-presenter-canvas .sb .sb-clip-block video { max-height: calc(44cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb, .teacher-slide-preview .tp-slide-preview-canvas .sb { font-size: calc(clamp(9px, 2.35cqi, 44px) * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-photo-frame, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-photo-frame { max-height: calc(42cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-draw svg, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-draw svg { max-width: calc(50cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-clip-block video, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-clip-block video { max-height: calc(44cqh * var(--sb-scale, 1)); }
 
 .sb-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 1.6em; }
 @media (max-width: 640px) { .sb-split { grid-template-columns: minmax(0, 1fr); } }
