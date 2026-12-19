@@ -383,6 +383,15 @@ export function TeacherSlidesPage() {
     ? Math.min(previewIndex, Math.max(0, previewSlides.length - 1))
     : selectedIndex;
   const previewSlide = previewSlides[shownIndex] ?? null;
+  // The drawing slide shows the real animal beside the strokes: the photo of the deck's "Quan sát" slide.
+  const referencePhotoId = useMemo(() => {
+    for (const slide of previewSlides) {
+      if (slide.layout !== "OBSERVE") continue;
+      const photo = (slide.blocks ?? []).find((block) => block.type === "PHOTO");
+      if (photo && photo.type === "PHOTO") return photo.photo_id;
+    }
+    return undefined;
+  }, [previewSlides]);
   // The preview, the slide list and the editor follow the same slide: pick one and all three show it.
   const chooseSlide = (slideId: string) => {
     setPlacementChoice(null);
@@ -974,7 +983,7 @@ export function TeacherSlidesPage() {
                   </StatusBadge>
                   {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
                   {previewSlide.blocks?.length
-                    ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} />
+                    ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} referencePhotoId={referencePhotoId} />
                     : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
                   <MediaPreview
                     occurrenceId={occurrenceId}

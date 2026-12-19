@@ -53,23 +53,42 @@ function ClipBlockView({ block }: { block: Extract<SlideBlock, { type: "CLIP" }>
   );
 }
 
+/** The real animal, small beside the drawing, so the children can look at it while they draw. */
+function ReferencePhoto({ photoId }: { photoId: string }) {
+  const { urlOf, want } = usePhotoUrls();
+  useEffect(() => want(photoId), [photoId, want]);
+  const url = urlOf(photoId);
+  return url ? <img className="sb-ref" src={url} alt="Ảnh thật để nhìn khi vẽ" draggable={false} /> : null;
+}
+
 const REPLAY_MS = 15000;
 
-function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }> }) {
+function DrawBlockView({ block, photoId }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }>; photoId?: string }) {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [replay, setReplay] = useState(0);
   const steps = block.steps;
   const last = Math.max(0, steps.length - 1);
   const at = Math.min(index, last);
-  // The step being taught is drawn once more after 15 seconds after the strokes are done (once, not in a loop); "Xem lại" draws it again on demand.
+  // The step being taught is drawn once more, REPLAY_MS after its last stroke has finished drawing (once per step).
+  // "Xem lại nét vẽ" draws it again on demand. Moving to another step cancels a replay that is waiting.
+  const timer = useRef<number | null>(null);
+  const autoPlayed = useRef(false);
+  const stopTimer = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
   useEffect(() => {
     setReplay(0);
-    // The wait starts when the strokes have finished drawing, not when the step appears.
-    const drawMs = ((steps[at]?.strokes.length ?? 1) - 1) * 450 + 1400;
-    const timer = window.setTimeout(() => setReplay(1), drawMs + REPLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [at, steps]);
+    autoPlayed.current = false;
+    stopTimer();
+    return stopTimer;
+  }, [at]);
+  const strokeCount = steps[at]?.strokes.length ?? 0;
+  const strokeDone = (strokeIndex: number) => {
+    if (strokeIndex !== strokeCount - 1 || autoPlayed.current) return;
+    autoPlayed.current = true;
+    timer.current = window.setTimeout(() => setReplay((value) => value + 1), REPLAY_MS);
+  };
+  const replayNow = () => { stopTimer(); autoPlayed.current = true; setReplay((value) => value + 1); };
+  const reference = photoId ? <ReferencePhoto photoId={photoId} /> : null;
   useEffect(() => {
     if (!zoom) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -88,7 +107,7 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
         const now = stepIndex === at;
         return (
           <polyline key={`${stepIndex}-${strokeIndex}${now ? `-${replay}` : ""}`} points={stroke.map((point) => point.join(",")).join(" ")} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={now ? 2.2 : 1.6} stroke={now ? "#2f6fd6" : "#3b3b3b"}
-            {...(now ? { pathLength: 1, className: "sb-stroke-now", style: { animationDelay: `${strokeIndex * 0.45}s` } } : {})} />
+            {...(now ? { pathLength: 1, className: "sb-stroke-now", style: { animationDelay: `${strokeIndex * 0.45}s` }, onAnimationEnd: () => strokeDone(strokeIndex) } : {})} />
         );
       }))}
     </svg>
@@ -103,12 +122,13 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
     <div className="sb-draw">
       {picture}
       <div className="sb-draw-side">
+        {reference}
         <p className="sb-step-count">Bước {at + 1} / {steps.length}</p>
         <ul className="sb-step-dots" aria-hidden="true">{steps.map((_, i) => <li key={i} data-state={i < at ? "done" : i === at ? "now" : "todo"} />)}</ul>
         {steps[at]?.text ? <p className="sb-step-text">{steps[at].text}</p> : null}
         {nav}
         <span className="sb-draw-tools">
-          <button type="button" className="sb-zoom-btn" onClick={() => setReplay((value) => value + 1)}>Xem lại nét vẽ</button>
+          <button type="button" className="sb-zoom-btn" onClick={replayNow}>Xem lại nét vẽ</button>
           <button type="button" className="sb-zoom-btn" onClick={() => setZoom(true)}>Phóng to hình</button>
         </span>
       </div>
@@ -118,7 +138,7 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
             <span>Bước {at + 1} / {steps.length}</span>
             <button type="button" onClick={() => setZoom(false)}>Thu nhỏ</button>
           </div>
-          <div className="sb-zoom-stage">{picture}</div>
+          <div className="sb-zoom-stage">{picture}{reference}</div>
           {steps[at]?.text ? <p className="sb-zoom-text">{steps[at].text}</p> : null}
           <div className="sb-zoom-nav">{nav}</div>
         </div>, document.body) : null}
@@ -156,13 +176,13 @@ function QuestionListView({ block }: { block: Extract<SlideBlock, { type: "QUEST
   );
 }
 
-function BlockView({ block }: { block: SlideBlock }) {
+function BlockView({ block, photoId }: { block: SlideBlock; photoId?: string }) {
   switch (block.type) {
     case "TEXT": return <p className="sb-text">{block.text}</p>;
     case "BULLETS": return <ul className="sb-bullets">{block.items.map((item, i) => <li key={i}>{item}</li>)}</ul>;
     case "PHOTO": return <PhotoBlockView block={block} />;
     case "CLIP": return <ClipBlockView block={block} />;
-    case "DRAW_STEPS": return <DrawBlockView block={block} />;
+    case "DRAW_STEPS": return <DrawBlockView block={block} photoId={photoId} />;
     case "QUESTIONS": return <QuestionListView block={block} />;
     case "VOCAB": return (
       <dl className="sb-vlist">{block.items.map((item, i) => <div key={i}><dt>{item.term}</dt><dd>{item.plain}</dd></div>)}</dl>
@@ -197,7 +217,7 @@ function useFitToCanvas(ref: RefObject<HTMLDivElement | null>, key: unknown) {
 }
 
 /** The blocks of one slide, laid out by its layout. View only; nothing here edits. */
-export function SlideBlocksView({ layout, blocks }: { layout?: SlideLayout | string; blocks: readonly SlideBlock[] }) {
+export function SlideBlocksView({ layout, blocks, referencePhotoId }: { layout?: SlideLayout | string; blocks: readonly SlideBlock[]; referencePhotoId?: string }) {
   const chosen: SlideLayout = isSlideLayout(layout) ? layout : "TEXT";
   const media = blocks.filter(isMedia);
   const rest = blocks.filter((block) => !isMedia(block));
@@ -206,7 +226,7 @@ export function SlideBlocksView({ layout, blocks }: { layout?: SlideLayout | str
   useFitToCanvas(root, blocks);
   return (
     <div ref={root} className={`sb sb-${chosen.toLowerCase().replace("_", "-")}${split ? " sb-split" : ""}`} data-layout={chosen}>
-      {media.length > 0 && <div className="sb-media">{media.map((block, i) => <BlockView key={i} block={block} />)}</div>}
+      {media.length > 0 && <div className="sb-media">{media.map((block, i) => <BlockView key={i} block={block} photoId={referencePhotoId} />)}</div>}
       {rest.length > 0 && <div className="sb-body">{rest.map((block, i) => <BlockView key={i} block={block} />)}</div>}
     </div>
   );
