@@ -46,11 +46,16 @@
 
 /* Questions: a real sequence, so numbered */
 .sb .sb-qlist { counter-reset: q; gap: 0.7em; width: 100%; }
-.sb .sb-qlist li { counter-increment: q; display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: 0.8em; align-items: start; padding: 0.55em 0.9em 0.55em 0.6em; border-radius: 14px; background: var(--sb-soft); }
+.sb .sb-qlist li { counter-increment: q; display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: 0.8em; align-items: start; padding: 0.55em 0.9em 0.55em 0.6em; border-radius: 14px; background: var(--sb-soft); transition: background 0.15s ease; }
 .sb .sb-qlist li::before { content: counter(q); grid-row: span 2; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--sb-accent); color: #fff; font-weight: 800; font-size: 0.9em; }
-.sb .sb-qlist span { font-weight: 700; }
-.sb .sb-qlist small { grid-column: 2; margin-top: 0.2em; font-size: 0.82em; line-height: 1.35; opacity: 0.9; }
-.sb .sb-qlist small::before { content: "Đáp án: "; font-weight: 800; color: var(--sb-accent); }
+.sb .sb-qlist li[data-open] { background: color-mix(in srgb, var(--sb-accent) 18%, transparent); }
+.sb .sb-q { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; font-weight: 700; }
+button.sb-q { cursor: pointer; }
+.sb .sb-q-hint { flex: none; padding: 0.1em 0.7em; border-radius: 999px; border: 1.5px solid var(--sb-accent); color: var(--sb-accent); font-size: 0.7em; font-weight: 800; white-space: nowrap; }
+.sb .sb-qlist li[data-open] .sb-q-hint { background: var(--sb-accent); color: #fff; }
+.sb .sb-answer { grid-column: 2; margin: 0.3em 0 0; font-size: 0.9em; line-height: 1.4; }
+.sb .sb-answer b { color: var(--sb-accent); }
+.sb .sb-hint { margin: 0; text-align: center; font-size: 0.7em; color: var(--sb-muted); }
 
 /* Vocabulary: flash cards */
 .sb .sb-vlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 0.6em; margin: 0; width: 100%; }
@@ -103,6 +108,7 @@
 @media (prefers-reduced-motion: reduce) { .sb-play { transition: none; } }
 
 /* Teacher editor, outside the slide */
-.teacher-slide-block-edit { display: grid; gap: 0.35rem; border: 1px solid #e3e6ec; border-radius: 10px; padding: 0.55rem 0.7rem; margin: 0.4rem 0; }
-.teacher-slide-notes { background: #f4f7fb; border-radius: 8px; padding: 0.45rem 0.7rem; }
+.teacher-slide-block-edit { display: grid; gap: 0.35rem; border: 1px solid var(--s2l-ui-rule, #e3e6ec); border-radius: 10px; padding: 0.55rem 0.7rem; margin: 0.4rem 0; }
+.teacher-slide-notes { margin: 0; background: var(--s2l-ui-paper-muted, #f4f7fb); color: var(--s2l-ui-ink-soft, inherit); border: 1px solid var(--s2l-ui-rule, transparent); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.teacher-slide-notes strong { color: var(--s2l-ui-ink, inherit); }
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
@@ -157,6 +157,44 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
   return operations;
 }
 
+type DeckSlide = PresentationRevision["slides"][number];
+const GUIDE_OPENING = "Hôm nay mình vẽ";
+const GUIDE_CLOSING = "Ôn lại";
+
+/** Where the drawing guide sits in a deck: from its opening slide through "Ôn lại". A lesson holds one set only. */
+function guideRange(list: readonly DeckSlide[]): [number, number] | null {
+  const first = list.findIndex((slide) => slide.layout === "TITLE" && slide.title.startsWith(GUIDE_OPENING));
+  if (first < 0) return null;
+  const closing = list.findIndex((slide, index) => index > first && slide.title === GUIDE_CLOSING);
+  return [first, closing < 0 ? list.length : closing + 1];
+}
+
+/** What tells an old guide from the current one: its drawing steps and how many questions carry an answer. */
+function guideFingerprint(list: readonly Pick<DeckSlide, "blocks">[]): string {
+  return list.flatMap((slide) => (slide.blocks ?? []).flatMap((block) => {
+    if (block.type === "DRAW_STEPS") return [`D${block.steps.length}.${block.steps.reduce((sum, step) => sum + step.strokes.length, 0)}`];
+    if (block.type === "QUESTIONS") return [`Q${block.items.filter((item) => item.answer).length}/${block.items.length}`];
+    return [];
+  })).join("|");
+}
+
+/** The deck with the built guide in place of the old one (or after the last slide when there is none). */
+function deckWithGuide(current: readonly DeckSlide[], built: readonly Pick<DeckSlide, "title" | "body_text" | "layout" | "blocks" | "notes">[]): { slides: DeckSlide[]; replaced: boolean } {
+  const added: DeckSlide[] = built.map((slide) => ({
+    slide_id: `local-${createIdempotencyKey()}`, position: 0, title: slide.title, body_text: slide.body_text,
+    media: null, media_state: null, layout: slide.layout, blocks: slide.blocks, notes: slide.notes,
+  }));
+  const blank = current.length === 1 && !current[0].title && !current[0].body_text && !current[0].media && !(current[0].blocks ?? []).length;
+  const range = blank ? null : guideRange(current);
+  const next = blank ? added : range ? [...current.slice(0, range[0]), ...added, ...current.slice(range[1])] : [...current, ...added];
+  return { slides: next.map((slide, index) => ({ ...slide, position: index + 1 })), replaced: range !== null };
+}
+
+type ToolTab = "content" | "media" | "guide" | "svg";
+const TOOL_TABS: { id: ToolTab; label: string }[] = [
+  { id: "content", label: "Nội dung" }, { id: "media", label: "Hình ảnh" }, { id: "guide", label: "Hướng dẫn vẽ" }, { id: "svg", label: "SVG AI" },
+];
+
 function mediaInput(media: PresentationMedia): SlideMediaPayload {
   if (media.kind === "IMAGE") return { kind: "IMAGE", asset_ref: media.asset_ref, alt_text: media.alt_text };
   if (media.kind === "SVG_CATALOG") return { kind: "SVG_CATALOG", catalog_entry_id: media.catalog_entry_id, alt_text: media.alt_text };
@@ -307,6 +345,8 @@ export function TeacherSlidesPage() {
   const [guideSubject, setGuideSubject] = useState("");
   const [guideAge, setGuideAge] = useState<"3_4" | "5_6">("3_4");
   const [guideBusy, setGuideBusy] = useState(false);
+  const [guideStale, setGuideStale] = useState<{ subjectId: string; age: "3_4" | "5_6" } | null>(null);
+  const [tool, setTool] = useState<ToolTab>("content");
   const blockedSvgError = useRef<string | null>(null);
   const catalogDetailPending = useRef(new Set<string>());
   const actionKeys = useRef(new Map<string, string>());
@@ -336,9 +376,19 @@ export function TeacherSlidesPage() {
     ? [selectedMediaStatus, ...mediaSaveBlockers].join(" ")
     : null;
   const saveDisabled = busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin);
-  const previewSlides = previewMode === "ready" && readyRevision ? readyRevision.slides : presentation?.head.slides ?? [];
-  const previewSlide = previewSlides[Math.min(previewIndex, Math.max(0, previewSlides.length - 1))] ?? null;
-  // The preview and the picture form follow the same slide, so a picture lands on the slide in view.
+  // The draft preview shows the slides as edited right now; the ready preview shows the saved ready version.
+  const selectedIndex = Math.max(0, slides.findIndex((slide) => slide.slide_id === selectedSlide?.slide_id));
+  const previewSlides = previewMode === "ready" && readyRevision ? readyRevision.slides : slides;
+  const shownIndex = previewMode === "ready" && readyRevision
+    ? Math.min(previewIndex, Math.max(0, previewSlides.length - 1))
+    : selectedIndex;
+  const previewSlide = previewSlides[shownIndex] ?? null;
+  // The preview, the slide list and the editor follow the same slide: pick one and all three show it.
+  const chooseSlide = (slideId: string) => {
+    setPlacementChoice(null);
+    setSelectedSlideId(slideId);
+    if (previewMode === "ready") setPreviewMode("head");
+  };
   const showPreviewSlide = (index: number) => {
     const next = Math.max(0, Math.min(previewSlides.length - 1, index));
     setPreviewIndex(next);
@@ -348,12 +398,7 @@ export function TeacherSlidesPage() {
       setSelectedSlideId(slideId);
     }
   };
-  const chooseMediaSlide = (slideId: string) => {
-    setPlacementChoice(null);
-    setSelectedSlideId(slideId);
-    const index = presentation?.head.slides.findIndex((slide) => slide.slide_id === slideId) ?? -1;
-    if (index >= 0) { setPreviewMode("head"); setPreviewIndex(index); }
-  };
+  const chooseMediaSlide = chooseSlide;
   const imageNextStep = selectedSlide?.slide_id.startsWith("local-")
     ? "Slide mới thêm: hãy lưu bản nháp trước rồi mới gắn ảnh."
     : !altText.trim()
@@ -399,6 +444,25 @@ export function TeacherSlidesPage() {
       .catch(() => { if (active) setGuideSubjects([]); });
     return () => { active = false; };
   }, [occurrenceId, presentation?.presentation_id]);
+
+  // A guide saved earlier can be older than the guide the system builds now: say so, and offer the update.
+  useEffect(() => {
+    setGuideStale(null);
+    if (!occurrenceId || !presentation || !guideSubjects.length) return undefined;
+    const saved = presentation.head.slides;
+    const range = guideRange(saved);
+    if (!range) return undefined;
+    const set = saved.slice(range[0], range[1]);
+    const name = set[0].title.slice(GUIDE_OPENING.length).trim();
+    const subject = guideSubjects.find((item) => item.name_vi === name);
+    if (!subject) return undefined;
+    const age = set.some((slide) => slide.title.includes("5–6")) ? "5_6" : "3_4";
+    let active = true;
+    Promise.resolve().then(() => teacherPresentationApi.guideSlides(occurrenceId, subject.subject_id, age))
+      .then((built) => { if (active && built && guideFingerprint(built.slides) !== guideFingerprint(set)) setGuideStale({ subjectId: subject.subject_id, age }); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [occurrenceId, presentation?.presentation_id, presentation?.head_revision_no, guideSubjects]);
 
   useEffect(() => {
     if (!hasUnsavedEdits) return;
@@ -601,14 +665,18 @@ export function TeacherSlidesPage() {
     } finally { setBusy(false); }
   };
 
-  const saveRevision = async () => {
-    if (!presentation || operations.length === 0 || operations.length > 50 || busy) return;
-    const input = { repin_to_current_plan: Boolean(isStale && repin), operations };
+  /** Saves the given changes as a new draft; with `markReady` the new draft is also marked ready. */
+  const commitOperations = async (ops: PresentationOperation[], markReady = false) => {
+    if (!presentation || ops.length === 0 || ops.length > 50 || busy) return false;
+    const input = { repin_to_current_plan: Boolean(isStale && repin), operations: ops };
     const signature = JSON.stringify(["revision", occurrenceId, presentation.revision, input]);
     setBusy(true); setError(null); setNotice(null);
     try {
-      const next = await teacherPresentationApi.createRevision(occurrenceId, presentation.revision, input, keyFor(signature));
+      let next = await teacherPresentationApi.createRevision(occurrenceId, presentation.revision, input, keyFor(signature));
       actionKeys.current.delete(signature);
+      if (markReady && next.head.state === "DRAFT" && !next.stale_reasons.length) {
+        next = await teacherPresentationApi.ready(occurrenceId, next.head_revision_no, next.revision, keyFor(JSON.stringify(["ready", occurrenceId, next.revision, next.head_revision_no])));
+      }
       setPresentation(next); setSlides(next.head.slides); setMediaEdits({}); setSelectedSlideId(next.head.slides[0]?.slide_id ?? "");
       if (next.ready_revision_no !== null) {
         const ready = next.ready_revision_no === next.head_revision_no ? next.head : await teacherPresentationApi.getRevision(occurrenceId, next.ready_revision_no);
@@ -618,12 +686,15 @@ export function TeacherSlidesPage() {
       setNotice(next.ready_revision_no !== null
         ? "Đã tạo bản nháp mới. Bản đã sẵn sàng trước đó vẫn được giữ nguyên."
         : "Đã tạo bản nháp mới.");
+      return true;
     } catch (cause) {
       setError(safePresentationError(cause));
       if (cause instanceof BackendApiError && cause.code === "STALE_REVISION") { actionKeys.current.delete(signature); setReload((value) => value + 1); }
       else if (cause instanceof BackendApiError && cause.status < 500 && cause.status !== 0) actionKeys.current.delete(signature);
+      return false;
     } finally { setBusy(false); }
   };
+  const saveRevision = () => commitOperations(operations);
 
   const readyHead = async () => {
     if (!presentation || presentation.head.state !== "DRAFT" || busy) return;
@@ -749,26 +820,26 @@ export function TeacherSlidesPage() {
     setSelectedSlideId(localId);
   };
 
-  const addGuideSlides = async () => {
-    if (!guideSubject || busy || guideBusy) return;
+  /** Puts the drawing guide of a subject into the deck. One guide per lesson: an earlier set is replaced, never stacked. */
+  const addGuideSlides = async (subjectId = guideSubject, age = guideAge, saveNow = false) => {
+    if (!subjectId || !presentation || busy || guideBusy) return;
     setGuideBusy(true); setError(null); setNotice(null);
     try {
-      const built = await teacherPresentationApi.guideSlides(occurrenceId, guideSubject, guideAge);
-      // One drawing guide per lesson: a set added before (opening slide "Hôm nay mình vẽ…" through "Ôn lại") is replaced, never stacked.
-      const first = slides.findIndex((slide) => slide.layout === "TITLE" && slide.title.startsWith("Hôm nay mình vẽ"));
-      const closing = first < 0 ? -1 : slides.findIndex((slide, index) => index > first && slide.title === "Ôn lại");
-      const kept = first < 0 ? slides : [...slides.slice(0, first), ...slides.slice(closing < 0 ? slides.length : closing + 1)];
-      const replaced = kept.length !== slides.length;
-      if (kept.length + built.slides.length > 100) { setError("Bộ slide làm vượt giới hạn 100 slide. Hãy xóa bớt slide trước."); return; }
-      const added = built.slides.map((slide, index) => ({
-        slide_id: `local-${createIdempotencyKey()}`, position: first < 0 ? slides.length + index + 1 : first + index + 1, title: slide.title, body_text: slide.body_text,
-        media: null, media_state: null, layout: slide.layout, blocks: slide.blocks, notes: slide.notes,
-      }));
-      // A blank starting slide is replaced by the built set instead of being left in front of it.
-      const blank = slides.length === 1 && !slides[0].title && !slides[0].body_text && !slides[0].media && !(slides[0].blocks ?? []).length;
-      setSlides(blank ? added : [...kept.slice(0, first < 0 ? kept.length : first), ...added, ...kept.slice(first < 0 ? kept.length : first)]);
-      setSelectedSlideId(added[0]?.slide_id ?? "");
-      setNotice(`${replaced ? "Đã thay bộ hướng dẫn cũ bằng" : "Đã thêm"} ${added.length} slide về ${built.name_vi}. Mỗi bài chỉ có một bộ hướng dẫn vẽ. Xem lại, chỉnh sửa rồi bấm “Lưu bản nháp mới”.`);
+      const built = await teacherPresentationApi.guideSlides(occurrenceId, subjectId, age);
+      const { slides: next, replaced } = deckWithGuide(slides, built.slides);
+      if (next.length > 100) { setError("Bộ slide làm vượt giới hạn 100 slide. Hãy xóa bớt slide trước."); return; }
+      const first = next.findIndex((slide) => slide.layout === "TITLE" && slide.title.startsWith(GUIDE_OPENING));
+      const verb = replaced ? "Đã thay bộ hướng dẫn cũ bằng" : "Đã thêm";
+      const ops = saveNow && !hasUnsavedEdits && !isStale ? buildOperations(presentation.head.slides, next, {}) : [];
+      setSlides(next);
+      setSelectedSlideId(next[Math.max(0, first)]?.slide_id ?? "");
+      setGuideStale(null);
+      setNotice(`${verb} ${built.slides.length} slide về ${built.name_vi}. Mỗi bài chỉ có một bộ hướng dẫn vẽ. Xem lại, chỉnh sửa rồi bấm “Lưu bản nháp mới”.`);
+      if (ops.length > 0 && ops.length <= 50) {
+        const wasReady = presentation.ready_revision_no !== null && presentation.ready_revision_no === presentation.head_revision_no;
+        setGuideBusy(false);
+        if (await commitOperations(ops, wasReady)) setNotice(`${verb} ${built.slides.length} slide về ${built.name_vi} và đã lưu${wasReady ? ", bản sẵn sàng cũng đã được cập nhật" : ""}.`);
+      }
     } catch (cause) {
       setError(safePresentationError(cause));
     } finally { setGuideBusy(false); }
@@ -859,14 +930,32 @@ export function TeacherSlidesPage() {
           </p>
         </section>
 
-        <div className="teacher-split teacher-slide-workspace">
-        <div className="teacher-panel-stack">
+        {guideStale && <div className="tsl-stale" role="status">
+          <p><strong>Bộ hướng dẫn trong bài này là bản cũ.</strong> Bản mới có nét vẽ và đáp án mới nhất.</p>
+          <Button type="button" variant="primary" loading={guideBusy} disabled={busy || guideBusy} onClick={() => void addGuideSlides(guideStale.subjectId, guideStale.age, true)}>Cập nhật bản mới và lưu</Button>
+        </div>}
+        <div className="tsl-deck">
+        <aside className="tsl-rail" aria-label="Danh sách slide">
+          <div className="tsl-rail-head">
+            <h2>Slide <span>{slides.length}</span></h2>
+            <Button type="button" variant="secondary" disabled={busy || slides.length >= 100} onClick={addSlide}><Plus size={15} aria-hidden="true" />Thêm slide</Button>
+          </div>
+          <ol className="tsl-rail-list">
+            {slides.map((slide, position) => <li key={slide.slide_id}>
+              <button type="button" className="tsl-rail-item" aria-current={slide.slide_id === selectedSlide?.slide_id ? "true" : undefined} onClick={() => chooseSlide(slide.slide_id)}>
+                <span className="tsl-rail-no">{position + 1}</span>
+                <span className="tsl-rail-text"><strong>{slide.title || "Chưa có tiêu đề"}</strong><small>{LAYOUT_LABELS[slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"]}{slide.media ? " · có hình" : ""}</small></span>
+              </button>
+            </li>)}
+          </ol>
+        </aside>
+        <div className="tsl-stage">
         <SlidePresenter
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
-          slideIndex={previewIndex}
+          slideIndex={shownIndex}
           slideCount={previewSlides.length}
-          onPrevious={() => showPreviewSlide(previewIndex - 1)}
-          onNext={() => showPreviewSlide(previewIndex + 1)}
+          onPrevious={() => showPreviewSlide(shownIndex - 1)}
+          onNext={() => showPreviewSlide(shownIndex + 1)}
         >
           {({ isPresenting, trigger }) => (
             <section className={isPresenting ? "s2l-data-card cozy-form-stack tp-slide-presenter-content" : "teacher-panel teacher-slide-preview"} aria-label="Xem trước slide">
@@ -881,7 +970,7 @@ export function TeacherSlidesPage() {
               {previewSlide ? (
                 <div className={`tp-slide-preview-canvas${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
                   <StatusBadge tone={previewStateMeta.tone} size="sm" dot>
-                    Slide {previewIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
+                    Slide {shownIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
                   {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
                   {previewSlide.blocks?.length
@@ -903,32 +992,43 @@ export function TeacherSlidesPage() {
               ) : <p className="tw-sub">Chưa có slide để xem.</p>}
               {!isPresenting && previewSlide?.notes && <p className="tw-meta teacher-slide-notes"><strong>Ghi chú của bạn:</strong> {previewSlide.notes}</p>}
               <div className={`tp-slide-pager${isPresenting ? " tp-slide-presenter-pager" : ""}`} aria-hidden={isPresenting || undefined}>
-                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex <= 0} onClick={() => showPreviewSlide(previewIndex - 1)}>Slide trước</Button>
-                <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(previewIndex + 1)}>Slide sau</Button>
+                <Button type="button" variant="secondary" disabled={!previewSlide || shownIndex <= 0} onClick={() => showPreviewSlide(shownIndex - 1)}>Slide trước</Button>
+                <Button type="button" variant="secondary" disabled={!previewSlide || shownIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(shownIndex + 1)}>Slide sau</Button>
               </div>
             </section>
           )}
         </SlidePresenter>
 
-        <section className="teacher-panel teacher-slide-editor" aria-label="Chỉnh sửa slide">
+        <div className="tsl-tools">
+          <div className="tsl-tabs" role="tablist" aria-label="Công cụ soạn slide">
+            {TOOL_TABS.map((item) => <button key={item.id} type="button" role="tab" id={`tsl-tab-${item.id}`} aria-controls={`tsl-pane-${item.id}`} aria-selected={tool === item.id} onClick={() => setTool(item.id)}>
+              {item.id === "content" ? <Pencil size={15} aria-hidden="true" /> : item.id === "media" ? <ImageIcon size={15} aria-hidden="true" /> : item.id === "guide" ? <BookOpen size={15} aria-hidden="true" /> : <Sparkles size={15} aria-hidden="true" />}{item.label}{item.id === "guide" && guideStale ? <i className="tsl-dot" title="Có bản hướng dẫn mới" /> : null}
+            </button>)}
+          </div>
+        <div className="tsl-pane" role="tabpanel" id="tsl-pane-content" aria-labelledby="tsl-tab-content" data-active={tool === "content" || undefined}>
+        <section className="tsl-pane-body teacher-slide-editor" aria-label="Chỉnh sửa slide">
           <div className="tp-form-column">
             <div className="s2l-section-heading"><h2>Chỉnh sửa bản nháp</h2>{operations.length >= 40 && <span className="tp-value-chip">{operations.length} / 50 thao tác</span>}</div>
             {isStale && <label className="cozy-form-checkbox-card"><input type="checkbox" checked={repin} onChange={(event) => setRepin(event.target.checked)} /><span>Ghim phiên bản kế hoạch hiện tại khi tạo bản nháp mới</span></label>}
-            <ol className="tp-slide-list">
-              {slides.map((slide, index) => <li key={slide.slide_id} className="teacher-slide-edit-row">
-                <div className="s2l-section-heading"><h3>Slide {index + 1}</h3><div className="tp-chip-row">
+            {selectedSlide && (() => {
+              const slide = selectedSlide;
+              const index = selectedIndex;
+              return <div key={slide.slide_id} className="teacher-slide-edit-row">
+                <div className="s2l-section-heading"><h3>Slide {index + 1} / {slides.length}</h3><div className="tp-chip-row">
                   <Button type="button" aria-label={`Đưa slide ${index + 1} lên`} disabled={busy || index === 0} onClick={() => moveSlide(slide.slide_id, -1)}><ArrowUp size={15} aria-hidden="true" /></Button>
                   <Button type="button" aria-label={`Đưa slide ${index + 1} xuống`} disabled={busy || index === slides.length - 1} onClick={() => moveSlide(slide.slide_id, 1)}><ArrowDown size={15} aria-hidden="true" /></Button>
                   <Button type="button" aria-label={`Nhân bản slide ${index + 1}`} disabled={busy || slides.length >= 100} onClick={() => duplicateSlide(slide.slide_id)}><Copy size={15} aria-hidden="true" /></Button>
                   <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></Button>
                 </div></div>
-                <FormField label="Tiêu đề" htmlFor={`slide-title-${index}`}><input id={`slide-title-${index}`} className="cozy-input" maxLength={200} value={slide.title} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "title", event.target.value)} /></FormField>
-                <FormField label="Nội dung" htmlFor={`slide-body-${index}`}><textarea id={`slide-body-${index}`} className="cozy-textarea" maxLength={2000} rows={4} value={slide.body_text} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "body_text", event.target.value)} /></FormField>
-                <FormField label="Mẫu slide" htmlFor={`slide-layout-${index}`}>
-                  <Select id={`slide-layout-${index}`} value={slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { layout: event.target.value as SlideLayout })}>
-                    {LAYOUTS.map((layout) => <option key={layout} value={layout}>{LAYOUT_LABELS[layout]}</option>)}
-                  </Select>
-                </FormField>
+                <div className="cozy-form-grid">
+                  <FormField className="cozy-span-4" label="Tiêu đề" htmlFor={`slide-title-${index}`}><input id={`slide-title-${index}`} className="cozy-input" maxLength={200} value={slide.title} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "title", event.target.value)} /></FormField>
+                  <FormField className="cozy-span-2" label="Mẫu slide" htmlFor={`slide-layout-${index}`}>
+                    <Select id={`slide-layout-${index}`} value={slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { layout: event.target.value as SlideLayout })}>
+                      {LAYOUTS.map((layout) => <option key={layout} value={layout}>{LAYOUT_LABELS[layout]}</option>)}
+                    </Select>
+                  </FormField>
+                </div>
+                <FormField label="Nội dung" htmlFor={`slide-body-${index}`}><textarea id={`slide-body-${index}`} className="cozy-textarea" maxLength={2000} rows={3} value={slide.body_text} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "body_text", event.target.value)} /></FormField>
                 {(slide.blocks ?? []).map((block, blockIndex) => {
                   const text = blockToText(block);
                   return <div key={blockIndex} className="teacher-slide-block-edit">
@@ -951,44 +1051,14 @@ export function TeacherSlidesPage() {
                 </FormField>
                 <FormField label="Ghi chú cho giáo viên (không hiện khi trình chiếu)" htmlFor={`slide-notes-${index}`}><textarea id={`slide-notes-${index}`} className="cozy-textarea" maxLength={1000} rows={2} value={slide.notes ?? ""} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { notes: event.target.value })} /></FormField>
                 <p className="tw-meta">{mediaEdits[slide.slide_id] === null ? "Hình ảnh sẽ được gỡ khi lưu." : mediaEdits[slide.slide_id] ? "Có hình ảnh mới chờ lưu." : slide.media ? `Hình ảnh hiện tại · ${mediaKindLabel(slide.media.kind)}${slide.media.kind === "VIDEO_EMBED" ? ` · ${slide.media.provider}` : ` · ${slide.media.alt_text}`}` : "Chưa có hình minh họa."}</p>
-              </li>)}
-            </ol>
+              </div>;
+            })()}
             {operations.length > 50 && <p className="s2l-alert" role="status">Một lần lưu tối đa 50 thao tác. Hãy lưu thay đổi theo từng phần.</p>}
-            <FormActionBar hint={presentation.head.state !== "DRAFT" ? "Lưu một phiên bản mới trước khi chỉnh sửa bản đã công bố." : undefined}>
-              <Button type="button" variant="secondary" disabled={busy || slides.length >= 100} onClick={addSlide}><Plus size={16} aria-hidden="true" />Thêm slide</Button>
-              <Button type="button" variant="secondary" disabled={busy || presentation.head.state !== "DRAFT" || isStale} onClick={() => void readyHead()}>Đánh dấu sẵn sàng</Button>
-              <Button type="button" variant="primary" loading={busy} disabled={busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin)} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
-            </FormActionBar>
           </div>
         </section>
-
         </div>
-        <div className="teacher-panel-stack teacher-slide-tools">
-        <section className="teacher-panel" aria-label="Dựng từ hướng dẫn vẽ">
-          <div className="tp-form-column">
-            <h2><BookOpen size={18} aria-hidden="true" /> Dựng từ hướng dẫn vẽ</h2>
-            <p className="tw-sub">Tạo sẵn một bộ slide kiến thức về chủ thể: giới thiệu, quan sát, từng bộ phận, vẽ từng bước, câu hỏi, từ mới và an toàn. Xem lại rồi sửa trước khi lưu.</p>
-            <div className="cozy-form-grid">
-              <FormField className="cozy-span-3" label="Chủ đề hướng dẫn vẽ" htmlFor="guide-slide-subject">
-                <Select id="guide-slide-subject" value={guideSubject} disabled={guideBusy || !guideSubjects.length} onChange={(event) => setGuideSubject(event.target.value)}>
-                  {guideSubjects.map((item) => <option key={item.subject_id} value={item.subject_id}>{item.name_vi}</option>)}
-                </Select>
-              </FormField>
-              <FormField className="cozy-span-3" label="Độ tuổi của lớp" htmlFor="guide-slide-age">
-                <Select id="guide-slide-age" value={guideAge} disabled={guideBusy} onChange={(event) => setGuideAge(event.target.value as "3_4" | "5_6")}>
-                  <option value="3_4">3–4 tuổi</option>
-                  <option value="5_6">5–6 tuổi</option>
-                </Select>
-              </FormField>
-            </div>
-            {!guideSubjects.length && <p className="s2l-note">Chưa có chủ thể nào có hướng dẫn vẽ.</p>}
-            <FormActionBar>
-              <Button type="button" variant="secondary" loading={guideBusy} disabled={busy || guideBusy || !guideSubject} onClick={() => void addGuideSlides()}>{slides.some((slide) => slide.layout === "TITLE" && slide.title.startsWith("Hôm nay mình vẽ")) ? "Thay bộ hướng dẫn trong bản nháp" : "Thêm bộ slide vào bản nháp"}</Button>
-            </FormActionBar>
-          </div>
-        </section>
-
-        <section className="teacher-panel" aria-label="Đính kèm hình ảnh minh họa">
+        <div className="tsl-pane" role="tabpanel" id="tsl-pane-media" aria-labelledby="tsl-tab-media" data-active={tool === "media" || undefined}>
+        <section className="tsl-pane-body" aria-label="Đính kèm hình ảnh minh họa">
           <div className="tp-form-column">
             <h2><ImageIcon size={18} aria-hidden="true" /> Hình ảnh cho slide đang chọn</h2>
             <div className="cozy-form-grid">
@@ -1061,7 +1131,35 @@ export function TeacherSlidesPage() {
           </div>
         </section>
 
-        <section className="teacher-panel" aria-label="Bản SVG minh họa do AI tạo">
+        </div>
+        <div className="tsl-pane" role="tabpanel" id="tsl-pane-guide" aria-labelledby="tsl-tab-guide" data-active={tool === "guide" || undefined}>
+        <section className="tsl-pane-body" aria-label="Dựng từ hướng dẫn vẽ">
+          <div className="tp-form-column">
+            <h2><BookOpen size={18} aria-hidden="true" /> Dựng từ hướng dẫn vẽ</h2>
+            <p className="tw-sub">Tạo sẵn một bộ slide kiến thức về chủ thể: giới thiệu, quan sát, từng bộ phận, vẽ từng bước, câu hỏi, từ mới và an toàn. Xem lại rồi sửa trước khi lưu.</p>
+            <div className="cozy-form-grid">
+              <FormField className="cozy-span-3" label="Chủ đề hướng dẫn vẽ" htmlFor="guide-slide-subject">
+                <Select id="guide-slide-subject" value={guideSubject} disabled={guideBusy || !guideSubjects.length} onChange={(event) => setGuideSubject(event.target.value)}>
+                  {guideSubjects.map((item) => <option key={item.subject_id} value={item.subject_id}>{item.name_vi}</option>)}
+                </Select>
+              </FormField>
+              <FormField className="cozy-span-3" label="Độ tuổi của lớp" htmlFor="guide-slide-age">
+                <Select id="guide-slide-age" value={guideAge} disabled={guideBusy} onChange={(event) => setGuideAge(event.target.value as "3_4" | "5_6")}>
+                  <option value="3_4">3–4 tuổi</option>
+                  <option value="5_6">5–6 tuổi</option>
+                </Select>
+              </FormField>
+            </div>
+            {!guideSubjects.length && <p className="s2l-note">Chưa có chủ thể nào có hướng dẫn vẽ.</p>}
+            <FormActionBar>
+              <Button type="button" variant="secondary" loading={guideBusy} disabled={busy || guideBusy || !guideSubject} onClick={() => void addGuideSlides()}>{slides.some((slide) => slide.layout === "TITLE" && slide.title.startsWith("Hôm nay mình vẽ")) ? "Thay bộ hướng dẫn trong bản nháp" : "Thêm bộ slide vào bản nháp"}</Button>
+            </FormActionBar>
+          </div>
+        </section>
+
+        </div>
+        <div className="tsl-pane" role="tabpanel" id="tsl-pane-svg" aria-labelledby="tsl-tab-svg" data-active={tool === "svg" || undefined}>
+        <section className="tsl-pane-body" aria-label="Bản SVG minh họa do AI tạo">
           <div className="tp-form-column">
             <h2>SVG minh họa · chỉ tạo khi bạn yêu cầu</h2>
             <p className="tw-sub">Yêu cầu chỉ dùng tiêu đề hoạt động trong kế hoạch và chủ thể bạn nhập.</p>
@@ -1094,6 +1192,14 @@ export function TeacherSlidesPage() {
             {draft?.state === "DISCARDED" && <p className="s2l-note" role="status">Bản SVG nháp đã được bỏ.</p>}
           </div>
         </section>
+        </div>
+        </div>
+        <div className="tsl-savebar">
+          <FormActionBar hint={presentation.head.state !== "DRAFT" ? "Lưu một phiên bản mới trước khi chỉnh sửa bản đã công bố." : undefined}>
+            <Button type="button" variant="secondary" disabled={busy || presentation.head.state !== "DRAFT" || isStale} onClick={() => void readyHead()}>Đánh dấu sẵn sàng</Button>
+            <Button type="button" variant="primary" loading={busy} disabled={busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin)} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
+          </FormActionBar>
+        </div>
         </div>
         </div>
       </>}

@@ -153,6 +153,27 @@ describe("Teacher slides page", () => {
     expect(screen.queryAllByDisplayValue("Hôm nay mình vẽ chó")).toHaveLength(1);
   });
 
+  it("offers to update a saved drawing guide that is older than the current one", async () => {
+    const oldGuide: PresentationRevision["slides"] = [
+      { ...presentation.head.slides[0], slide_id: "g1", position: 1, title: "Hôm nay mình vẽ mèo", layout: "TITLE", blocks: [] },
+      { ...presentation.head.slides[0], slide_id: "g2", position: 2, title: "Cùng vẽ mèo", layout: "DRAW_STEPS", blocks: [{ type: "DRAW_STEPS", steps: [{ text: "cũ", strokes: [[[0, 0], [1, 1]]] }] }] },
+      { ...presentation.head.slides[0], slide_id: "g3", position: 3, title: "Ôn lại", layout: "TEXT", blocks: [] },
+    ];
+    vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentationWithSlides(oldGuide));
+    vi.spyOn(teacherPresentationApi, "guideSlideSubjects").mockResolvedValue([{ subject_id: "cat", name_vi: "mèo" }] as never);
+    vi.spyOn(teacherPresentationApi, "guideSlides").mockResolvedValue({
+      subject_id: "cat", name_vi: "mèo", age_group: "3_4",
+      slides: [
+        { title: "Hôm nay mình vẽ mèo", body_text: "", layout: "TITLE", blocks: [], notes: "" },
+        { title: "Cùng vẽ mèo", body_text: "", layout: "DRAW_STEPS", blocks: [{ type: "DRAW_STEPS", steps: [{ text: "", strokes: [[[0, 0], [1, 1]]] }, { text: "", strokes: [[[1, 1], [2, 2]]] }] }], notes: "" },
+        { title: "Ôn lại", body_text: "", layout: "TEXT", blocks: [], notes: "" },
+      ],
+    } as never);
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    expect(await screen.findByText(/Bộ hướng dẫn trong bài này là bản cũ/)).toBeTruthy();
+  });
+
   async function stageUploadedImage() {
     vi.spyOn(teacherPresentationApi, "uploadImage").mockResolvedValue("asset-new");
     fireEvent.change(screen.getByLabelText("Ảnh JPEG, PNG hoặc WebP"), {
@@ -460,11 +481,12 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
-    act(() => {
-      for (let index = 0; index < slides.length; index += 1) {
-        fireEvent.change(screen.getAllByLabelText("Tiêu đề")[index], { target: { value: `Updated ${index + 1}` } });
-      }
-    });
+    const rail = within(screen.getByRole("complementary", { name: "Danh sách slide" }));
+    for (let index = 0; index < slides.length; index += 1) {
+      // The editor shows the slide chosen in the list, one at a time.
+      fireEvent.click(rail.getAllByRole("listitem")[index].querySelector("button") as HTMLButtonElement);
+      fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: `Updated ${index + 1}` } });
+    }
     await stageUploadedImage();
 
     const card = mediaCard();

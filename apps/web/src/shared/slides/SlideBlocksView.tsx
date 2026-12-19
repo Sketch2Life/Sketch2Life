@@ -77,6 +77,36 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
   );
 }
 
+/** A question shows its answer only after it is tapped, so the Teacher can wait for the children first. */
+function QuestionListView({ block }: { block: Extract<SlideBlock, { type: "QUESTIONS" }> }) {
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+  const toggle = (index: number) => setOpen((current) => {
+    const next = new Set(current);
+    if (next.has(index)) next.delete(index); else next.add(index);
+    return next;
+  });
+  const hasAnswers = block.items.some((item) => item.answer);
+  return (
+    <>
+      <ol className="sb-qlist">
+        {block.items.map((item, i) => {
+          const revealed = open.has(i);
+          return item.answer ? (
+            <li key={i} data-open={revealed || undefined}>
+              <button type="button" className="sb-q" aria-expanded={revealed} onClick={() => toggle(i)}>
+                <span>{item.text}</span>
+                <small className="sb-q-hint" aria-hidden="true">{revealed ? "Ẩn" : "Xem đáp án"}</small>
+              </button>
+              {revealed ? <p className="sb-answer"><b>Đáp án:</b> {item.answer}</p> : null}
+            </li>
+          ) : <li key={i}><span className="sb-q"><span>{item.text}</span></span></li>;
+        })}
+      </ol>
+      {hasAnswers ? <p className="sb-hint">Bấm vào câu hỏi để xem đáp án.</p> : null}
+    </>
+  );
+}
+
 function BlockView({ block }: { block: SlideBlock }) {
   switch (block.type) {
     case "TEXT": return <p className="sb-text">{block.text}</p>;
@@ -84,9 +114,7 @@ function BlockView({ block }: { block: SlideBlock }) {
     case "PHOTO": return <PhotoBlockView block={block} />;
     case "CLIP": return <ClipBlockView block={block} />;
     case "DRAW_STEPS": return <DrawBlockView block={block} />;
-    case "QUESTIONS": return (
-      <ol className="sb-qlist">{block.items.map((item, i) => <li key={i}><span>{item.text}</span>{item.answer ? <small>{item.answer}</small> : null}</li>)}</ol>
-    );
+    case "QUESTIONS": return <QuestionListView block={block} />;
     case "VOCAB": return (
       <dl className="sb-vlist">{block.items.map((item, i) => <div key={i}><dt>{item.term}</dt><dd>{item.plain}</dd></div>)}</dl>
     );
@@ -112,7 +140,10 @@ function useFitToCanvas(ref: RefObject<HTMLDivElement | null>, key: unknown) {
     shrink();
     const watcher = new ResizeObserver(() => { scale = 1; apply(); shrink(); });
     watcher.observe(canvas);
-    return () => watcher.disconnect();
+    // An opened answer makes the slide taller: shrink again, never grow back (that would flicker).
+    const grown = new ResizeObserver(shrink);
+    grown.observe(el);
+    return () => { watcher.disconnect(); grown.disconnect(); };
   }, [ref, key]);
 }
 
