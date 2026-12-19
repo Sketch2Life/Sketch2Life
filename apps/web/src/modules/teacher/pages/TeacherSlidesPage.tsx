@@ -968,7 +968,7 @@ export function TeacherSlidesPage() {
                 {trigger}
               </div>
               {previewSlide ? (
-                <div className={`tp-slide-preview-canvas${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
+                <div className={`tp-slide-preview-canvas${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${previewSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
                   <StatusBadge tone={previewStateMeta.tone} size="sm" dot>
                     Slide {shownIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
