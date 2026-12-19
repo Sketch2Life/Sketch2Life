@@ -53,7 +53,7 @@ function ClipBlockView({ block }: { block: Extract<SlideBlock, { type: "CLIP" }>
   );
 }
 
-const REPLAY_MS = 5000;
+const REPLAY_MS = 15000;
 
 function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }> }) {
   const [index, setIndex] = useState(0);
@@ -62,7 +62,7 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
   const steps = block.steps;
   const last = Math.max(0, steps.length - 1);
   const at = Math.min(index, last);
-  // The step being taught is drawn once more after 5 seconds after the strokes are done (once, not in a loop); "Xem lại" draws it again on demand.
+  // The step being taught is drawn once more after 15 seconds after the strokes are done (once, not in a loop); "Xem lại" draws it again on demand.
   useEffect(() => {
     setReplay(0);
     // The wait starts when the strokes have finished drawing, not when the step appears.
