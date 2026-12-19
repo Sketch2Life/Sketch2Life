@@ -130,6 +130,27 @@ describe("Teacher slides page", () => {
     }
 
     expect(screen.getByText("40 / 50 thao tác")).toBeTruthy();
+  }, 20000);
+
+  it("keeps one drawing guide per lesson: adding again replaces the earlier set", async () => {
+    vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentation);
+    vi.spyOn(teacherPresentationApi, "guideSlideSubjects").mockResolvedValue([{ subject_id: "cat", name_vi: "mèo" }] as never);
+    const set = (name: string) => ({
+      subject_id: "cat", name_vi: name, age_group: "3_4",
+      slides: [
+        { title: `Hôm nay mình vẽ ${name}`, body_text: "", layout: "TITLE", blocks: [], notes: "" },
+        { title: "Ôn lại", body_text: "", layout: "TEXT", blocks: [], notes: "" },
+      ],
+    });
+    vi.spyOn(teacherPresentationApi, "guideSlides").mockResolvedValueOnce(set("mèo") as never).mockResolvedValueOnce(set("chó") as never);
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.click(await screen.findByRole("button", { name: "Thêm bộ slide vào bản nháp" }));
+    await screen.findByText(/Đã thêm 2 slide về mèo/);
+    fireEvent.click(await screen.findByRole("button", { name: "Thay bộ hướng dẫn trong bản nháp" }));
+    await screen.findByText(/Đã thay bộ hướng dẫn cũ bằng 2 slide về chó/);
+    expect(screen.queryAllByDisplayValue("Hôm nay mình vẽ mèo")).toHaveLength(0);
+    expect(screen.queryAllByDisplayValue("Hôm nay mình vẽ chó")).toHaveLength(1);
   });
 
   async function stageUploadedImage() {

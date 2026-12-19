@@ -754,16 +754,21 @@ export function TeacherSlidesPage() {
     setGuideBusy(true); setError(null); setNotice(null);
     try {
       const built = await teacherPresentationApi.guideSlides(occurrenceId, guideSubject, guideAge);
-      if (slides.length + built.slides.length > 100) { setError("Bộ slide làm vượt giới hạn 100 slide. Hãy xóa bớt slide trước."); return; }
+      // One drawing guide per lesson: a set added before (opening slide "Hôm nay mình vẽ…" through "Ôn lại") is replaced, never stacked.
+      const first = slides.findIndex((slide) => slide.layout === "TITLE" && slide.title.startsWith("Hôm nay mình vẽ"));
+      const closing = first < 0 ? -1 : slides.findIndex((slide, index) => index > first && slide.title === "Ôn lại");
+      const kept = first < 0 ? slides : [...slides.slice(0, first), ...slides.slice(closing < 0 ? slides.length : closing + 1)];
+      const replaced = kept.length !== slides.length;
+      if (kept.length + built.slides.length > 100) { setError("Bộ slide làm vượt giới hạn 100 slide. Hãy xóa bớt slide trước."); return; }
       const added = built.slides.map((slide, index) => ({
-        slide_id: `local-${createIdempotencyKey()}`, position: slides.length + index + 1, title: slide.title, body_text: slide.body_text,
+        slide_id: `local-${createIdempotencyKey()}`, position: first < 0 ? slides.length + index + 1 : first + index + 1, title: slide.title, body_text: slide.body_text,
         media: null, media_state: null, layout: slide.layout, blocks: slide.blocks, notes: slide.notes,
       }));
       // A blank starting slide is replaced by the built set instead of being left in front of it.
       const blank = slides.length === 1 && !slides[0].title && !slides[0].body_text && !slides[0].media && !(slides[0].blocks ?? []).length;
-      setSlides((current) => blank ? added : [...current, ...added]);
+      setSlides(blank ? added : [...kept.slice(0, first < 0 ? kept.length : first), ...added, ...kept.slice(first < 0 ? kept.length : first)]);
       setSelectedSlideId(added[0]?.slide_id ?? "");
-      setNotice(`Đã thêm ${added.length} slide về ${built.name_vi}. Xem lại, chỉnh sửa rồi bấm “Lưu bản nháp mới”.`);
+      setNotice(`${replaced ? "Đã thay bộ hướng dẫn cũ bằng" : "Đã thêm"} ${added.length} slide về ${built.name_vi}. Mỗi bài chỉ có một bộ hướng dẫn vẽ. Xem lại, chỉnh sửa rồi bấm “Lưu bản nháp mới”.`);
     } catch (cause) {
       setError(safePresentationError(cause));
     } finally { setGuideBusy(false); }
@@ -978,7 +983,7 @@ export function TeacherSlidesPage() {
             </div>
             {!guideSubjects.length && <p className="s2l-note">Chưa có chủ thể nào có hướng dẫn vẽ.</p>}
             <FormActionBar>
-              <Button type="button" variant="secondary" loading={guideBusy} disabled={busy || guideBusy || !guideSubject} onClick={() => void addGuideSlides()}>Thêm bộ slide vào bản nháp</Button>
+              <Button type="button" variant="secondary" loading={guideBusy} disabled={busy || guideBusy || !guideSubject} onClick={() => void addGuideSlides()}>{slides.some((slide) => slide.layout === "TITLE" && slide.title.startsWith("Hôm nay mình vẽ")) ? "Thay bộ hướng dẫn trong bản nháp" : "Thêm bộ slide vào bản nháp"}</Button>
             </FormActionBar>
           </div>
         </section>

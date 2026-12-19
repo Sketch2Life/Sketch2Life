@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   BookOpenCheck,
+  PencilRuler,
   CalendarDays,
   Check,
   ChevronDown,
@@ -99,7 +100,7 @@ export const SCHOOL_MANAGER_NAVIGATION: PortalNavigationGroup[] = [
     label: "Học liệu & phản hồi",
     items: [
       { href: "/school/review-content", label: "Duyệt học liệu", icon: BookOpenCheck, state: "available" },
-      { href: "/school/guide-review", label: "Duyệt hình vẽ mới", icon: BookOpenCheck, state: "available" },
+      { href: "/school/guide-review", label: "Duyệt hình vẽ mới", icon: PencilRuler, state: "available" },
       { href: "/school/feedback", label: "Phản hồi trong trường", icon: MessageSquareText, state: "available" },
     ],
   },
