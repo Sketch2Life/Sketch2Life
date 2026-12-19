@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from sketch2life.contracts.schemas.lesson_occurrences import LessonVersionRefV1
+from sketch2life.contracts.schemas.lesson_presentations import SlideBlockV1, SlideLayout
 
 OpaqueId = Annotated[str, Field(min_length=1, max_length=256, pattern=r"^[A-Za-z0-9._:-]+$")]
 Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
@@ -473,6 +474,21 @@ class ParentLessonDetailV1(StrictLessonModel):
     activities: list[LessonActivityInputV1]
     access_source: Literal["PUBLIC", "SHARED"]
     access_expires_at: AwareDatetime | None
+
+
+class ParentLessonSlideV1(StrictLessonModel):
+    title: Annotated[str, Field(max_length=200)]
+    layout: SlideLayout
+    blocks: Annotated[list[SlideBlockV1], Field(max_length=8)]
+
+
+class ParentLessonSlidesV1(StrictLessonModel):
+    """A lesson as view-only slides in the Parent app (FEAT-118). Same block format as the Teacher slides."""
+
+    contract: Literal["ParentLessonSlidesV1"] = "ParentLessonSlidesV1"
+    lesson_id: OpaqueId
+    subject_id: str | None
+    slides: Annotated[list[ParentLessonSlideV1], Field(min_length=1, max_length=40)]
 
 
 class LessonExportV1(ParentLessonDetailV1):

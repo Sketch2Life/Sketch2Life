@@ -1,0 +1,133 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { guideApi } from "../guides/guideApi";
+import { usePhotoUrls } from "../guides/usePhotoUrls";
+import { isSlideLayout, type PhotoMark, type SlideBlock, type SlideLayout } from "./slideBlocks";
+import "./slide-blocks.css";
+
+const RING: Record<string, string> = { red: "#d6453d", blue: "#2f6fd6", green: "#2f9a52", purple: "#7a4fc9", orange: "#e08a1e", pink: "#d2559b" };
+const ringColor = (mark: PhotoMark, index: number) => RING[mark.color ?? ""] ?? Object.values(RING)[index % 6];
+const isMedia = (block: SlideBlock) => block.type === "PHOTO" || block.type === "CLIP" || block.type === "DRAW_STEPS";
+
+function PhotoBlockView({ block }: { block: Extract<SlideBlock, { type: "PHOTO" }> }) {
+  const { urlOf, want } = usePhotoUrls();
+  useEffect(() => want(block.photo_id), [block.photo_id, want]);
+  const url = urlOf(block.photo_id);
+  const marks = block.marks ?? [];
+  return (
+    <figure className="sb-photo">
+      <div className="sb-photo-frame" style={{ aspectRatio: String(block.aspect || 1) }}>
+        {url ? <img src={url} alt={block.caption || "Ảnh minh họa"} draggable={false} /> : <p className="sb-muted">Đang tải ảnh…</p>}
+        {url && marks.length > 0 && (
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {marks.map((mark, index) => (
+              <ellipse key={`${mark.label}-${index}`} cx={(mark.x + mark.w / 2) * 100} cy={(mark.y + mark.h / 2) * 100} rx={(mark.w / 2) * 100} ry={(mark.h / 2) * 100} fill="none" stroke={ringColor(mark, index)} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+            ))}
+          </svg>
+        )}
+      </div>
+      {marks.length > 0 && (
+        <ul className="sb-legend">
+          {[...new Map(marks.map((mark, index) => [mark.label, { mark, index }])).values()].map(({ mark, index }) => (
+            <li key={mark.label}><i style={{ background: ringColor(mark, index) }} aria-hidden="true" />{mark.label}</li>
+          ))}
+        </ul>
+      )}
+      {block.caption && <figcaption className="sb-caption">{block.caption}</figcaption>}
+    </figure>
+  );
+}
+
+function ClipBlockView({ block }: { block: Extract<SlideBlock, { type: "CLIP" }> }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  const load = () => { setFailed(false); guideApi.videoUrl(block.video_id).then(setUrl).catch(() => setFailed(true)); };
+  return (
+    <figure className="sb-clip-block">
+      {url ? <video src={url} controls playsInline aria-label={block.label || "Clip"} /> : (
+        <button type="button" className="sb-play" onClick={load}>Xem clip{block.label ? `: ${block.label}` : ""}</button>
+      )}
+      {failed && <p className="sb-muted" role="status">Chưa tải được clip.</p>}
+    </figure>
+  );
+}
+
+function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }> }) {
+  const [index, setIndex] = useState(0);
+  const steps = block.steps;
+  const last = Math.max(0, steps.length - 1);
+  const at = Math.min(index, last);
+  return (
+    <div className="sb-draw">
+      <svg viewBox="0 0 100 100" role="img" aria-label={`Bước vẽ ${at + 1} trên ${steps.length}`}>
+        {steps.slice(0, at + 1).flatMap((step, stepIndex) => step.strokes.map((stroke, strokeIndex) => (
+          <polyline key={`${stepIndex}-${strokeIndex}`} points={stroke.map((point) => point.join(",")).join(" ")} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={stepIndex === at ? 2.2 : 1.6} stroke={stepIndex === at ? "#2f6fd6" : "#3b3b3b"} />
+        )))}
+      </svg>
+      <div className="sb-draw-side">
+        <p className="sb-step-count">Bước {at + 1} / {steps.length}</p>
+        <ul className="sb-step-dots" aria-hidden="true">{steps.map((_, i) => <li key={i} data-state={i < at ? "done" : i === at ? "now" : "todo"} />)}</ul>
+        {steps[at]?.text ? <p className="sb-step-text">{steps[at].text}</p> : null}
+        <div className="sb-step-nav">
+          <button type="button" onClick={() => setIndex(Math.max(0, at - 1))} disabled={at === 0}>Bước trước</button>
+          <button type="button" onClick={() => setIndex(Math.min(last, at + 1))} disabled={at === last}>Bước tiếp</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BlockView({ block }: { block: SlideBlock }) {
+  switch (block.type) {
+    case "TEXT": return <p className="sb-text">{block.text}</p>;
+    case "BULLETS": return <ul className="sb-bullets">{block.items.map((item, i) => <li key={i}>{item}</li>)}</ul>;
+    case "PHOTO": return <PhotoBlockView block={block} />;
+    case "CLIP": return <ClipBlockView block={block} />;
+    case "DRAW_STEPS": return <DrawBlockView block={block} />;
+    case "QUESTIONS": return (
+      <ol className="sb-qlist">{block.items.map((item, i) => <li key={i}><span>{item.text}</span>{item.answer ? <small>{item.answer}</small> : null}</li>)}</ol>
+    );
+    case "VOCAB": return (
+      <dl className="sb-vlist">{block.items.map((item, i) => <div key={i}><dt>{item.term}</dt><dd>{item.plain}</dd></div>)}</dl>
+    );
+    case "SAFETY": return (
+      <div className="sb-safety-box" role="note"><strong>Lưu ý an toàn</strong><ul>{block.items.map((item, i) => <li key={i}>{item}</li>)}</ul></div>
+    );
+    default: return null;
+  }
+}
+
+/** A slide never scrolls: when its canvas is too small for the content, the whole slide shrinks until it fits. */
+function useFitToCanvas(ref: RefObject<HTMLDivElement | null>, key: unknown) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const canvas = el?.closest<HTMLElement>(".tp-slide-presenter-canvas");
+    if (!el || !canvas) return;
+    let scale = 1;
+    const apply = () => el.style.setProperty("--sb-scale", scale.toFixed(3));
+    const shrink = () => {
+      for (let i = 0; i < 16 && scale > 0.4 && canvas.scrollHeight > canvas.clientHeight + 1; i += 1) { scale *= 0.94; apply(); }
+    };
+    apply();
+    shrink();
+    const watcher = new ResizeObserver(() => { scale = 1; apply(); shrink(); });
+    watcher.observe(canvas);
+    return () => watcher.disconnect();
+  }, [ref, key]);
+}
+
+/** The blocks of one slide, laid out by its layout. View only; nothing here edits. */
+export function SlideBlocksView({ layout, blocks }: { layout?: SlideLayout | string; blocks: readonly SlideBlock[] }) {
+  const chosen: SlideLayout = isSlideLayout(layout) ? layout : "TEXT";
+  const media = blocks.filter(isMedia);
+  const rest = blocks.filter((block) => !isMedia(block));
+  const split = media.length > 0 && rest.length > 0 && chosen !== "DRAW_STEPS";
+  const root = useRef<HTMLDivElement>(null);
+  useFitToCanvas(root, blocks);
+  return (
+    <div ref={root} className={`sb sb-${chosen.toLowerCase().replace("_", "-")}${split ? " sb-split" : ""}`} data-layout={chosen}>
+      {media.length > 0 && <div className="sb-media">{media.map((block, i) => <BlockView key={i} block={block} />)}</div>}
+      {rest.length > 0 && <div className="sb-body">{rest.map((block, i) => <BlockView key={i} block={block} />)}</div>}
+    </div>
+  );
+}

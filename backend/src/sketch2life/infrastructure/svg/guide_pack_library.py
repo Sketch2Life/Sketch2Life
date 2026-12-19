@@ -121,6 +121,13 @@ def subject_ids_with_pack() -> tuple[str, ...]:
     return tuple(sorted(_library()))
 
 
+def pack_of(subject_id: str) -> dict[str, Any] | None:
+    """The checked pack of a subject (a copy), for readers that need its knowledge base; ``None`` when it has none."""
+
+    raw = _library().get(subject_id)
+    return json.loads(json.dumps(raw)) if raw is not None else None
+
+
 def _sentences(text: str) -> list[str]:
     parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", text) if part.strip()]
     return parts[:3]

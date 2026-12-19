@@ -1,6 +1,7 @@
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
 import { TEACHER_AI_TIMEOUT_MS, mediaReadSignal, authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
+import { isSlideBlock, isSlideLayout, type SlideBlock, type SlideLayout } from "../slides/slideBlocks";
 
 export type PresentationPlacement = "FULL" | "LEFT" | "RIGHT";
 export type PresentationSourceState = "CURRENT" | "STALE";
@@ -19,7 +20,15 @@ export interface PresentationSlide {
   body_text: string;
   media: PresentationMedia | null;
   media_state: "CURRENT" | "STALE" | null;
+  /** FEAT-118: absent on a slide saved before blocks existed; read it as a plain text slide. */
+  layout?: SlideLayout;
+  blocks?: SlideBlock[];
+  notes?: string;
 }
+
+export interface GuideSlideDraft { title: string; body_text: string; layout: SlideLayout; blocks: SlideBlock[]; notes: string }
+export interface GuideSlideSubject { subject_id: string; name_vi: string }
+export interface GuideSlideSet { subject_id: string; name_vi: string; age_group: "3_4" | "5_6"; slides: GuideSlideDraft[] }
 
 export interface PresentationRevision {
   contract: "LessonPresentationRevisionV1";
@@ -52,7 +61,8 @@ export interface LessonPresentation {
 
 export type PresentationOperation =
   | { op: "UPDATE_SLIDE"; slide_id: string; title?: string; body_text?: string }
-  | { op: "ADD_SLIDE"; after_slide_id: string | null; title: string; body_text: string }
+  | { op: "ADD_SLIDE"; after_slide_id: string | null; title: string; body_text: string; layout?: SlideLayout; blocks?: SlideBlock[]; notes?: string }
+  | { op: "SET_SLIDE_CONTENT"; slide_id: string; layout: SlideLayout; blocks: SlideBlock[]; notes: string }
   | { op: "DELETE_SLIDE"; slide_id: string }
   | { op: "MOVE_SLIDE"; slide_id: string; to_position: number }
   | { op: "SET_MEDIA"; slide_id: string; placement: PresentationPlacement; media: { kind: "IMAGE"; asset_ref: string; alt_text: string } | { kind: "SVG_CATALOG"; catalog_entry_id: string; alt_text: string } | { kind: "SVG_AI"; svg_draft_id: string; alt_text: string } | { kind: "VIDEO_EMBED"; url: string } }
@@ -101,6 +111,9 @@ function isSlide(value: unknown): value is PresentationSlide {
   return record(value) && string(value.slide_id) && Number.isInteger(value.position) && Number(value.position) >= 1
     && string(value.title) && value.title.length <= 200 && string(value.body_text) && value.body_text.length <= 2000
     && (value.media === null || isMedia(value.media))
+    && (value.layout === undefined || isSlideLayout(value.layout))
+    && (value.blocks === undefined || (Array.isArray(value.blocks) && value.blocks.length <= 8 && value.blocks.every(isSlideBlock)))
+    && (value.notes === undefined || (string(value.notes) && value.notes.length <= 1000))
     && (value.media_state === null || value.media_state === "CURRENT" || value.media_state === "STALE");
 }
 
@@ -278,6 +291,21 @@ export const teacherPresentationApi = {
   createRevision: async (occurrenceId: string, revision: number, input: { repin_to_current_plan: boolean; operations: PresentationOperation[] }, key = createIdempotencyKey()): Promise<LessonPresentation> => {
     if (!Number.isInteger(revision) || revision < 1) throw new BackendApiError("Hãy tải lại bản trình bày trước khi sửa.", "INVALID_REQUEST", 400);
     return requirePresentation(await write<unknown>(`${occurrencePath(occurrenceId)}/revisions`, "POST", key, input, { "If-Match": `"${revision}"` }));
+  },
+
+  guideSlideSubjects: async (occurrenceId: string): Promise<GuideSlideSubject[]> => {
+    const value = data(await request<unknown>(`${occurrencePath(occurrenceId)}/guide-slides`));
+    if (!record(value) || !Array.isArray(value.subjects)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
+    return value.subjects.filter((item): item is GuideSlideSubject => record(item) && string(item.subject_id) && string(item.name_vi));
+  },
+
+  guideSlides: async (occurrenceId: string, subjectId: string, ageGroup: "3_4" | "5_6"): Promise<GuideSlideSet> => {
+    const value = data(await request<unknown>(`${occurrencePath(occurrenceId)}/guide-slides?subject_id=${enc(subjectId)}&age_group=${ageGroup}`));
+    if (!record(value) || value.contract !== "GuideSlideSetV1" || !Array.isArray(value.slides)
+      || !value.slides.every((slide) => record(slide) && string(slide.title) && string(slide.body_text) && isSlideLayout(slide.layout) && Array.isArray(slide.blocks) && slide.blocks.every(isSlideBlock) && string(slide.notes))) {
+      throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
+    }
+    return value as unknown as GuideSlideSet;
   },
 
   getRevision: async (occurrenceId: string, revisionNo: number): Promise<PresentationRevision> => {

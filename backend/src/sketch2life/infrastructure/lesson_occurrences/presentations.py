@@ -496,6 +496,9 @@ class LessonPresentationService:
             "body_text": slide["body_text"],
             "media": public_media,
             "media_state": state,
+            "layout": slide.get("layout") or "TEXT",
+            "blocks": slide.get("blocks") or [],
+            "notes": slide.get("notes") or "",
         }
 
     def _revision_body(

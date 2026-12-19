@@ -37,6 +37,7 @@ export interface ParentApplicationModule {
     | 'list'
     | 'getLearningPath'
     | 'get'
+    | 'slides'
     | 'listInvitations'
     | 'acceptInvitation'
     | 'declineInvitation'

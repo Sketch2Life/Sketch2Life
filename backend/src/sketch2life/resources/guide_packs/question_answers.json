@@ -1,0 +1,122 @@
+{
+ "airplane": {
+  "Máy bay bay ở đâu?": "Máy bay bay trên bầu trời.",
+  "Con chỉ cánh máy bay nào?": "Bé chỉ vào hai cánh dài ở hai bên thân máy bay.",
+  "Máy bay có mấy cánh?": "Máy bay có hai cánh lớn ở hai bên thân.",
+  "Ai lái máy bay?": "Phi công lái máy bay.",
+  "Đuôi máy bay giúp gì?": "Đuôi giúp máy bay bay thẳng và đổi hướng.",
+  "Máy bay cất cánh ở đâu?": "Máy bay cất cánh ở sân bay, trên đường băng."
+ },
+ "bicycle": {
+  "Xe đạp có mấy bánh?": "Xe đạp có hai bánh.",
+  "Con chỉ yên xe nào?": "Bé chỉ vào chỗ ngồi của người đi xe.",
+  "Xe đạp kêu thế nào khi bấm chuông?": "Chuông kêu kính coong, kính coong.",
+  "Ai làm xe đạp chạy?": "Người đi xe đạp chân để xe chạy.",
+  "Vì sao đội mũ bảo hiểm?": "Mũ bảo hiểm bảo vệ đầu khi chẳng may bị ngã.",
+  "Ghi đông để làm gì?": "Ghi đông để cầm và lái xe đi đúng hướng."
+ },
+ "boat": {
+  "Thuyền đi ở đâu?": "Thuyền đi trên mặt nước, như sông, hồ, biển.",
+  "Con chỉ cánh buồm nào?": "Bé chỉ vào tấm vải lớn dựng cao trên thuyền.",
+  "Thuyền có nổi không?": "Có, thuyền nổi trên mặt nước.",
+  "Gió làm gì với cánh buồm?": "Gió thổi vào cánh buồm và đẩy thuyền đi.",
+  "Vì sao phải mặc áo phao?": "Áo phao giúp người nổi trên nước, không bị chìm.",
+  "Lá cờ cho biết gì?": "Lá cờ bay theo gió nên cho biết gió thổi về hướng nào."
+ },
+ "car": {
+  "Ô tô có mấy bánh?": "Ô tô có bốn bánh.",
+  "Con chỉ đèn xe nào?": "Bé chỉ vào đèn sáng ở phía trước xe.",
+  "Ô tô chạy ở đâu?": "Ô tô chạy trên đường.",
+  "Vì sao cần thắt dây an toàn?": "Dây an toàn giữ người ngồi chắc khi xe phanh gấp.",
+  "Đèn đỏ nghĩa là gì?": "Đèn đỏ nghĩa là dừng lại.",
+  "Bánh xe giúp xe làm gì?": "Bánh xe lăn để xe chạy đi."
+ },
+ "cat": {
+  "Mèo kêu thế nào?": "Mèo kêu meo meo.",
+  "Con chỉ tai mèo nào?": "Bé chỉ vào hai chiếc tai nhọn trên đầu mèo.",
+  "Mèo có mấy chân?": "Mèo có bốn chân.",
+  "Râu mèo giúp mèo làm gì?": "Râu giúp mèo cảm nhận xung quanh và biết chỗ hẹp có chui qua được không.",
+  "Vì sao mèo bước đi khẽ?": "Dưới bàn chân mèo có đệm thịt mềm nên bước đi rất êm.",
+  "Mèo ăn gì?": "Mèo ăn cá, thịt và thức ăn dành cho mèo."
+ },
+ "chef": {
+  "Đầu bếp đội gì trên đầu?": "Đầu bếp đội mũ cao màu trắng.",
+  "Con chỉ cái muôi nào?": "Bé chỉ vào dụng cụ có cán dài và đầu lõm để múc canh.",
+  "Đầu bếp làm gì?": "Đầu bếp nấu các món ăn ngon.",
+  "Vì sao đầu bếp cần rửa tay?": "Rửa tay để sạch vi khuẩn, bữa ăn được an toàn.",
+  "Đầu bếp nấu cho ai ăn?": "Đầu bếp nấu cho khách và mọi người cùng ăn.",
+  "Con thích món gì nhất?": "Câu hỏi mở: bé tự kể món mình thích."
+ },
+ "chicken": {
+  "Gà kêu thế nào?": "Gà trống gáy ò ó o, gà mái kêu cục tác.",
+  "Gà có mấy chân?": "Gà có hai chân.",
+  "Con chỉ mỏ gà nào?": "Bé chỉ vào phần cứng và nhọn ở phía trước đầu gà.",
+  "Gà ăn bằng gì khi không có răng?": "Gà dùng mỏ để mổ thức ăn.",
+  "Gà đẻ gì?": "Gà mái đẻ trứng.",
+  "Gà trống khác gà mái ở đâu?": "Gà trống có mào to và đuôi dài, biết gáy; gà mái đẻ trứng."
+ },
+ "doctor": {
+  "Bác sĩ mặc áo màu gì?": "Bác sĩ thường mặc áo blouse màu trắng.",
+  "Con chỉ ống nghe nào?": "Bé chỉ vào dụng cụ đeo quanh cổ bác sĩ.",
+  "Bác sĩ giúp ai?": "Bác sĩ giúp người bị ốm khỏe lại.",
+  "Ống nghe dùng để làm gì?": "Ống nghe giúp bác sĩ nghe tiếng tim và hơi thở.",
+  "Khi ốm con đi gặp ai?": "Khi ốm, con đi gặp bác sĩ cùng người lớn.",
+  "Vì sao cần rửa tay?": "Rửa tay làm sạch vi khuẩn nên con ít bị ốm hơn."
+ },
+ "dog": {
+  "Chó kêu thế nào?": "Chó kêu gâu gâu.",
+  "Chó có mấy chân?": "Chó có bốn chân.",
+  "Con chỉ đuôi chó nào?": "Bé chỉ vào phần phía sau của chó, chỗ hay vẫy.",
+  "Chó dùng gì để ngửi?": "Chó dùng mũi để ngửi, mũi chó ngửi rất giỏi.",
+  "Vì sao chó thè lưỡi khi nóng?": "Chó thè lưỡi để thoát bớt nóng và mát người hơn.",
+  "Chó giúp người làm những việc gì?": "Chó giữ nhà, dẫn đường, tìm đồ và làm bạn chơi cùng bé."
+ },
+ "elephant": {
+  "Voi có gì dài?": "Voi có chiếc vòi dài.",
+  "Voi to hay nhỏ?": "Voi rất to.",
+  "Con chỉ tai voi nào?": "Bé chỉ vào hai chiếc tai to ở hai bên đầu voi.",
+  "Voi dùng vòi để làm gì?": "Voi dùng vòi để ngửi, uống nước, nhặt thức ăn và chào nhau.",
+  "Voi ăn thịt hay ăn cỏ?": "Voi ăn cỏ, lá cây và hoa quả, không ăn thịt.",
+  "Vì sao tai voi to?": "Tai to giúp voi nghe rõ và quạt cho mát người."
+ },
+ "firefighter": {
+  "Lính cứu hỏa dùng gì để dập lửa?": "Lính cứu hỏa dùng nước phun từ vòi.",
+  "Con chỉ mũ bảo hộ nào?": "Bé chỉ vào chiếc mũ cứng trên đầu chú lính cứu hỏa.",
+  "Xe cứu hỏa màu gì?": "Xe cứu hỏa màu đỏ.",
+  "Khi có khói, con cần làm gì?": "Con cúi thấp, che mũi, đi ra ngoài và báo cho người lớn.",
+  "Vì sao mũ phải cứng?": "Mũ cứng bảo vệ đầu khỏi những vật rơi xuống.",
+  "Con cần làm gì khi nghe chuông báo cháy?": "Con bình tĩnh, đi ra ngoài theo lối thoát cùng người lớn."
+ },
+ "fish": {
+  "Cá sống ở đâu?": "Cá sống dưới nước.",
+  "Con chỉ đuôi cá nào?": "Bé chỉ vào phần cuối thân cá, chỗ xòe ra như chiếc quạt.",
+  "Cá bơi thế nào?": "Cá vẫy đuôi và vây để bơi.",
+  "Cá thở bằng gì?": "Cá thở bằng mang.",
+  "Cá có chân không?": "Cá không có chân, cá có vây.",
+  "Thân cá phủ gì?": "Thân cá được phủ bởi lớp vảy."
+ },
+ "police": {
+  "Chú công an mặc gì?": "Chú công an mặc đồng phục và đội mũ.",
+  "Con chỉ cái mũ nào?": "Bé chỉ vào chiếc mũ trên đầu chú công an.",
+  "Chú công an giúp ai?": "Chú công an giúp mọi người được an toàn.",
+  "Khi bị lạc, con làm gì?": "Con đứng yên, tìm chú công an hoặc cô chú bán hàng gần đó nhờ giúp.",
+  "Vì sao cần nghe chú công an giao thông?": "Nghe chú công an giao thông để đi đường an toàn.",
+  "Con nhớ số điện thoại của ai?": "Con nhớ số điện thoại của ba hoặc mẹ."
+ },
+ "teacher": {
+  "Giáo viên cầm gì?": "Cô giáo cầm sách, bút hoặc phấn để dạy học.",
+  "Con chỉ cuốn sách nào?": "Bé chỉ vào vật có nhiều trang giấy trên bàn cô giáo.",
+  "Lớp học ở đâu?": "Lớp học ở trường.",
+  "Giáo viên dạy chúng ta gì?": "Cô giáo dạy chữ, số, hát, vẽ và nhiều điều hay.",
+  "Vì sao cần nghe lời cô giáo?": "Nghe lời cô giúp con học tốt và an toàn ở lớp.",
+  "Con thích môn học nào?": "Câu hỏi mở: bé tự kể môn mình thích."
+ },
+ "train": {
+  "Tàu hỏa kêu thế nào?": "Tàu hỏa kêu tu tu.",
+  "Tàu chạy trên gì?": "Tàu chạy trên đường ray.",
+  "Con chỉ ống khói nào?": "Bé chỉ vào ống cao ở phía trước đầu tàu.",
+  "Vì sao tàu cần đường ray?": "Đường ray giữ tàu chạy đúng hướng và êm.",
+  "Toa tàu chở gì?": "Toa tàu chở người và hàng hóa.",
+  "Người lái tàu làm gì?": "Người lái tàu điều khiển tàu chạy và dừng đúng ga."
+ }
+}
