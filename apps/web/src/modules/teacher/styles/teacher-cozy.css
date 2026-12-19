@@ -1002,7 +1002,8 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-import-workspace.teacher-spl
 html[data-cozy="1"][data-portal="teacher"] .teacher-slide-setup > .teacher-panel { display:flex; flex-direction:column; align-content:flex-start; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-slide-setup > .teacher-panel[aria-label="Tạo trình bày"] > :last-child { margin-top:auto; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-session-workspace.teacher-split { align-items:stretch; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-session-empty { display:flex; align-items:center; justify-content:center; min-height:320px; margin-top:0; border:1px dashed var(--s2l-ui-rule); border-radius:18px; background:var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-session-empty { display:flex; align-items:center; justify-content:center; min-height:320px; margin-top:0; border:1px solid var(--s2l-ui-rule); border-radius:18px; background:var(--s2l-ui-paper); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-session-empty > .teacher-empty-state { margin:0; border:0; background:transparent; }
 /* Teacher overview: koi hero and balanced content columns. */
 html[data-cozy="1"][data-portal="teacher"] .teacher-overview-hero { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); min-height:270px; overflow:hidden; border:1px solid var(--s2l-ui-rule); border-radius:26px; background:var(--s2l-ui-hero-wash, linear-gradient(120deg,#efe5ff,#f7f1ff 45%,#e4f1fb)); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-overview-copy { position:relative; z-index:2; display:flex; min-width:0; flex-direction:column; gap:14px; padding:34px 38px; }
@@ -1122,3 +1123,27 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-lesson-activity-tools { disp
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .s2l-ui-button:disabled:not(.tp-quiet-danger) { border-color:color-mix(in srgb, var(--s2l-ui-ink) 20%, var(--s2l-ui-rule)); background:var(--s2l-ui-neutral-soft); color:var(--s2l-ui-neutral-ink); box-shadow:none; opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace [role="tablist"] > [role="tab"]:disabled { color:var(--s2l-ui-neutral-ink); opacity:1; }
 html[data-cozy="1"][data-portal="teacher"]:not([data-theme="dark"]) .teacher-workspace .teacher-page-actions .s2l-ui-button.is-ghost:not(:disabled) { color:var(--s2l-ui-primary-hover); }
+html[data-portal="teacher"] .teacher-empty-state > span[aria-hidden="true"] {
+  background: var(--s2l-ui-primary-soft);
+  color: var(--s2l-ui-primary-700);
+  border: 1px solid var(--s2l-ui-primary-300);
+}
+
+html[data-cozy="1"][data-portal="teacher"] .s2l-topbar-tools { align-items: center; gap: 8px; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-topbar-tools .s2l-manager-inbox { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; flex: 0 0 44px; align-self: center; border: 1px solid var(--s2l-ui-rule); border-radius: 16px; background: var(--s2l-ui-paper); color: var(--s2l-ui-primary-hover); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-topbar-tools .s2l-manager-inbox:hover { border-color: var(--s2l-ui-primary-300); background: var(--s2l-ui-row-hover); }
+html[data-cozy="1"][data-portal="teacher"] .s2l-topbar-tools .s2l-manager-inbox > svg { position: static; width: 20px; height: 20px; transform: none; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-main .gg-search input.gg-search-input,
+html[data-cozy="1"][data-portal="teacher"] .s2l-main .gg-search input.gg-search-input:not(:focus),
+html[data-cozy="1"][data-portal="teacher"] .s2l-main .gg-search input.gg-search-input:focus {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--s2l-ui-rule) !important;
+  border-radius: 14px !important;
+  outline: 0 !important;
+  padding-left: 40px !important;
+  background: var(--s2l-ui-paper) !important;
+  box-shadow: none !important;
+}
+html[data-cozy="1"][data-portal="teacher"] .s2l-main .gg-search input.gg-search-input:focus { border-color: var(--s2l-ui-primary) !important; box-shadow: 0 0 0 3px var(--s2l-ui-primary-soft) !important; }
+html[data-cozy="1"][data-portal="teacher"] .s2l-topbar-account > summary { box-sizing: border-box; height: 44px; min-height: 44px; align-items: center; }

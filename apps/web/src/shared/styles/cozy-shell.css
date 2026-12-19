@@ -1164,3 +1164,4 @@ html[data-cozy="1"][data-portal="school-be1"] .s2l-app-shell .manager-counter-bo
   position: relative;
 }
 .s2l-topbar-tools .s2l-manager-inbox svg { display: block; }
+.s2l-topbar-tools .s2l-manager-inbox .s2l-nav-unread { position: absolute; top: -6px; right: -6px; margin: 0; }

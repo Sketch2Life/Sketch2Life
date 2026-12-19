@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Ellipse, Text as SvgText } from 'react-native-svg';
 import type { GuidePhotoBoxV1, GuidePhotoMarkV1, GuidePhotoV1 } from '../../domain/svgGuide';
 import { WHOLE, cameraView, labelsOf, ringColor, visibleMarks } from '../../domain/ringStyle';
-import { palette } from './ui';
+import { palette, radius } from './ui';
 
 
 type Props = Readonly<{
@@ -149,7 +150,7 @@ export function AnnotatedPhoto({ photo, source, term, activeLabel = null, told =
         ) : null}
         {onReplay && !compact ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Xem lại ${term}`} onPress={onReplay} style={styles.replay}>
-            <Text style={styles.replayIcon}>↻</Text>
+            <Ionicons name="refresh" size={22} color={palette.violetDeep} accessible={false} />
           </Pressable>
         ) : null}
       </View>
@@ -159,12 +160,11 @@ export function AnnotatedPhoto({ photo, source, term, activeLabel = null, told =
 }
 
 const styles = StyleSheet.create({
-  frame: { width: '100%', overflow: 'hidden', borderRadius: 16, backgroundColor: palette.lavender },
+  frame: { width: '100%', overflow: 'hidden', borderRadius: radius.m, backgroundColor: palette.lavender },
   replay: {
-    position: 'absolute', right: 8, bottom: 8, width: 44, height: 44, borderRadius: 999,
+    position: 'absolute', right: 8, bottom: 8, width: 44, height: 44, borderRadius: radius.full,
     backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
   },
-  replayIcon: { color: palette.violetDeep, fontSize: 24, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingLeft: 6, paddingRight: 14,

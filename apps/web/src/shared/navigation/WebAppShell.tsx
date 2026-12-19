@@ -266,8 +266,8 @@ export function WebAppShell({
   const isTeacher = portal === "teacher";
   const hasInbox = isTeacher || navigation.some((group) => group.items.some((item) => item.href === "/school/inbox"));
   const unreadCount = useUnreadCount(hasInbox, location.pathname + location.search + location.hash);
-  const unreadLabel = unreadCount === null ? null : unreadCount > 99 ? "hơn 99 thông báo chưa đọc" : `${unreadCount} thông báo chưa đọc`;
-  const badge = unreadCount === null ? null : <span className="s2l-nav-unread" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>;
+  const unreadLabel = unreadCount && unreadCount > 0 ? unreadCount > 99 ? "hơn 99 thông báo chưa đọc" : `${unreadCount} thông báo chưa đọc` : null;
+  const badge = unreadCount && unreadCount > 0 ? <span className="s2l-nav-unread" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span> : null;
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState([false, false, false]);

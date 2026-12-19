@@ -1,8 +1,9 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronDown, LockKeyhole, RefreshCw, Users } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { EmptyState, Alert, Button, DataTable, FormField, Select, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, DataTable, FormField, Select, StatusBadge } from "../../../shared/ui";
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";

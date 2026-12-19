@@ -171,7 +171,7 @@ export function GuideGallery({ role, subjects, mine, queue, library, busy, newSu
         </div>
         <label className="gg-search">
           <Search size={16} aria-hidden="true" />
-          <input className="cozy-input" type="search" aria-label="Tìm hướng dẫn vẽ" placeholder="Tìm: con mèo, xe buýt…" value={query} maxLength={60} onChange={(event) => setQuery(event.target.value)} />
+          <input className="gg-search-input" type="search" aria-label="Tìm hướng dẫn vẽ" placeholder="Tìm hình vẽ…" value={query} maxLength={60} onChange={(event) => setQuery(event.target.value)} />
         </label>
       </div>
 

@@ -59,6 +59,7 @@ import { LearningHomeNavigation, Notice, palette, ScreenFrame } from './componen
 import { useAppBack } from './components/useHardwareBack';
 import { usePendingInvitations } from './navigation/usePendingInvitations';
 import { useRunContents } from './navigation/useRunContents';
+import { useRunCovers } from './navigation/useRunCovers';
 import type { QuotaCardState } from '../application/parentQuotaCard';
 import type { LessonDetail, ParentProfileViewV1, ParentVideoQuota } from '../domain/types';
 
@@ -81,6 +82,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const accountSubject = parent.currentUser?.subject ?? null;
   React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
   const runContents = useRunContents(application, platform.runs, parent.step === 'history' || parent.step === 'home', accountSubject);
+  const runCovers = useRunCovers(application, platform.runs, runContents.contents, parent.step === 'home', accountSubject);
   const homeLessons = useHomeLessons(application, parent.step === 'home', accountSubject);
   // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
   const [familyScreen, setFamilyScreen] = React.useState<'groups' | 'notes' | 'child' | null>(null);
@@ -350,12 +352,14 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onOpenNotifications={openNotifications}
       onOpenLessons={() => void parent.openLessons('gallery')}
       onResumeRun={parent.resumeActiveRun}
+      onStart={startOrResume}
       unreadCount={platform.notificationsUnreadCount}
       quota={platform.quota}
       quotaState={settingsQuota}
       onOpenQuota={openQuota}
       runs={platform.runs}
       runContents={runContents.contents}
+      runCovers={runCovers}
       onWatchRun={(runId) => void parent.watchHistoryRun(runId)}
       onOpenHistory={openHistory}
       lessons={homeLessons}

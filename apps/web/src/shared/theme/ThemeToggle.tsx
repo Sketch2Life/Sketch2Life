@@ -6,7 +6,7 @@ import "./ThemeToggle.css";
 const OPTIONS: ReadonlyArray<{ mode: ThemeMode; label: string; icon: typeof Sun }> = [
   { mode: "light", label: "Sáng", icon: Sun },
   { mode: "dark", label: "Tối", icon: Moon },
-  { mode: "system", label: "Theo hệ thống", icon: Monitor },
+  { mode: "system", label: "Hệ thống", icon: Monitor },
 ];
 
 /** Three-way theme switch. `compact` hides the text labels (login page). */

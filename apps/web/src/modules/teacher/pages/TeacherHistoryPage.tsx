@@ -1,3 +1,4 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, RefreshCw } from "lucide-react";
@@ -5,7 +6,7 @@ import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { BackendApiError, configuredOrganizationId } from "../../../shared/api/backendApi";
 import type { OccurrenceState } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherWorkspaceApi } from "../../../shared/api/teacherWorkspaceApi";
-import { Alert, Button, DataTable, EmptyState, formatDateDdMmYyyy, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, DataTable, formatDateDdMmYyyy, StatusBadge } from "../../../shared/ui";
 import { teacherStatusMeta } from "../services/teacherStatus";
 
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
