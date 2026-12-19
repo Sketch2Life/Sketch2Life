@@ -120,3 +120,9 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp
 .tp-slide-preview-canvas.has-draw .sb-draw { grid-template-columns: auto minmax(0, 1fr); gap: 3cqi; justify-content: center; }
 .tp-slide-preview-canvas.has-draw .sb-step-text { font-size: 1.5em; }
 .tp-slide-preview-canvas.has-draw .sb .sb-draw svg { width: calc(80cqh * var(--sb-scale, 1)); max-width: 100%; }
+/* Biggest picture: the title floats in the corner so the drawing can use the full height. */
+.tp-slide-preview-canvas.has-draw { position: relative; justify-content: center; padding: 2.5cqh 4cqi; }
+html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp-slide-preview-title { position: absolute; top: 2cqh; left: 3cqi; margin: 0; text-align: left; font-size: clamp(10px, 2.4cqi, 28px); opacity: 0.85; }
+.tp-slide-preview-canvas.has-draw .sb .sb-draw svg { width: calc(90cqh * var(--sb-scale, 1)); }
+.tp-slide-preview-canvas.has-draw .sb-step-text { font-size: 1.8em; }
+.tp-slide-preview-canvas.has-draw .sb-step-nav button { font-size: 1em; }
