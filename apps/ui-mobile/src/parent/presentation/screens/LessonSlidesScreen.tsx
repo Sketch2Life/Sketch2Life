@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { buildLessonSlides, type LessonSlide } from '../../application/lessonSlides';
@@ -53,6 +53,15 @@ function BlockLessonSlides({ lesson, deck, photoSource, videoSource, finishLabel
   const at = Math.min(index, deck.length - 1);
   const slide = deck[at]!;
   const last = at === deck.length - 1;
+  // The real animal photo of the lesson's OBSERVE slide, shown beside the drawing for the child to look at.
+  const referencePhotoId = useMemo(() => {
+    for (const item of deck) {
+      if (item.layout !== 'OBSERVE') continue;
+      const photo = item.blocks.find((block) => block.type === 'PHOTO');
+      if (photo && photo.type === 'PHOTO') return photo.photo_id;
+    }
+    return undefined;
+  }, [deck]);
   return (
     <ScreenFrame
       title="Xem giáo án"
@@ -75,7 +84,7 @@ function BlockLessonSlides({ lesson, deck, photoSource, videoSource, finishLabel
         </View>
       </View>
       <Card style={styles.slide}>
-        <BlockSlide key={`${lesson.version_id}:${at}`} slide={slide} photoSource={photoSource} videoSource={videoSource} />
+        <BlockSlide key={`${lesson.version_id}:${at}`} slide={slide} photoSource={photoSource} videoSource={videoSource} referencePhotoId={referencePhotoId} />
       </Card>
     </ScreenFrame>
   );
