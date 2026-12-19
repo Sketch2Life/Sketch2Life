@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { SlideBlocksView } from "../SlideBlocksView";
 import { blockToText, cleanBlocks, isSlideBlock, isSlideLayout, textToBlock, type SlideBlock } from "../slideBlocks";
@@ -19,6 +19,16 @@ describe("slide blocks", () => {
     const photo: SlideBlock = { type: "PHOTO", photo_id: "ill_cat" };
     const cleaned = cleanBlocks([{ type: "TEXT", text: "  " }, { type: "BULLETS", items: ["", " a "] }, photo, { type: "VOCAB", items: [{ term: "", plain: "x" }] }]);
     expect(cleaned).toEqual([{ type: "BULLETS", items: ["a"] }, photo]);
+  });
+
+  it("shows a question's answer only after the question is tapped", () => {
+    render(<SlideBlocksView layout="QUESTIONS" blocks={[{ type: "QUESTIONS", items: [{ text: "Mèo kêu thế nào?", answer: "Mèo kêu meo meo." }, { text: "Mèo có mấy chân?" }] }]} />);
+    expect(screen.queryByText(/meo meo/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Mèo kêu thế nào\?/ }));
+    expect(screen.getByText(/Mèo kêu meo meo\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Mèo kêu thế nào\?/ }));
+    expect(screen.queryByText(/meo meo/)).toBeNull();
+    expect(screen.queryByRole("button", { name: /mấy chân/ })).toBeNull();
   });
 
   it("knows the layouts and block types", () => {
