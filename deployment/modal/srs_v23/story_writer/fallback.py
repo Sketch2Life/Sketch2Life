@@ -39,6 +39,7 @@ from story_writer.kinds import (
     TRAVEL_ACTIONS,
     _subject_kind,
     approved_prop_code,
+    job_title,
     motion_family,
 )
 from story_writer.lexicon import PLACE_DESCRIPTIONS
@@ -385,8 +386,9 @@ def approved_rows(plan: _Plan) -> dict[int, dict[str, Any]]:
                 or _subject_kind(subject) == "person"):
             raise ls.LearningStoryError("LEARNING_FALLBACK_UNAVAILABLE")
         family = "static"
+    job = job_title(plan.subject)
     call = _approved_call(plan, family)
-    if (not call and not last_resort) or not plan.name or len(plan.numbers) != len(_APPROVED_BEATS):
+    if (not call and not last_resort) or not (plan.name or job) or len(plan.numbers) != len(_APPROVED_BEATS):
         raise ls.LearningStoryError("LEARNING_FALLBACK_UNAVAILABLE")
 
     key = "static" if last_resort else template_section(plan, family)
@@ -398,7 +400,12 @@ def approved_rows(plan: _Plan) -> dict[int, dict[str, Any]]:
     chosen: dict[int, list[tuple[str, str]]] = {}
     alternatives: dict[int, tuple[str, str]] = {}
     earlier: list[str] = []
-    if last_resort:
+    if job and not last_resort:
+        address, title = job
+        word = address.capitalize()
+        values = {"name": word, "intro": title, "call": address, "subject": title[:1].lower() + title[1:],
+                  "Subject": title}
+    elif last_resort:
         values = {"name": plan.name, "intro": f"{subject.capitalize()} {plan.name}", "call": "",
                   "subject": subject, "Subject": subject.capitalize()}
     else:
@@ -423,6 +430,9 @@ def approved_rows(plan: _Plan) -> dict[int, dict[str, Any]]:
             if move == "wave":
                 move = "stay"
         marked = [(kind, text.format(**values)) for kind, text in marked]
+        if job:  # "Chú" begins a sentence; within one it is "chú"
+            marked = [(kind, re.sub(rf"(?<=[\w,] ){job[0].capitalize()}\b", job[0], text))
+                      for kind, text in marked]
         lines = [text for _, text in marked]
         if move not in FAMILY_ACTIONS[family]:
             raise ls.LearningStoryError("LEARNING_SCRIPT_INVALID")

@@ -11,8 +11,8 @@ from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.core.bend import BIRD_WALK, BendingRig
 from sketch2life.infrastructure.story_video.layers.core.cutout import components
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 PAPER = (251, 246, 230)
 FEET = ((230, 121, 39), (164, 76, 35))
@@ -222,10 +222,10 @@ def test_duck_body_rocks_and_bobs_with_alternating_steps(facing):
 
 
 @pytest.mark.parametrize(("kind", "facing", "digest"), [
-    ("thin", "right", "9d1e2569aa175d6173820367c7047b30529c2a8ed0f98aeb22b40fba134bee73"),
-    ("thin", "left", "d3bef3007be531f6beb1c754a7f50b2a5a4c56d4723882496187fdb65b937d11"),
-    ("toes", "right", "7ed651305d81dab1435a38e0bc69014c87d4e1e6922b55aef73a76fb57b955ef"),
-    ("toes", "left", "57360b61e3f83dcddfb7bf284cec19e9549f52d855be3f8c8b116adced083ba3"),
+    ("thin", "right", "fd2f10060ab9d67c01cd960f1ac3260c0f9010eef7aac755a57c55a5491a053e"),
+    ("thin", "left", "a67100485d04902b3ebc022a9b8cfa77b282f3861fc231e7d8edbaac8e0759a2"),
+    ("toes", "right", "b5f664193e281241f086e936ff5d65a68e64158902d309f8a5cc5af8a5e0261c"),
+    ("toes", "left", "a99d6f93917658b4eab8f335c3b5b8c78c10367c4cfb91d38e6bd9c08b3db0a9"),
 ])
 def test_chicken_frames_match_head_before_waddle(kind, facing, digest):
     renderer = _renderer(kind, facing)

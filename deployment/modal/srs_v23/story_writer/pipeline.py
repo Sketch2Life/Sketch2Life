@@ -43,7 +43,7 @@ from story_writer.final_narration import (
 from story_writer.kinds import motion_family
 from story_writer.lesson_scripts import find_script, lesson_story, teacher_story
 from story_writer.observation import observation_story, observes
-from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, code_name
+from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, template_name
 from story_writer.planned_length import (
     over_band_scenes,
     silence_report,
@@ -657,7 +657,7 @@ def safety_fallback(
     if observes(plan):
         return observation_story(plan)
     if not plan.name:
-        plan.name = code_name(plan, 0)
+        plan.name = template_name(plan, 0)
     rows = {n: {**row, **TEMPLATE_MARKS} for n, row in approved_rows(plan).items()}
     return _assemble_reviewed_rows(plan, rows)
 

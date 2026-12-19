@@ -15,8 +15,15 @@ from collections.abc import Callable, Collection
 from pathlib import Path
 from typing import Any, Final
 
+from sketch2life.infrastructure.story_video.layers.core.picture_library import (
+    LIBRARY,
+    PictureLibrary,
+    current_subject,
+)
+
 _LOG: Final = logging.getLogger(__name__)
 _VIEWS: Final = ("front", "three_quarter_front", "rear")
+_SHEETS: Final = ("turnaround", "states", "motion", "drink", "swim", "flap", "rock", "bank")
 _PLATES: Final = "plates"
 _ROAD: Final = ("road", "bridge", "house", "sunset", "road_to_sun", "tree", "cloud", "obstacle")
 
@@ -70,6 +77,92 @@ class SavedDrawingDesigner:
         _save(own / "side.png", painted)
         self._chosen[key] = own
         _source("gemini", "side")
+        return painted
+
+    def wagon(
+        self, cut_png: bytes, *, kind: str, accept: Callable[[bytes], bool],
+    ) -> bytes | None:
+        if kind not in ("train", "high_speed_train"):
+            return None
+        key = hashlib.sha256(cut_png).hexdigest()[:32]
+        target = self._folder / key / f"wagon.{kind}.png"
+        found = _read(target)
+        if found is not None and accept(found):
+            _source("cache", target.stem)
+            return found
+        ask = getattr(self._painter, "wagon", None)
+        if ask is None:
+            return None
+        painted: bytes | None = ask(cut_png, kind=kind, accept=accept)
+        if painted is not None:
+            _save(target, painted)
+            _source("gemini", target.stem)
+        return painted
+
+    def sheets(
+        self, cut_png: bytes, *, kind: str,
+        accept: Callable[[str, bytes], bool] = lambda name, found: True,
+    ) -> dict[str, bytes]:
+        """The saved character sheet (``model.png`` and the sheets drawn from it) that the
+        engine accepts for a cut, else a new one from ``painter``."""
+
+        key = hashlib.sha256(cut_png).hexdigest()[:32]
+        own = self._folder / key
+        for subject in (own, *sorted(self._folder.glob("*"))):
+            model = _read(subject / "model.png")
+            if model is None or not accept("model", model):
+                continue
+            found = {"model": model}
+            for name in _SHEETS:
+                picture = _read(subject / f"{name}.png")
+                if picture is not None and accept(name, picture):
+                    found[name] = picture
+            for name in found:
+                _source("cache", name)
+            self._chosen[key] = subject
+            return found
+        ask = getattr(self._painter, "sheets", None)
+        if ask is None:
+            return {}
+        painted: dict[str, bytes] = ask(cut_png, kind=kind, accept=accept)
+        self._chosen[key] = own
+        for name, data in painted.items():
+            _save(own / f"{name}.png", data)
+            _source("gemini", name)
+        return painted
+
+    def person(
+        self, who: str, *, accept: Callable[[bytes], bool] = lambda found: True,
+    ) -> bytes | None:
+        """The saved companion drawn from these words, else a new one from ``painter``."""
+
+        kept = self._folder / "companions" / hashlib.sha256(who.encode("utf-8")).hexdigest()[:32]
+        found = _read(kept / "still.png")
+        if found is not None and accept(found):
+            _source("cache", "person")
+            return found
+        ask = getattr(self._painter, "person", None)
+        painted: bytes | None = None if ask is None else ask(who, accept=accept)
+        if painted is not None:
+            _save(kept / "still.png", painted)
+            _source("gemini", "person")
+        return painted
+
+    def walk(
+        self, still_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
+    ) -> bytes | None:
+        """The saved walk sheet of a companion, else a new one from ``painter``."""
+
+        kept = self._folder / "companions" / hashlib.sha256(still_png).hexdigest()[:32]
+        found = _read(kept / "walk.png")
+        if found is not None and accept(found):
+            _source("cache", "walk")
+            return found
+        ask = getattr(self._painter, "walk", None)
+        painted: bytes | None = None if ask is None else ask(still_png, accept=accept)
+        if painted is not None:
+            _save(kept / "walk.png", painted)
+            _source("gemini", "walk")
         return painted
 
     def views(
@@ -133,4 +226,76 @@ class SavedRideScenery:
         return plates
 
 
-__all__ = ["SavedDrawingDesigner", "SavedRideScenery"]
+class LibraryScenery:
+    """The approved places kept with the product, read as the subject of the drawing being
+    prepared (``reading_as``): its own folder, then ``shared``, never another subject's. A place
+    neither holds is reported as missing, then asked from ``painter`` and saved into the subject's
+    folder, so it is painted once. Only the car has the road plates."""
+
+    def __init__(self, painter: Any | None = None, folder: Path = LIBRARY) -> None:
+        self._painter = painter
+        self._folder = folder
+
+    def _library(self) -> PictureLibrary:
+        return PictureLibrary(self._folder, current_subject())
+
+    def plates(self) -> dict[str, bytes]:
+        library = self._library()
+        if library.subject != "car":
+            return {}
+        found = self._take(library, _ROAD)
+        missing = tuple(name for name in _ROAD if name not in found)
+        if missing and self._painter is not None:
+            painted = {n: d for n, d in self._painter.plates().items() if n in missing}
+            self._keep(library, painted)
+            found |= painted
+        return found
+
+    def way_plates(self) -> dict[str, bytes]:
+        """What a walker's way is laid from: its own folder's trees, clouds and obstacles; the
+        car's road is not for a walker."""
+
+        library = self._library()
+        if library.subject == "car":
+            return {}
+        return self._take(library, ("tree", "cloud", "obstacle"), report=False)
+
+    def places(self, names: tuple[str, ...]) -> dict[str, bytes]:
+        library = self._library()
+        found = self._take(library, names)
+        missing = tuple(name for name in names if name not in found)
+        ask = getattr(self._painter, "places", None)
+        if missing and ask is not None:
+            painted = ask(missing)
+            self._keep(library, painted)
+            found |= painted
+        return found
+
+    def kept(self, names: tuple[str, ...]) -> dict[str, bytes]:
+        """Only the places of ``names`` the library already holds for the subject: nothing is
+        painted, nothing is reported missing (a place a story may use, not one it needs)."""
+
+        return self._take(self._library(), names, report=False)
+
+    @staticmethod
+    def _keep(library: PictureLibrary, painted: dict[str, bytes]) -> None:
+        for name, data in painted.items():
+            if library.save(f"background.{name}.day.png", data) is not None:
+                _source("gemini", name)
+
+    @staticmethod
+    def _take(
+        library: PictureLibrary, names: tuple[str, ...], *, report: bool = True,
+    ) -> dict[str, bytes]:
+        found: dict[str, bytes] = {}
+        for name in names:
+            data = library.background_bytes(name, "day")
+            if data is not None:
+                found[name] = data
+                _source("library", name)
+            elif report:
+                library.note_missing(f"background.{name}")
+        return found
+
+
+__all__ = ["LibraryScenery", "SavedDrawingDesigner", "SavedRideScenery"]

@@ -81,6 +81,7 @@ def test_scenes_asked_together_equal_scenes_asked_one_by_one(small) -> None:
     assert [clip.scene_index for clip in together] == [1, 2, 3]
 
 
+@pytest.mark.real_library  # a spawned process reads the real library, so the parent must too
 def test_scenes_drawn_in_two_processes_are_the_same(small) -> None:
     encode = partial(encode_mp4, executable=_ffmpeg())
     here = LayersSceneRenderer(encode=encode).render_many(jobs(small))

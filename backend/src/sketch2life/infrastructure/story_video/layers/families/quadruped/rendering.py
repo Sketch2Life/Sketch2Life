@@ -372,6 +372,11 @@ def _leg_badges(
         for x, y in feet
     ]
     for number, (x, y) in enumerate(places[:numbered], 1):
+        foot_x, foot_y = feet[number - 1]
+        if y - radius > foot_y:
+            line_end = (foot_x, foot_y)
+            self._leader(ImageDraw.Draw(picture), ((x, y - radius), line_end),
+                         max(1, round(unit)), None)
         self._text_ellipse(
             draw, (x - radius, y - radius, x + radius, y + radius),
             fill="white", width=max(1, round(2 * unit)),

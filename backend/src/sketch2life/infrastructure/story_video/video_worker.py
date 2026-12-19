@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sketch2life.application.ports.object_storage import ObjectStoragePort
 from sketch2life.application.ports.story_video import StoryVideoAdapters, VideoRenderRequest
 from sketch2life.application.video_pipeline.orchestrator import VideoPipeline
-from sketch2life.application.video_pipeline.ports import PipelineResult
+from sketch2life.application.video_pipeline.ports import NarrationPort, PipelineResult
 from sketch2life.application.video_pipeline.text_free_check import TextFreeTolerance
 from sketch2life.domain.story_video.model import GenerationState
 from sketch2life.infrastructure.config.settings import Settings, get_settings
@@ -53,7 +53,6 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
 )
-from sketch2life.infrastructure.story_video.modal_narration import ModalNarrationSynthesizer
 from sketch2life.infrastructure.story_video.modal_part_cutter import ModalPartCutter
 from sketch2life.infrastructure.story_video.modal_part_reading import ModalPartReading
 from sketch2life.infrastructure.story_video.modal_picture_check import ModalPictureCheck
@@ -63,6 +62,7 @@ from sketch2life.infrastructure.story_video.pipeline_renderer import PipelineVid
 from sketch2life.infrastructure.story_video.progress_store import SqlVideoProgressStore
 from sketch2life.infrastructure.story_video.repository import SqlStoryVideoRepository
 from sketch2life.infrastructure.story_video.saved_pictures import (
+    LibraryScenery,
     SavedDrawingDesigner,
     SavedRideScenery,
 )
@@ -72,6 +72,7 @@ from sketch2life.infrastructure.story_video.video_safety import (
     VideoAssetReceipts,
     VideoPublicationGate,
 )
+from sketch2life.infrastructure.story_video.vieneu_narration import narrator
 
 _LOG = logging.getLogger(__name__)
 LOCK_NAME = "sketch2life.video-worker.v1"
@@ -98,6 +99,7 @@ def build_modal_pipeline(
     painted_by: PictureStudio | None = None,
     designer: Any | None = None,  # the redraw of a vehicle's drawing; off unless given
     scenery: Any | None = None,  # the painted places of a ride story; off unless given
+    narration: NarrationPort | None = None,  # the VieNeu cloud voice unless given
 ) -> VideoPipeline:
     if engine != "layers":
         raise ValueError("Unsupported video engine")
@@ -121,7 +123,7 @@ def build_modal_pipeline(
         timeline_generator=ModalVideoTimelineGenerator(),
         preparation=preparation,
         renderer=renderer,
-        narration=ModalNarrationSynthesizer(),
+        narration=narration or narrator(get_settings()),
         voice_tempo=FfmpegVoiceTempo(),
         assembler=FfmpegAssembler(),
         validator=TechnicalVideoValidator(),
@@ -137,7 +139,9 @@ def _designer(settings: Settings) -> Any | None:
 def _scenery(settings: Settings) -> Any | None:
     folder = settings.story_video_saved_pictures
     painter = ride_scenery(settings)
-    return SavedRideScenery(folder, painter) if folder else painter
+    asked = SavedRideScenery(folder, painter) if folder else painter
+    # Places painted once are kept with the product and read before anything is asked.
+    return None if asked is None else LibraryScenery(asked)
 
 
 def revoked_checker_versions(listed: str) -> tuple[str, ...]:
@@ -288,6 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     painted_by=picture_studio_override(settings),
                     designer=_designer(settings),
                     scenery=_scenery(settings),
+                    narration=narrator(settings),
                 ),
                 revoked_checkers=revoked_checker_versions(settings.story_video_revoked_checkers),
                 drawn_text_check=settings.story_video_drawn_text_check,

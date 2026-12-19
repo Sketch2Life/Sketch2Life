@@ -190,17 +190,24 @@ def test_the_story_opens_on_the_drawing_crosses_a_bridge_and_ends_at_sunset(
 ) -> None:
     assets = prepared(Painter(design_picture()), tmp_path)
     renderer = LayersSceneRenderer(asset_safety=lambda grid: "SAFE")
+    words = (
+        *WORDS[:2],
+        SceneWords(3, "Chiếc xe chạy qua cầu."),
+        SceneWords(4, "Hoàng hôn xuống trên con đường."),
+    )
     rides = {
-        index: renderer._staged(render_job(assets, index, count=4, words=WORDS))[0].ride
+        index: renderer._staged(render_job(assets, index, count=4, words=words))[0].ride
         for index in range(1, 5)
     }
+    untold = renderer._staged(render_job(assets, 4, count=4, words=WORDS))[0].ride
+    assert not untold.sunset
     assert rides[1].card is not None and not rides[1].bridge
     assert rides[3].bridge and not rides[2].bridge and rides[3].card is None
     assert rides[4].sunset and not rides[1].sunset
     tiles = renderer._asset_tiles([render_job(assets, 1, count=4, words=WORDS)])
     assert sum(tile.kind == "PROP" for tile in tiles) >= 1  # the redraw is checked
     for index in (1, 3, 4):
-        frames = list(renderer.frames_of(render_job(assets, index, count=4, words=WORDS))[1])
+        frames = list(renderer.frames_of(render_job(assets, index, count=4, words=words))[1])
         assert frames and frames[0].size == (640, 360)
 
 

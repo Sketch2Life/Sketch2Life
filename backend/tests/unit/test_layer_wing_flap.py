@@ -15,7 +15,6 @@ from sketch2life.infrastructure.story_video.layers.families.bird.wings import (
     tip_circles,
     wing_mask,
 )
-from sketch2life.infrastructure.story_video.layers.scene import renderer as rendering
 from sketch2life.infrastructure.story_video.layers.scene import teaching
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
@@ -27,6 +26,8 @@ PINK = (255, 175, 219)
 PURPLE = (116, 28, 175)
 BROWN = (139, 70, 32)
 
+
+pytestmark = pytest.mark.usefixtures("without_opening")
 
 def _drawing() -> Image.Image:
     image = Image.new("RGB", (220, 140), "white")

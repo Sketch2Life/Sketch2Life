@@ -2,11 +2,14 @@
 
 A picture is used only when the painter made it, the vision check found nothing in it and, for a
 prop, it can be cut from its paper: by name when a cutter (SAM 3) is given, else, and whenever its
-mask is no good, by the colour of the paper. The default studio draws props in code.
+mask is no good, by the colour of the paper. Nothing is drawn in code.
 A run-specific painter also paints props and retries scenery before same-place reuse.
-A studio with a library uses its approved picture of a code first and asks the painter only for
-a code the library has none of; the code drawing stands in last. Each scene logs where every
-piece came from: ``library``, ``gemini`` (the painter) or ``drawn`` (code).
+A studio with a library uses the subject's approved picture of a code first (the subject's own
+folder, then ``shared``; see ``picture_library``) and asks the painter only for a code the
+library has none of; what the painter makes is saved into the subject's folder. A code with
+neither a library picture nor a painted one is reported missing and left out, never drawn and
+never taken from another subject. Each scene logs where every piece came from: ``library`` or
+``gemini`` (the painter).
 The same picture is painted and looked at once however many scenes ask for it.
 """
 
@@ -42,7 +45,6 @@ from sketch2life.infrastructure.story_video.layers.core.doorway import (
     way_in_seen,
 )
 from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
-from sketch2life.infrastructure.story_video.layers.core.things import prop_code, prop_picture
 
 _LOG = logging.getLogger(__name__)
 TRIES: Final = 3
@@ -52,7 +54,6 @@ _LEAST_AREA: Final = 0.01  # of the picture; a smaller named cut is a speck
 # A named cut holding less of what is drawn took only a piece (in P0a, a flower head without its
 # stem): it is not used.
 _KEPT_OF_DRAWN: Final = 0.8
-_DRAWN_TALL: Final = 360  # pixels; an approved prop code is drawn this tall and placed smaller
 
 
 @dataclass(frozen=True)
@@ -64,8 +65,8 @@ class PaintedProp:
     way_in: WayIn | None = None  # a home's door and ramp, when its picture came with them
     # Painted for this video (not the code drawing, not a library picture): its colour is kept.
     painted: bool = False
-    # Where the picture came from: "library", "gemini" (the painter) or "drawn" (code).
-    source: str = "drawn"
+    # Where the picture came from: "library" or "gemini" (the painter).
+    source: str = "library"
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ class ScenePictures:
     background_source: str = ""
     # The place code of the background, for the source log.
     place: str = ""
+    day_places: Mapping[str, tuple[Image.Image, str]] | None = None
 
     @property
     def sources(self) -> tuple[tuple[str, str, str], ...]:
@@ -168,12 +170,22 @@ def _cut(picture: Image.Image, named: Image.Image | None) -> Image.Image | None:
     return None if art.whole_card else art.image
 
 
+def _plate(library: PictureLibrary, place: str, light: str) -> Image.Image | None:
+    """The library's plate of ``place`` in ``light``; else its day plate (lit later)."""
+
+    found = library.background(place, light)
+    if found is None and light != "day":
+        found = library.background(place, "day")
+    return found
+
+
 def _drawn_props(
     direction: Mapping[str, Any],
     painted: Mapping[str, Image.Image | None] | None = None,
     library: PictureLibrary | None = None,
 ) -> tuple[PaintedProp, ...]:
-    """The library's picture, else a checked, cut painting, else the code drawing if any."""
+    """The library's picture, else a checked, cut painting; a prop with neither is reported
+    missing and left out."""
 
     listed = []
     for prop in direction.get("props", ()):
@@ -186,9 +198,10 @@ def _drawn_props(
             picture = (painted or {}).get(code)
             was_painted = picture is not None
             source = "gemini"
-        if picture is None and prop_code(code) is not None:
-            picture = prop_picture(code, _DRAWN_TALL)
-            source = "drawn"
+        if picture is None:
+            if library is not None:
+                library.note_missing(f"prop.{code}")
+            continue
         if picture is not None and way_in is None and kind_of(code) == "home":
             # A home painted for this video, or one whose picture came without a note, is
             # looked at for its door and the ramp up to it.
@@ -218,41 +231,55 @@ class PictureStudio:
         self._lock = threading.Lock()
         self._kept: dict[_PictureKey, Future[Image.Image | None]] = {}
 
-    def ahead(self, drawing_sha256: str, direction: Mapping[str, Any], light: str) -> None:
+    def _library_of(self, subject: str | None) -> PictureLibrary | None:
+        return None if self._library is None else self._library.for_subject(subject)
+
+    def ahead(
+        self, drawing_sha256: str, direction: Mapping[str, Any], light: str,
+        subject: str | None = None,
+    ) -> None:
         """Ask for a scene's first paintings; they are looked at when the scene is prepared."""
 
         if self._painter is None:
             return
+        library = self._library_of(subject)
         wanted = [
             item for item in _wanted(drawing_sha256, direction, light)
-            if self._library_background(item) is None
+            if self._library_background(item, library) is None
         ]
         if wanted:
             self._painter.paint_ahead([item.request(0) for item in wanted])
 
-    def _library_background(self, item: _Wanted) -> Image.Image | None:
+    @staticmethod
+    def _library_background(item: _Wanted, library: PictureLibrary | None) -> Image.Image | None:
         """The approved picture of this place and light, if the library has one."""
 
-        if self._library is None:
+        if library is None:
             return None
-        return self._library.background(item.asked, item.key[3])
+        return _plate(library, item.asked, item.key[3])
 
     def scene(
-        self, drawing_sha256: str, direction: Mapping[str, Any], light: str
+        self, drawing_sha256: str, direction: Mapping[str, Any], light: str,
+        subject: str | None = None,
     ) -> ScenePictures:
-        return self.scenes([(drawing_sha256, direction, light)])[0]
+        return self.scenes([(drawing_sha256, direction, light)], subject=subject)[0]
 
-    def scenes(self, jobs: list[tuple[str, Mapping[str, Any], str]]) -> list[ScenePictures]:
+    def scenes(
+        self, jobs: list[tuple[str, Mapping[str, Any], str]], subject: str | None = None,
+    ) -> list[ScenePictures]:
+        """The pictures of every scene of one subject's video."""
+
         if self._painter is None:
-            return self.drawn(jobs)
+            return self.drawn(jobs, subject=subject)
+        library = self._library_of(subject)
         wanted = [_wanted(drawing, direction, light) for drawing, direction, light in jobs]
         # The approved library picture is used first: only what it lacks is asked of the painter.
-        approved = [self._library_background(group[0]) for group in wanted]
+        approved = [self._library_background(group[0], library) for group in wanted]
         if self._run_painter:
             for (drawing, direction, light), group in zip(jobs, wanted, strict=True):
                 for prop in direction.get("props", ()):
                     code = nearest_prop(prop["name_en"])
-                    if self._library is None or self._library.prop(code) is None:
+                    if library is None or library.prop(code) is None:
                         group.append(_Wanted((drawing, "prop", code, light), code))
         pictures = self._pictures([
             item for group, kept in zip(wanted, approved, strict=True)
@@ -269,28 +296,45 @@ class PictureStudio:
         ):
             background = group[0]
             props = _drawn_props(
-                direction, {p.asked: pictures[p.key] for p in group[1:]}, self._library
+                direction, {p.asked: pictures[p.key] for p in group[1:]}, library
             )
+            for found in props:
+                if found.source == "gemini" and library is not None:
+                    self._keep(library, f"prop.{found.name}", found.picture)
             scenery = kept
+            scenery_place = background.asked
             source = "library"
             if scenery is None:
                 scenery = pictures[background.key]
                 source = "gemini"
+                if scenery is not None and library is not None:
+                    stem = f"background.{background.asked}.{background.key[3]}"
+                    self._keep(library, stem, scenery)
             if scenery is None:
                 nearby = [
-                    (abs(index - position), position, picture)
+                    (abs(index - position), position, picture, key[2])
                     for position, key, picture in accepted
                     if key[0] == drawing and (not self._run_painter or key[2] == background.asked)
                 ]
                 if nearby:
-                    scenery = min(nearby, key=lambda item: item[:2])[2]
+                    _, _, scenery, scenery_place = min(nearby, key=lambda item: item[:2])
+            if scenery is None and library is not None:
+                library.note_missing(f"background.{background.asked}")
             scene = ScenePictures(
                 scenery, props, background_source=source if scenery is not None else "",
-                place=background.asked,
+                place=scenery_place,
             )
             self._log(scene)
             scenes.append(scene)
         return scenes
+
+    @staticmethod
+    def _keep(library: PictureLibrary, stem: str, picture: Image.Image) -> None:
+        """A picture the painter made is kept in the subject's folder: painted once."""
+
+        out = io.BytesIO()
+        picture.save(out, "PNG")
+        library.save(f"{stem}.png", out.getvalue())
 
     @staticmethod
     def _log(scene: ScenePictures) -> None:
@@ -301,16 +345,20 @@ class PictureStudio:
             " ".join(f"{kind}:{code}={source}" for kind, code, source in scene.sources),
         )
 
-    def drawn(self, jobs: list[tuple[str, Mapping[str, Any], str]]) -> list[ScenePictures]:
-        """The scenes without any painting asked for: the library's pictures, else only the
-        props the engine draws itself.
+    def drawn(
+        self, jobs: list[tuple[str, Mapping[str, Any], str]], subject: str | None = None,
+    ) -> list[ScenePictures]:
+        """The scenes without any painting asked for: the library's pictures only; what it lacks
+        is reported missing.
         """
 
-        library = self._library
+        library = self._library_of(subject)
         scenes = []
         for _drawing, direction, light in jobs:
             place = nearest_place(direction["background_en"])
-            background = library.background(place, light) if library else None
+            background = _plate(library, place, light) if library else None
+            if background is None and library is not None:
+                library.note_missing(f"background.{place}")
             scene = ScenePictures(
                 background, _drawn_props(direction, library=library),
                 background_source="library" if background is not None else "", place=place,

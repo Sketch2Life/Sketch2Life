@@ -47,6 +47,7 @@ from story_writer.kinds import (
     family_verbs,
     flowers_as_flower,
     goal_travel,
+    job_title,
     motion_family,
     never_prop,
     unapproved_place_objects,
@@ -197,6 +198,15 @@ def approved_places(family: str) -> list[str]:
     return [code for code in APPROVED_PLACES if code not in VEHICLE_ONLY_PLACES or family == "vehicle"]
 
 
+def _first_mention(plan: _Plan, call: str) -> str:
+    """How the first scene brings the character in; a person at work is named by the job alone."""
+
+    if plan.name:
+        return _character_intro(plan, call)
+    job = job_title(plan.subject)
+    return job[1] if job else ""
+
+
 def writer_context(plan: _Plan, *, teacher: bool) -> str:
     family = motion_family(plan.subject)
     direction = "" if plan.data.get("_lesson_mismatch") else str(plan.data.get("lesson_direction") or "").strip()
@@ -235,7 +245,7 @@ def writer_context(plan: _Plan, *, teacher: bool) -> str:
         f"FLOW: {'teacher' if teacher else 'parent'}\nAGE_BAND: {age_band(plan)}\n"
         f"NAME: {_json(plan.name)}   CALL: {_json(call)}   SUBJECT_KIND: {_subject_kind(plan.subject)}"
         f"   MOTION_FAMILY: {family}\n"
-        f"FIRST_MENTION: {_json(_character_intro(plan, call) if plan.name else '')}\n"
+        f"FIRST_MENTION: {_json(_first_mention(plan, call))}\n"
         f"VISIBLE_PARTS: {_json(features)}\n"
         f"DRAWING_DETAILS: {_json({'subject': plan.subject, 'features': features})}\n"
         f"ALLOWED_ACTIONS: {_json(FAMILY_ACTIONS[family])}\n"

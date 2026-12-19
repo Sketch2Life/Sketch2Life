@@ -1,11 +1,11 @@
 {
   "families": {
     "vi.transport.ambulance": "vehicle",
-    "vi.transport.bicycle": "vehicle",
+    "vi.transport.bicycle": "bicycle",
     "vi.transport.bus": "vehicle",
     "vi.transport.car": "vehicle",
     "vi.transport.scooter": "vehicle",
-    "vi.transport.train": "vehicle",
+    "vi.transport.train": "train",
     "vi.transport.truck": "vehicle",
     "vi.birds.dove": "flying_bird",
     "vi.birds.owl": "flying_bird",

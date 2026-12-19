@@ -20,6 +20,8 @@ from sketch2life.domain.layer_stage import SceneWords
 _PROP_WORDS: Final = {
     "ball": ("quả bóng", "trái bóng", "bóng", "ball"),
     "yarn_ball": ("cuộn len", "yarn"),
+    "red_ball": ("quả bóng", "trái bóng", "bóng", "ball"),
+    "bone": ("khúc xương", "cục xương", "xương", "bone"),
     "fallen_leaves": ("đống lá", "lá rụng", "lá khô", "lá", "leaves", "leaf"),
     "flower_bush": ("bụi hoa", "bụi cây", "bụi", "bush"),
     "dry_branch": ("cành khô", "cành cây", "cành", "branch", "stick"),

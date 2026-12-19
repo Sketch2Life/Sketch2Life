@@ -1,0 +1,51 @@
+{
+  "family_id": "bicycle",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "lăn bánh",
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "village_road",
+    "parking_lot",
+    "village_market"
+  ],
+  "props": [
+    "dry_branch",
+    "puddle",
+    "fallen_leaves",
+    "cloud",
+    "rainbow",
+    "fence"
+  ],
+  "sounds": [
+    "bicycle",
+    "wind",
+    "tweet"
+  ],
+  "crossers": [
+    "dry_branch"
+  ],
+  "lessons": [
+    "give_way_on_road"
+  ],
+  "not_supported": [
+    "walkers that cross the road: made by the picture painter per story, no code or picture",
+    "head lamps and brake lights: a child's bicycle has none",
+    "front and rear views: a bicycle head on is only a line",
+    "lessons about helmets or traffic lights"
+  ]
+}

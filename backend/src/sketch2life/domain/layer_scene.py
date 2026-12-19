@@ -14,6 +14,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Final
 
+from sketch2life.domain.drawn_part_words import LESSON_PART_WORDS
 from sketch2life.domain.learning_script import count_limit, largest_count
 
 TEMPLATES: Final = ("name", "part", "count", "move", "use", "change", "compare")
@@ -201,7 +202,7 @@ def _event_for(beat: Beat, subject: Subject, age_months: int) -> tuple[str, Even
             return made("part", part, label=part, boxes=boxes)
         if number >= 2:
             return fallback("count", trigger)
-    if beat.visible_part and beat.kind == "PART" and part:
+    if beat.kind == "PART" and part and (beat.visible_part or part in LESSON_PART_WORDS):
         return made("part", part, label=part, boxes=boxes)
     for template, phrases in (("change", _CHANGE_WORDS), ("compare", _COMPARE_WORDS)):
         phrase = next((phrase for phrase in phrases if _said(text, phrase)), None)

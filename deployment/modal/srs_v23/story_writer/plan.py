@@ -25,7 +25,7 @@ from story_writer.checks import (
     _says,
     _usable_sentence,
 )
-from story_writer.kinds import _subject_kind
+from story_writer.kinds import _subject_kind, job_title
 from story_writer.lexicon import PLACE_WORDS, PROP_WORDS, without_medium_words
 
 _ADULT_NAME_FIELDS = ("rewrite_instruction", "adult_confirmed_idea")
@@ -370,6 +370,13 @@ def code_name(plan: _Plan, start: int) -> str:
     return next((name for name in names if used.isdisjoint(ls._words(name))), "")
 
 
+def template_name(plan: _Plan, start: int) -> str:
+    """The word the approved template says for the character: a job's address, else a code name."""
+
+    job = job_title(plan.subject)
+    return job[0].capitalize() if job else code_name(plan, start)
+
+
 def _make_plot_plan(
     data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]], *, name_syllables: int = 2
 ) -> _Plan:
@@ -380,6 +387,7 @@ def _make_plot_plan(
     plan = _Plan(data, _plot_facts(data, [*facts, *lesson]))
     digest = str(data.get("drawing_sha256") or hashlib.sha256(plan.subject.encode()).hexdigest())
     plan.name = _adult_name(plan, max_syllables=name_syllables)
-    if not plan.name and _subject_kind(plan.subject) not in ("object", "vehicle"):
+    if (not plan.name and not job_title(plan.subject)
+            and _subject_kind(plan.subject) not in ("object", "vehicle")):
         plan.name = code_name(plan, int(digest[:8], 16) % len(NAMES))
     return plan

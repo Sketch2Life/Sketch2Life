@@ -1,7 +1,7 @@
 """The real call of a lesson's animal or vehicle, from ``resources/sounds`` (FEAT-118).
 
-One file per subject. It is decoded here, with ffmpeg, to the 16-bit PCM WAV the pipeline joins
-after the invitation line; cutting and levelling happen when it is joined
+One file per subject. It is decoded here, with ffmpeg, to the 16-bit PCM WAV the pipeline mixes
+under narration; cutting and levelling happen before it is placed
 (``sketch2life.application.video_pipeline.call_sound``).
 """
 

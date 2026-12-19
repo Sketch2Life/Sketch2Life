@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     story_video_renderer: Literal["fixture", "modal_dev"] = "fixture"
     # The composited engine moves the child's own drawing on the CPU.
     story_video_engine: Literal["layers"] = "layers"
+    # The VieNeu cloud API reads story videos; without a key narration is refused.
+    vieneu_api_key: SecretStr | None = None
+    vieneu_voice: str = "hai-dang"
     # G4: comma-separated checker versions whose safety receipts publication refuses.
     story_video_revoked_checkers: str = ""
     story_video_drawn_text_check: bool = False

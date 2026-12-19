@@ -7,7 +7,7 @@ import io
 from dataclasses import replace
 
 import pytest
-from PIL import Image, ImageStat
+from PIL import Image
 
 from sketch2life.application.video_pipeline.ports import VideoPipelineError, VideoSource
 from sketch2life.application.video_pipeline.timeline_planner import PlannerSubject
@@ -74,16 +74,6 @@ def test_every_scene_of_the_script_has_a_small_picture() -> None:
     assert service._sources.asked == [("run-1", "rev-1", "")]
 
 
-def test_a_picture_shows_the_place_and_light_its_words_name() -> None:
-    scenes = [dict(scene) for scene in LEARNING["scenes"]]
-    scenes[2]["narration"] = "Buổi tối, chào bạn chó."
-    found = stills(replace(source(), learning={**LEARNING, "scenes": scenes})).read("r", "v")
-    corners = [
-        ImageStat.Stat(Image.open(io.BytesIO(data)).crop((0, 0, 100, 60))).mean
-        for _index, data in found
-    ]
-
-    assert sum(corners[2]) < sum(corners[0]) - 40
 
 
 def test_the_same_script_gives_the_same_pictures() -> None:

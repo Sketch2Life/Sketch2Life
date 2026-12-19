@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 from sketch2life.application.video_pipeline.age_profile import FPS
 from sketch2life.application.video_pipeline.ports import VideoPipelineError
@@ -16,6 +16,8 @@ from sketch2life.domain.layer_places import place_for
 from sketch2life.domain.layer_profiles import PROFILES, STILL, profile_for_subject
 from sketch2life.domain.layer_rig import PART_CONCEPTS, antennae_among, facing_of
 from sketch2life.domain.layer_scene import LayerScene
+from sketch2life.infrastructure.gemini.designer import SHEET_SHAPES, STATE_NAMES, SUBJECT_MOTION
+from sketch2life.infrastructure.knowledge.family_repository import KnowledgeFamilyRepository
 from sketch2life.infrastructure.story_video.layers.core.art import (
     SubjectArt,
     bird_beak,
@@ -43,15 +45,22 @@ from sketch2life.infrastructure.story_video.layers.core.cutout import (
     fill_joint_gaps,
     without_ground_pockets,
 )
+from sketch2life.infrastructure.story_video.layers.core.open_strokes import open_strokes
 from sketch2life.infrastructure.story_video.layers.core.parts import (
     PartMask,
     binary,
     cropped,
     part_boxes_from_masks,
 )
+from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
 from sketch2life.infrastructure.story_video.layers.core.shadows import without_paper_shadows
-from sketch2life.infrastructure.story_video.layers.core.strays import without_strays
+from sketch2life.infrastructure.story_video.layers.core.sheet import aligned, repeats, steadied
+from sketch2life.infrastructure.story_video.layers.core.sheet import cells as sheet_cells
+from sketch2life.infrastructure.story_video.layers.core.skeleton_fit import load_rig
+from sketch2life.infrastructure.story_video.layers.core.straight_walk import straight_walk
+from sketch2life.infrastructure.story_video.layers.core.strays import without_flecks, without_strays
 from sketch2life.infrastructure.story_video.layers.core.things import things_for
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import wing_mask
 from sketch2life.infrastructure.story_video.layers.families.person.cut import person_cut
 from sketch2life.infrastructure.story_video.layers.families.plant.cutout import plant_subject_mask
@@ -72,19 +81,33 @@ from sketch2life.infrastructure.story_video.layers.families.quadruped.trunk impo
     head_limb_relabelled,
 )
 from sketch2life.infrastructure.story_video.layers.families.swimmer.naming import named_swimmer
+from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import bare_belly
 from sketch2life.infrastructure.story_video.layers.families.vehicle.ground import clear_of_ground
 from sketch2life.infrastructure.story_video.layers.families.vehicle.redraw import (
     FAITHFUL,
     design_mask,
     design_wheels,
-    fidelity,
 )
+from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import (
+    has_wagons,
+    train_has_carriages,
+    train_kind,
+    wagon_art,
+)
+from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import has_sail
+from sketch2life.infrastructure.story_video.layers.families.walker import company
 from sketch2life.infrastructure.story_video.layers.families.walker.journey import (
+    DRAWN_WALK_SUBJECTS,
+    LEG_EXTRA_PLACES,
+    WALKER_PLACES,
     WALKER_PLATE_NAMES,
+    job_way,
 )
 from sketch2life.infrastructure.story_video.layers.families.walker.mover import (
+    SHEET_WALK_SUBJECTS,
     TALL,
     WIDE,
+    WalkerFrames,
     WalkerMover,
 )
 from sketch2life.infrastructure.story_video.layers.families.walker.redraw import (
@@ -111,10 +134,16 @@ _BY_FAMILY: Final = {
 }
 _CREST: Final = "mào"  # a bird's crest or comb, as the stories name it
 _GRID: Final = 20
+_SWIMMER_SCALE: Final = 0.6  # of the full subject size, for a fish in open water
 _QUADRUPEDS: Final = frozenset({
     "cat", "cow", "deer", "dog", "elephant", "goat", "horse", "pig", "rabbit", "turtle", "unicorn",
 })
+_TRAIN_PUFF_SHARE: Final = 0.008  # individual puffs are small parts of a steam locomotive drawing
 _SPARE: Final = 0.08  # the model's subject box is widened by this share on every side
+# A frame of a motion sheet is a pose of the model: raised wings or a bent body lower the
+# measure well below a redraw's (0.42 to 0.9 seen), another subject's falls under it.
+_FRAME_FAITHFUL: Final = 0.4
+_SAME_POSE: Final = 0.97  # following frames that cover each other this much are one pose
 
 
 def _boxed_cut(
@@ -262,7 +291,7 @@ def _redrawn(
             return None
         mask = design_mask(design)
         rolling = None if mask is None else design_wheels(design, mask)
-        if mask is None or rolling is None or fidelity(art.image, design, mask) < FAITHFUL:
+        if mask is None or rolling is None or living_fidelity(art.image, design, mask) < FAITHFUL:
             _LOG.warning("layers_redraw_rejected")
             return None
         drawn = cut_subject(design, mask)
@@ -287,7 +316,7 @@ def _redrawn(
 
 
 def _redrawn_walker(
-    self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask],
+    self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask], *, train: bool = False,
 ) -> tuple[SubjectArt, list[PartMask]] | None:
     """The clean redraw of a cut person or animal, with the cut's parts laid on it, when a
     designer is given and its picture is faithful to the cut. Anything else keeps the cut.
@@ -299,8 +328,11 @@ def _redrawn_walker(
 
     def accept(found: bytes) -> bool:
         design = _picture(found)
-        mask = None if design is None else living_mask(design)
-        if design is None or mask is None or living_fidelity(art.image, design, mask) < FAITHFUL:
+        if design is None:
+            return False
+        mask = (design_mask(design, min_piece_share=_TRAIN_PUFF_SHARE) if train
+                else living_mask(design))
+        if mask is None or living_fidelity(art.image, design, mask) < FAITHFUL:
             _LOG.warning("layers_redraw_rejected")
             return False
         drawn = cut_subject(design, mask)
@@ -311,13 +343,238 @@ def _redrawn_walker(
         ))
         return True
 
-    self._designer.design(on_white(art), accept=accept, living=True)
+    self._designer.design(on_white(art), accept=accept, living=not train)
     return kept[0] if kept else None
+
+
+def _sheet_walker(
+    self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask], family: str,
+) -> tuple[SubjectArt, list[PartMask], dict[str, Image.Image], WalkerFrames | None] | None:
+    """The character sheet of a person or animal, asked for before a single redraw: its model
+    takes the parts of the cut, its turnaround gives the views and its frames are played."""
+
+    ask = getattr(self._designer, "sheets", None)
+    if ask is None or art.whole_card:
+        return None
+    kind = "person" if family == "person" else "animal"
+    model: list[tuple[SubjectArt, list[PartMask]]] = []
+    figures: dict[str, list[Image.Image]] = {}
+
+    def accept(name: str, found: bytes) -> bool:
+        picture = _picture(found)
+        if picture is None:
+            return False
+        if name == "model":
+            mask = living_mask(picture)
+            if mask is None or living_fidelity(art.image, picture, mask) < FAITHFUL:
+                return False
+            drawn = cut_subject(picture, mask)
+            if drawn.whole_card:
+                return False
+            model[:] = [(
+                replace(drawn, paper=(255, 255, 255)),
+                carried_masks(masks, art.image, drawn.image),
+            )]
+            return True
+        cut = sheet_cells(picture, *SHEET_SHAPES[name], living_mask)
+        if cut is None:
+            return False
+        if name == "motion" and repeats(aligned(steadied(cut))):
+            _LOG.warning("layers_walk_repeats")
+            return False  # the designer draws it again
+        figures[name] = cut
+        return True
+
+    ask(on_white(art), kind=kind, accept=accept)
+    if not model:
+        return None
+    views: dict[str, Image.Image] = {}
+    if "turnaround" in figures:
+        front, three_quarter, _side, _back_quarter, rear = figures["turnaround"]
+        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear}
+    frames = None
+    if "motion" in figures and "states" in figures:
+        if kind == "person" and "turnaround" in figures:
+            # The turnaround's profile is drawn like the walk; the states sheet's often is not.
+            figures["states"][0] = _as_tall(figures["turnaround"][2], figures["states"][0])
+        names, stills = list(STATE_NAMES[kind]), list(figures["states"])
+        if "drink" in figures:  # drawn on its own, so brought to the size of the standing one
+            names.append("drink")
+            stills.append(_as_tall(figures["drink"][0], stills[0]))
+        placed = aligned(stills)
+        frames = WalkerFrames(
+            # Drawn by code: straight legs found in the picture, else the model's walk sheet. A
+            # standing picture with fixed joints (rig.json) is posed by them as it walks.
+            # A pet's own drawn walk (the model's motion sheet) is played; code bends the
+            # standing picture's legs only when the sheet is not usable or for the others.
+            tuple(aligned(
+                steadied(figures["motion"]) if (current_subject() in DRAWN_WALK_SUBJECTS
+                                                 or current_subject() in SHEET_WALK_SUBJECTS)
+                else straight_walk(stills[0]) or steadied(figures["motion"]))),
+            dict(zip(names, placed, strict=True)),
+            (),
+        )
+    return (*model[0], views, frames)
+
+
+def _differ(frames: list[Image.Image]) -> bool:
+    """Whether a motion sheet's frames are poses of their own: aligned, no two following ones
+    nearly cover each other (a sheet of one pose drawn again and again is not played)."""
+
+    placed = [frame.getchannel("A").resize((96, 96)) for frame in aligned(frames)]
+    for one, other in zip(placed, placed[1:], strict=False):
+        first = one.point([0] * 128 + [255] * 128)
+        second = other.point([0] * 128 + [255] * 128)
+        both = ImageChops.darker(first, second).histogram()[255]
+        either = ImageChops.lighter(first, second).histogram()[255]
+        if either and both / either < _SAME_POSE:
+            return True
+    return False
+
+
+def _sheet_subject(
+    self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask], kind: str,
+) -> tuple[SubjectArt, list[PartMask], dict[str, Image.Image], tuple[Image.Image, ...]] | None:
+    """The character sheet of a subject that is no walker (a swimmer, a bird, a vessel, an
+    aircraft): its model takes the parts of the cut, as a single redraw would; its turnaround
+    gives the other views of a made thing; its motion sheet is kept only when the grid cuts,
+    every frame is faithful to the model and the poses differ. ``None`` keeps the single
+    redraw."""
+
+    ask = getattr(self._designer, "sheets", None)
+    if ask is None or art.whole_card or kind not in SUBJECT_MOTION:
+        return None
+    made = kind in ("vessel", "aircraft")
+    masked = design_mask if made else living_mask
+    model: list[tuple[SubjectArt, list[PartMask]]] = []
+    figures: dict[str, list[Image.Image]] = {}
+
+    def accept(name: str, found: bytes) -> bool:
+        picture = _picture(found)
+        if picture is None:
+            return False
+        if name == "model":
+            mask = masked(picture)
+            if mask is None or living_fidelity(art.image, picture, mask) < FAITHFUL:
+                return False
+            drawn = cut_subject(picture, mask)
+            if drawn.whole_card:
+                return False
+            model[:] = [(
+                replace(drawn, paper=(255, 255, 255)),
+                carried_masks(masks, art.image, drawn.image),
+            )]
+            return True
+        if not model or name not in SHEET_SHAPES:
+            return False
+        cut = sheet_cells(picture, *SHEET_SHAPES[name], masked)
+        if cut is None:
+            return False
+        if name == SUBJECT_MOTION[kind]:
+            reference = model[0][0].image
+            for frame in cut:
+                page = Image.new("RGB", frame.size, (255, 255, 255))
+                page.paste(frame, (0, 0), frame)
+                if living_fidelity(reference, page, frame.getchannel("A")) < _FRAME_FAITHFUL:
+                    _LOG.warning("layers_sheet_frame_unfaithful sheet=%s", name)
+                    return False
+            if not _differ(cut):
+                _LOG.warning("layers_sheet_repeats sheet=%s", name)
+                return False
+        figures[name] = cut
+        return True
+
+    ask(on_white(art), kind=kind, accept=accept)
+    if not model:
+        return None
+    views: dict[str, Image.Image] = {}
+    if "turnaround" in figures:
+        front, three_quarter, _side, _back_quarter, rear = figures["turnaround"]
+        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear}
+    motion = figures.get(SUBJECT_MOTION[kind])
+    cycle = tuple(aligned(motion)) if motion else ()
+    return (*model[0], views, cycle)
+
+
+def _companions(
+    self: LayersScenePreparation, codes: Sequence[str],
+) -> dict[str, tuple[Image.Image, list[Image.Image] | None]]:
+    """The 2D set of each person of ``codes``: the still picture and its walk frames, from the
+    library, else drawn once by the designer. One with no picture is left out."""
+
+    found: dict[str, tuple[Image.Image, list[Image.Image] | None]] = {}
+    for code in codes:
+        still = company.figure(code)
+        if still is None and code in company.PEOPLE:
+            still = _drawn_person(self, company.PEOPLE[code][1])
+        if still is None:
+            continue
+        steps = company.walk_frames(code)
+        if steps is None:
+            steps = _drawn_walk(self, still)
+        found[code] = (still, steps)
+    return found
+
+
+def _drawn_person(self: LayersScenePreparation, who: str) -> Image.Image | None:
+    ask = getattr(self._designer, "person", None)
+    if ask is None:
+        return None
+
+    def accept(data: bytes) -> bool:
+        picture = _picture(data)
+        return picture is not None and company.cut_figure(picture) is not None
+
+    drawn = ask(who, style=_company_style(), accept=accept)
+    picture = None if drawn is None else _picture(drawn)
+    return None if picture is None else company.cut_figure(picture)
+
+
+def _company_style() -> bytes | None:
+    """The library's father on white: every companion is drawn like him."""
+
+    father = company.figure("father")
+    if father is None:
+        return None
+    page = Image.new("RGB", (father.width + 80, father.height + 80), "white")
+    page.paste(father, (40, 40), father)
+    buffer = io.BytesIO()
+    page.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def _drawn_walk(self: LayersScenePreparation, still: Image.Image) -> list[Image.Image] | None:
+    ask = getattr(self._designer, "walk", None)
+    if ask is None:
+        return None
+    page = Image.new("RGB", (still.width + 80, still.height + 80), "white")
+    page.paste(still, (40, 40), still)
+    buffer = io.BytesIO()
+    page.save(buffer, "PNG")
+
+    def accept(data: bytes) -> bool:
+        sheet = _picture(data)
+        return sheet is not None and company.walk_cells(sheet) is not None
+
+    drawn = ask(buffer.getvalue(), accept=accept)
+    sheet = None if drawn is None else _picture(drawn)
+    return None if sheet is None else company.walk_cells(sheet)
+
+
+def _as_tall(figure: Image.Image, other: Image.Image) -> Image.Image:
+    """``figure`` cut to what is drawn and made as tall as what is drawn of ``other``."""
+
+    drawn, like = figure.crop(figure.getbbox()), other.getbbox()
+    if like is None:
+        return figure
+    high = like[3] - like[1]
+    wide = max(1, round(drawn.width * high / drawn.height))
+    return drawn.resize((wide, high), Image.Resampling.LANCZOS)
 
 
 def _walker(
     self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask], family: str | None,
-    facing: str | None, views: dict[str, Image.Image],
+    facing: str | None, views: dict[str, Image.Image], frames: WalkerFrames | None = None,
 ) -> WalkerMover:
     """The redraw as the journey draws it: rigged at the journey's own size, facing left."""
 
@@ -340,7 +597,7 @@ def _walker(
         subject_scale=min(TALL / shown.height, WIDE / shown.width),
         loose_limb=False,  # cut out on its own, a trunk takes the tusks across it with it
     )
-    return WalkerMover(renderer, views)
+    return WalkerMover(renderer, views, frames)
 
 
 def _picture(found: bytes) -> Image.Image | None:
@@ -387,14 +644,27 @@ def _plates(self: LayersScenePreparation) -> dict[str, Image.Image] | None:
     return plates if "road" in plates else None
 
 
-def _places(self: LayersScenePreparation) -> dict[str, Image.Image]:
+def _places(
+    self: LayersScenePreparation, family: str | None, work: Sequence[str] = (),
+) -> dict[str, Image.Image]:
     """The painted places a walker's story may go through. A scenery source that
     has none of them is never asked for the road plates; the story then draws a meadow."""
 
     ask = getattr(self._scenery, "places", None)
     if ask is None:
         return {}
-    painted = {name: _picture(found) for name, found in ask(WALKER_PLATE_NAMES).items()}
+    names = WALKER_PLACES.get(family or "person", WALKER_PLATE_NAMES)
+    if work:
+        # The garden too: a job story's writer may set a scene in one (a flower on the way).
+        names = tuple(dict.fromkeys((*names, *job_way(work), "garden_path", "garden")))
+    way = getattr(self._scenery, "way_plates", None)  # only what is already painted
+    found_all = ask(names) | ({} if way is None else way())
+    kept = getattr(self._scenery, "kept", None)
+    if kept is not None and family == "legs":
+        # The places of the subject's own scenes (a gate, a yard, a room) and the open ground
+        # that gives its repeated scenes a plate each: only those the library already holds.
+        found_all = kept(LEG_EXTRA_PLACES) | found_all
+    painted = {name: _picture(found) for name, found in found_all.items()}
     return {name: picture for name, picture in painted.items() if picture is not None}
 
 
@@ -437,6 +707,10 @@ def _made(
     recipe = find_recipe([label]) if label else None
     subject_id = None if recipe is None else recipe.subject_id
     words = set(label.casefold().split())
+    if any(name in label.casefold() for name in (
+        "train", "tàu hỏa", "tàu hoả", "tàu cao tốc", "tàu hơi nước",
+    )):
+        subject_id = "train"
     person = bool(words & {"girl", "boy", "person", "child", "human", "woman", "man", "người"})
     person = person or any(name in label.casefold() for name in ("bé gái", "bé trai"))
     vessel = (
@@ -452,7 +726,7 @@ def _made(
     } or label.casefold().strip() in {"car", "vehicle"}
     if subject_id in _QUADRUPEDS:
         person = swimmer = plant = vehicle = False
-    local_vehicle = vehicle_subject(drawing) if vehicle else None
+    local_vehicle = vehicle_subject(drawing) if vehicle and subject_id != "train" else None
     card, card_box, design = None, (0.0, 0.0, 1.0, 1.0), None
     if vehicle:
         card, card_box = drawing, _card_box(drawing, box, local_vehicle)
@@ -492,6 +766,8 @@ def _made(
             bird_subject_mask(region, mask) if bird
             else outlined_subject_mask(region, mask, attached=not plant)
         )
+        if subject_id == "train" and train_has_carriages(drawn):
+            mask = drawn
         if plant and not bird:
             mask = plant_subject_mask(region, drawn, mask)
     butterfly = subject_id == "butterfly" or bool(words & {"butterfly", "bướm"})
@@ -521,7 +797,7 @@ def _made(
         family = "wheels"
     elif person:
         family = "person"
-    elif swimmer and family is None:
+    elif swimmer:
         family = "swim"
     elif plant:
         family = "static"
@@ -557,6 +833,8 @@ def _made(
         lifted, paper = paper_lifted(art.image, art.paper)
         art = replace(art, image=lifted, paper=paper)
     frame = (0, 0, *region.size) if art.whole_card else mask.getbbox()
+    if card is None:
+        card, card_box = drawing, _share_box(art, crop, frame, drawing.size)
     offered = [
         _with_feelers([part for part in cropped(masks, frame) if part.mask.getbbox()], label)
         for masks in offered
@@ -586,6 +864,10 @@ def _made(
     scale = 0.68 if (
         family == "wings" or ((subject_id in _QUADRUPEDS or four_legs) and not art.whole_card)
     ) else 1.0
+    if family == "swim" and not art.whole_card:
+        # A fish is small in its water: room to be seen swimming a long way across it.
+        scale = _SWIMMER_SCALE
+    scale *= rig_motion.rider_room(subject_id, art.image)  # a bicycle carries its rider
     if family == "person" and reading is not None:
         # A cut that names a part the reading did not find (a beak on a face) is a bad cut:
         # another is taken while one is left.
@@ -603,11 +885,12 @@ def _made(
     if family == "boat":
         # A vessel rolls on no wheels: round portholes a part finder calls wheels are not.
         masks = [part for part in masks if part.concept != "wheel"]
-    if family in ("wheels", "boat") and not art.whole_card:
+    child_consist = subject_id == "train" and has_wagons(art.image, masks)
+    if family in ("wheels", "boat") and not art.whole_card and not child_consist:
         # A vehicle does not carry the road or the waves the child drew under it.
         art, masks = clear_of_ground(art, masks)
     views, plates = None, None
-    if family == "wheels" and not art.whole_card:
+    if family == "wheels" and subject_id not in ("airplane", "train") and not art.whole_card:
         # The cut, and only the cut, may be redrawn clean; motion stays in code.
         cut_png = None if self._designer is None else on_white(art)
         redrawn = _redrawn(self, art)
@@ -617,21 +900,39 @@ def _made(
             plates = _plates(self)
             if plates is not None:
                 views = _views(self, cut_png)
+    if family == "wheels" and not art.whole_card:
+        # A vehicle drawn as crayon lines keeps only its lines: the paper it shuts in (inside a
+        # wheel, between the frame tubes) is see-through, as the street behind it shows.
+        # A vehicle no one rides on a frame (a train, a car) keeps its body shut instead.
+        ridden = rig_motion.rider_room(subject_id) < 1.0
+        art = replace(art, image=open_strokes(art.image, solid=not ridden))
     if family == "person" and not art.whole_card:
         # A person does not carry the grass drawn under the feet, nor small see-through
         # holes the cut left in pale crayon.
         art, masks = person_cut(art, masks)
     walker_views: dict[str, Image.Image] | None = None
+    work: tuple[str, ...] = ()
+    walker_frames: WalkerFrames | None = None
     if family in ("legs", "person") and not (bird or vessel or art.whole_card):
-        # A person or an animal may be redrawn clean as well; it is rigged and moved by code.
+        # A person or an animal may be redrawn clean as well: as a character sheet whose
+        # frames are played, else as one picture rigged and moved by code.
         cut_png = None if self._designer is None else on_white(art)
         cut_art = art
-        redrawn = _redrawn_walker(self, art, masks)
+        sheeted = _sheet_walker(self, art, masks, family)
+        redrawn = None
+        if sheeted is not None:
+            art, masks, walker_views, walker_frames = sheeted
+            views = walker_views
+        else:
+            redrawn = _redrawn_walker(self, art, masks)
         if redrawn is not None and cut_png is not None:
             art, masks = redrawn
             design = art.image
-            plates = _places(self)
             walker_views = views = _views(self, cut_png, living=True)
+        if walker_views is not None:
+            design = art.image
+            work = KnowledgeFamilyRepository().job_places(label)
+            plates = _places(self, family, work)
             card = drawing
             card_box = _share_box(cut_art, crop, frame, drawing.size)
     if local_beak is not None and not any(part.concept == "beak" for part in masks):
@@ -673,11 +974,66 @@ def _made(
         motion, effect = profile_for_subject(subject_id)
     else:
         motion, effect = _BY_FAMILY.get(family or "", STILL)
-    place = place_for(effect, motion, family)
+    place = "meadow" if subject_id == "train" else place_for(effect, motion, family)
     if swimmer:
         # What else the child drew round a swimmer (a sun, waves) does not swim with it. A
         # puff, a rope or a flag that the drawing holds on to stays with what holds it.
         art, masks = without_strays(art, masks)
+    ground_bird = bird and (family == "legs" or (
+        subject_id in {"chicken", "duck", "peacock"} and not flyer
+    ))
+    train = subject_id == "train"
+    if vessel or swimmer or train:
+        art, masks = without_flecks(art, masks)
+    kind = train_kind(label, art.image) if train else None
+    own_wagons = child_consist or train and has_wagons(art.image, masks)
+    extra_wagon = (wagon_art(on_white(art), kind, self._designer)
+                   if kind and not own_wagons and not art.whole_card else None)
+    sailboat = vessel and not art.whole_card and has_sail(art.image)
+    plane = subject_id == "airplane"
+    add_plane_gear = plane and not art.whole_card and not any(
+        part.concept == "wheel" for part in masks
+    ) and bare_belly(art.image)
+    cycle: tuple[Image.Image, ...] = ()
+    if vessel or swimmer or train or ground_bird or plane or bird or plant:
+        # A character sheet first (model, motion, the turnaround of a made thing); else one
+        # clean redraw. Either carries the labelled parts, including every wheel of a
+        # locomotive.
+        sheet_kind = (
+            "vessel" if vessel else "swimmer" if swimmer else "aircraft" if plane
+            else "bird" if bird else None
+        )
+        sheeted = None if sheet_kind is None else _sheet_subject(self, art, masks, sheet_kind)
+        if sheeted is not None and ground_bird and facing in ("left", "right"):
+            # A bird on two legs walks on the model's own legs, found anew where the cut's do
+            # not fit them; a model it cannot walk on leaves the single redraw.
+            legs = _walking_bird(
+                sheeted[0], sized_subject(sheeted[0], self._size, scale), sheeted[1], (),
+                facing,
+            )
+            if legs is None:
+                _LOG.warning("layers_sheet_model_unwalkable")
+                sheeted = None
+            else:
+                sheeted = (sheeted[0], legs, sheeted[2], sheeted[3])
+        side = None
+        if sheeted is not None:
+            art, masks, sheet_views, cycle = sheeted
+            if sheet_views:
+                views = sheet_views
+        else:
+            side = _redrawn_walker(self, art, masks, train=train)
+        if side is not None:
+            art, masks = side
+        if sheeted is not None or side is not None:
+            design = art.image
+        if bird and not any(part.concept == "wing" for part in masks):
+            # The redraw shows a wing the child's crayon hid: it beats as a drawn one does.
+            wing = bird_wing(art, next(
+                (part for part in masks if part.concept == "head"), None,
+            ))
+            if wing is not None:
+                masks.append(wing)
     parts = (
         part_boxes_from_masks(
             clean_masks(art.image, masks, art.paper), (0, 0, *art.image.size)
@@ -714,17 +1070,40 @@ def _made(
         subject_scale=scale,
         plant=rooted,
     )
+    renderer.taxis = plane
+    renderer.cycle = cycle
+    if plane:
+        renderer._wings = None
+    renderer.plane_gear = add_plane_gear
+    renderer.sailboat = sailboat
+    renderer.train = train
+    renderer.big_ears = subject_id == "elephant" or "voi" in words
+    renderer.rig = load_rig(subject_id, art.image)
+    renderer.train_kind = kind
+    renderer.wagons = train and not own_wagons and not art.whole_card
+    renderer.wagon_art = extra_wagon
+    renderer.lamps = not renderer.train
+    if walker_frames is not None and subject_id != "elephant" and "voi" not in words:
+        # Spread ears are an elephant's flap; on a cat or a dog they only blow up.
+        walker_frames = replace(walker_frames, states={
+            name: still for name, still in walker_frames.states.items() if name != "ears"})
     walker = None
     if walker_views is not None:
-        walker = _walker(self, art, masks, family, facing, walker_views)
+        walker = _walker(self, art, masks, family, facing, walker_views, walker_frames)
     assets = LayerAssets(
         label, art, tuple(masks), parts, family, facing, motion, effect, place, renderer,
         drawing_sha256, self._pictures, things_for(self._things, drawing_sha256),
         card=card, card_box=card_box, design=design, views=views, plates=plates, walker=walker,
+        pedalled=subject_id == "bicycle", work=work, lamps=subject_id != "train",
     )
     _LOG.info(
         "layers_prepared family=%s parts=%d rig=%s cut=%s base_place=%s",
         family, len(masks), renderer.report.rig, "local_boxes" if boxed else "model", place,
+    )
+    _LOG.info(
+        "layers_walker views=%s frames=%s states=%s plates=%d", walker_views is not None,
+        walker_frames is not None,
+        ",".join(walker_frames.states) if walker_frames is not None else "", len(plates or {}),
     )
     first = next(iter(renderer.frames(LayerScene(1_000 // FPS, motion, effect, ()))))
     return assets, _png(first)

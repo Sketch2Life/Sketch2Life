@@ -75,7 +75,8 @@ def test_pointing_a_part_out_leaves_every_pixel_of_the_part_as_it_was_drawn(acti
         marked = marked or changed.getbbox() is not None
         assert drawn.getbbox() is not None
         assert ImageChops.multiply(changed, drawn).getbbox() is None  # the part keeps its colours
-    assert marked  # and it is pointed out all the same
+    # A part with no found place gets no mark; a mark on the wrong spot would teach the wrong part.
+    assert marked == (part in ("đuôi", "chân", "đầu", "thân", "mũi", "tai"))
 
 
 @pytest.mark.parametrize("part", ["tai", "mắt", "chân"])

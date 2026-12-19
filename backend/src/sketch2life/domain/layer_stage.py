@@ -104,6 +104,13 @@ _BACKDROP_OF: Final = {
     "beach": "beach", "snowy_field": "snow", "mountain_meadow": "mountain", "living_room": "room",
     "kitchen": "room", "stream": "pond", "airport": "road", "hospital_room": "room",
     "police_station": "road", "fire_station": "road", "parking_lot": "road",
+    # Places of the subjects' own library folders (READY scripts): the kind of backdrop each stands
+    # for. A library code not listed has no kind and is shown by its picture alone.
+    "pond": "pond", "meadow_sunset": "meadow", "forest": "forest", "crossing": "road",
+    "park": "garden", "station": "road", "street": "road", "street_sunset": "road",
+    "yard_path": "farm", "bike_shed": "room", "dock": "pond", "farmyard": "farm",
+    "front_gate": "road", "railway": "road", "train_market": "road", "street_smoke": "road",
+    "yellow_flower": "garden",
 }
 # Words of a quiet moment: something small is looked at, heard or felt, so the camera comes near.
 _NEAR_WORDS: Final = (
@@ -444,13 +451,15 @@ def plan_stages(
         stage = Stage(
             place=place,
             light=_light(scene),
-            view=_view(scene, action, number == 0, chosen),
+            # A scripted (directed) scene keeps the view it was given: one subject size on its
+            # library plate in every scene (one world scale), not a size read from the words.
+            view=_view(scene, action, number == 0, chosen or scene.directed),
             things=things,
             action=action,
             goal=goal if goal in things else None,
             wanted=tuple(dict.fromkeys(wanted)),
         )
-        directed_view = chosen and scene.directed and scene.proposed and scene.proposed.view
+        directed_view = scene.directed and scene.proposed and scene.proposed.view
         if stages and not directed_view:
             stage = _unlike(stage, stages[-1], scene.part is not None, nearest=not chosen)
         stages.append(stage)

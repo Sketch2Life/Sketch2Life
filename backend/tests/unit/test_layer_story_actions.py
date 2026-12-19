@@ -22,7 +22,7 @@ from sketch2life.domain.layer_stage import Proposal, SceneWords, plan_stages, sc
 from sketch2life.domain.video_direction import checked_direction
 from sketch2life.infrastructure.story_video import modal_part_cutter
 from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
-from sketch2life.infrastructure.story_video.layers.core.setting import CAMERA
+from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
@@ -176,7 +176,7 @@ def test_lying_down_folds_the_legs_and_keeps_the_feet_on_the_ground() -> None:
 def test_when_the_cutter_fails_the_subject_is_rigged_from_the_read_boxes_and_props_stay() -> None:
     painter = Painter()
     made = LayersScenePreparation(
-        reader=Reader(), cutter=NoCutter(), studio=PictureStudio(painter, None), size=SIZE,
+        reader=Reader(), cutter=NoCutter(), studio=PictureStudio(painter, None, library=_LIBRARY), size=SIZE,
     ).prepare_many([prep_job(1, ("ball",)), prep_job(2, ("chair",))])
 
     assets = made[0].layers
@@ -186,22 +186,24 @@ def test_when_the_cutter_fails_the_subject_is_rigged_from_the_read_boxes_and_pro
     assert _shown(made) == [["ball"], ["chair"]]
 
 
+_LIBRARY = PictureLibrary()
+
+
 def test_when_the_parts_cannot_be_read_the_props_are_still_drawn_and_nothing_is_painted() -> None:
     painter = Painter()
     made = LayersScenePreparation(
-        reader=Reader(error=True), cutter=NoCutter(), studio=PictureStudio(painter, None),
+        reader=Reader(error=True), cutter=NoCutter(), studio=PictureStudio(painter, None, library=_LIBRARY),
         size=SIZE,
     ).prepare_many([prep_job(1, ("ball",)), prep_job(2)])
 
     assert painter.asked == 0
     assert _shown(made) == [["ball"], []]
     assert made[0].background == "SET"  # drawn by the engine, not painted
-    assert made[0].layers.pictured.background is None
 
 
 def _assets() -> Any:
     made = LayersScenePreparation(
-        reader=Reader(), cutter=NoCutter(), studio=PictureStudio(Painter(), None), size=SIZE,
+        reader=Reader(), cutter=NoCutter(), studio=PictureStudio(Painter(), None, library=_LIBRARY), size=SIZE,
     ).prepare_many([prep_job(1, ("ball",)), prep_job(2)])
     return made[0].layers
 
@@ -220,7 +222,7 @@ def test_a_sleeping_scene_stays_and_lies_down_instead_of_crossing_the_picture() 
     assert [name for _start, _end, name in asleep.gestures] == ["lie"]
 
 
-def test_story_scenes_are_framed_differently_and_the_camera_comes_near() -> None:
+def test_directed_views_are_kept_so_the_subject_keeps_its_size() -> None:
     assets = _assets()
     words = (
         SceneWords(1, "Chó Vàng tìm quả bóng.", proposed=Proposal(view="medium"), directed=True),
@@ -230,8 +232,10 @@ def test_story_scenes_are_framed_differently_and_the_camera_comes_near() -> None
 
     views = [setting_of(assets, words, n, SIZE, (), 3_000) for n in (1, 2, 3)]
 
-    assert views[1].stage.view == "close" and views[1].camera == CAMERA["close"] > 1.2
-    assert len({setting.stage.view for setting in views}) > 1
+    # One world scale (O4): the writer's view holds, so the subject is not made to jump
+    # in size between scenes of the same plate.
+    assert {setting.stage.view for setting in views} == {"medium"}
+    assert {setting.camera for setting in views} == {1.0}  # medium is the story's own scale
 
     frames: list[Image.Image] = []
     job = SceneRenderJob(
@@ -245,7 +249,7 @@ def test_story_scenes_are_framed_differently_and_the_camera_comes_near() -> None
         ImageChops.difference(frame.convert("RGB"), frames[0].convert("RGB")).getbbox()
         for frame in (frames[len(frames) // 2],)
     ]
-    assert subject_rows[0] is not None  # the middle of the scene is framed nearer than its cut
+    assert subject_rows[0] is not None  # the subject still moves within the scene
 
 
 def test_views_the_writer_really_chose_are_kept() -> None:
@@ -334,3 +338,12 @@ def test_a_pale_part_without_a_dark_edge_stays_on_the_cut_subject() -> None:
     assert mask.getbbox()[2] >= wing[2] - 6  # the wing's far edge is not cut away
     assert mask.crop(grass).getbbox() is None  # ground that spans the picture stays out
     assert mask.getpixel((560, 60)) == 0  # paper stays out
+
+
+def test_a_train_whistle_is_told_as_a_call_so_its_funnel_puffs_steam() -> None:
+    beats = (Beat("Tu tu!", 0, 900), Beat("Tàu chạy trên đường ray.", 1_000, 2_500))
+
+    spans = gesture_spans(beats, 3_000)
+
+    assert [name for _start, _end, name in spans] == ["call"]
+    assert spans[0][0] < 900

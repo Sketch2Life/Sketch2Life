@@ -28,6 +28,31 @@ if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
+def perch_breath(layer: Image.Image, strength: float, seconds: float) -> Image.Image:
+    """Move the chest slightly while the perched silhouette and toes stay in place."""
+    bounds = layer.getchannel("A").getbbox()
+    if bounds is None or strength <= 1e-3:
+        return layer
+    left, top, right, bottom = bounds
+    inset_x, inset_y = (right - left) // 8, (bottom - top) // 8
+    if min(inset_x, inset_y) < 2:
+        return layer
+    chest = (left + inset_x, top + inset_y, right - inset_x, bottom - inset_y)
+    patch = layer.crop(chest)
+    width, height = patch.size
+    middle = height // 2
+    rise = height * 0.035 * strength * math.sin(math.tau * seconds / 1.8)
+    joint = middle + rise
+    mesh = [
+        ((0, 0, width, middle), (0, 0, 0, joint, width, joint, width, 0)),
+        ((0, middle, width, height), (0, joint, 0, height, width, height, width, joint)),
+    ]
+    breathed = layer.copy()
+    breathed.paste(patch.transform(patch.size, Image.Transform.MESH, mesh,
+                                   Image.Resampling.BICUBIC), chest[:2])
+    return breathed
+
+
 def _perching_angle(self: LayerRenderer) -> float:
     """Level the bird's drawn toes against the landing surface."""
     alpha = binary(self._subject.getchannel("A"))

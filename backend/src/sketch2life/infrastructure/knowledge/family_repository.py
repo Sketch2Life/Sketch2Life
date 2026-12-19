@@ -68,11 +68,25 @@ class KnowledgeFamilyRepository:
         )
 
     def for_subject(self, subject_label: str) -> KnowledgeFamily | None:
+        name = " ".join(subject_label.casefold().split())
+        if any(term in name for term in (
+            "tàu cao tốc", "tàu hỏa cao tốc", "tàu hoả cao tốc",
+            "high-speed train", "high speed train", "bullet train",
+        )):
+            return self.family("high_speed_train")
+        if any(term in name for term in ("tàu hơi nước", "tàu hỏa hơi nước", "steam train")):
+            return self.family("train")
         card = card_for_subject(self._cards.all_cards(), subject_label)
         family_id = None if card is None else self.mapping()[0].get(card.card_id)
         if family_id is not None:
             return self.family(family_id)
         return self._job(subject_label)
+
+    def job_places(self, subject_label: str) -> tuple[str, ...]:
+        """Where a job of this name works, the workplace first; empty for anything else."""
+
+        found = self._job(subject_label)
+        return () if found is None else found.places
 
     def _job(self, subject_label: str) -> KnowledgeFamily | None:
         """A job has no knowledge card: its name leads to a family, with the job's own places."""

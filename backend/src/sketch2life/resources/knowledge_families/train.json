@@ -1,0 +1,45 @@
+{
+  "family_id": "train",
+  "views": [
+    "wide",
+    "medium",
+    "close",
+    "three_quarter_front",
+    "rear"
+  ],
+  "actions": [
+    "lăn bánh",
+    "chạy",
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "village_road"
+  ],
+  "props": [
+    "cloud",
+    "rainbow",
+    "fence"
+  ],
+  "sounds": [
+    "train",
+    "wind",
+    "tweet"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "a train runs only on rails: never on a road, a parking lot or a market",
+    "no railway station, level crossing or tunnel picture",
+    "head lamps and brake lights: the child's train has none",
+    "lessons about road traffic"
+  ]
+}

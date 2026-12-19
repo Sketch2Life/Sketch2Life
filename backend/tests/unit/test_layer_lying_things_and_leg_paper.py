@@ -27,8 +27,11 @@ def _pond(wide: int = 300, tall: int = 60) -> Image.Image:
 def _walker(feet: float, lying: dict[str, tuple[Image.Image, tuple[int, int]]], goal=None):
     return SimpleNamespace(
         _flat=lying, _feet_now=feet, size=SIZE, _lying_tops={},
-        _setting=SimpleNamespace(stage=SimpleNamespace(goal=goal)),
-        _feet_reach=lambda: 60.0,
+        _setting=SimpleNamespace(
+            stage=SimpleNamespace(goal=goal), in_the_way=frozenset(lying),
+            gone_round=lambda: SimpleNamespace(name=goal) if goal else None,
+        ),
+        _feet_reach=lambda: 60.0, _limb_spans=(),
     )
 
 

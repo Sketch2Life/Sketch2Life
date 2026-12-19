@@ -22,6 +22,8 @@ from sketch2life.infrastructure.story_video.layers.scene.set_pieces import kind_
 from sketch2life.infrastructure.story_video.layers.scene.verbs import PACES
 
 if TYPE_CHECKING:
+    from PIL import Image
+
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 _FLUTTER_ACTIONS: Final = ("enter", "cross", "go_to")
@@ -33,6 +35,9 @@ _HOME_STEP: Final = 0.14  # and this much more where it comes in
 _ROUND_EDGE: Final = 0.015  # a walker that has gone round a thing ends this near the far edge
 _VISIT_SHARE: Final = 0.62  # of a scene: by then a butterfly is at the thing it flies to
 _VISIT_FOOT: Final = 0.45  # how far below the top of that thing its foot comes
+_NOSE_GAP: Final = 0.04  # of the picture: the gap a swimmer leaves between its nose and a thing
+_SWIM_SHARE: Final = 0.45  # of a scene: how long a swim to a thing takes when no words time it
+_SWIM_DRIFT: Final = 0.035  # of the picture: the room a resting swimmer's to and fro needs
 _VISIT_SIDE: Final = 0.30  # of that thing's width: it stops at the near side, not over the middle
 _PERCH_FOOT: Final = 0.18  # how far below the top of what it lands on its foot rests
 _HOP_MS: Final = 900  # from beside a thing onto it: a short, slow descent
@@ -169,21 +174,27 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
     """The staged path, starting where the preceding scene left the drawing."""
     setting = self._setting
     assert setting is not None
-    if self._family == "boat":
-        direction = -1 if setting.mirrored else 1
-        margin = self._subject.width / (2 * self.size[0]) + _SAFE
-        travel = (.10 if setting.stage.action in
-                  ("stay", "cross", "enter", "leave", "go_to") else 0.0)
-        first = .5 - direction * travel / 2
-        last = .5 + direction * travel / 2
-        first, last = self._beside_things(scene, first, last, self._water_y)
-        share = _ease(ms / max(self._last_ms(scene), 1))
-        return min(max(first + (last - first) * share, margin), 1 - margin), self._water_y
+    if self._tracks_subject:
+        if self._family in ("boat", "swim"):
+            dock = self._family == "boat" and self.boat_load[0]
+            near = .07 * _ease(ms / min(1_100, max(1, self._last_ms(scene)))) if dock else 0.0
+            held = _swim_hold(self)
+            if held is not None:
+                return held, self._water_y
+            return .5 - near, self._water_y
+        ground = setting.backdrop.ground_y
+        if self.taxis:
+            high = max(.49, self._subject.height / self.size[1] + .10)
+            amount = self._altitude(scene, ms)
+            return .5, ground + (high - ground) * amount
+        return .5, ground
     if self._family == "wings" and not self._bird and setting.stage.action == "land_on":
         return self._path(scene, ms)
+    if self._family == "swim" and self._swim_target() is not None:
+        return self._path(scene, ms)  # beside its thing at every moment, not a blend to the end
     start_x, start_base = self._path(scene, 0)
     last_ms = self._last_ms(scene)
-    if setting.travel:
+    if setting.travel and self._family != "swim":  # a swimmer's visit is timed by the scene
         x, base = self._path(scene, self._spoken_time(scene, ms))
         end_x, _ = self._path(scene, self._spoken_time(scene, last_ms))
     else:
@@ -198,7 +209,8 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
         margin += rig.waddle_side_room / self.size[0]
     first = min(max(start_x, margin), 1 - margin)
     last = min(max(end_x, margin), 1 - margin)
-    first, last = self._beside_things(scene, first, last, start_base)
+    if self._family != "swim":  # a swimmer is in the water, over the things on the bottom
+        first, last = self._beside_things(scene, first, last, start_base)
     if setting.gone_round() is not None:
         # It does not stop before the thing: it goes on behind it and out at its far side.
         far = half_width + _ROUND_EDGE
@@ -211,6 +223,11 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
         base += (previous_base - start_base) * (1 - share)
     if self._start_at is not None:
         first, previous_base = self._start_at
+        if self._family == "wheels":
+            # Wheels that stayed in the picture across the cut start where they stopped, but
+            # never over a thing of this scene (a bush between the wheels): the cut moves them
+            # to the nearest clear ground.
+            first = self._beside_things(scene, first, last, start_base)[0]
         if self._walking_bird and setting.travel and setting.stage.action == "cross":
             # It goes on from where it stands, as far as the words take it.
             last = min(max(first + end_x - start_x, margin), 1 - margin)
@@ -401,6 +418,10 @@ def _path(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, flo
         foot = max(foot, (self._subject.height + 4) / self.size[1])
         start = .80 if setting.mirrored else .20
         return start + (target - start) * progress, foot - .10 * (1 - progress)
+    if self._family == "swim":
+        visit = _swim_visit(self, scene, ms)
+        if visit is not None:
+            return visit
     x, base, depth = move_at(
         setting.stage.action,
         ms / max(self._last_ms(scene), 1.0),
@@ -410,6 +431,9 @@ def _path(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, flo
         after=self._after,
         near=setting.painted,
     )
+    if self._family == "swim" and self._water_bounds is not None:
+        base = self._water_y + self._subject.height / (2 * self.size[1])
+        return (1 - x if setting.mirrored else x), base
     if self._on_ground:
         base = setting.backdrop.ground_y
     else:
@@ -421,6 +445,110 @@ def _path(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, flo
         lift = 0
     base = max(base - lift / height, tall / height + _HEADROOM)
     return (1 - x if setting.mirrored else x), base
+
+
+def _swim_target(self: LayerRenderer):
+    """The thing a swimmer is told to swim to in this scene (weed, pebble), if any."""
+
+    setting = self._setting
+    if self._family != "swim" or setting is None or self._water_bounds is None:
+        return None
+    if setting.stage.action not in ("go_to", "cross"):
+        return None
+    prop = next((t for t in setting.things if t.name == setting.stage.goal), None)
+    if prop is None:
+        prop = next((t for t in setting.things if not t.anchored), None) or next(
+            iter(setting.things), None)
+    return prop
+
+
+def _ink(picture: Image.Image) -> tuple[int, int, int, int]:
+    """Where the drawing itself lies in a picture, without its clear margin."""
+
+    return picture.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox() or (
+        0, 0, picture.width, picture.height)
+
+
+def _swim_visit(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, float] | None:
+    """A swimmer told to swim to a thing swims from the far side to the thing and stops beside
+    it: its nose just short of the thing's near edge, never over it. The thing is followed as the
+    camera carries it, so the swimmer stays beside it to the end of the scene.
+
+    It goes while the words say so (``Setting.travel``), else over the first part of the scene,
+    and gently: it gathers way and slows down, never a jump. A way told over several scenes
+    (``Setting.leg``) is shared between them, each going on where the one before stopped.
+    """
+
+    setting = self._setting
+    assert setting is not None
+    prop = self._swim_target()
+    if prop is None:
+        return None
+    width = self.size[0]
+    last = max(self._last_ms(scene), 1.0)
+    progress = ms / last
+    # Where the thing is drawn in this frame (the renderer pastes it at its corner plus the
+    # camera's shift), and where its drawing lies inside its picture.
+    moved = 0 if prop.anchored else setting.shift(progress)
+    ink = _ink(prop.picture)
+    centre = (prop.corner[0] + moved + (ink[0] + ink[2]) / 2) / width
+    half = (ink[2] - ink[0]) / (2 * width)
+    way = -1 if centre < .5 else 1  # the way it swims across the picture
+    # The swimmer's nose is the end of its drawing in the way it swims.
+    body = _ink(self._subject)
+    front = ((body[2] if way > 0 else body[0]) - self._subject.width / 2) / width
+    target = centre - way * half - front - way * _NOSE_GAP
+    low, high = _subject_room(self, body, width)
+    target = min(max(target, low), high)
+    # The far side, whole in the picture: where it also keeps its place while it rests
+    # (``_swim_hold``), so a swim that follows a rest starts where the rest left it.
+    start = high - _SWIM_DRIFT if way < 0 else low + _SWIM_DRIFT
+    target = min(target, start) if way < 0 else max(target, start)
+    if setting.travel:
+        share = self._spoken_share(ms)
+        reach = next((
+            (ms - begin) / max(end - begin, 1) for begin, end, _pace in setting.travel
+            if begin <= ms <= end
+        ), 0.0)
+    else:
+        reach = min(max(ms / (last * _SWIM_SHARE), 0.0), 1.0)
+        share = _ease(reach)
+    part, parts = setting.leg
+    begins = start + (target - start) * (part - 1) / parts
+    stops = start + (target - start) * part / parts
+    x = begins + (stops - begins) * share
+    # How fast it goes now (0 where it rests, 1 at full speed): the tail beats with it.
+    self._swim_pace = 4 * reach * (1 - reach)
+    base = self._water_y + self._subject.height / (2 * self.size[1])
+    return x, base  # the things are already laid out the way the scene faces
+
+
+def _swim_hold(self: LayerRenderer) -> float | None:
+    """Where a swimmer keeps its place while a thing of the story stands in the picture and no
+    words send it there: at the far side from the thing, whole in the picture, with the thing
+    ahead of it. A swim to the thing in the next scene starts from the same place.
+    """
+
+    setting = self._setting
+    if self._family != "swim" or setting is None or self._water_bounds is None:
+        return None
+    prop = next((t for t in setting.things if not t.anchored and t.kept_clear), None)
+    if prop is None:
+        return None
+    width = self.size[0]
+    ink = _ink(prop.picture)
+    ahead = (prop.corner[0] + (ink[0] + ink[2]) / 2) / width < .5
+    low, high = _subject_room(self, _ink(self._subject), width)
+    return high - _SWIM_DRIFT if ahead else low + _SWIM_DRIFT
+
+
+def _subject_room(
+    self: LayerRenderer, body: tuple[int, int, int, int], width: int,
+) -> tuple[float, float]:
+    """The middle positions that keep the whole swimmer inside the picture."""
+
+    half = self._subject.width / 2
+    return (half - body[0]) / width + .005, 1 - (body[2] - half) / width - .005
 
 
 def _resumed(self: LayerRenderer) -> tuple[float, float] | None:

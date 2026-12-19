@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -15,6 +16,7 @@ from sketch2life.application.video_pipeline.ports import PictureRequest, VideoPi
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio, _Wanted
+from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
@@ -77,8 +79,21 @@ class Check:
         return ()
 
 
+# A library with no pictures at all: every background comes from the painter, and every prop is the
+# stand-in the unit-test conftest answers with.
+class _EmptyLibrary(PictureLibrary):
+    def save(self, name: str, data: bytes) -> None:  # a painted picture is not kept here
+        return None
+
+    def for_subject(self, subject: str | None) -> PictureLibrary:
+        return self
+
+
+NO_BACKGROUNDS = _EmptyLibrary(Path("no_such_library_folder"))
+
+
 def made(painter: Painter, check: Check, direction=DIRECTION, light="day"):
-    return PictureStudio(painter, check).scene("d" * 64, direction, light)
+    return PictureStudio(painter, check, library=NO_BACKGROUNDS).scene("d" * 64, direction, light)
 
 
 def painted_things(studio: PictureStudio, codes: tuple[str, ...] = ("flower",)):
@@ -211,7 +226,9 @@ def test_asking_ahead_asks_for_exactly_the_first_paintings() -> None:
 def prepared(painter: Painter | None, direction=DIRECTION, light: str = "day"):
     from dataclasses import replace
 
-    studio = None if painter is None else PictureStudio(painter, Check())
+    studio = (
+        None if painter is None else PictureStudio(painter, Check(), library=NO_BACKGROUNDS)
+    )
     preparation = LayersScenePreparation(reader=Reader("none"), studio=studio)
     return preparation, preparation.prepare(replace(job(), direction=direction, light=light))
 

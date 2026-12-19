@@ -17,7 +17,20 @@ from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssemb
 from sketch2life.infrastructure.story_video.typography import story_font
 
 
-def test_only_narration_reaches_delivery(tmp_path: Path) -> None:
+def _tone(hz: int) -> bytes:
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(48_000)
+        wav.writeframes(b"".join(
+            struct.pack("<h", int(5000 * math.sin(2 * math.pi * hz * i / 48_000)))
+            for i in range(48_000)
+        ))
+    return audio.getvalue()
+
+
+def test_delivery_mixes_library_sound_under_narration_and_drops_source_clip_audio(tmp_path: Path) -> None:
     ffmpeg, probe = shutil.which("ffmpeg"), shutil.which("ffprobe")
     if not ffmpeg or not probe:
         pytest.skip("Requires FFmpeg and FFprobe")
@@ -43,23 +56,14 @@ def test_only_narration_reaches_delivery(tmp_path: Path) -> None:
         ],
         check=True,
     )
-    narration = io.BytesIO()
-    with wave.open(narration, "wb") as wav:
-        wav.setnchannels(1)
-        wav.setsampwidth(2)
-        wav.setframerate(48000)
-        wav.writeframes(
-            b"".join(
-                struct.pack("<h", int(5000 * math.sin(2 * math.pi * 440 * i / 48000)))
-                for i in range(48000)
-            )
-        )
     scene = ScenePlan(1, "1", 0, 24, 0, 1, "", "", "", (), (), (), ())
     job = AssembleJob(
         VideoPlan("v", "a", "age", "main", "title", 24, (scene,)),
         [SceneClip(1, source.read_bytes(), 24, final=True)],
-        [PlacedChunk(0, narration.getvalue(), 0, 0, 1000)],
+        [PlacedChunk(0, _tone(440), 0, 0, 1000)],
         [Cue(0, 1000, "Hello", "narration")],
+        effects=[PlacedChunk(200, _tone(660), 0, 0, 400)],
+        bed=_tone(220),
     )
     output = tmp_path / "delivery.mp4"
     output.write_bytes(FfmpegAssembler(executable=ffmpeg, subtitle_font=story_font()).assemble(job))
@@ -84,7 +88,15 @@ def test_only_narration_reaches_delivery(tmp_path: Path) -> None:
     )
     samples: tuple[int, ...] = struct.unpack("<8000h", pcm[:16000])
 
-    def amplitude(hz: int) -> float:
-        return abs(sum(x * math.sin(2 * math.pi * hz * i / 8000) for i, x in enumerate(samples)))
+    def amplitude(hz: int, start: int, end: int) -> float:
+        return abs(sum(
+            samples[i] * math.sin(2 * math.pi * hz * i / 8000) for i in range(start, end)
+        ))
 
-    assert amplitude(440) > 100 * max(1, amplitude(880))
+    for start, end in ((0, 1_600), (1_600, 4_800), (4_800, 8_000)):
+        assert amplitude(440, start, end) > 100 * max(1, amplitude(880, start, end))
+        assert amplitude(220, start, end) > 100 * max(1, amplitude(880, start, end))
+    effect = amplitude(660, 1_600, 4_800)
+    assert 0.25 * amplitude(440, 1_600, 4_800) < effect < 0.5 * amplitude(440, 1_600, 4_800)
+    assert amplitude(660, 0, 1_600) < 0.02 * effect
+    assert amplitude(660, 4_800, 8_000) < 0.02 * effect

@@ -83,10 +83,14 @@ def test_only_a_single_part_is_joined_to_its_label(monkeypatch, template, leader
     boxes = ((0.15, 0.7, 0.25, 1.0), (0.6, 0.7, 0.7, 1.0))
     event = Event(template, 0, 2_000, "chân", boxes, 2 if template == "count" else 0)
 
-    made.still(LayerScene(2_000, "rest", "none", (event,)), 1_500)
+    made.still(LayerScene(2_000, "rest", "none", (event,)), 500)  # a tag leaves once read
     reach = made.report.number_radius + 1
+    flat_lines = [
+        [v for item in line for v in (item if isinstance(item, tuple) else (item,))]
+        for line in lines
+    ]
     to_label = [  # a number's own short line starts at the number
-        line for line in lines
+        line for line in flat_lines
         if not any(abs(line[0] - x) < 1 and abs(line[1] - y) <= reach
                    for x, y in made.report.number_places.values())
     ]
@@ -108,13 +112,14 @@ def test_masks_take_the_place_of_boxes_for_the_labels() -> None:
 
 def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) -> None:
     tags = []
-    rounded_rectangle = ImageDraw.ImageDraw.rounded_rectangle
+    bitmap = ImageDraw.ImageDraw.bitmap
 
-    def record_tag(draw, xy, *args, **kwargs):
-        tags.append(xy)
-        return rounded_rectangle(draw, xy, *args, **kwargs)
+    def record_tag(draw, xy, shape, *args, **kwargs):
+        # A tag is a crayon-rimmed paper shape: its box is where its mask is put.
+        tags.append((xy[0], xy[1], xy[0] + shape.width, xy[1] + shape.height))
+        return bitmap(draw, xy, shape, *args, **kwargs)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_tag)
+    monkeypatch.setattr(ImageDraw.ImageDraw, "bitmap", record_tag)
     art, masks = prepared("dog")
     made = LayerRenderer(art, family="legs", masks=masks, size=SIZE, fps=FPS)
     legs = tuple(sorted(part_boxes_from_masks(masks, (0, 0, *art.image.size))["chân"]))
@@ -139,7 +144,7 @@ def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) 
             assert alpha.crop((px - 5, py - 5, px + 6, py + 6)).getbbox()
         [(left, top, right, bottom)] = tags
         assert 0 <= left < right <= SIZE[0]
-        assert 0 <= top < bottom <= SIZE[1] * 0.78
+        assert 0 <= top < bottom <= SIZE[1] * 0.78 + 6  # the tag overshoots its box a little
         assert alpha.crop((int(left - x), int(top - y), int(right - x) + 1,
                            int(bottom - y) + 1)).getbbox() is None
         radius = made.report.number_radius

@@ -46,7 +46,7 @@ from story_writer.kinds import (
     motion_family,
 )
 from story_writer.lexicon import PLACE_WORDS, PROP_WORDS, named_props, spoken
-from story_writer.plan import STORY_KEYS, _idea_text, _Plan, code_name
+from story_writer.plan import STORY_KEYS, _idea_text, _Plan, template_name
 from story_writer.prompts import prompt_text
 
 _LOG = logging.getLogger("video_director")
@@ -281,7 +281,7 @@ def default_sheet(plan: _Plan) -> Sheet:
     a family without a template stays in one place with no prop."""
 
     named = copy.copy(plan)
-    named.name = plan.name or code_name(plan, 0)
+    named.name = plan.name or template_name(plan, 0)
     template = approved_scene_rows(named)
     if template:
         rows = [{

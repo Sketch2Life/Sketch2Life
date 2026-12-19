@@ -166,6 +166,7 @@ class AssembleJob:
     text_free_check: bool = False
     bed: bytes | None = None  # a quiet WAV mixed under the narration, as long as the video
     captions_top: bool = False  # the captions at the top: the ground of the picture stays clear
+    effects: Sequence[PlacedChunk] = ()  # scene-scoped library sounds mixed under speech
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,6 +5,7 @@ from collections.abc import Mapping, Sequence
 from sketch2life.application.video_pipeline.age_profile import FPS
 from sketch2life.application.video_pipeline.ports import SceneRenderJob, VideoSource
 from sketch2life.domain.drawn_part_words import (
+    LESSON_PART_WORDS,
     PART_WORDS,
     PLANT_BARK_LABEL,
     part_words_for_subject,
@@ -43,6 +44,12 @@ def expected_drawn_text(
         )
         for index, row in rows.items()
     }
+    # A lesson's own word (a hat, a wagon) is in no reading of the drawing; it is eligible
+    # where the story names it for a subject that may carry it.
+    subject_parts = subject_parts | (
+        LESSON_PART_WORDS & eligible
+        & {phrase for named in phrases.values() for phrase in named}
+    )
     limits = {}
     for job in jobs:
         index = job.scene.index

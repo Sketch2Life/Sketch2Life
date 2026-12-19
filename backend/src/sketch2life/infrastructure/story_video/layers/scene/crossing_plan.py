@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from sketch2life.application.video_pipeline.ports import SceneRenderJob
 from sketch2life.domain.layer_stage import departs
 from sketch2life.infrastructure.story_video.layers.core.water import _water_band_level
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.staging import _rests
 from sketch2life.infrastructure.story_video.layers.families.poultry.staging import _bird_stays
 from sketch2life.infrastructure.story_video.layers.families.quadruped.staging import _walks_on
@@ -96,6 +97,16 @@ def _waits_on(
         and here[2].painted == there[2].painted
         and not _differ(here[2].backdrop.at(0.0), there[2].backdrop.at(0.0))
         and here[0]._blocked_ahead(here[2])
+    )
+
+
+def _rolls_on(family: str | None, here: Setting | None, there: Setting | None, posed: bool) -> bool:
+    """Whether a vehicle posed by its own joints goes on in the picture from one scene to the
+    next in the same place, instead of leaving by one edge and coming back by the other."""
+
+    return (
+        family == "wheels" and posed and here is not None and there is not None
+        and here.stage.place == there.stage.place
     )
 
 
@@ -202,15 +213,32 @@ def _prepare_crossings(
                 _assets_of(jobs[i + 1]), start_at=stood,
             ))
             staged[i + 1] = self._staged(jobs[i + 1])
+    # A vehicle in one place stays in the picture across the cut: the next scene sets off from
+    # where this one stopped. (A vehicle the old rig rolls, the car, keeps its old cuts.)
+    rolling = [
+        jobs[i + 1].scene.index == jobs[i].scene.index + 1 and not held[i]
+        and _rolls_on(_assets_of(jobs[i]).family, staged[i][2], staged[i + 1][2],
+                      rig_motion.drives(staged[i][0]))
+        for i in range(len(jobs) - 1)
+    ]
+    for i in range(len(jobs) - 1):
+        here = staged[i][2]
+        if rolling[i] and not waiter[i] and not moved[i] and here is not None:
+            stood = staged[i][0].end_position(staged[i][1], here)
+            jobs[i + 1] = replace(jobs[i + 1], layers=replace(
+                _assets_of(jobs[i + 1]), start_at=stood,
+            ))
+            staged[i + 1] = self._staged(jobs[i + 1])
     cuts = []
     for i in range(len(jobs) - 1):
         a, b = staged[i], staged[i + 1]
         aa, bb = _assets_of(jobs[i]), _assets_of(jobs[i + 1])
         cuts.append(bool(
-            not held[i] and not moved[i] and
+            not held[i] and not moved[i] and not rolling[i] and
             jobs[i + 1].scene.index == jobs[i].scene.index + 1
             and a[2] is not None and b[2] is not None
             and aa.family in _TRAVELLERS and aa.family == bb.family
+            and not a[0]._tracks_subject
             and ((aa.facing in ("left", "right") and aa.facing == bb.facing) or strider[i])
             and (
                 (aa.family == "boat" and _water_band_level(a[2].backdrop) is not None
@@ -254,6 +282,26 @@ def _prepare_crossings(
         if (a[2] is None or b[2] is None or held[i]
                 or jobs[i + 1].scene.index != jobs[i].scene.index + 1):
             continue
+        if a[0]._tracks_subject:
+            # Follow the subject across the cut. A changed place dissolves behind it.
+            # The plane carries its own transition from the runway to the sky.
+            if a[0].taxis or not _differ(a[2].backdrop.at(0), b[2].backdrop.at(0)):
+                continue
+            if a[0]._family in ("person", "legs"):
+                # A walker followed into another place gets a clean cut: two places sliding
+                # side by side read as a broken picture.
+                continue
+            # Another place: a short dissolve with the subject held where it stands (never a
+            # strip of the next plate sliding in beside the old one).
+            old = a[0].scene_edge(a[1], a[2], end=True, start_ms=jobs[i].scene.start_ms)
+            new = b[0].scene_edge(b[1], b[2], end=False, start_ms=jobs[i + 1].scene.start_ms)
+            old = replace(old, resting=True, joined=False, direction=0)
+            new = replace(new, centre=old.centre, resting=True, joined=False, direction=0)
+            pushes[i] = old, new
+            continue
+        if (_assets_of(jobs[i]).family in ("person", "legs")
+                and _differ(a[2].backdrop.at(0), b[2].backdrop.at(0))):
+            continue  # a walker into another place: a clean cut, never two places side by side
         # Reserve room for all crossings and pushes on both sides of a scene.
         eligible = True
         for j in (i, i + 1):
@@ -284,6 +332,12 @@ def _prepare_crossings(
                     way = -1 if facing == "left" else 1
             if (family == "wheels" and a[0]._blocked_ahead(a[2])) or moved[i]:
                 way = 0  # it waits where it stands while the pictures blend
+            if rolling[i]:
+                # It stays where it stopped while the pictures of its one place blend.
+                way = 0
+                one = a[2].stage.light == b[2].stage.light
+                old = replace(old, resting=True, joined=one)
+                new = replace(new, centre=old.centre, resting=True, joined=one)
             if flyer or (
                 _rests(_assets_of(jobs[i]), a[2], end=True)
                 and _rests(_assets_of(jobs[i + 1]), b[2], end=False)
@@ -340,6 +394,12 @@ def _prepare_crossings(
                 # The next scene blends from this picture: the rain has stopped in it by then.
                 dry = a[0].scene_edge(a[1], a[2], end=True, dry=True)
                 old = replace(old, scenery=dry.scenery, rain=False)
+            if _differ(a[2].backdrop.at(0.0), b[2].backdrop.at(0.0)):
+                # Two different places: a short dissolve with the subject held where it stands,
+                # never plates side by side.
+                old = replace(old, resting=True, joined=False)
+                new = replace(new, centre=old.centre, resting=True, joined=False)
+                way = 0
             pushes[i] = (replace(old, direction=way), replace(new, direction=way))
     crossings = [
         (i > 0 and cuts[i - 1],
@@ -352,7 +412,7 @@ def _prepare_crossings(
         renderer, scene, setting = staged[0]
         first = _assets_of(jobs[0])
         if (
-            first.family == "legs" and first.facing in ("left", "right")
+            first.card is None and first.family == "legs" and first.facing in ("left", "right")
             and renderer._rig is not None and setting.stage.action in ("enter", "cross")
             and not setting.gestures
         ):

@@ -141,10 +141,10 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import (
 )
 from sketch2life.infrastructure.story_video.layers.scene.stills import LayersSceneStills
 from sketch2life.infrastructure.story_video.modal_media_warm_up import _VoiceWarmUp
-from sketch2life.infrastructure.story_video.modal_narration import ModalNarrationSynthesizer
 from sketch2life.infrastructure.story_video.playback_tokens import build_playback_codec
 from sketch2life.infrastructure.story_video.prepare_ahead import VideoPrepareAhead
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
+from sketch2life.infrastructure.story_video.vieneu_narration import narrator
 from sketch2life.interfaces.http.api_conventions import field_errors_from_validation
 from sketch2life.interfaces.http.be1_runtime import build_be1_runtime
 from sketch2life.interfaces.http.demo_composition import (
@@ -1445,7 +1445,7 @@ def create_app(
                 SqlVideoSourceReader(runtime.session_factory, storage),
                 painting,
                 None,
-                ModalNarrationSynthesizer(),
+                narrator(storage_example_settings),
             )
         application.state.video_scene_stills = LayersSceneStills(
             SqlVideoSourceReader(runtime.session_factory, storage),

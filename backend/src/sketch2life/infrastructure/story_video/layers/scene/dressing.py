@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Final
@@ -10,7 +11,7 @@ from PIL import ImageOps
 
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import SceneWords
-from sketch2life.infrastructure.story_video.layers.core.goals import props_for
+from sketch2life.infrastructure.story_video.layers.core.goals import props_for, shows
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 from sketch2life.infrastructure.story_video.layers.core.setting import (
     Placed,
@@ -20,11 +21,13 @@ from sketch2life.infrastructure.story_video.layers.core.setting import (
 )
 from sketch2life.infrastructure.story_video.layers.core.things import (
     leaf_sprig,
+    prop_code,
     prop_picture,
     thing_picture,
 )
 from sketch2life.infrastructure.story_video.layers.scene.carrying import (
     goes_home_with,
+    hidden_under,
     revealed_in,
     said_at,
 )
@@ -56,9 +59,8 @@ def _revealed(
         if found is None or found[0] != index or found[1] in names:
             continue
         cover = found[1]
-        try:
-            art = prop_picture(cover, size[1] // 3)
-        except KeyError:
+        art = prop_picture(cover, size[1] // 3)
+        if art is None:  # no library picture of the cover: reported missing, not drawn
             continue
         stage = replace(setting.stage, action="stay", goal=None)
         width = laid_out_width(
@@ -106,6 +108,8 @@ def _carrying(setting: Setting, load: str, narration: str) -> Setting:
         width, height = setting.size
         tall = round(height * _HOUSE_TALL)
         house = thing_picture("house", tall)
+        if house is None:  # no library picture of a house: reported missing, none is drawn
+            return replace(setting, things=tuple(things))
         if setting.mirrored:
             house = ImageOps.mirror(house)
         edge = round(width * _HOUSE_EDGE)
@@ -121,6 +125,12 @@ def _is_raindrops(name: str) -> bool:
     return ("raindrop" in words or "giọt mưa" in words) and "rainbow" not in words
 
 
+def _coupled(name: str) -> bool:
+    """A wagon, which only ever comes hung on its engine."""
+
+    return name.casefold().endswith("_wagon")
+
+
 def _with_goal(
     assets: LayerAssets, words: Sequence[SceneWords], index: int, size: tuple[int, int],
 ) -> ScenePictures | None:
@@ -130,12 +140,24 @@ def _with_goal(
     """
 
     pictures = assets.pictured
+    if pictures is not None and any(_coupled(prop.name) for prop in pictures.props):
+        # A train's wagons hang on its engine and ride with it in every scene: one painted
+        # apart would stand loose beside it.
+        pictures = replace(pictures, props=tuple(
+            prop for prop in pictures.props if not _coupled(prop.name)))
     # Props the engine draws itself stand in a scene whose background could not be painted too.
     if pictures is None or (
         pictures.background is None and not pictures.props and not pictures.reserve
     ):
         return pictures
     props, goal, missing = props_for(words, index, pictures.props, pictures.reserve)
+    if goal is not None:
+        hidden = hidden_under(words, goal.thing)
+        found_in = revealed_in(words, goal.thing)
+        if hidden is not None and (found_in is None or index < found_in[0]):
+            # sought but hidden ("lá rụng che mất bóng"): not seen till the scene that finds it
+            props = tuple(prop for prop in props if not shows(prop.name, goal.thing))
+            missing = False
     if missing and goal is not None:
         told = " ".join(
             scene.narration.casefold() for scene in words
@@ -143,15 +165,48 @@ def _with_goal(
         )
         yellow = goal.thing == "flower" and any(word in told for word in ("vàng", "yellow"))
         painted = None if yellow else (assets.things or {}).get(goal.thing)
-        try:
-            picture = painted.convert("RGBA") if painted is not None else thing_picture(
-                "yellow flower" if yellow else goal.thing, round(size[1] * 0.45),
-            )
-        except KeyError:  # a thing the engine cannot draw: the scene goes without it
-            picture = None
+        picture = painted.convert("RGBA") if painted is not None else thing_picture(
+            "yellow flower" if yellow else goal.thing, round(size[1] * 0.45),
+        )  # None when the library has none: reported missing, the scene goes without it
         if picture is not None:
-            props = (PaintedProp(goal.thing, "right", "large", picture), *props)
+            reached = goal.there_from is not None and index >= goal.there_from
+            # Far off where it is only wished for; large from where the words reach it.
+            props = (PaintedProp(goal.thing, "right", "large" if reached else "small", picture),
+                     *props)
     return replace(pictures, props=props)
+
+
+_NARRATED_PROPS: Final = {
+    "dry_branch": r"cành (?:cây )?khô|nhánh khô|fallen branch|dry branch",
+    "puddle": r"vũng (?:nước|mưa)|puddles?",
+    "fallen_leaves": r"lá (?:rụng|khô|(?:nổi |trôi )?trên (?:mặt )?nước)|fallen leaves|leaves on (?:the )?water",
+    "gate": r"cánh cổng|cổng (?:trường|nhà|sân)|gate",
+    "pupils": r"học sinh|pupils|schoolchildren",
+    "cloud": r"đám mây|clouds?",
+    "rainbow": r"cầu vồng|rainbow",
+    "seaweed": r"rong biển|seaweed",
+}
+
+
+def _narrated_props(
+    pictures: ScenePictures | None, narration: str, stage_things: Sequence[str],
+    size: tuple[int, int],
+) -> ScenePictures | None:
+    words = narration.casefold()
+    spoken = [name for name, pattern in _NARRATED_PROPS.items()
+              if re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)]
+    if not spoken:
+        return pictures
+    pictures = pictures or ScenePictures()
+    existing = {prop.name for prop in pictures.props}
+    wanted = dict.fromkeys((*spoken, *stage_things))
+    extra = tuple(
+        PaintedProp(name, ("right", "left", "middle")[index % 3], "medium", art)
+        for index, name in enumerate(wanted)
+        if name not in existing and prop_code(name)
+        and (art := prop_picture(name, max(8, size[1] // 3))) is not None
+    )
+    return replace(pictures, props=(*pictures.props, *extra))
 
 
 def _with_green_leaves(
@@ -162,10 +217,12 @@ def _with_green_leaves(
     other things.
     """
 
-    if pictures is None or not any(
-        word in narration.casefold() for word in ("lá xanh", "green leaves")
-    ):
+    if not any(word in narration.casefold() for word in ("lá xanh", "green leaves")):
         return pictures
-    kept = tuple(p for p in pictures.props if p.name != "fallen_leaves")[:2]
-    leaves = PaintedProp("green leaves", "left", "large", leaf_sprig(round(size[1] * .45)))
+    pictures = pictures or ScenePictures()
+    kept = tuple(p for p in pictures.props if p.name != "fallen_leaves")
+    sprig = leaf_sprig(round(size[1] * .45))
+    if sprig is None:  # no library picture of leaves: reported missing, none is drawn
+        return pictures
+    leaves = PaintedProp("green leaves", "left", "large", sprig)
     return replace(pictures, props=(*kept, leaves))

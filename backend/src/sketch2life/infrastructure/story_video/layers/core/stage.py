@@ -2,33 +2,28 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import random
 
 from PIL import Image, ImageDraw
 
+from sketch2life.infrastructure.story_video.layers.core.picture_library import (
+    PictureLibrary,
+    current_subject,
+)
+
+_LOG = logging.getLogger(__name__)
+
 
 def default_background(size: tuple[int, int], seed: int = 7) -> Image.Image:
-    """A plain sky and ground, used when preparation gave no painted background."""
+    """Plain paper, used when preparation gave no picture. Nothing is drawn in code: the gap is
+    reported as a missing background of the subject being prepared."""
 
-    width, height = size
-    fade = Image.linear_gradient("L").resize(size)
-    sky = Image.composite(
-        Image.new("RGB", size, (250, 248, 238)), Image.new("RGB", size, (200, 227, 246)), fade
-    )
-    draw = ImageDraw.Draw(sky)
-    ground = round(height * 0.76)
-    draw.rectangle((0, ground, width, height), fill=(176, 208, 134))
-    jitter = random.Random(seed)
-    for _ in range(width // 6):
-        x, y = jitter.randrange(width), jitter.randrange(ground, height)
-        reach = max(4, height // 60)
-        draw.line(
-            (x, y, x + jitter.randint(-3, 3), y - jitter.randint(reach // 2, reach)),
-            fill=(126, 170, 92),
-            width=2,
-        )
-    return sky
+    subject = current_subject()
+    _LOG.warning("story_background_missing subject=%s place=default", subject or "shared")
+    PictureLibrary(subject=subject).note_missing("background.default")
+    return Image.new("RGB", size, (247, 243, 232))
 
 
 def draw_effect(

@@ -17,7 +17,7 @@ from typing import Final
 from PIL import Image, ImageChops, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.core.cutout import _labelled, _painted
+from sketch2life.infrastructure.story_video.layers.core.cutout import _labelled, _painted, pieces_of
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask, binary
 
 _HELD_MOST: Final = 0.6  # of the subject: the parts hold this much, so they tell what it is
@@ -107,7 +107,26 @@ def without_strays(
     held = ImageChops.darker(held, alpha)
     if not total or _count(held) < _HELD_MOST * total:
         return art, masks
-    dropped = _strays(alpha, held, total)
+    return _trim(art, masks, _strays(alpha, held, total))
+
+
+def without_flecks(art: SubjectArt, masks: list[PartMask]) -> tuple[SubjectArt, list[PartMask]]:
+    """Drop detached flecks so a mark outside the subject cannot set the crop's bounds."""
+    if art.whole_card:
+        return art, masks
+    alpha = art.image.getchannel("A")
+    keep = Image.new("L", alpha.size)
+    for piece in pieces_of(alpha.point([0] + [255] * 255), _PIECE):
+        keep = ImageChops.lighter(keep, piece)
+    return _trim(art, masks, ImageChops.invert(keep))
+
+
+def _trim(
+    art: SubjectArt, masks: list[PartMask], dropped: Image.Image,
+) -> tuple[SubjectArt, list[PartMask]]:
+    alpha = art.image.getchannel("A")
+    size = alpha.size
+    dropped = ImageChops.darker(dropped, alpha.point([0] + [255] * 255))
     if dropped.getbbox() is None:
         return art, masks
     image = art.image.copy()
@@ -128,4 +147,4 @@ def without_strays(
     return replace(art, image=image.crop(box)), kept
 
 
-__all__ = ["without_strays"]
+__all__ = ["without_flecks", "without_strays"]

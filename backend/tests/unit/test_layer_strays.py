@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.core.strays import without_strays
+from sketch2life.infrastructure.story_video.layers.core.strays import without_flecks, without_strays
 
 _SIZE = (600, 400)
 _BODY = (120, 120, 420, 300)
@@ -76,6 +76,15 @@ def test_specks_and_what_lies_close_to_the_subject_stay() -> None:
     kept, kept_masks = without_strays(art, masks)
 
     assert kept is art and kept_masks is masks
+
+
+def test_flecks_do_not_set_the_crop_but_larger_detached_marks_stay() -> None:
+    art = _picture(("band", (5, 5, 10, 10)), ("ellipse", (250, 45, 280, 72)))
+    kept, masks = without_flecks(art, _body_parts())
+
+    assert kept.image.size == (301, 256)
+    assert _shown(kept, (265, 55), (120, 45))
+    assert masks[0].mask.getbbox() == (0, 75, 301, 256)
 
 
 def test_nothing_is_left_out_when_the_parts_hold_little_of_the_subject() -> None:

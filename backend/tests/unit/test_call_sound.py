@@ -1,5 +1,4 @@
-"""A lesson's real call (a bark) is heard right after the invitation, never over speech, and the
-mouth opens with it. Tested with generated tones: no sound file is needed."""
+"""Prepare a library call for the effects track while preserving its audible bursts."""
 
 from __future__ import annotations
 
@@ -7,17 +6,19 @@ import array
 import io
 import math
 import wave
+from types import SimpleNamespace
 
 import pytest
 
 from sketch2life.application.video_pipeline.call_sound import (
-    BREATH_MS,
     LONGEST_CALL_MS,
     invitation_index,
-    with_call,
+    prepare_call,
 )
 from sketch2life.domain.layer_scene import Beat
+from sketch2life.infrastructure.story_video.layers.scene.engine import _heard_things
 from sketch2life.infrastructure.story_video.layers.scene.gestures import sound_spans
+from sketch2life.infrastructure.story_video.layers.scene.ride_sound import RATE, bed
 
 
 def _tone(parts: list[tuple[int, int]], total_ms: int, rate: int, channels: int = 1) -> bytes:
@@ -36,36 +37,34 @@ def _tone(parts: list[tuple[int, int]], total_ms: int, rate: int, channels: int 
     return holder.getvalue()
 
 
-def test_the_call_follows_the_last_invitation() -> None:
+def test_the_call_uses_the_last_invitation_to_listen() -> None:
     clauses = ["Đây là con chó.", "Mình cùng nghe Vàng kêu gâu gâu nào: gâu gâu!", "Vàng đi về."]
 
     assert invitation_index(clauses) == 1
     assert invitation_index(["Vàng đi về."]) is None
 
 
-def test_the_call_is_joined_after_the_speech_and_its_barks_are_found() -> None:
+def test_the_call_keeps_its_bursts_on_its_own_track() -> None:
     voice = _tone([(100, 1_100)], 1_400, 24_000)
-    bark = _tone([(0, 250), (450, 700)], 900, 44_100, channels=2)  # another rate, stereo
+    bark = _tone([(0, 250), (450, 700)], 900, 44_100, channels=2)
 
-    joined = with_call(voice, 100, 1_000, bark)
+    effect = prepare_call(bark, voice)
 
-    with wave.open(io.BytesIO(joined.wav)) as sound:
-        assert sound.getframerate() == 24_000
+    assert effect is not None
+    with wave.open(io.BytesIO(effect.wav)) as sound:
+        assert sound.getframerate() == 24_000 and sound.getnchannels() == 1
         length = round(sound.getnframes() * 1000 / sound.getframerate())
-    assert joined.spoken_ms == 1_000 and joined.tail_ms == 0
-    # The call is cut to the barks: its quiet tail goes.
-    assert joined.speech_ms - 1_000 - BREATH_MS == pytest.approx(780, abs=20)
-    assert length == pytest.approx(joined.head_ms + joined.speech_ms, abs=2)
-    assert len(joined.calls_ms) == 2
-    first, second = joined.calls_ms
-    assert first[0] >= joined.spoken_ms + BREATH_MS - 10  # never over the speech
-    assert abs(first[0] - (1_000 + BREATH_MS)) <= 20
-    assert abs(second[0] - (1_000 + BREATH_MS + 450)) <= 20
+    assert effect.duration_ms == pytest.approx(780, abs=20)
+    assert length == effect.duration_ms
+    first, second = effect.bursts_ms
+    assert first[0] == pytest.approx(0, abs=20)
+    assert second[0] == pytest.approx(450, abs=20)
+    assert effect.offset_ms(1_000) < 1_000
 
 
 def test_an_unreadable_sound_is_refused() -> None:
     with pytest.raises(ValueError):
-        with_call(_tone([(0, 500)], 600, 24_000), 0, 500, b"not a wave")
+        prepare_call(b"not a wave", _tone([(0, 500)], 600, 24_000))
 
 
 def test_the_mouth_opens_with_each_bark_of_the_call() -> None:
@@ -85,10 +84,28 @@ def test_a_long_quiet_call_is_cut_short_and_made_as_loud_as_the_voice() -> None:
         out.setframerate(24_000)
         out.writeframes(quiet.tobytes())
 
-    joined = with_call(voice, 0, 1_000, holder.getvalue())
+    effect = prepare_call(holder.getvalue(), voice)
+    assert effect is not None
 
-    with wave.open(io.BytesIO(joined.wav)) as sound:
-        samples = array.array("h", sound.readframes(sound.getnframes()))
-    call = samples[24_000 * (1_000 + BREATH_MS) // 1000:]
+    with wave.open(io.BytesIO(effect.wav)) as sound:
+        call = array.array("h", sound.readframes(sound.getnframes()))
     assert len(call) <= 24_000 * LONGEST_CALL_MS // 1000
     assert max(abs(value) for value in call) > 5_000  # as loud as the voice, not a whisper
+
+def test_a_duck_call_requires_staged_ducks() -> None:
+    ride = SimpleNamespace(said="Đàn vịt.", walkers_seen=False)
+    job = SimpleNamespace(scene=SimpleNamespace(duration_ms=1_200), beats=())
+    assets = SimpleNamespace(renderer=SimpleNamespace(_limb=None), work=())
+
+    assert _heard_things(ride, job, assets) == []
+    ride.walkers_seen = True
+    assert {kind for kind, _ in _heard_things(ride, job, assets)} == {"quack"}
+
+
+def test_a_named_effect_fades_at_the_end_of_its_scene() -> None:
+    scenes = [(0, 1_000), (1_000, 1_000)]
+    plain = bed(scenes, ("intro", "sunset"), None)
+    effect = bed(scenes, ("intro", "sunset"), None, events=[("water", 950)])
+    with wave.open(io.BytesIO(plain)) as before, wave.open(io.BytesIO(effect)) as after:
+        assert before.readframes(RATE) != after.readframes(RATE)
+        assert before.readframes(RATE) == after.readframes(RATE)

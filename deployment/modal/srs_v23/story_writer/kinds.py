@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from typing import Final
+
 import learning_story as ls
 from story_writer.lexicon import PLACE_DESCRIPTIONS
 
@@ -49,6 +51,30 @@ _WALKER = re.compile(
     r"\b(?:chó|mèo|ngựa|bò|trâu|lợn|heo|dê|cừu|voi|hươu|thỏ|"
     r"gấu|sư tử|hổ|rùa|dog|cat|horse|cow|pig|bear|rabbit|deer)\b"
 )
+
+
+# Owner rule: a person at work has no given name; the story says "Chú công an", "Cô giáo".
+_JOBS: Final = (
+    ("công an", "chú"), ("cảnh sát", "chú"), ("cứu hỏa", "chú"), ("cứu hoả", "chú"),
+    ("đầu bếp", "chú"), ("bác sĩ", "bác"), ("cô giáo", "cô"), ("giáo viên", "cô"),
+    ("thầy giáo", "thầy"),
+)
+_ADDRESSES: Final = ("chú", "cô", "bác", "thầy", "anh", "chị")
+
+
+def job_title(subject: str) -> tuple[str, str] | None:
+    """How a story addresses a person at work, ("chú", "Chú công an"); ``None`` for anyone else."""
+
+    words = ls._normal(subject)
+    for job, address in _JOBS:
+        if f" {job} " not in f" {words} ":
+            continue
+        first = words.split()[0]
+        if first in _ADDRESSES:
+            address = first
+        called = words if words.startswith(f"{address} ") else f"{address} {words}"
+        return address, called[:1].upper() + called[1:]
+    return None
 
 
 def _subject_kind(subject: str) -> str:

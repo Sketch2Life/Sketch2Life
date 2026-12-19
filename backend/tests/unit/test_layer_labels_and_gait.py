@@ -65,7 +65,8 @@ def test_part_labels_point_at_torso_tail_ear_and_nose(monkeypatch):
         leaders.clear()
         scene = _scene(Event("part", 0, 2000, label, (box,)))
         renderer.still(scene, 600, setting)
-        [(x0, y0), (x1, y1)] = leaders[-1]
+        flat = [v for item in leaders[-1] for v in (item if isinstance(item, tuple) else (item,))]
+        (x0, y0), (x1, y1) = (flat[0], flat[1]), (flat[-2], flat[-1])  # a crayon line bends
         _, _, _, (left, top) = renderer._pose(scene, 600, 0)
         width, height = renderer.rest_layer()[0].size
         assert abs(x1 - (left + sum(box[::2]) * width / 2)) < 4

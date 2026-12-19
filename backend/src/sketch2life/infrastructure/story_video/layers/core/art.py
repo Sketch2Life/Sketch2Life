@@ -25,6 +25,7 @@ _BIRD_BODY_ROW: Final = 0.22  # of the width: a row covered this far is the body
 _WING_INSIDE: Final = 0.05  # of the width: a wing lies this far inside the outline
 _WING_JOIN: Final = 0.012  # of the width: strokes of a wing this near are one wing
 _WING_LEAST: Final = 0.12  # of the width: a wing is at least this long
+_DEEP_RED_GREEN: Final = 90  # below this green a red stroke is red, not an orange outline
 _SCRIBBLE_JOIN: Final = 0.035  # of the width: loose strokes this near are one coloured body
 _SCRIBBLE_BODY: Final = 0.05  # of the width: a body is at least this thick; a stroke is not
 _SCRIBBLE_EDGE: Final = 0.02  # of the width: at the body's edge only gaps this narrow are closed
@@ -870,8 +871,15 @@ def bird_crest_box(
 def bird_wing(art: SubjectArt, head: PartMask | None) -> PartMask | None:
     """The wing of a bird seen from the side, where it is drawn inside the body with strokes
     of another crayon than the body's own (red or dark loops on an orange body): the groups
-    of such strokes that lie well inside the outline, behind the head.
+    of such strokes that lie well inside the outline, behind the head. Where the outline is
+    of an orange near the red (a clean redraw), only the deep red loops are taken.
     """
+
+    found = _bird_wing(art, head, deep=False)
+    return found if found is not None else _bird_wing(art, head, deep=True)
+
+
+def _bird_wing(art: SubjectArt, head: PartMask | None, *, deep: bool) -> PartMask | None:
     from sketch2life.infrastructure.story_video.layers.core.cutout import filled_in, pieces_of
 
     if art.whole_card:
@@ -880,7 +888,10 @@ def bird_wing(art: SubjectArt, head: PartMask | None) -> PartMask | None:
     width, height = solid.size
     strokes = Image.new("L", solid.size)
     strokes.putdata([
-        255 if a >= 128 and ((r - g > 95 and r > 120) or max(r, g, b) < 100) else 0
+        255 if a >= 128 and (
+            (r - g > 95 and r > 120 and (not deep or g < _DEEP_RED_GREEN))
+            or max(r, g, b) < 100
+        ) else 0
         for r, g, b, a in art.image.getdata()
     ])
     inside = solid.filter(ImageFilter.MinFilter(_odd(_WING_INSIDE * width)))
@@ -916,12 +927,16 @@ def binary_mask(mask: Image.Image, size: tuple[int, int]) -> Image.Image:
     return mask.point([0] * 128 + [255] * 128)
 
 
-def vehicle_subject(drawing: Image.Image) -> tuple[Image.Image, list[PartMask], str | None] | None:
-    """Find a pair of tyres and use their axle to separate the car from the road."""
+def vehicle_tyres(
+    drawing: Image.Image, *, widest: float = .29,  # of the picture's width: a tyre's most
+    eaten: int = 15,  # the erosion: less keeps a thin ring, as of a spoked wheel
+) -> tuple[Image.Image, Image.Image, list] | None:
+    """The pair of tyres of a drawing: the sample looked at, its dark strokes and the two
+    round pieces. ``None`` without a pair.
+    """
     from sketch2life.infrastructure.story_video.layers.core.cutout import (
         components,
         filled_in,
-        pieces_of,
     )
 
     sample = drawing.convert("RGB")
@@ -929,12 +944,12 @@ def vehicle_subject(drawing: Image.Image) -> tuple[Image.Image, list[PartMask], 
     pixels = sample.getdata()
     dark = Image.new("L", sample.size)
     dark.putdata([255 if max(pixel) < 105 else 0 for pixel in pixels])
-    thick = dark.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(15))
+    thick = dark.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(eaten))
     circles = []
     for part in components(filled_in(thick)):
         left, top, right, bottom = part.box
         wide, high = right - left, bottom - top
-        if (sample.width * .045 <= wide <= sample.width * .29
+        if (sample.width * .045 <= wide <= sample.width * widest
                 and .75 <= wide / high <= 1.35 and part.area > .55 * wide * high):
             circles.append(part)
     pairs = []
@@ -950,6 +965,20 @@ def vehicle_subject(drawing: Image.Image) -> tuple[Image.Image, list[PartMask], 
     if not pairs:
         return None
     tyres = max(pairs, key=lambda pair: sum(part.area for part in pair))
+    return sample, dark, list(tyres)
+
+
+def vehicle_subject(drawing: Image.Image) -> tuple[Image.Image, list[PartMask], str | None] | None:
+    """Find a pair of tyres and use their axle to separate the car from the road."""
+    from sketch2life.infrastructure.story_video.layers.core.cutout import (
+        filled_in,
+        pieces_of,
+    )
+
+    found = vehicle_tyres(drawing)
+    if found is None:
+        return None
+    sample, dark, tyres = found
     wheel_masks = []
     wheels = Image.new("L", sample.size)
     for tyre in tyres:

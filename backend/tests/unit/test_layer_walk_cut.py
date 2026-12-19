@@ -4,21 +4,21 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image, ImageDraw
 from test_layer_legs import outlined
-from test_layer_renderer import _art, _scene
+from test_layer_renderer import EARS, LEGS, _art, _scene
 from test_layer_rig_cutting import SIZE as FISH_SIZE
 from test_layer_rig_cutting import share
 
 from sketch2life.domain.layer_scene import Event
 from sketch2life.domain.layer_stage import SceneWords, Stage
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
     LayersSceneRenderer,
     _crossings_of,
 )
-from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
 from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 
 def test_crossings_require_a_different_setting_on_both_sides(monkeypatch):
@@ -163,23 +163,23 @@ def test_visual_facts_move_clear_of_crossings_and_keep_the_full_count_visible():
     size, fps = (320, 180), 12
     renderer = LayerRenderer(_art(), size=size, fps=fps, facing="right")
     setting = setting_for(Stage("garden", action="stay"), 2, size, key="dog")
-    count = Event("count", 50, 450, "legs", count=4, spoken_end_ms=450)
-    label = Event("part", 4400, 4900, "nose")
+    count = Event("count", 50, 450, "legs", boxes=LEGS, count=4, spoken_end_ms=450)
+    label = Event("part", 4400, 4900, "head", boxes=EARS)
     scene = _scene(count, label, duration=5000)
 
-    displays = {"legs": 0, "nose": 0}
+    displays = {"legs": 0, "head": 0}
     for index, _frame in enumerate(renderer.frames(scene, setting, enter=True, leave=True)):
         report = renderer.report
         if index < 18 or index > 41:
             assert report.labels == sum(displays.values())
         elif report.labels > sum(displays.values()):
-            if "nose" in report.texts:
-                displays["nose"] += 1
+            if "head" in report.texts:
+                displays["head"] += 1
             else:
                 assert report.numbers_shown == [1, 2, 3, 4]
                 displays["legs"] += 1
 
-    assert displays == {"legs": fps, "nose": fps}
+    assert displays == {"legs": fps, "head": fps}
     assert scene.events == (count, label)
 
 

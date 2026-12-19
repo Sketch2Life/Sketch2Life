@@ -10,10 +10,13 @@ from sketch2life.application.video_pipeline.ports import SceneRenderJob
 from sketch2life.application.video_pipeline.video_plan import ScenePlan
 from sketch2life.domain.layer_stage import Stage
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.scene.engine import LayerAssets, LayersSceneRenderer
 from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
+    LayerAssets,
+    LayersSceneRenderer,
+)
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
 def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
@@ -41,15 +44,16 @@ def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
     return engine, jobs
 
 
-def test_boat_crosses_and_keel_remains_in_water(monkeypatch):
+def test_boat_stays_in_frame_and_keel_remains_in_water(monkeypatch):
     engine, jobs = prepare(monkeypatch, "boat", [plate(), plate()])
     prepared = engine._prepare_crossings(jobs)
-    assert [job.layers.crossings for job in prepared] == [(False, True), (True, False)]
+    assert [job.layers.crossings for job in prepared] == [(False, False), (False, False)]
     for job in prepared:
         renderer, scene, setting = engine._staged(job)
         list(renderer.frames(scene, setting, enter=job.layers.crossings[0],
                              leave=job.layers.crossings[1]))
         assert all(70 <= box[3] < 126 for box in renderer.report.subject_boxes)
+        assert all(0 < box[0] < box[2] < 320 for box in renderer.report.subject_boxes)
 
 
 def test_push_is_paired_and_matches_at_cut(monkeypatch):
@@ -140,30 +144,18 @@ def test_push_assets_are_picklable_and_labels_stay_fixed(monkeypatch):
     assert boxes[0] and boxes[0] == boxes[1]
 
 
-def test_traveller_leaves_by_one_edge_and_enters_by_the_other(monkeypatch):
+def test_boat_remains_in_frame_while_the_place_changes(monkeypatch):
     dry = Image.new("RGB", (320, 180), (200, 170, 130))
     engine, jobs = prepare(monkeypatch, "boat", [plate(), dry])
     prepared = engine._prepare_crossings(jobs)
-    assert prepared[0].layers.pushes[1].direction == prepared[1].layers.pushes[0].direction == 1
-    frames, boxes = [], []
+    assert prepared[0].layers.pushes[1].direction == prepared[1].layers.pushes[0].direction == 0
+    frames = []
     for job in prepared:
         renderer, scene, setting = engine._staged(job)
         renderer.hide_text = True
         frames.append(list(renderer.frames(scene, setting)))
-        boxes.append(renderer.report.subject_boxes)
-    leaving, entering = boxes[0][-24:], boxes[1][:24]
-    # Whole in the picture, then out by the right edge and never back.
-    assert boxes[0][-30][0] >= 0 and boxes[0][-30][2] <= 320
-    assert all(a[0] <= b[0] + 4 for a, b in zip(leaving, leaving[1:], strict=False))  # it rocks
-    assert leaving[-1][0] >= 320
-    # In from the left edge, the same way, to where the new scene begins.
-    assert entering[0][2] <= 0
-    assert all(a[0] <= b[0] + 4 for a, b in zip(entering, entering[1:], strict=False))  # it rocks
-    assert boxes[1][30][0] >= 0 and boxes[1][30][2] <= 320
-    # The place changes only while the traveller is out of the picture.
-    changing = [index for index in range(1, 120)
-                if frames[1][index].crop((0, 0, 320, 20)).tobytes()
-                != frames[1][index - 1].crop((0, 0, 320, 20)).tobytes()]
-    assert changing and all(boxes[1][index][2] <= 0 for index in changing)
-    assert (frames[0][-1].crop((0, 0, 320, 20)).tobytes()
-            == frames[1][0].crop((0, 0, 320, 20)).tobytes())
+        assert all(0 < left < right < 320 for left, _, right, _ in renderer.report.subject_boxes)
+
+    sky = (0, 0, 24, 20)
+    assert frames[0][0].crop(sky).tobytes() != frames[1][-1].crop(sky).tobytes()
+    assert frames[0][-1].crop(sky).tobytes() == frames[1][0].crop(sky).tobytes()

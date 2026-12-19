@@ -24,6 +24,37 @@ PICTURE_PROPS: Final = ("chicken_coop", "rice_pile", "lost_child")
 NEVER_PROP_CLASSES: Final = (
     "people", "animals", "vehicles", "text", "brands", "fire", "knives or scissors", "medicine",
 )
+# Codes of pictures that exist in ``picture_library/<subject>/`` or ``shared/`` for the story being
+# rendered, registered by the READY-script loader after it has checked the files are there. An exact
+# code of the library is never read as another place or prop (``pond`` is not ``garden_pond``).
+_LIBRARY_PLACES: Final[set[str]] = set()
+_LIBRARY_PROPS: Final[set[str]] = set()
+
+
+def register_library_tags(places: tuple[str, ...] = (), props: tuple[str, ...] = ()) -> None:
+    """Make these library codes exact place and prop codes (see ``nearest_place``)."""
+
+    _LIBRARY_PLACES.update(places)
+    _LIBRARY_PROPS.update(props)
+
+
+def is_library_place(code: object) -> bool:
+    """A place code the READY-script loader registered: a library picture exists for it."""
+
+    return isinstance(code, str) and code.strip() in _LIBRARY_PLACES
+
+
+def is_library_prop(code: object) -> bool:
+    """A prop code the READY-script loader registered: a library picture exists for it."""
+
+    return isinstance(code, str) and code.strip() in _LIBRARY_PROPS
+
+
+def clear_library_tags() -> None:
+    _LIBRARY_PLACES.clear()
+    _LIBRARY_PROPS.clear()
+
+
 DEFAULT_PLACE: Final = "meadow"
 DEFAULT_PROP: Final = "flower"
 # A model-written English direction is read for the first approved place or prop it names. Only the
@@ -112,7 +143,7 @@ def _first_named(words: str, patterns: tuple[tuple[str, str], ...]) -> str | Non
 def nearest_place(value: object) -> str:
     words = _normal(value)
     exact = words.replace(" ", "_")
-    if exact in PLACES:
+    if exact in PLACES or exact in _LIBRARY_PLACES:
         return exact
     code = _first_named(words, _PLACE_PATTERNS)
     if code == "lake_surface" and _first_named(words, _PLACE_PATTERNS[:1]) is not None:
@@ -124,7 +155,7 @@ def nearest_prop(value: object) -> str:
     words = _normal(value)
     exact = words.replace(" ", "_")
     codes = PROPS + PICTURE_PROPS
-    if exact in codes:
+    if exact in codes or exact in _LIBRARY_PROPS:
         return exact
     # A colour may stand before a code ("yellow dry_branch").
     for code in sorted(codes, key=len, reverse=True):
@@ -134,12 +165,12 @@ def nearest_prop(value: object) -> str:
 
 
 def place_description(code: str) -> str:
-    if code not in PLACES:
+    if code not in PLACES and code not in _LIBRARY_PLACES:
         raise ValueError("UNKNOWN_PLACE_CODE")
     return code.replace("_", " ")
 
 
 def prop_description(code: str) -> str:
-    if code not in PROPS + PICTURE_PROPS:
+    if code not in PROPS + PICTURE_PROPS and code not in _LIBRARY_PROPS:
         raise ValueError("UNKNOWN_PROP_CODE")
     return code.replace("_", " ")

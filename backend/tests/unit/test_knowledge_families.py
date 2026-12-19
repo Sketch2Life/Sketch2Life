@@ -18,17 +18,24 @@ from sketch2life.infrastructure.knowledge.family_repository import (
     FAMILY_DIRECTORY,
     KnowledgeFamilyRepository,
 )
-from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
+from sketch2life.infrastructure.story_video.layers.core.picture_library import LIBRARY
 from sketch2life.infrastructure.story_video.layers.scene.gestures import gestures_of
 from sketch2life.infrastructure.story_video.layers.scene.verbs import IN_PLACE_VERBS, pace_of
 from sketch2life.infrastructure.story_video.lesson_sounds import SOUND_FILES, SOUNDS
 
 # The family name the engine itself uses when it stages each family's subject.
 _ENGINE_FAMILY = {
-    "vehicle": "wheels", "flying_bird": "wings", "ground_bird": "legs", "quadruped": "legs",
+    "vehicle": "wheels", "bicycle": "wheels", "train": "wheels", "flying_bird": "wings", "ground_bird": "legs", "quadruped": "legs",
+    "high_speed_train": "wheels",
     "swimmer": "swim", "plant": "static", "person": "person", "airplane": None, "boat": "boat",
 }
 _REPOSITORY = KnowledgeFamilyRepository()
+
+
+def _has_a_picture(place: str) -> bool:
+    """Some folder of the library holds the place (each subject reads only its own and shared)."""
+
+    return any(LIBRARY.glob(f"*/background.{place}.day.png"))
 
 
 class _NoFamilies:
@@ -85,7 +92,7 @@ def test_every_place_can_be_shown_for_the_family(family) -> None:
     for place in family.places:
         backdrop = _BACKDROP_OF[place]
         assert backdrop in PLACES and _suits(backdrop, _ENGINE_FAMILY[family.family_id]), place
-        assert PictureLibrary().background(place, "day") is not None, place
+        assert _has_a_picture(place), place
 
 
 @pytest.mark.parametrize("family", _REPOSITORY.all_families(), ids=lambda item: item.family_id)
@@ -192,4 +199,4 @@ def test_every_topic_subject_without_a_walking_family_has_its_own(
     assert found.places[0] == first_place
     for place in found.places:
         assert _suits(_BACKDROP_OF[place], _ENGINE_FAMILY[family_id]), place
-        assert PictureLibrary().background(place, "day") is not None, place
+        assert _has_a_picture(place), place

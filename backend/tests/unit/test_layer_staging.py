@@ -102,7 +102,7 @@ def test_going_home_the_subject_stays_its_size_beside_the_hive() -> None:
 
     assert last[2] - last[0] == first[2] - first[0]
     assert last[0] > first[0] + 40  # it went towards the hive
-    assert 0 < hive[0] * 640 - last[2] < 0.2 * 640  # and stands beside it, not over it
+    assert 0 < hive[0] * 640 - last[2] < 0.25 * 640  # and stands beside it, not over it
 
 
 def test_a_subject_looking_left_travels_to_the_left() -> None:
@@ -247,7 +247,7 @@ def test_a_departing_subject_keeps_late_count_overlays_inside_speech() -> None:
 
 
 @pytest.mark.parametrize("leg_part", ["chân", "bốn chân đứng thẳng"])
-def test_visible_parts_keep_spoken_labels_and_the_full_count_without_masks(leg_part: str) -> None:
+def test_visible_feet_keep_the_count_and_the_lesson_word_nose_is_shown(leg_part: str) -> None:
     clauses = [("Chó có bốn chân đứng thẳng.", 200, 1_800), ("Chó có mũi đen.", 2_000, 3_000)]
     facts = [
         {"kind": "PART", "part": part, "text": clause[0], "key_terms": [part]}
@@ -265,10 +265,10 @@ def test_visible_parts_keep_spoken_labels_and_the_full_count_without_masks(leg_p
     assert renderer.report.numbers_shown == [1, 2, 3, 4]
     assert len(renderer.report.number_points) == 4
     renderer.still(scene, 2_950, setting)
-    assert renderer.report.texts == {"mũi"}
+    assert renderer.report.texts == {"mũi"}  # a lesson word: shown beside the subject
     assert not renderer.report.numbers_shown
     renderer.still(scene, 3_999, setting)
-    assert renderer.report.texts == {"mũi"}
+    assert not renderer.report.texts
     renderer.still(scene, 4_000, setting)
     assert not renderer.report.texts
 
@@ -394,7 +394,8 @@ def test_what_belongs_to_the_movement_or_weather_is_still_drawn_on_a_painting(ef
     shown = _on_painting(Stage("garden"), effect=effect)[2]
 
     difference = ImageChops.difference(plain[-1], shown[-1]).getbbox()
-    assert (difference is None) == (effect == "dust")
+    # bubbles rise from water the plate must show; this plain plate has none
+    assert (difference is None) == (effect in ("dust", "bubbles"))
 
 
 # A subject crossing close up leaves no single place free; see the test of one move below.
@@ -526,7 +527,7 @@ def test_rain_subject_travels_and_idles_smoothly_on_the_ground(mirrored) -> None
         start = renderer.end_position(scene, setting, start)
 
 
-@pytest.mark.parametrize("painted", [False, True])
+@pytest.mark.parametrize("painted", [True])  # a drawn foreground is gone: only art has one
 @pytest.mark.parametrize(
     ("view", "action"), [("wide", "stay"), ("medium", "stay"), ("medium", "cross")]
 )

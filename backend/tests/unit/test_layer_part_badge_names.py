@@ -46,7 +46,7 @@ def test_a_part_tag_says_only_the_name_of_the_part(name, count, monkeypatch) -> 
         assert not any(character.isdigit() for words in written for character in words)
 
 
-def test_a_pair_of_ears_told_in_the_story_is_tagged_with_the_name_alone(monkeypatch) -> None:
+def test_a_narrated_pair_of_ears_without_locations_has_no_tag_or_badges() -> None:
     assets = prepared(Reader(), Cutter()).layers
     renderer = assets.renderer
     subject = Subject(assets.name, assets.parts)
@@ -60,14 +60,18 @@ def test_a_pair_of_ears_told_in_the_story_is_tagged_with_the_name_alone(monkeypa
     for frame in range(frames):
         renderer._frame(scene, frame * 1000 / renderer.fps, renderer.report.motion_scale)
 
-    assert "tai" in renderer.report.texts
-    written: set[str] = set()
-    plain = ImageDraw.ImageDraw.text
-    monkeypatch.setattr(
-        ImageDraw.ImageDraw, "text",
-        lambda self, xy, words, *a, **k: (
-            written.add(str(words)), plain(self, xy, words, *a, **k)
-        )[1],
-    )
-    renderer._frame(scene, 2_000, renderer.report.motion_scale)
-    assert written == {"tai"}
+    assert "tai" not in renderer.report.texts
+    assert not renderer.report.numbers_shown
+
+
+def test_a_swim_badge_shows_only_while_its_word_is_heard() -> None:
+    from sketch2life.domain.layer_scene import Beat
+    from sketch2life.infrastructure.story_video.layers.scene.teaching import _word_window
+
+    text = "Bơ quẫy đuôi nhẹ nhàng, bơi tới bên đám rong xanh."
+    by_length = _word_window(Beat(text, 1_000, 5_000), "bơi", 9_000)
+    assert 1_000 < by_length[0] < 3_500 and by_length[1] - by_length[0] <= 1_200
+
+    heard = tuple((index * 300, index * 300 + 250) for index in range(11))
+    by_voice = _word_window(Beat(text, 1_000, 5_000, words_ms=heard), "bơi", 9_000)
+    assert by_voice == (1_000 + 5 * 300 - 150, 1_000 + 5 * 300 - 150 + 1_000)

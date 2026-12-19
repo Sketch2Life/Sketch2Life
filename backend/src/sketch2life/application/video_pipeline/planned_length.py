@@ -29,9 +29,9 @@ def planned_scene_seconds(narrations: Sequence[str], *, voice_tempo: float = 1.0
             for clause in voice_chunks(text)
         )
         result = _LineAudioResult(line, "narration", index, chunks)
-        slots[index, text] = (result, result.slots({}, 14.0, SENTENCE_PAUSE_MS))
+        slots[index, 0] = (result, result.slots({}, 14.0, SENTENCE_PAUSE_MS))
     plan = VideoPlan("", "", "", "", "", 168 * len(scenes), tuple(scenes))
-    frames, _, _ = _spread_fitted_padding(plan, slots)
+    frames, _ = _spread_fitted_padding(plan, slots)
     return [frames[scene.index] / 24 for scene in scenes]
 
 

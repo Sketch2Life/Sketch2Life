@@ -13,13 +13,13 @@ from typing import Final
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.families.vehicle.redraw import (
-    _WHITE,
+from sketch2life.infrastructure.story_video.layers.core.redraw_match import (
     design_mask,
     fidelity,
 )
 
-_GAP: Final = 0.012  # of the longer side: a break this wide in the outline is closed
+_GAP: Final = 0.006  # of the longer side: a break this wide in the outline is closed
+_PAPER: Final = 246  # bare paper is whiter than this; a white coat is drawn a shade under it
 _WASH: Final = 190  # every channel above this, and
 _TINT: Final = 24  # less than this between them: a pale colourless wash, as good as paper
 
@@ -34,7 +34,7 @@ def living_mask(design: Image.Image) -> Image.Image | None:
         return None
     red, green, blue = design.convert("RGB").split()
     low = ImageChops.darker(ImageChops.darker(red, green), blue)
-    ink = low.point(lambda value: 255 if value < _WHITE else 0)
+    ink = low.point(lambda value: 255 if value < _PAPER else 0)
     reach = max(3, round(_GAP * max(design.size))) | 1
     framed = Image.new("L", (design.width + 2 * reach, design.height + 2 * reach))
     framed.paste(ink, (reach, reach))

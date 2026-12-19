@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 from sketch2life.application.video_pipeline.ports import VideoPipelineError
+from sketch2life.domain.drawn_part_words import LESSON_PART_WORDS
 from sketch2life.domain.drawn_text_check import (
     DrawnText,
     ExpectedDrawnText,
@@ -30,7 +31,11 @@ from sketch2life.domain.layer_rig import (
 )
 from sketch2life.domain.layer_scene import INVITATION_TEXT, Box, Event, LayerScene
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.core.backdrop import Backdrop
+from sketch2life.infrastructure.story_video.layers.core.backdrop import (
+    Backdrop,
+    drawn_backdrop,
+    painted_backdrop,
+)
 from sketch2life.infrastructure.story_video.layers.core.bend import (
     BIRD_WALK,
     WALKING_RIGS,
@@ -42,7 +47,12 @@ from sketch2life.infrastructure.story_video.layers.core.bend import (
 from sketch2life.infrastructure.story_video.layers.core.daylight import Daylight, daylit
 from sketch2life.infrastructure.story_video.layers.core.mouth import find_mouth
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.picture_library import (
+    PictureLibrary,
+    current_subject,
+)
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
+    _SAFE,
     _TAUGHT,
     Rect,
     _Crossing,
@@ -50,7 +60,7 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _landmark,
 )
 from sketch2life.infrastructure.story_video.layers.core.rig import Rig, build_rig
-from sketch2life.infrastructure.story_video.layers.core.setting import Placed, Setting, is_toy
+from sketch2life.infrastructure.story_video.layers.core.setting import VIEW_SIZE, Placed, Setting, is_toy
 from sketch2life.infrastructure.story_video.layers.core.stage import default_background, draw_effect
 from sketch2life.infrastructure.story_video.layers.core.water import (
     _water_band as _water_band,
@@ -58,7 +68,8 @@ from sketch2life.infrastructure.story_video.layers.core.water import (
 from sketch2life.infrastructure.story_video.layers.core.water import (
     _water_band_level as _water_band_level,
 )
-from sketch2life.infrastructure.story_video.layers.core.water import _water_level
+from sketch2life.infrastructure.story_video.layers.core.water import _water_level, _water_span
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird import rendering as renderer_bird
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import (
     split_wings,
@@ -86,18 +97,34 @@ from sketch2life.infrastructure.story_video.layers.families.swimmer import (
 from sketch2life.infrastructure.story_video.layers.families.vehicle import (
     rendering as renderer_vehicle,
 )
+from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import (
+    add_gear,
+    altitude,
+)
 from sketch2life.infrastructure.story_video.layers.families.vehicle.story import (
     VehicleRide,
     draw_lamps,
+)
+from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import (
+    draw_tracks,
+    draw_wagons,
+)
+from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import (
+    dock_at,
+    on_deck,
+    plume,
+    smoke,
+    steam,
+    wind_in_sail,
 )
 from sketch2life.infrastructure.story_video.layers.scene import crossing as renderer_crossing
 from sketch2life.infrastructure.story_video.layers.scene import labels as renderer_labels
 from sketch2life.infrastructure.story_video.layers.scene import posing as renderer_posing
 from sketch2life.infrastructure.story_video.layers.scene import route as renderer_route
 from sketch2life.infrastructure.story_video.layers.scene import teaching as renderer_teaching
+from sketch2life.infrastructure.story_video.layers.scene.gestures import amount_at
 from sketch2life.infrastructure.story_video.layers.scene.labels import _YELLOW as _YELLOW
 from sketch2life.infrastructure.story_video.layers.scene.posing import _WITH_PICTURE
-from sketch2life.infrastructure.story_video.layers.scene.ride_story import RideStory
 from sketch2life.infrastructure.story_video.layers.scene.set_pieces import (
     ground_contacts,
     kind_of,
@@ -111,6 +138,7 @@ from sketch2life.infrastructure.story_video.layers.scene.subject_look import (
     _window,
     sized_subject,
 )
+from sketch2life.infrastructure.story_video.layers.scene.told_story import ToldStory
 from sketch2life.infrastructure.story_video.layers.scene.transitions import (
     _PAN_BAND,
     SceneEdge,
@@ -124,7 +152,8 @@ from sketch2life.infrastructure.story_video.typography import (
 )
 
 _REVEAL_MS: Final = 650
-_PAN_MS: Final = 900  # the picture slides to the next place over this long on each side of a cut
+_PAN_MS: Final = 380  # the picture slides to the next place over this long on each side of a cut
+_TAG_MS: Final = 1_200  # a word tag stays on screen this long
 _CLOSING_FADE_MS: Final = 900  # the last picture of a story goes dark over this long
 _FLOWER_SWAY: Final = 4.0  # degrees to either side
 _CAMERA_MS: Final = 1_100  # the camera takes this long to come near, and to go back
@@ -134,6 +163,18 @@ _BOAT_LEAST: Final = 0.35  # the share of its rolling a boat keeps when the fram
 _GROUND: Final = 0.80  # the feet stand above the captions
 _FLIGHT_MS: Final = 1_000  # a traveller leaves by one edge, or comes in by the other
 _CUT_SHARE: Final = 0.25  # the end of that time, the picture empty while the place changes
+
+
+def _flight_sky(size: tuple[int, int]) -> Image.Image:
+    """The sky a plane climbs into: the library's sky plate (never drawn in code)."""
+
+    plate = PictureLibrary(subject=current_subject()).background("sky_clouds", "day")
+    if plate is None:
+        return drawn_backdrop("sky", size).at(0)  # reported missing
+    return painted_backdrop(plate, 0.9, size, "sky").at(0)
+
+
+_PLACE_BLEND: Final = 0.35  # of a crossing's time next to the cut, when two places blend
 # A walker steps round a flat thing on its way (``_stepped_round``): how far before the middle
 # of the walker its feet reach (of its width), and how far in front of the thing its feet pass
 # (of the picture's height). Which things lie flat is the plan's to say (``SceneEdge.ahead``).
@@ -223,6 +264,38 @@ def _upper_outline(prop: Image.Image, wide: int) -> np.ndarray | None:
 
 
 _BRAKE_END_MS: Final = 1_400  # the brake light shows as the last scene ends
+
+
+_TRAIN_ROLL: Final = 0.06  # of the picture's width, each second: its wheels roll by this
+_TRAIN_VIEW: Final = 1.55  # the backdrop enlarged by at most this: the country goes by in one pass
+_BRAKE_FROM: Final = 0.25  # of the last scene: the train brakes from here
+_BRAKE_SPAN: Final = 0.45  # of the last scene: and has stopped after this long
+
+
+def scenery_goes_right(facing: str | None) -> bool:
+    """Which way the country goes by a vehicle that rides with the camera: opposite to the way
+    it travels, and it travels the way it faces. A left-facing vehicle goes left, so the
+    scenery goes right; a right-facing one has it going left."""
+
+    return facing == "left"
+
+
+def _rolled(
+    picture: Image.Image, share: float, *, to_right: bool, ground: float = 1.0,
+    view: float = _TRAIN_VIEW,
+) -> Image.Image:
+    """The backdrop going by a train, ``share`` (0-1) of the way through its scene: a window
+    sliding across the picture enlarged by ``_TRAIN_VIEW``. One painting, never tiled or
+    mirrored, so no seam and no thing doubled; the cut to the next scene starts a new pass.
+    ``ground`` (of the height) is the line that stays where it was: the rails under the wheels."""
+
+    width, height = picture.size
+    wide, tall = round(width * view), round(height * view)
+    big = picture.resize((wide, tall), Image.Resampling.BICUBIC)
+    share = min(max(share, 0.0), 1.0)
+    left = round((wide - width) * (1.0 - share if to_right else share))
+    top = round(ground * height * (view - 1))  # its ground line (the rails) stays put
+    return big.crop((left, top, left + width, top + height))
 
 
 class LayerRenderer:
@@ -359,6 +432,22 @@ class LayerRenderer:
                 self.profile = drawn_profile(art.image, head_masks[0])
         self._walks: list[tuple[int, float, Walk]] = []  # start ms, walked before, walk
         self._on_ground = False
+        self.lamps = True  # a train has no head and tail lamps to light
+        self.sailboat = False
+        self.boat_load = (False, False, False)
+        self.fish_swims = False
+        self.rig: dict | None = None  # the fixed joints of a drawing (0-1000), when it fits one
+        self._ground_now: float | None = None  # a plane's gear, 1 down on the runway, 0 drawn up
+        self.big_ears = False  # an elephant's ears: its "tai" points at the middle of the ear
+        # The frames of a character sheet's motion, facing left and aligned; played only where
+        # code has nothing to move (a bird's wing beat with no wing cut).
+        self.cycle: tuple[Image.Image, ...] = ()
+        self.plane_gear = False
+        self.taxis = False  # an aeroplane: on its wheels until it takes off
+        self.train = False
+        self.train_kind: str | None = None
+        self.wagon_art: Image.Image | None = None
+        self.wagons = False
         self._lift = 0  # pixels the subject stands higher, to leave room for a row of numbers
         self._setting: Setting | None = None
         self._after = 0.0  # share of the scene before the subject sets off
@@ -415,7 +504,7 @@ class LayerRenderer:
         self._headings: dict[int, int] = {}  # which way it went in each step of the scene
         self.report = RenderReport(rig=self._rig_status)
         # A vehicle's journey over this scene: additions to it, or the whole told picture.
-        self.ride: VehicleRide | RideStory | None = None
+        self.ride: VehicleRide | ToldStory | None = None
 
     @property
     def _stage_walk(self) -> tuple[float, Walk] | None:
@@ -454,6 +543,8 @@ class LayerRenderer:
     _lean = staticmethod(renderer_posing._lean)
 
     _surge = renderer_vehicle._surge
+    _add_plane_gear = staticmethod(add_gear)
+    _wind_in_sail = staticmethod(wind_in_sail)
     _swum = renderer_swimmer._swum
     _swim_float = renderer_swimmer._swim_float
     _fin_beat = renderer_swimmer._fin_beat
@@ -493,6 +584,7 @@ class LayerRenderer:
     _beside_things = renderer_route._beside_things
 
     _path = renderer_route._path
+    _swim_target = renderer_route._swim_target
 
     _resumed = renderer_route._resumed
 
@@ -524,7 +616,16 @@ class LayerRenderer:
     ) -> Image.Image:
         """The subject with its moving parts as they are at this instant."""
 
+        fixed = rig_motion.posed(self, walking, seconds, dx, envelope, ground=self._ground_now)
+        if fixed is not None:
+            return fixed  # posed by the fixed joints of its drawing (RIG_SPEC)
         rig = self._rig
+        if self.taxis and (rig is None or rig.family != "wheels"):
+            return self._subject
+        if self._family == "wheels" and not isinstance(rig, BendingRig):
+            layer = self._subject if rig is None else rig.rolling(dx)
+            lift, _pitch = self._sprung
+            return self._breathing(layer, lift / max(1, self.size[0] / 320), seconds)
         if rig is None:
             return self._subject
         if rig.family in WALKING_RIGS:
@@ -560,7 +661,7 @@ class LayerRenderer:
             wave = envelope if action in (None, "wave") else 0.0
             return rig.person_motion(seconds, step, wave, bent=bent)
         strength *= envelope
-        if rig.family == "swim" and self._setting is not None:
+        if rig.family == "swim":
             seconds, strength = self._fin_beat(seconds, strength)
         if isinstance(rig, BendingRig):
             return rig.waving(seconds, strength, bent=bent)
@@ -602,11 +703,54 @@ class LayerRenderer:
             event.template in _TAUGHT for event in scene.events
         ):
             setting = replace(setting, stage=replace(setting.stage, action="stay", goal=None))
+        if (
+            setting is not None and self._family == "swim" and setting.pan[0] != setting.pan[1]
+            and setting.stage.action in ("go_to", "cross")
+        ):
+            # A swimmer goes to a thing laid out in the picture: the camera does not carry the
+            # thing away from it, so it is reached and stays beside it.
+            setting = replace(setting, pan=(setting.pan[0], setting.pan[0]))
         self._setting, self._after, self._lift = setting, 0.0, 0
-        if self._family == "boat" and setting is not None:
-            self._water_y = _water_level(setting.backdrop)
+        self._water_bounds = None
+        self._water_span = (0.0, 1.0)
+        if self._family in ("boat", "swim"):
+            backdrop = self._backdrop if setting is None else setting.backdrop
+            if backdrop is not None:
+                band = _water_band(backdrop)
+                if band is not None:
+                    zoom = 1.0 if setting is None else setting.zoom
+                    ground = backdrop.ground_y
+                    top, bottom = (ground + (edge - ground) * zoom for edge in band)
+                    self._water_bounds = (max(_SAFE, top), min(1 - _SAFE, bottom))
+                    self._water_span = _water_span(backdrop, band)
+                    self._water_y = sum(self._water_bounds) / 2
+                else:
+                    self._water_y = backdrop.ground_y
         self._spots: dict[tuple[int, str], tuple[int, float, int]] = {}  # a label's places
         self._on_ground = self._standing(scene)
+        self._walker_height = None
+        if setting is not None and self._family in ("person", "legs") and not self._walking_bird:
+            houses = [
+                thing for thing in setting.things
+                if {"house", "building"} & set(thing.name.casefold().replace(" ", "_").split("_"))
+            ]
+            if houses:
+                house = max(houses, key=lambda thing: thing.picture.height)
+                height = (house.doorway.door[3] - house.doorway.door[1] if house.doorway
+                          else renderer_posing.house_door_height(house.picture))
+                person = self._family == "person"
+                # A house drawn far off must not shrink who the story is about to a speck.
+                self._walker_height = max(
+                    height * (0.95 if person else 0.75), self.size[1] * (0.4 if person else 0.22),
+                )
+        if setting is not None and self._family in ("person", "legs") and not self._walking_bird:
+            # A plate drawn at a wider world scale than the subject's own (a dog at the big front
+            # gate) shows it smaller, by the one world scale table.
+            shrunk = setting.subject_size / VIEW_SIZE[setting.stage.view]
+            if shrunk < 0.999:
+                target = self._subject.height * shrunk
+                self._walker_height = (target if self._walker_height is None
+                                       else min(self._walker_height, target))
         if setting is not None:
             scene = self._taught_first(scene)
         events = []
@@ -639,7 +783,7 @@ class LayerRenderer:
                 event = replace(event, boxes=tuple(boxes))
             events.append(event)
         scene = replace(scene, events=tuple(events))
-        self._lift = self._room_for_numbers(scene)
+        self._lift = 0 if self.taxis or self.train else self._room_for_numbers(scene)
         return scene
 
     def frames(
@@ -671,7 +815,7 @@ class LayerRenderer:
         ms = (count - 1) * 1000 / self.fps
         return self._through_camera(self._frame(scene, ms, self.report.motion_scale), scene, ms)
 
-    def _told(self, story: RideStory, ms: float) -> Image.Image:
+    def _told(self, story: ToldStory, scene: LayerScene, ms: float) -> Image.Image:
         """A frame of a ride story: it paints its whole picture."""
 
         picture = story.frame(ms)
@@ -685,7 +829,39 @@ class LayerRenderer:
         report.subject_boxes.append(box)
         if box[0] < 0 or box[1] < 0 or box[2] > self.size[0] or box[3] > self.size[1]:
             report.outside_frame += 1
+        self._story_words(picture, box, story.facing_right, scene, ms)
         return picture
+
+    def _story_words(
+        self, picture: Image.Image, box: tuple[int, int, int, int], facing_right: bool,
+        scene: LayerScene, ms: float,
+    ) -> None:
+        """A lesson's own part word over a frame a story painted, beside who carries it."""
+
+        active = [
+            event for event in scene.events
+            if event.template == "part" and event.label in LESSON_PART_WORDS
+            and event.start_ms <= ms < event.end_ms
+        ]
+        wide, tall = box[2] - box[0], box[3] - box[1]
+        if not active or wide <= 0 or tall <= 0:
+            return
+        draw = ImageDraw.Draw(picture)
+        self._shown_picture = picture
+        # Only the box of what a story painted is known, not its outline: the line to the part
+        # is drawn whole (over the drawing too) and ends on its dot.
+        silhouette = Image.new("L", (wide, tall), 0)
+        for event in active:
+            across, down = renderer_labels._word_spot(self, event.label)
+            if facing_right:
+                across = 1 - across
+            self._label_event = event
+            self._label_landmark(
+                draw, event.label, 0, (box[0] + across * wide, box[1] + down * tall),
+                silhouette, (box[0], box[1]), subject=box,
+                size=max(14, round(self.size[1] * renderer_labels._PART_WORD)),
+            )
+        self._label_event = None
 
     def _camera_zoom(self, scene: LayerScene, ms: float) -> float:
         """How far the picture is enlarged at this moment. The camera moves in after the scene
@@ -698,6 +874,8 @@ class LayerRenderer:
             return 1.0
         if self._family == "wings" and (not self._bird or setting.stage.action == "leave"):
             return 1.0
+        if self._swim_target() is not None:
+            return 1.0  # the thing it swims to stays where it is laid out, in view beside it
         if scene.reveal or scene.invitation or any(e.template != "move" for e in scene.events):
             return 1.0
         near = _ease((ms - self._entry_end - _CAMERA_WAIT_MS) / _CAMERA_MS)
@@ -877,6 +1055,12 @@ class LayerRenderer:
         column = drawn.crop((x, 0, x + 1, drawn.height)).getbbox()
         return (left + x + 0.5) / width, (top + (column[1] + column[3]) / 2) / height
 
+    @property
+    def _tracks_subject(self) -> bool:
+        if self._family == "swim" and self._swim_target() is not None:
+            return False  # it swims across the picture to the thing it is told to reach
+        return self.train or self.taxis or self._family in ("boat", "swim")
+
     def _standing(self, scene: LayerScene) -> bool:
         """Does the subject of this scene stand on the backdrop's ground?"""
 
@@ -890,8 +1074,20 @@ class LayerRenderer:
             return self._setting is not None and self._setting.stage.action == "play"
         if self._family in ("swim", "boat"):
             return False
-        family = None if self._rig is None else self._rig.family
+        if self.train:
+            return True
+        if self.taxis:
+            if self._setting is None:
+                return place != "sky" and scene.motion != "float"
+            return place in ("airport", "road")
+        family = self._family if self._rig is None else self._rig.family
         return grounded(scene.motion, family, place)
+
+    def _altitude(self, scene: LayerScene, ms: float) -> float:
+        setting = self._setting
+        if not self.taxis or setting is None:
+            return 0.0
+        return altitude(setting.stage.place, setting.stage.action, ms, self._last_ms(scene))
 
     def _shadow(self, picture: Image.Image, shown: Rect, opacity: float) -> None:
         """A soft patch on the ground under the subject, smaller the higher it is."""
@@ -952,13 +1148,13 @@ class LayerRenderer:
 
     def scene_edge(
         self, scene: LayerScene, setting: Setting, *, end: bool, dry: bool = False,
-        without: frozenset[str] = frozenset(),
+        without: frozenset[str] = frozenset(), start_ms: int = 0,
     ) -> SceneEdge:
         """The picture and the subject's place where a scene ends or begins. ``dry``: with no
         rain in it, for a blend to a scene where it does not rain.
         """
 
-        scene, _ = self._ready(scene, setting)
+        scene, _ = self._ready(scene, setting, start_ms=start_ms)
         ms = self._last_ms(scene) if end else 0.0
         limit = self.report.motion_scale
         layer, x, y, _ = self._pose(scene, ms, limit)
@@ -1139,10 +1335,7 @@ class LayerRenderer:
         *, ended: bool = False, dry: bool = False, without: frozenset[str] | None = None,
     ) -> Image.Image:
         setting = self._setting
-        progress = ms / scene.duration_ms
-        if setting is not None and setting.travel:
-            # The picture goes along only while the subject does.
-            progress = self._picture_share(scene, ms)
+        progress = self._scenery_progress(scene, ms)
         ahead: frozenset[str] = frozenset()
         if without is None:
             # While a walker goes on through a cut, some things are drawn over the two
@@ -1160,14 +1353,24 @@ class LayerRenderer:
         # What the things on the ground cover in this picture (the ground strip leaves it be).
         self._props_cover = Image.new("L", self.size, 0) if setting is not None else None
         if setting is not None:
-            picture = setting.behind(ms / 1000, progress)
+            seconds = ms / 1000 + (self._start_seconds if self._tracks_subject else 0)
+            picture = setting.behind(seconds, progress)
+            if self.train:  # the camera rides with it, so the country goes by
+                begun = self._train_clock(scene, 0.0)
+                gone = self._train_clock(scene, ms) - begun
+                whole = max(1e-6, self._train_clock(scene, float(scene.duration_ms)) - begun)
+                picture = _rolled(picture, gone / whole,
+                                  to_right=scenery_goes_right(self._facing),
+                                  ground=setting.backdrop.ground_y,
+                                  view=1.0 + self._train_speed(scene) * whole)
         elif self._backdrop is None:
             picture = self._background.copy()
         else:
             picture = self._backdrop.at(ms / 1000)
         held = max((_window(ms, e.start_ms, e.end_ms) for e in scene.events), default=0.0)
         effect = "rain" if setting is not None and setting.rain else scene.effect
-        if setting is None or not setting.painted or effect not in _DECORATION:
+        # Over a painted place nothing is drawn in code but rain: no stray marks on the picture.
+        if setting is None or not setting.painted or effect == "rain":
             strength = 1.0 - 0.65 * held
             if effect == "rain":
                 strength = 0.0 if dry else strength * self._rain_left(scene, ms)
@@ -1336,19 +1539,74 @@ class LayerRenderer:
         shadow = shadow.filter(ImageFilter.GaussianBlur(max(1.5, 0.8 * flat)))
         picture.paste((30, 45, 48), (0, 0), shadow)
 
+    def _train_clock(self, scene: LayerScene, ms: float) -> float:
+        """How long the train has run (seconds at full pace): it runs on through the story and
+        brakes to a stop in the last scene, where it has come to where it goes."""
+
+        now = self._start_seconds + ms / 1000
+        if not scene.is_last:
+            return now
+        length = scene.duration_ms / 1000
+        brake = self._start_seconds + _BRAKE_FROM * length
+        span = max(0.5, _BRAKE_SPAN * length)
+        gone = min(max(now - brake, 0.0), span)
+        return min(now, brake) + gone - gone * gone / (2 * span)
+
+    def _train_way(self, scene: LayerScene, ms: float) -> float:
+        """How far (pixels) the train has gone: as far as the country has rolled by."""
+
+        begun = self._train_clock(scene, 0.0)
+        return self.size[0] * (
+            _TRAIN_ROLL * begun + self._train_speed(scene) * (self._train_clock(scene, ms) - begun)
+        )
+
+    def _train_speed(self, scene: LayerScene) -> float:
+        """How fast the train goes in this scene (of the picture's width a second): the pace of
+        its wheels is the pace of the country, so a long scene goes by slower rather than
+        run out of picture."""
+
+        begun = self._train_clock(scene, 0.0)
+        whole = max(1e-6, self._train_clock(scene, float(scene.duration_ms)) - begun)
+        return min(_TRAIN_ROLL, (_TRAIN_VIEW - 1.0) / whole)
+
+    def _scenery_progress(self, scene: LayerScene, ms: float) -> float:
+        setting = self._setting
+        if setting is not None and self._tracks_subject:
+            direction = -1 if setting.mirrored else 1
+            return .5 + direction * .5 * math.tanh((self._start_seconds + ms / 1000 - 12) / 12)
+        if setting is not None and self._family in ("legs", "person"):
+            start, end = setting.pan
+            if start != end:
+                first = self._way(scene, 0)[0]
+                last = self._way(scene, self._last_ms(scene))[0]
+                if abs(last - first) < 1e-6:
+                    return 0.0
+                share = min(max((self._way(scene, ms)[0] - first) / (last - first), 0.0), 1.0)
+                edge = 0.5 / setting.zoom + setting.horizontal_inset
+                near = min(max(start, edge), 1 - edge)
+                far = min(max(end, edge), 1 - edge)
+                return (near + share * (far - near) - start) / (end - start)
+        if setting is not None and setting.travel:
+            return self._picture_share(scene, ms)
+        return ms / scene.duration_ms
+
     def _frame(self, scene: LayerScene, ms: float, limit: float) -> Image.Image:
         self._text_ms = ms
-        if isinstance(self.ride, RideStory):
-            return self._told(self.ride, ms)
+        if isinstance(self.ride, ToldStory):
+            return self._told(self.ride, scene, ms)
         setting = self._setting
-        progress = (
-            self._picture_share(scene, ms) if setting and setting.travel
-            else ms / scene.duration_ms
-        )
+        progress = self._scenery_progress(scene, ms)
         crossing = self._entry if ms < self._entry_end else None
         if self._exit is not None and ms > self._exit.start:
             crossing = self._exit
         picture = self._scenery(scene, ms, limit, crossing)
+        if self.taxis and setting is not None and setting.stage.place == "airport":
+            high = self._altitude(scene, ms)
+            if high:
+                sky = setting._kept.get("flight_sky")
+                if sky is None:
+                    sky = setting._kept["flight_sky"] = _flight_sky(self.size)
+                picture = Image.blend(picture, sky, _ease(high))
         scenery_light = picture.convert("L").resize((32, 18)) if self._backing is None else None
         scenery_colour = picture.resize((32, 18)) if self._backing is None else None
         push, share = self._push_at(scene, ms)
@@ -1356,6 +1614,17 @@ class LayerRenderer:
             picture = Image.blend(picture, push.scenery, share)
         picture = self._carried_over(ms, self._panned(scene, ms, picture), crossing)
         ride = self.ride
+        dock, people, boxes = self.boat_load
+        if dock and setting is not None:
+            bank = self._water_bounds[0] if self._water_bounds else .46
+            dock_at(picture, bank, setting.shift(progress), people=people, boxes=boxes)
+        if self.train:
+            ground = setting.backdrop.ground_y if setting else (
+                self._backdrop.ground_y if self._backdrop else _GROUND
+            )
+            draw_tracks(picture, round(ground * self.size[1] - self._lift),
+                        setting.shift(progress) if setting else 0,
+                        setting.stage.place if setting else None)
         if ride is not None and ride.sunset:
             picture = ride.evening(picture, ms)
         introducing = ride is not None and ride.introducing(ms)
@@ -1363,6 +1632,7 @@ class LayerRenderer:
             event for event in scene.events if event.start_ms <= ms < event.end_ms
         ]
         bent: list[tuple[Bend, Source]] = []
+        self._part_pose_known = True
         layer, x, y, corner = (
             self._pose(scene, ms, limit, bent=bent if active else None)
             if crossing is None else self._crossing_pose(crossing, ms)
@@ -1373,7 +1643,7 @@ class LayerRenderer:
             lower = round(self._stepped_round(ms, crossing, layer, x))
             y, corner = y + lower, (corner[0], corner[1] + lower)
             self._feet_now += lower
-        if self._family == "legs" and self._on_ground and self._flat:
+        if self._family in ("legs", "person") and self._on_ground and self._flat:
             lower = round(self._round_lying(layer, x))
             y, corner = y + lower, (corner[0], corner[1] + lower)
             self._feet_now += lower
@@ -1423,13 +1693,32 @@ class LayerRenderer:
                 ride.base = float(y + (solid[3] if solid else layer.height))
             ride.draw_bridge(picture)
             layer, x, y = ride.on_deck(layer, x, y, self.size)
+        if self.wagons and not rig_motion.draw_consist(self, picture, (x, y),
+                                                       self._facing == "left"):
+            solid = layer.getbbox() or (0, 0, layer.width, layer.height)
+            engine = (x + solid[0], y + solid[1], x + solid[2], y + solid[3])
+            draw_wagons(picture, engine, self._facing == "left", kind=self.train_kind or "train",
+                        art=self.wagon_art)
+        layer, x, y = rig_motion.with_rider(self, layer, x, y)
         if introducing:
             assert ride is not None
-            picture, layer, x, y = ride.intro(picture, layer, x, y, ms)
+            picture, layer, x, y = ride.intro(picture, layer, x, y, ms, grounded=self.train)
         box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
+        # Teaching masks use the original rig coordinates throughout the scene.
+        if self._walker_height is not None and not any(e.template in _TAUGHT for e in scene.events):
+            scale = self._walker_height / max(1, self._subject.height)
+            if scale < 1:
+                centre, sole = x + layer.width / 2, y + box[3]
+                layer = layer.resize(
+                    (max(1, round(layer.width * scale)), max(1, round(layer.height * scale))),
+                    Image.Resampling.LANCZOS,
+                )
+                box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
+                x, y = round(centre - layer.width / 2), sole - box[3]
         shown: Rect = (x + box[0], y + box[1], x + box[2], y + box[3])
-        for event in active:
-            self._behind(picture, event, ms, shown, corner, bent, layer, (x, y))
+        if self._part_pose_known:
+            for event in active:
+                self._behind(picture, event, ms, shown, corner, bent, layer, (x, y))
         # A subject that walks into the first picture is not faded in as well.
         opacity = (
             _ease(ms / _REVEAL_MS)
@@ -1460,7 +1749,7 @@ class LayerRenderer:
             picture.paste((255, 250, 236), (x - _BACKING_PAD, y - _BACKING_PAD), glow)
         self._shadow_patch = None
         # On the bridge the deck carries it: no second flat shadow under it.
-        grounded_now = (self._on_ground and not introducing
+        grounded_now = (self._on_ground and self._altitude(scene, ms) == 0 and not introducing
                         and not (ride is not None and ride.bridge))
         if grounded_now and opacity > 0 and shown[0] < self.size[0] and shown[2] > 0:
             footing = shown
@@ -1473,15 +1762,40 @@ class LayerRenderer:
             self._shadow(picture, footing, opacity * self._home_shadow)
             if self._walking_bird:  # on two thin legs: the toes touch apart from the body
                 self._foot_shadows(picture, layer, (x, y), opacity * self._home_shadow)
-        if self._family == "boat" and setting is not None and limit:
+        if self._family == "boat" and setting is not None and limit and not introducing:
             self._wake(picture, shown, ms, opacity)
         picture.paste(layer, (x, y), layer)
+        rolling = self._train_clock(scene, ms) - self._train_clock(scene, ms - 100) > 0.02
+        if self.train_kind == "train" and not introducing and rolling:  # none once it has stopped
+            top = rig_motion.chimney(self)
+            if top is not None:  # out of the drawn chimney's top
+                puff_at = (x + top[0], y + top[1])
+            else:
+                funnel = shown[0] + (.24 if self._facing == "left" else .76) * (
+                    shown[2] - shown[0])
+                puff_at = (funnel, shown[1] + .25 * (shown[3] - shown[1]))
+            plume(picture, puff_at, self._train_clock(scene, ms), self._facing == "left")
+        called = amount_at(setting.gestures, ms, "call") if setting is not None else 0.0
+        if self.train_kind == "train" and not introducing and called > 0.05:
+            top = rig_motion.chimney(self)
+            whistle_at = (x + top[0], y + top[1]) if top is not None else (
+                shown[0] + (.24 if self._facing == "left" else .76) * (shown[2] - shown[0]),
+                shown[1] + .25 * (shown[3] - shown[1]))
+            blown = max((start for start, end, name in (setting.gestures if setting else ())
+                         if name == "call" and start <= ms <= end), default=ms)
+            steam(picture, whistle_at, called, self._facing == "left", (ms - blown) / 1000)
+        if self._family == "boat" and not introducing:
+            if not self.sailboat:
+                smoke(picture, ((shown[0] + shown[2]) / 2, shown[1]),
+                      self._start_seconds + ms / 1000, self._facing == "left")
+            if not dock and (people or boxes):
+                on_deck(picture, shown, people=people, boxes=boxes, left=self._facing == "left")
         if setting is not None and any(
             thing.carried or (thing.picked and thing.name in self._taken)
             for thing in setting.things
         ):
             self._carried(picture, layer, (x, y))
-        if self._on_ground and not introducing and not (ride is not None and ride.bridge):
+        if self._on_ground and not self.train and not introducing and not (ride is not None and ride.bridge):
             if setting is not None:
                 front = setting.front(progress)
                 # While the picture goes by, the ground under the feet is two places faded into
@@ -1508,7 +1822,7 @@ class LayerRenderer:
             elif self._backdrop is not None and self._backdrop.front is not None:
                 front_layer = self._backdrop.front
                 picture.paste(front_layer, (0, 0), front_layer)
-        if setting is not None:
+        if setting is not None and not introducing:
             self._helpings(picture, ms)
             self._over_subject(picture, ms)
         for event in active:
@@ -1519,12 +1833,20 @@ class LayerRenderer:
             silhouette = layer.getchannel("A")
             for event in active:
                 self._label_event = event
+                if not self._part_pose_known and event.template in _TAUGHT:
+                    continue
                 if self._leg_count(event) and event.boxes:
                     self._leg_badges(picture, event, ms, shown, corner, bent)
                 else:
+                    # A word tag for a part or an action is read, then leaves the picture.
+                    self._tag_gone = (
+                        event.template in ("part", "move") and not event.count
+                        and ms - event.start_ms >= _TAG_MS
+                    )
                     self._explain(
                         draw, scene, event, ms, shown, corner, bent, silhouette, (x, y),
                     )
+                    self._tag_gone = False
         self._label_event = None
         if ride is not None:
             last = scene.is_last
@@ -1534,9 +1856,9 @@ class LayerRenderer:
             if last and ms > scene.duration_ms - _BRAKE_END_MS:
                 braking = 1.0
             head = min(1.0, ms / (scene.duration_ms * 0.4)) if ride.sunset else 0.0
-            if not ride.introducing(ms):
+            if not introducing and self.lamps and not self._tracks_subject and self._family == "wheels":
                 draw_lamps(picture, layer, (x, y), head=head, brake=braking)
-        if (crossing is None and scene.invitation
+        if (crossing is None and not introducing and scene.invitation
                 and scene.invitation[0] <= ms < scene.invitation[1]):
             self._label(draw, INVITATION_TEXT, rest or shown, rest or shown)
         report = self.report
@@ -1627,11 +1949,14 @@ class LayerRenderer:
             share = ms / self._entry_end
             if before.direction and self._entry is None:
                 share = min(share / _CUT_SHARE, 1.0)
+            # The two places are seen through each other only close to the cut (no long ghost).
+            share = min(share / _PLACE_BLEND, 1.0)
             return before, 1 - _ease(0.5 + 0.5 * share)
         if after is not None and self._exit_start is not None and ms >= self._exit_start:
             share = (ms - self._exit_start) / max(1, self._last_ms(scene) - self._exit_start)
             if after.direction and self._exit is None:
                 share = max(0.0, 1 - (1 - share) / _CUT_SHARE)
+            share = max(0.0, 1 - (1 - share) / _PLACE_BLEND)
             return after, _ease(0.5 * share)
         return None, 0.0
 

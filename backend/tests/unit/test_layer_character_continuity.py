@@ -17,6 +17,7 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersSceneRenderer,
 )
 
+pytestmark = pytest.mark.usefixtures("without_opening")
 
 def _jobs(actions, size):
     drawing = Image.new("RGB", (220, 140), "white")
@@ -31,7 +32,7 @@ def _jobs(actions, size):
     )
     words = tuple(
         SceneWords(
-            i, "Đậu lên bông hoa." if action == "land_on" else "",
+            i, {"land_on": "Đậu lên bông hoa.", "leave": "Chiều xuống."}.get(action, ""),
             proposed=Proposal(place="garden", light="evening" if action == "leave" else "day",
                               action="stay" if action == "land_on" else action),
             directed=True,

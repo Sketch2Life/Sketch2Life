@@ -94,6 +94,13 @@ def shared_views(
                 shown = tuple(things) if light == first.stage.light else tuple(
                     replace(thing, picture=graded(thing.picture, light)) for thing in things
                 )
+                # A thing is in the picture from the scene that first names it (its cue), at
+                # the place the shared view gives it: never before the story comes to it.
+                told = frozenset(
+                    thing.name for earlier in settings[start:index + 1] if earlier is not None
+                    for thing in earlier.things
+                )
+                shown = tuple(thing for thing in shown if thing.name in told)
                 views[index] = SharedView(
                     shown, first.zoom, first.pan, first.camera, first.horizontal_inset,
                 )

@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from sketch2life.domain.layer_scene import Event, LayerScene
+from sketch2life.domain.drawn_part_words import LESSON_PART_WORDS
+from sketch2life.domain.layer_scene import Beat, Event, LayerScene
 from sketch2life.infrastructure.story_video.layers.core.bend import Bend, Source
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
-    _LABEL_FLOOR,
     _ORANGE,
     _TAUGHT,
     Rect,
@@ -24,10 +28,94 @@ from sketch2life.infrastructure.story_video.layers.families.plant import renderi
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
-_PART_LANDMARKS: Final = {
-    "body": (0.58, 0.56), "tail": (0.91, 0.40),
-    "tai": (0.19, 0.15), "mũi": (0.06, 0.36),
-}
+_PART_LANDMARKS: Final = ("body", "tail", "tai", "mũi")
+
+
+_SWIM_WORDS = re.compile(r"\b(bơi|swims?|swimming)\b")
+_FIN_WORDS = re.compile(r"\bvây\b")
+_SAIL_WORDS = re.compile(r"\b(cánh buồm|buồm|sails?|sailing)\b")
+
+
+def water_words(scene: LayerScene, beats: Sequence[Beat], family: str | None) -> LayerScene:
+    """Give a spoken action a badge when the lesson has supplied only a name beat."""
+    if family not in ("swim", "boat"):
+        return scene
+    pattern = _SWIM_WORDS if family == "swim" else _SAIL_WORDS
+    badges = []
+    for beat in beats:
+        found = pattern.search(beat.text.casefold())
+        if found is None or any(
+            event.template != "name"
+            and event.start_ms < beat.end_ms and event.end_ms > beat.start_ms
+            for event in scene.events
+        ):
+            continue
+        label = {"swims": "swim", "swimming": "swim", "sails": "sail",
+                 "sailing": "sail"}.get(found[0], found[0])
+        start, end = _word_window(beat, found[0], scene.duration_ms)
+        if end > start:
+            badges.append(Event("move", start, end, label, motion=scene.motion))
+    if family == "swim":
+        # A fin the words name gets its word too, though the lesson's part is another one.
+        for beat in beats:
+            found = _FIN_WORDS.search(unicodedata.normalize("NFC", beat.text).casefold())
+            if found is None or any(event.label == "vây" for event in (*scene.events, *badges)):
+                continue
+            start, end = _word_window(beat, found[0], scene.duration_ms)
+            if end > start:
+                badges.append(Event("move", start, end, "vây", motion=scene.motion))
+    return replace(scene, events=tuple(sorted((*scene.events, *badges), key=lambda e: e.start_ms)))
+
+
+_WORD_LEAD_MS: Final = 150  # the word shows just before it is heard
+_WORD_READ_MS: Final = 1_200  # and stays long enough to be read, within its clause
+
+
+def _word_window(beat: Beat, word: str, duration_ms: int) -> tuple[int, int]:
+    """When an action word is heard in its clause: read from the voice where it is known, else
+    the clause's words share its time by their length. The badge shows only then, never over the
+    whole clause."""
+
+    text = unicodedata.normalize("NFC", beat.text).casefold()
+    words = re.findall(r"[^\W_]+[,:.!?]*", text)
+    bare = [item.rstrip(",:.!?") for item in words]
+    first, last = max(0, beat.start_ms), min(duration_ms, beat.end_ms)
+    if word not in bare or last <= first:
+        return first, last
+    number = bare.index(word)
+    if len(beat.words_ms) == len(words):
+        start = beat.start_ms + beat.words_ms[number][0]
+        end = beat.start_ms + beat.words_ms[number][1]
+    else:
+        sizes = [len(item) + (4 if item[-1] in ",:" else 1) for item in words]
+        start = first + (last - first) * sum(sizes[:number]) / sum(sizes)
+        end = first + (last - first) * sum(sizes[:number + 1]) / sum(sizes)
+    start = max(first, round(start) - _WORD_LEAD_MS)
+    end = min(last, max(round(end), start + _WORD_READ_MS))
+    return start, end
+
+
+def _ink_anchor(
+    silhouette: Image.Image, origin: tuple[int, int], part: Rect,
+    point: tuple[float, float],
+) -> tuple[float, float] | None:
+    ox, oy = origin
+    left, top = max(0, math.floor(part[0] - ox)), max(0, math.floor(part[1] - oy))
+    right = min(silhouette.width, math.ceil(part[2] - ox))
+    bottom = min(silhouette.height, math.ceil(part[3] - oy))
+    if left >= right or top >= bottom:
+        return None
+    pixels = silhouette.load()
+    x, y = point
+    u, v = round(x) - ox, round(y) - oy
+    if left <= u < right and top <= v < bottom and pixels[u, v] >= 128:
+        return u + ox, v + oy
+    rows, columns = np.nonzero(np.asarray(silhouette.crop((left, top, right, bottom))) >= 128)
+    if not columns.size:
+        return None
+    xs, ys = columns + left + ox, rows + top + oy
+    nearest = int(((xs - x) ** 2 + (ys - y) ** 2).argmin())
+    return int(xs[nearest]), int(ys[nearest])
 _RING_MS: Final = 2_000  # a ring points the eye, then goes
 _PART_FLOOR: Final = 0.82
 
@@ -85,6 +173,61 @@ def _explain(
                 reserved=circles,
             )
             return
+    landmark = _landmark(event.label)
+    if event.template == "part" and landmark == "mũi":
+        u, v = self._face_landmark(landmark)
+        if self._face_has_pink:
+            x, y = self._part_point(u, v, corner, None)
+            reach = max(2, self.size[1] * .006)
+            anchor = _ink_anchor(
+                silhouette, origin, (x - reach, y - reach, x + reach, y + reach), (x, y),
+            )
+            if anchor is not None:
+                self._label_landmark(draw, event.label, 0, anchor, silhouette, origin, subject=shown)
+                return
+    if self._family == "swim" and landmark in (
+        "tail", "\u0111u\u00f4i", "swim", "b\u01a1i", "fin", "v\u00e2y",
+    ):
+        left, top, right, bottom = shown
+        width = max(right - left, 1)
+        fin = landmark in ("fin", "v\u00e2y")
+        tail_left = self._facing != "left"
+        tail = (left, top, left + width * .25, bottom) if tail_left else (
+            right - width * .25, top, right, bottom,
+        )
+        point = (left + width * (.12 if tail_left else .88), (top + bottom) / 2)
+        # What the whole fish does ('bơi') points at what does it, the tail: never into the
+        # middle of the body.
+        rig = None if fin else self.rig
+        if fin:
+            # The fin on the back: the drawing's own ink nearest the top of the body's middle.
+            tail = (left + width * .25, top, left + width * .75, top + (bottom - top) * .45)
+            point = ((left + right) / 2, top)
+        if rig and "tail_base" in rig and "tail_top" in rig and "tail_bottom" in rig:
+            # The fixed joints say where: the tail is the middle of its fin, the body its middle.
+            lobes = ((rig["tail_top"][0] + rig["tail_bottom"][0]) / 2,
+                     (rig["tail_top"][1] + rig["tail_bottom"][1]) / 2)
+            spot = [(rig["tail_base"][0] + lobes[0]) / 2, (rig["tail_base"][1] + lobes[1]) / 2]
+            across = spot[0] / 1000 if self._facing != "right" else 1 - spot[0] / 1000
+            point = (left + width * across, top + (bottom - top) * spot[1] / 1000)
+            tail = (point[0] - width * .06, point[1] - (bottom - top) * .1,
+                    point[0] + width * .06, point[1] + (bottom - top) * .1)
+        anchor = _ink_anchor(silhouette, origin, tail, point)
+        if anchor is None and rig:
+            anchor = point  # the joint is the answer even where the drawing is open
+        if anchor is not None:
+            self._label_landmark(
+                draw, event.label, 0, anchor, silhouette, origin, subject=shown,
+                size=max(10, round(self.size[1] * .042)),
+            )
+        return
+    if self._family == "boat" and landmark in ("sail", "bu\u1ed3m", "c\u00e1nh bu\u1ed3m"):
+        self._part_pill(draw, event.label, shown, corner, 0, 0, silhouette, origin)
+        return
+    if event.template == "part" and event.label in LESSON_PART_WORDS and not event.boxes:
+        # Nothing was cut out for this word: it is shown where that thing is on such a subject.
+        self._part_pill(draw, event.label, shown, corner, 0, 0, silhouette, origin)
+        return
     sources = [self._part_source(box, event.label, bent) for box in event.boxes]
     if (
         self._bird and event.template == "part"
@@ -109,6 +252,16 @@ def _explain(
         self._part_rect(box, corner, source)
         for box, source in zip(event.boxes, sources, strict=True)
     ]
+    if event.template in ("part", "count") and not parts:
+        self.report.dropped_labels.add(event)
+        return
+    targets = [
+        _ink_anchor(silhouette, origin, part, ((part[0] + part[2]) / 2, (part[1] + part[3]) / 2))
+        for part in parts
+    ]
+    if parts and not all(targets):
+        self.report.dropped_labels.add(event)
+        return
     taught = shown
     stroke = max(2, self.size[1] // 120)
     if parts:
@@ -121,7 +274,6 @@ def _explain(
     grown = _ease((ms - event.start_ms) / 600)
     if parts and taught[3] > self.size[1] * _PART_FLOOR + 1:
         self.report.taught_under_captions += 1
-    landmark = _landmark(event.label)
     nearby = self._setting is not None and landmark in _PART_LANDMARKS
     ringing = ms - event.start_ms < _RING_MS
     ring: Rect | None = None
@@ -197,7 +349,10 @@ def _explain(
                     sources[number - 1],
                 )
                 start = (x + radius if side == "left" else x - radius, y)
-            end = (end[0], min(end[1], self.size[1] * _LABEL_FLOOR))
+            hit = _ink_anchor(silhouette, origin, parts[number - 1], end)
+            if hit is None:
+                continue
+            end = hit
             self.report.number_points[number] = end
             self._leader(
                 draw, (*start, *end), max(1, self.size[1] // 240), (silhouette, origin),
@@ -220,26 +375,40 @@ def _explain(
     # The spoken subject name is already captioned; keep labels for taught parts.
     if event.template == "name":
         return
-    if nearby and (event.template == "part" or (event.template == "count" and not parts)):
-        if landmark == "m\u0169i":
-            u, v = self._face_landmark(landmark)
-            if self._face_has_pink or not parts:
-                x, y = self._part_point(u, v, corner, None)
-            else:
-                x, y = (taught[0] + taught[2]) / 2, (taught[1] + taught[3]) / 2
-        elif parts:
-            x, y = (taught[0] + taught[2]) / 2, (taught[1] + taught[3]) / 2
-        else:
-            u, v = (
-                self._face_landmark(landmark)
-                if landmark == "mũi" else _PART_LANDMARKS[landmark]
-            )
-            if landmark != "mũi" and self._facing == "right":
-                u = 1 - u
-            elif (landmark != "mũi" and self._facing not in ("left", "right")
-                  and landmark in ("body", "tai")):
-                u = 0.5
-            x, y = self._part_point(u, v, corner, None)
+    if nearby and event.template == "part" and parts:
+        x, y = (taught[0] + taught[2]) / 2, (taught[1] + taught[3]) / 2
+        if self.big_ears and landmark == "tai" and self._facing in ("left", "right"):
+            # An elephant's ear is its big flap on the side of the head: the word points into it.
+            from sketch2life.infrastructure.story_video.layers.scene.labels import _word_spot
+
+            across, down = _word_spot(self, "tai")
+            if self._facing == "right":
+                across = 1 - across
+            x = shown[0] + across * (shown[2] - shown[0])
+            y = shown[1] + down * (shown[3] - shown[1])
+            taught = (x - 6, y - 6, x + 6, y + 6)
+        rig = self.rig
+        if (self._family == "swim" and rig and landmark in ("tail", "\u0111u\u00f4i")
+                and "tail_base" in rig and "tail_top" in rig and "tail_bottom" in rig
+                and self._facing in ("left", "right")):
+            # The tail word points at the middle of the tail fin, by the fixed joints.
+            lobes = ((rig["tail_top"][0] + rig["tail_bottom"][0]) / 2,
+                     (rig["tail_top"][1] + rig["tail_bottom"][1]) / 2)
+            spot = ((rig["tail_base"][0] + lobes[0]) / 2, (rig["tail_base"][1] + lobes[1]) / 2)
+            across = spot[0] / 1000 if self._facing != "right" else 1 - spot[0] / 1000
+            x = shown[0] + across * (shown[2] - shown[0])
+            y = shown[1] + spot[1] / 1000 * (shown[3] - shown[1])
+            hit = _ink_anchor(silhouette, origin, (x - 6, y - 6, x + 6, y + 6), (x, y)) or (x, y)
+            if hit is not None:
+                self._label_landmark(
+                    draw, event.label, 0, hit, silhouette, origin, subject=shown,
+                    size=max(10, round(self.size[1] * .042)),
+                )
+                return
+        hit = _ink_anchor(silhouette, origin, taught, (x, y))
+        if hit is None:
+            return
+        x, y = hit
         numbered = self._numbered(event, ms)
         for number in range(1, numbered + 1):
             if number not in self.report.numbers_shown:
@@ -249,16 +418,7 @@ def _explain(
             above=shown[1] if landmark == "tai" else None, subject=shown,
         )
         return
-    unlocated = event.template in _TAUGHT and not parts
-    count = event.count if unlocated else 0
-    numbered = self._numbered(event, ms) if count else 0
-    for number in range(1, numbered + 1):
-        if number not in self.report.numbers_shown:
-            self.report.numbers_shown.append(number)
-    if unlocated:
-        self._part_pill(
-            draw, event.label, shown, corner, count, numbered, silhouette, origin,
-        )
+    if event.template in _TAUGHT and not parts:
         return
     if self._plant and ring is not None and band is not None:
         self._plant_part_pill(
@@ -269,5 +429,5 @@ def _explain(
     self._label(
         draw, event.label, taught, shown,
         joined=event.template != "count", spot=spot, reserve=ring,
-        drawn=(silhouette, origin),
+        drawn=(silhouette, origin), target=targets[0] if targets else None,
     )

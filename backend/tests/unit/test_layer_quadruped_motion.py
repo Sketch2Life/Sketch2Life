@@ -42,6 +42,8 @@ from sketch2life.infrastructure.story_video.layers.scene.gestures import (
 )
 from sketch2life.infrastructure.story_video.modal_part_reading import PartReading
 
+pytestmark = pytest.mark.usefixtures("without_opening")
+
 _SIZE = (640, 360)
 # One flat colour, so any of it inside the animal is plain to see; light, so that the drawing
 # gets no pale backing.
@@ -135,13 +137,13 @@ class _FlatPlace(PictureStudio):
     def __init__(self) -> None:  # nothing is painted: no painter and no checker
         pass
 
-    def ahead(self, drawing_sha256, direction, light):
+    def ahead(self, drawing_sha256, direction, light, subject=None):
         return None
 
-    def scenes(self, jobs):
+    def scenes(self, jobs, subject=None):
         return [ScenePictures(Image.new("RGB", (1280, 720), _PLACE)) for _ in jobs]
 
-    def drawn(self, jobs):
+    def drawn(self, jobs, subject=None):
         return self.scenes(jobs)
 
 

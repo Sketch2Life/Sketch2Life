@@ -170,10 +170,10 @@ def _piece_needs_ms(pieces: Sequence[str], max_cps: float) -> list[int]:
     return [max(MIN_CUE_MS, math.ceil(len(piece) / max_cps * 1000)) for piece in pieces]
 
 
-def clause_slot_ms(text: str, audio_ms: int, *, max_cps: float) -> int:
+def clause_slot_ms(text: str, audio_ms: int, *, max_cps: float, prefix: str = "") -> int:
     """Time a clause needs on the clock: its voice, and every caption piece long enough to be read."""
 
-    reading = sum(_piece_needs_ms(caption_pieces(text), max_cps)) + CUE_GAP_MS
+    reading = sum(_piece_needs_ms(caption_pieces(text, prefix), max_cps)) + CUE_GAP_MS
     return max(audio_ms + CLAUSE_GAP_MS, reading)
 
 

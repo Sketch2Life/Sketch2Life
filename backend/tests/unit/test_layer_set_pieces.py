@@ -29,6 +29,8 @@ from sketch2life.infrastructure.story_video.layers.scene.set_pieces import (
     way_in_seen,
 )
 
+pytestmark = pytest.mark.real_library
+
 SIZE = (960, 540)
 GROUND = 0.79
 WAY_IN = WayIn(door=(0.3, 0.4, 0.45, 0.65), ramp=((0.37, 0.65), (0.18, 0.93)))
@@ -91,8 +93,8 @@ def test_a_picture_without_an_opening_has_no_door() -> None:
 
 
 def test_the_library_coop_door_is_found_where_its_note_says() -> None:
-    picture = PictureLibrary().prop("chicken_coop")
-    noted = PictureLibrary().way_in("chicken_coop")
+    picture = PictureLibrary(subject="chicken").prop("chicken_coop")
+    noted = PictureLibrary(subject="chicken").way_in("chicken_coop")
     assert picture is not None and noted is not None
     seen = way_in_seen(picture)
 
@@ -105,13 +107,13 @@ def test_the_library_coop_door_is_found_where_its_note_says() -> None:
 
 
 def test_the_library_says_where_the_coop_door_is() -> None:
-    way_in = PictureLibrary().way_in("chicken_coop")
+    way_in = PictureLibrary(subject="chicken").way_in("chicken_coop")
 
     assert way_in is not None
     left, top, right, bottom = way_in.door
     assert 0 < left < right < 1 and 0 < top < bottom < 1
     assert way_in.ramp[1][1] > way_in.ramp[0][1]  # the ramp's foot is lower than its top
-    assert PictureLibrary().way_in("rice_pile") is None
+    assert PictureLibrary(subject="chicken").way_in("rice_pile") is None
 
 
 def test_a_note_that_is_not_a_way_in_is_ignored() -> None:

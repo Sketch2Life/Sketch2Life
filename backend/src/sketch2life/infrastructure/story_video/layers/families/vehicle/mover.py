@@ -16,6 +16,7 @@ from sketch2life.infrastructure.story_video.layers.core.ride_world import glow, 
 
 _WIDE: Final = 250  # the side view's width on a 1280 wide frame
 _TALL: Final = 220  # and its most height
+_PEDALLED: Final = (340, 250)  # a bicycle is thin and open: it needs more room to be seen
 _VIEW_WIDEN: Final = {"front": 1.3}  # a redrawn front reads too narrow as it is
 _LAMP_MOST: Final = 0.04  # a colour over more of the vehicle than this is its paint
 
@@ -71,13 +72,19 @@ class VehicleMover:
 
     def __init__(
         self, side: Image.Image, wheels: Sequence[tuple[float, float, float]],
-        views: Mapping[str, Image.Image] | None = None,
+        views: Mapping[str, Image.Image] | None = None, *, pedalled: bool = False,
+        lamps: bool = True,
     ) -> None:
         side = _glazed(side)
         box = side.getchannel("A").getbbox() or (0, 0, side.width, side.height)
         side = side.crop(box)
         wheels = [(x - box[0], y - box[1], r) for x, y, r in wheels]
-        self.width = min(float(_WIDE), _TALL * side.width / max(side.height, 1))
+        # A pedalled one has no lamps, and head on it is a line: it is only shown side on. A rail
+        # engine's red window frame reads as a tail lamp, so it is given none either.
+        self.lamps = lamps and not pedalled
+        wide, tall = _PEDALLED if pedalled else (_WIDE, _TALL)
+        views = None if pedalled else views
+        self.width = min(float(wide), tall * side.width / max(side.height, 1))
         k = self.width / side.width
         self.height = side.height * k
         body = np.asarray(side).copy()
@@ -93,7 +100,7 @@ class VehicleMover:
             disc = np.clip(r + 1.5 - np.hypot(xx - half, yy - half), 0, 1)
             pixels = np.asarray(square).copy()
             pixels[..., 3] = (pixels[..., 3] * disc).astype(np.uint8)
-            turning.append((Image.fromarray(pixels, "RGBA"), round(cx), round(cy), half))
+            turning.append((Image.fromarray(pixels, "RGBA"), round(cx), round(cy), half, r))
         self._body = Image.fromarray(body, "RGBA")
         self._wheels = turning
         self._k = k
@@ -137,15 +144,24 @@ class VehicleMover:
     ) -> None:
         """The vehicle with its middle at ``x`` and its tyres on ``ground``."""
 
+        if not self.lamps:
+            head, tail, beam = 0.0, 0.0, False
         if view != "side" and view in self._views:
             self._draw_view(frame, x, ground, view, tall or self.height, bob, head, tail)
             return
         k = self._k * (1.0 if tall is None else tall / self.height)
         canvas = Image.new("RGBA", (self._body.width + 8, self._body.height + 16))
-        canvas.paste(self._body, (4, 8 + round(bob / k)), self._body)
-        angle = -travelled / max(self.wheel_radius, 1.0)
-        for wheel, cx, cy, half in self._wheels:
-            turned = wheel.rotate(math.degrees(angle), Image.Resampling.BICUBIC)
+        body = self._body
+        top = 8 + round(bob / k)
+        if not self._wheels:
+            body = body.resize((body.width, max(1, body.height - (top - 8))),
+                               Image.Resampling.BICUBIC)
+            top = 8 + self._body.height - body.height
+        canvas.alpha_composite(body, (4, top))
+        for wheel, cx, cy, half, radius in self._wheels:
+            # The source faces left. Rotate counterclockwise before any horizontal mirror.
+            angle = math.degrees(travelled / max(radius * k, 1.0))
+            turned = wheel.rotate(angle, Image.Resampling.BICUBIC)
             canvas.alpha_composite(turned, (cx - half + 4, cy - half + 8))
         shown = canvas.resize(
             (max(1, round(canvas.width * k)), max(1, round(canvas.height * k))),
@@ -179,18 +195,20 @@ class VehicleMover:
         sprite, heads, tails = self._views[view]
         k = tall / sprite.height
         shown = sprite.resize(
-            (max(1, round(sprite.width * k * _VIEW_WIDEN.get(view, 1.0))), max(1, round(tall))),
+            (max(1, round(sprite.width * k * _VIEW_WIDEN.get(view, 1.0))),
+             max(1, round(tall - bob))),
             Image.Resampling.LANCZOS,
         )
         across = k * _VIEW_WIDEN.get(view, 1.0)
-        left, top = x - shown.width / 2, ground - shown.height + bob
+        left, top = x - shown.width / 2, ground - shown.height
+        vertical = shown.height / sprite.height
         _ground_shadow(frame, x, ground, shown.width, 0.45)
         paste(frame, shown, left, top)
         size = max(6.0, 0.085 * shown.height)
         lit = ((heads, head, (255, 252, 190)), (tails, tail, (255, 30, 20)))
         for spots, strength, colour in lit:
             for sx, sy in spots:
-                glow(frame, left + sx * across, top + sy * k, size, size * 0.9, colour, strength,
+                glow(frame, left + sx * across, top + sy * vertical, size, size * 0.9, colour, strength,
                      size * 0.5)
 
 

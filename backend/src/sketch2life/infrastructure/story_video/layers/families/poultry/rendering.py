@@ -142,6 +142,25 @@ def _read_call_parts(self: LayerRenderer, masks: Sequence[PartMask] | None) -> N
         ).point([0] * 128 + [255] * 128)
 
 
+def _sheet_flap(
+    self: LayerRenderer, layer: Image.Image, beat: float, left: bool, at: tuple[float, float],
+) -> Image.Image:
+    """The flap sheet's frame for this much of a beat (folded, half raised, raised high), in
+    place of the still subject: its feet where the subject's are, as wide as the subject."""
+
+    frame = self.cycle[min(len(self.cycle) - 1, round(beat * 2))]
+    if not left:
+        frame = frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    wide, tall = self._subject.size
+    scale = wide / max(1, self.cycle[0].width)
+    frame = frame.resize(
+        (wide, max(1, round(frame.height * scale))), Image.Resampling.LANCZOS,
+    )
+    shown = Image.new("RGBA", layer.size)
+    shown.alpha_composite(frame, (round(at[0]), max(0, round(at[1] + tall - frame.height))))
+    return shown
+
+
 def _crow_nod(spans: Sequence[tuple[int, int]], ms: float) -> float:
     """How far a calling bird's head turns at this moment (as ``_BIRD_NOD``): a dip for the
     breath before each call, then the lift while the call is heard, a little more or less each
@@ -245,6 +264,8 @@ def _bird_posed(
             layer = part_turned(
                 layer, box, shoulder, -lift if left else lift, 0.22 * min(span, drop),
             )
+    elif beat > 0.01 and self.cycle:
+        layer = _sheet_flap(self, layer, beat, left, corner())
     legs = sorted(
         (piece for piece in rig.pieces if piece.kind == "leg"),
         key=lambda piece: piece.pivot[0], reverse=not left,

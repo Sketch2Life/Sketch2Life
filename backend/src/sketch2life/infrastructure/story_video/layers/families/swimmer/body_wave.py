@@ -9,9 +9,10 @@ from PIL import Image
 
 from sketch2life.infrastructure.story_video.layers.core.bend import _STEP
 
-_HEAD_SHARE: Final = 0.3  # the front of a swimmer that does not bend
+_HEAD_SHARE: Final = 0.2  # the front of a swimmer that does not bend
 _BODY_LAG: Final = 1.4  # radians the tail end is behind the middle of the body
-BODY_WAVE: Final = 0.07  # the tail end swings by this share of the swimmer's height
+BODY_WAVE: Final = 0.23  # the tail end swings by this share of the swimmer's height
+_BEND_RISE: Final = 1.4  # how fast the bend grows from the head to the tail end
 
 
 def undulating(picture: Image.Image, facing: str, reach: float, phase: float) -> Image.Image:
@@ -26,7 +27,8 @@ def undulating(picture: Image.Image, facing: str, reach: float, phase: float) ->
     def drop(x: float) -> float:
         behind = (width - x if facing == "right" else x) / max(width, 1)
         share = min(max((behind - _HEAD_SHARE) / (1 - _HEAD_SHARE), 0.0), 1.0)
-        return reach * share * share * math.sin(phase - _BODY_LAG * share)
+        # The middle of the body bends too, not the tail alone: a fish swims with its body.
+        return reach * share ** _BEND_RISE * math.sin(phase - _BODY_LAG * share)
 
     columns = [*range(0, width, _STEP), width]
     mesh = []

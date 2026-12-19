@@ -6,3 +6,4 @@
 - Plan revision: 2
 - Approved at: 2026-12-06 (owner chat: "Duyệt FEAT-113, làm theo phương án D")
 - Notes: Codex terra medium first; on failure Sonnet 5.5 medium or Codex sol medium.
+- Renumbered: 2026-12-18, FEAT-113 to FEAT-119 (owner request); FEAT-113 now names the voiced drawing guide. The quoted approval words are kept as said.

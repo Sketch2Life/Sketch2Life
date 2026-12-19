@@ -10,16 +10,14 @@ is; no model is asked. Pure Pillow.
 from __future__ import annotations
 
 import math
-import random
 from dataclasses import dataclass, field
 from typing import Final
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
-from sketch2life.infrastructure.story_video.layers.core.crayon import crayon, stroke
+from sketch2life.infrastructure.story_video.layers.core.opening import INTRO_MS, DrawingOpening
 from sketch2life.infrastructure.story_video.layers.core.setting import evening_sky
 
-INTRO_MS: Final = 3_400
 _BRIDGE_FROM: Final = 0.04  # shares of the frame's width where the road rises and lands
 _BRIDGE_TO: Final = 0.96
 _BRIDGE_HIGH: Final = 0.13  # of the frame's height: the far edge of the road at the crest
@@ -28,7 +26,6 @@ _RIVER: Final = (0.26, 0.74)  # shares of the frame's width: the banks under the
 _ROAD_GREY: Final = 60  # a row of the picture less saturated than this is road
 _END_SHARE: Final = 0.2  # a lamp lies this close to either end of the vehicle
 _MOST_LAMP: Final = 0.3  # a colour over more of the vehicle than this is its paint, not a lamp
-_PAPER: Final = (252, 250, 244)
 
 
 def _ease(value: float) -> float:
@@ -37,12 +34,9 @@ def _ease(value: float) -> float:
 
 
 @dataclass
-class VehicleRide:
+class VehicleRide(DrawingOpening):
     """What one scene of a vehicle's story adds to it; a fresh one for every scene."""
 
-    duration_ms: int
-    card: Image.Image | None = None  # the child's drawing, only for the opening scene
-    card_box: tuple[float, float, float, float] = (0.2, 0.3, 0.8, 0.8)  # shares of the card
     bridge: bool = False
     sunset: bool = False
     base: float | None = None  # the road's level under the wheels, kept for the whole scene
@@ -50,135 +44,6 @@ class VehicleRide:
     _road: tuple[int, int] | None = field(default=None, repr=False)
     _under: Image.Image | None = field(default=None, repr=False)
     _canvas: Image.Image | None = field(default=None, repr=False)  # takes the deck shadow
-    _card_plate: tuple[Image.Image, tuple[float, float, float, float]] | None = field(
-        default=None,
-        repr=False,
-    )
-
-    @property
-    def intro_ms(self) -> float:
-        return 0.0 if self.card is None else min(INTRO_MS, self.duration_ms * 0.7)
-
-    def introducing(self, ms: float) -> bool:
-        return ms < self.intro_ms
-
-    # -- the drawing comes to life -----------------------------------------------------------
-
-    def _plate(
-        self, size: tuple[int, int]
-    ) -> tuple[Image.Image, tuple[float, float, float, float]]:
-        """The child's drawing on a table, and where its vehicle lies on the frame."""
-
-        if self._card_plate is None:
-            assert self.card is not None
-            width, height = size
-            card = self.card.convert("RGB")
-            cover = max(width / card.width, height / card.height)
-            table = (
-                card.resize(
-                    (math.ceil(card.width * cover), math.ceil(card.height * cover)),
-                    Image.Resampling.BILINEAR,
-                )
-                .crop((0, 0, width, height))
-                .filter(ImageFilter.GaussianBlur(26))
-            )
-            table = table.point(lambda value: round(value * 0.6))
-            fit = min(width * 0.86 / card.width, height * 0.9 / card.height)
-            shown = card.resize(
-                (max(1, round(card.width * fit)), max(1, round(card.height * fit))),
-                Image.Resampling.LANCZOS,
-            )
-            left, top = (width - shown.width) // 2, (height - shown.height) // 2
-            table.paste(shown, (left, top))
-            box = self.card_box
-            self._card_plate = (
-                table,
-                (
-                    left + box[0] * shown.width,
-                    top + box[1] * shown.height,
-                    left + box[2] * shown.width,
-                    top + box[3] * shown.height,
-                ),
-            )
-        return self._card_plate
-
-    def _rubbed_out(self, size: tuple[int, int], gone: float) -> Image.Image:
-        """The plate with the drawn vehicle faded to paper as it leaves."""
-
-        plate, box = self._plate(size)
-        if gone <= 0:
-            return plate.copy()
-        mask = Image.new("L", size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle(box, radius=30, fill=round(255 * gone))
-        return Image.composite(
-            Image.new("RGB", size, _PAPER),
-            plate,
-            mask.filter(ImageFilter.GaussianBlur(14)),
-        )
-
-    def intro(
-        self,
-        world: Image.Image,
-        layer: Image.Image,
-        x: int,
-        y: int,
-        ms: float,
-    ) -> tuple[Image.Image, Image.Image, int, int]:
-        """The picture and the vehicle at one moment of the opening.
-
-        The world opens in a circle round the vehicle, so the paper never lies over the road as
-        a see-through sheet.
-        """
-
-        size = world.size
-        total = self.intro_ms
-        share = ms / total
-        _plate, box = self._plate(size)
-        fly = _ease((share - 0.5) / 0.5)
-        opening = _ease((share - 0.5) / 0.42)
-        picture = self._rubbed_out(size, _ease((share - 0.45) / 0.15))
-        solid = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
-        drawn = layer.crop(solid)
-        home_w, home_h = box[2] - box[0], box[3] - box[1]
-        start_wide = min(home_w, home_h * drawn.width / max(drawn.height, 1))
-        wide = start_wide + (drawn.width - start_wide) * fly
-        tall = wide * drawn.height / max(drawn.width, 1)
-        start = ((box[0] + box[2]) / 2, box[3] - (start_wide * drawn.height / drawn.width) / 2)
-        end = (x + (solid[0] + solid[2]) / 2, y + (solid[1] + solid[3]) / 2)
-        cx = start[0] + (end[0] - start[0]) * fly
-        cy = start[1] + (end[1] - start[1]) * fly - size[1] * 0.16 * math.sin(math.pi * fly)
-        if opening > 0:
-            radius = opening * math.hypot(*size)
-            mask = Image.new("L", size, 0)
-            ImageDraw.Draw(mask).ellipse(
-                (cx - radius, cy - radius, cx + radius, cy + radius), fill=255
-            )
-            picture = Image.composite(world, picture, mask.filter(ImageFilter.GaussianBlur(4)))
-            if opening < 1:
-                ImageDraw.Draw(picture).ellipse(
-                    (cx - radius, cy - radius, cx + radius, cy + radius),
-                    outline=(255, 214, 70),
-                    width=10,
-                )
-        moved = drawn.resize((max(1, round(wide)), max(1, round(tall))), Image.Resampling.BICUBIC)
-        left, top = round(cx - moved.width / 2), round(cy - moved.height / 2)
-        glow = _ease((share - 0.15) / 0.2) * (1.0 - _ease((share - 0.7) / 0.25))
-        if glow > 0:
-            beat = 0.8 + 0.2 * math.sin(ms / 90)
-            halo = Image.new("L", size, 0)
-            halo.paste(moved.getchannel("A"), (left, top))
-            halo = halo.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.GaussianBlur(18))
-            inside = Image.new("L", size, 0)
-            inside.paste(moved.getchannel("A"), (left, top))
-            # A glow round the vehicle, not over it: its colours stay seen.
-            halo = ImageChops.subtract(halo, inside.point(lambda value: round(value * 0.8)))
-            halo = halo.point(lambda value: min(255, round(value * 1.6 * glow * beat)))
-            picture.paste((255, 214, 60), (0, 0), halo)
-            _sparks(picture, (cx, cy), (moved.width, moved.height), ms, glow)
-        appear = _ease((share - 0.28) / 0.2)
-        moved.putalpha(moved.getchannel("A").point(lambda value: round(value * appear)))
-        return picture, moved, left, top
-
     # -- the bridge ---------------------------------------------------------------------------
 
     def _hump(self, x: float, width: int) -> float:
@@ -193,78 +58,15 @@ class VehicleRide:
         return self.base - high * self._hump(x, size[0])
 
     def draw_bridge(self, picture: Image.Image) -> None:
-        """The river across the road, and the road itself lifted over it on a stone arch."""
+        """The bridge is the library's own plate (the car's ``bridge`` background): nothing is
+        drawn over it. Only where the road lies is read, for the car's hump and shadow."""
 
         assert self.base is not None
-        width, height = picture.size
         if self._road is None:
             self._road = _road_rows(picture, self.base)
         top, bottom = self._road
         self._wheel_share = min(max((self.base - top) / (bottom - top), 0.0), 1.0)
-        whole = picture.copy()  # the road as it lies, read before the river goes over it
-        if self._under is None:
-            self._under = _under_bridge(picture, top, bottom)
-        picture.paste(self._under, (0, 0), self._under)
-
-        # The same road, column by column higher and narrower: its dashes follow the hump.
-        high, narrower = _BRIDGE_HIGH * height, _NARROWER * height
-        xs = [float(round(width * i / 64)) for i in range(65)]
-        far = [top - high * self._hump(x, width) for x in xs]
-        near = [bottom - (high + narrower) * self._hump(x, width) for x in xs]
-        mesh = []
-        for i in range(64):
-            quad: list[float] = []
-            for x, row in ((i, 0), (i, height), (i + 1, height), (i + 1, 0)):
-                scale = (bottom - top) / (near[x] - far[x])
-                quad += (xs[x], top + (row - far[x]) * scale)
-            mesh.append(((int(xs[i]), 0, int(xs[i + 1]), height), quad))
-        lifted = whole.transform(
-            picture.size, Image.Transform.MESH, mesh, Image.Resampling.BILINEAR
-        )
-        mask = Image.new("L", (width * 2, height * 2), 0)
-        ImageDraw.Draw(mask).polygon(
-            [(2 * x, 2 * y) for x, y in zip(xs, far, strict=True)]
-            + [(2 * x, 2 * y) for x, y in zip(xs[::-1], near[::-1], strict=True)],
-            fill=255,
-        )
-        picture.paste(lifted, (0, 0), mask.resize(picture.size, Image.Resampling.LANCZOS))
-        self._face(picture, list(zip(xs, far, strict=True)), list(zip(xs, near, strict=True)))
         self._canvas = picture
-
-    def _face(
-        self,
-        picture: Image.Image,
-        far: list[tuple[float, float]],
-        near: list[tuple[float, float]],
-    ) -> None:
-        """The bridge's stone side with its arch over the water, and the rail on the far side."""
-
-        assert self._road is not None
-        width, height = picture.size
-        unit = height / 720
-        bottom = self._road[1]
-        left, right = width * _RIVER[0], width * _RIVER[1]
-        span = [(x, y) for x, y in near if _BRIDGE_FROM <= x / width <= _BRIDGE_TO]
-        lower = []
-        for x, y in span:
-            opening = math.sin(math.pi * min(max((x - left) / (right - left), 0.0), 1.0))
-            foot = bottom + 6 * unit - 0.15 * height * opening**0.6
-            lower.append((x, max(y + 26 * unit, foot)))
-        crayon(picture, span + lower[::-1], (196, 160, 122), unit, seed=3)
-        stroke(picture, lower, (146, 108, 78), 6 * unit)
-        stones = ImageDraw.Draw(picture)
-        for (x, y), (_, below) in zip(span[2::3], lower[2::3], strict=True):
-            if below - y > 18 * unit:
-                stones.line(
-                    (x, y + 8 * unit, x - 5 * unit, below - 6 * unit),
-                    fill=(160, 122, 90),
-                    width=max(1, round(3 * unit)),
-                )
-        stroke(picture, near, (240, 228, 196), 9 * unit)
-        rail = [(x, y - 46 * unit) for x, y in far if 0.14 <= x / width <= 0.86]
-        for x, y in rail[::4]:
-            stroke(picture, [(x, y), (x, y + 50 * unit)], (164, 108, 66), 9 * unit)
-        stroke(picture, rail, (178, 118, 72), 10 * unit)
 
     def on_deck(
         self,
@@ -325,25 +127,9 @@ class VehicleRide:
         near = _ease(ms / max(1.0, self.duration_ms * 0.5))
         if near <= 0:
             return picture
-        # The library's own evening: a glow toward the horizon and a low sun.
+        # The library's own evening: a glow toward the horizon; no sun is drawn by code.
         lit = evening_sky(picture).convert("RGB")
-        _sinking_sun(lit, picture, near)
         return Image.blend(picture, lit, near)
-
-
-def _sinking_sun(lit: Image.Image, day: Image.Image, near: float) -> None:
-    """An orange sun going down, seen only where the day's picture is open blue sky."""
-
-    width, height = day.size
-    red, _green, blue = day.convert("RGB").split()
-    sky = ImageChops.subtract(blue, red).point(lambda value: 255 if value > 45 else 0)
-    sun = Image.new("L", day.size, 0)
-    cx, cy, radius = width * 0.74, height * (0.24 + 0.22 * near), height * 0.085
-    ImageDraw.Draw(sun).ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=255)
-    soft = sun.filter(ImageFilter.GaussianBlur(height * 0.006))
-    halo = sun.filter(ImageFilter.GaussianBlur(height * 0.07)).point(lambda value: value * 2)
-    lit.paste((255, 196, 96), (0, 0), ImageChops.multiply(halo, sky))
-    lit.paste((255, 150, 48), (0, 0), ImageChops.multiply(soft, sky))
 
 
 def _road_rows(picture: Image.Image, base: float) -> tuple[int, int]:
@@ -366,48 +152,6 @@ def _road_rows(picture: Image.Image, base: float) -> tuple[int, int]:
     edge = round(height / 90)  # the pale lines along its sides are part of it
     top, bottom = max(0, top - edge), min(height - 1, bottom + edge)
     return top, max(bottom, top + 2)
-
-
-def _under_bridge(picture: Image.Image, top: int, bottom: int) -> Image.Image:
-    """What shows once the road is lifted: grass where it lay, and the river coming through."""
-
-    width, height = picture.size
-    unit = height / 720
-    plate = Image.new("RGBA", picture.size)
-    band = picture.crop((0, max(0, top - round(34 * unit)), width, max(1, top - round(6 * unit))))
-    green = tuple(round(value) for value in ImageStat.Stat(band.convert("RGB")).median)
-    start, end = width * _BRIDGE_FROM, width * _BRIDGE_TO
-    ground: list[tuple[float, float]] = [
-        (start, float(top)), (end, float(top)), (end, float(bottom)), (start, float(bottom)),
-    ]
-    crayon(plate, ground, (green[0], green[1], green[2]), unit, seed=1)
-
-    far = max(0, top - round(0.23 * height))
-    banks = []
-    for side in (-1, 1):
-        points = []
-        for i in range(17):
-            row = far + (height - far) * i / 16
-            down = (row - far) / max(height - far, 1)
-            half = (_RIVER[1] - _RIVER[0]) / 2 * (0.02 + 1.18 * down**0.9)
-            sway = 0.035 * math.sin(down * 7.0)
-            points.append((width * (0.5 + sway + side * half), row))
-        banks.append(points)
-    water = banks[0] + banks[1][::-1]
-    crayon(plate, water, (112, 188, 236), unit, seed=2)
-    chance = random.Random(7)
-    for _ in range(46):
-        row = chance.uniform(far + 14 * unit, height)
-        near = min(int((row - far) / max(height - far, 1) * 16), 15)
-        lo, hi = banks[0][near][0] + 20 * unit, banks[1][near][0] - 60 * unit
-        if hi > lo:
-            x = chance.uniform(lo, hi)
-            stroke(plate, [(x, row), (x + 18 * unit, row - 4 * unit), (x + 38 * unit, row)],
-                    (226, 244, 255), 4 * unit)
-    for points in banks:
-        stroke(plate, points, (226, 204, 140), 13 * unit)
-        stroke(plate, points, (80, 156, 208), 4 * unit)
-    return plate
 
 
 def wheel_contacts(layer: Image.Image) -> tuple[tuple[float, float], tuple[float, float]] | None:
@@ -445,6 +189,18 @@ def _colour_mask(layer: Image.Image, lamp: str) -> Image.Image:
     return mask.filter(ImageFilter.MinFilter(3))
 
 
+def _lamps_only(part: Image.Image, side: int) -> Image.Image:
+    """The end's lamp colour without what runs on inward along the vehicle: a painted frame
+    tube crosses into the end, a lamp sits there on its own."""
+
+    inner = part.width - 1 if side < 0 else 0
+    part = part.copy()
+    for row in range(part.height):
+        if part.getpixel((inner, row)) == 255:
+            ImageDraw.floodfill(part, (inner, row), 0)
+    return part
+
+
 def lamp_at(layer: Image.Image, lamp: str) -> tuple[float, float, int] | None:
     """Where the drawn headlight (yellow) or tail light (red) is: its middle in the layer's
     pixels and the end it is on (-1 left, 1 right). ``None`` when none was drawn.
@@ -463,7 +219,7 @@ def lamp_at(layer: Image.Image, lamp: str) -> tuple[float, float, int] | None:
         (-1, box[0], box[0] + wide * _END_SHARE),
         (1, box[2] - wide * _END_SHARE, box[2]),
     ):
-        part = mask.crop((round(left), box[1], round(right), box[3]))
+        part = _lamps_only(mask.crop((round(left), box[1], round(right), box[3])), side)
         found = part.getbbox()
         count = part.histogram()[255]
         if found is None or count < max(6, area // 1500):
@@ -514,28 +270,6 @@ def draw_lamps(
             (cx - radius, cy - radius, cx + radius, cy + radius), fill=round(230 * strength)
         )
         picture.paste(colour, (0, 0), glow.filter(ImageFilter.GaussianBlur(12 * unit)))
-
-
-def _sparks(
-    picture: Image.Image,
-    centre: tuple[float, float],
-    size: tuple[int, int],
-    ms: float,
-    strength: float,
-) -> None:
-    draw = ImageDraw.Draw(picture)
-    for index in range(14):
-        life = (ms / 1400 + index / 14) % 1.0
-        angle = index * 2.4
-        x = centre[0] + math.cos(angle) * (size[0] * 0.55 + life * 90)
-        y = centre[1] + math.sin(angle) * (size[1] * 0.6 + life * 70)
-        radius = 11 * (1.0 - life) * strength + 2
-        points = []
-        for point in range(10):
-            turn = -math.pi / 2 + point * math.pi / 5
-            reach = radius if point % 2 == 0 else radius * 0.42
-            points.append((x + reach * math.cos(turn), y + reach * math.sin(turn)))
-        draw.polygon(points, fill=(255, 214, 70))
 
 
 __all__ = ["INTRO_MS", "VehicleRide", "draw_lamps", "lamp_at", "wheel_contacts"]

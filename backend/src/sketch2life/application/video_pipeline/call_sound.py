@@ -1,22 +1,16 @@
-"""The real call of the lesson's animal (or vehicle), heard right after the line that invites the
-child to listen ("Mình cùng nghe Vàng kêu gâu gâu nào: gâu gâu!").
-
-The sound is joined to the end of that clause's voice after a short breath, so it is never mixed
-over speech and the clause's time on screen covers it. The loud bursts of the sound are kept,
-so the subject's mouth opens with them.
-"""
+"""Prepare the subject's library sound for mixing under its narration."""
 
 from __future__ import annotations
 
 import array
 import io
 import math
+import re
 import unicodedata
 import wave
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-BREATH_MS = 250  # quiet between the invitation and the call
 _FRAME_MS = 10
 _LOUD = 0.12  # of the loudest moment: louder than this is part of a call
 _JOIN_MS = 60  # bursts closer than this are one call
@@ -34,58 +28,45 @@ Spans = tuple[tuple[int, int], ...]
 
 
 @dataclass(frozen=True, slots=True)
-class CalledClause:
-    """A clause's voice with the call joined to it."""
-
+class LibraryCall:
     wav: bytes
-    head_ms: int
-    tail_ms: int
-    speech_ms: int  # the words and the call together
-    spoken_ms: int  # the words alone
-    calls_ms: Spans  # the call's loud bursts, from the start of the speech
+    duration_ms: int
+    bursts_ms: Spans
+
+    def offset_ms(self, speech_ms: int) -> int:
+        return min(180, speech_ms // 4)
 
 
 def invites(text: str) -> bool:
-    """Does this clause invite the child to listen to the call?"""
+    """Identify invitations to hear the subject's sound."""
 
-    return "mình cùng" in unicodedata.normalize("NFC", text).casefold()
+    return bool(re.search(r"\bnghe\b", unicodedata.normalize("NFC", text).casefold()))
 
 
 def invitation_index(clauses: Sequence[str]) -> int | None:
-    """The clause of the story after which the call is heard: the last invitation."""
+    """Use the last invitation to listen."""
 
-    found = [number for number, text in enumerate(clauses) if invites(text)]
-    return found[-1] if found else None
+    return next((index for index in reversed(range(len(clauses))) if invites(clauses[index])), None)
 
 
-def with_call(wav: bytes, head_ms: int, speech_ms: int, sound: bytes) -> CalledClause:
-    """``wav`` (its speech starts ``head_ms`` in and lasts ``speech_ms``) with ``sound`` after
-    it. The sound is made mono, brought to the voice's rate, cut to the call and made as loud
-    as the voice; the quiet after the speech is dropped. Raises ``ValueError`` when either is
-    not 16-bit PCM.
-    """
+def prepare_call(sound: bytes, voice_wav: bytes) -> LibraryCall | None:
+    """Trim the library sample and level it relative to the voice it will play under."""
 
-    rate, channels, voice = _read(wav)
-    sound_rate, _sound_channels, call = _read(sound, mono=True)
+    rate, channels, voice = _read(voice_wav)
+    sound_rate, _, call = _read(sound, mono=True)
     if sound_rate != rate:
         call = _resampled(call, sound_rate, rate)
-    call = fitted(call, rate, voice[::channels])
-    keep = round((head_ms + speech_ms) * rate / 1000)
-    breath = [0] * round(BREATH_MS * rate / 1000)
-    mono_voice = voice[::channels][:keep]
-    joined = array.array("h", [*mono_voice, *breath, *call])
+    samples = fitted(call, rate, voice[::channels])
+    bursts = loud_bursts(samples, rate)
+    if not samples or not any(samples):
+        return None
     holder = io.BytesIO()
     with wave.open(holder, "wb") as out:
         out.setnchannels(1)
         out.setsampwidth(2)
         out.setframerate(rate)
-        out.writeframes(joined.tobytes())
-    call_start = speech_ms + BREATH_MS
-    call_ms = round(len(call) * 1000 / rate)
-    bursts = tuple((call_start + start, call_start + end) for start, end in loud_bursts(call, rate))
-    return CalledClause(
-        holder.getvalue(), head_ms, 0, call_start + call_ms, speech_ms, bursts,
-    )
+        out.writeframes(array.array("h", samples).tobytes())
+    return LibraryCall(holder.getvalue(), round(len(samples) * 1000 / rate), bursts)
 
 
 def fitted(call: Sequence[int], rate: int, voice: Sequence[int]) -> list[int]:

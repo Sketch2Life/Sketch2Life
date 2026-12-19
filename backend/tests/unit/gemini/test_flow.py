@@ -91,7 +91,8 @@ def test_disabled_painting_draws_props(
     scene = studio.scene("drawing", direction, "day")
     # Gemini settings keep the library's approved garden when nothing can be painted.
     assert (scene.background is None) == (provider == "modal")
-    assert len(scene.props) == 1
+    # a prop the library lacks is reported missing, never drawn
+    assert len(scene.props) == (0 if provider == "modal" else 1)
 
 
 def test_only_catalogue_words(tmp_path: Path) -> None:

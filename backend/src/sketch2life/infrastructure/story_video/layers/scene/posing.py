@@ -18,15 +18,20 @@ from sketch2life.infrastructure.story_video.layers.core.bend import (
     wing_beat,
 )
 from sketch2life.infrastructure.story_video.layers.core.cutout import binary
+from sketch2life.infrastructure.story_video.layers.core.doorway import way_in_seen
 from sketch2life.infrastructure.story_video.layers.core.mouth import open_mouth
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _SAFE,
     _SETTLE_MS,
+    _TAUGHT,
     _TWITCH_DEGREES,
     _TWITCH_EVERY,
     _TWITCH_SECONDS,
     _ease,
+    _landmark,
 )
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
+from sketch2life.infrastructure.story_video.layers.families.bird.rendering import perch_breath
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import stroke
 from sketch2life.infrastructure.story_video.layers.families.plant.sway import STAY_SWAY, bowing
 from sketch2life.infrastructure.story_video.layers.families.swimmer.rendering import STAY_CALM
@@ -55,18 +60,28 @@ from sketch2life.infrastructure.story_video.layers.scene.subject_look import (
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
+_SWIM_IDLE: Final = 0.45  # how much a fish swims on the spot while it stays
 _TOLD_WAG: Final = 1.5  # a wag the words tell swings this much further than an idle one
 _WALK_LEAN: Final = 6.0  # pixels (at 1280 wide) the shoulders go ahead of the feet at full pace
 _SURGE_PITCH: Final = .03  # nose tilt (rise per pixel) of a car at full acceleration
 _TURN_STEP_MS: Final = 160
 _TURN_LEAST: Final = 0.004  # of the picture's width in one step: less is standing
 _BREATH: Final = 0.014  # share of its height a standing subject sinks and rises as it breathes
-_BREATH_SECONDS: Final = 2.8
+_BREATH_SECONDS: Final = 1.9
 _WITH_PICTURE: Final = ("use", "change", "compare")
 # A person strides in full when it goes this fast along its way (of the picture's width a
 # second), read over this long before and after the frame.
 _STRIDES_AT: Final = 0.03
 _PACE_MS: Final = 60
+
+
+def house_door_height(house: Image.Image) -> float:
+    """Use the drawn opening when readable, or the usual door-to-house proportion."""
+    opening = way_in_seen(house)
+    if opening is not None:
+        return house.height * (opening.door[3] - opening.door[1])
+    bounds = house.getchannel("A").getbbox()
+    return 0.34 * (house.height if bounds is None else bounds[3] - bounds[1])
 
 
 # ------------------------------------------------------------- movement
@@ -81,7 +96,10 @@ def _pose(
     rig = self._rig
     setting = self._setting
     way = None if setting is None else self._way(scene, ms)
-    self._striding_now = 1.0
+    self._striding_now = float(scene.motion == "travel" or any(
+        event.template == "move" and event.motion == "travel"
+        and event.start_ms <= ms < event.end_ms for event in scene.events
+    ))
     if way is not None and self._family == "person":
         # How fast it goes along its way just now: a person strides as it goes and stands
         # when it has come to where it is going.
@@ -143,6 +161,10 @@ def _pose(
         centre_x = way[0] * self.size[0] + dx
         feet = way[1] * self.size[1]
         rolled = (way[0] - self._route(scene, 0)[0]) * self.size[0] + dx
+    if self.train:  # its wheels go round as the country goes by, and stop when it stops
+        rolled = self._train_way(scene, ms)
+    elif setting is not None and self.taxis:
+        rolled = -setting.shift(self._scenery_progress(scene, ms))
     stage_action = None if setting is None else setting.stage.action
     if self._limb is not None:
         lain = 0.0 if setting is None else lying_at(setting.gestures, ms)
@@ -155,19 +177,29 @@ def _pose(
         rise = self._walk_rise(rig, *walking)
         # The planted legs extend by this amount. Ground alignment then lifts the torso.
         dy = 0.0 if self._on_ground else -rise
-    planted = self._on_ground and (scene.motion == "travel" or stage_action == "stay")
+    teaches_part = any(event.template in _TAUGHT for event in scene.events)
+    planted = self._on_ground and (
+        scene.motion == "travel" or stage_action == "stay"
+        or (scene.motion == "rest" and self._family in ("person", "legs", "wheels"))
+    )
     if planted:
         dy = 0.0
-    if self._family == "wheels" and scene.motion == "travel" and stage_action != "stay":
+    if self._family == "wheels":
+        driving = scene.motion == "travel" and stage_action != "stay"
+        clock = seconds + self._start_seconds
+        idle_lift = 0.0 if teaches_part else (
+            unit * 1.4 * limit * (1 - .5 * held) * (1 - math.cos(math.tau * clock / 1.6))
+        )
         # The body rides on its springs; the tyres never leave the road.
         bounce = .6 * math.sin(2 * math.pi * seconds * 1.3) + .4 * math.sin(
             2 * math.pi * seconds * 2.9 + 1.0
         )
         rock = math.sin(2 * math.pi * seconds * .9)
-        surge = self._surge(scene, ms, unit)
+        surge = self._surge(scene, ms, unit) if driving else 0.0
+        motion_lift = unit * envelope * (2.5 * (1 + bounce) - 2 * abs(surge))
         self._sprung = (
-            unit * 2.5 * envelope * (1 + bounce) - unit * 2.0 * envelope * abs(surge),
-            envelope * (.008 * rock + _SURGE_PITCH * surge),
+            motion_lift if driving else idle_lift,
+            envelope * (.008 * rock + _SURGE_PITCH * surge) if driving else 0.0,
         )
     else:
         self._sprung = (0.0, 0.0)
@@ -198,9 +230,23 @@ def _pose(
         strength *= 1 - _ease(
             (self._action_time(scene, ms) / max(self._last_ms(scene), 1) - .32) / .13
         )
+    if self._family == "swim" and stage_action == "stay" and not teaches_part:
+        # A fish is never still in the water: it keeps a slow swim where it is.
+        strength = _SWIM_IDLE
     settling = (planted and stage_action == "stay" and self._family != "static"
                 and (rig is None or rig.family in WALKING_RIGS))
-    if settling and isinstance(rig, BendingRig) and any(
+    # A plane's gear is down on the runway and drawn up as it climbs (the fixed rig draws it);
+    # none while the drawing is lifted off its paper, which is drawn without one.
+    self._ground_now = (
+        (1.0 - self._altitude(scene, ms)) if self.taxis and not scene.reveal else None
+    )
+    # What the words tell the subject to do now, for the fixed joints' drivers: a wag, a flap,
+    # a call is shown wide by the part that does it (rig_motion passes it on).
+    self._gestures_now = {} if setting is None else {
+        name: amount_at(setting.gestures, ms, name)
+        for name in ("wag", "flap", "call", "listen", "peck", "wave")
+    }
+    if settling and isinstance(rig, BendingRig) and not rig_motion.drives(self) and any(
         piece.kind == "tail" for piece in rig.pieces
     ):
         # A wag the words tell is a wide one, seen from across the room.
@@ -216,11 +262,11 @@ def _pose(
         if settling:
             lean = 9 * unit * (1 - held) * envelope * math.sin(2 * math.pi * seconds / 2.2)
             layer = self._lean(layer, lean, math.ceil(9 * unit))
-        if (
-            self._family == "swim" and self._facing in ("left", "right")
-            and stage_action != "stay"
-        ):
-            layer = self._swum(layer, seconds, setting, strength, envelope)
+        if self._family == "swim":
+            tail = any(e.start_ms <= ms < e.end_ms and _landmark(e.label) in ("tail", "đuôi")
+                       for e in scene.events)
+            swimming = self.fish_swims or stage_action not in ("stay", "wave") or moving is not None
+            layer = self._swum(layer, seconds, float(tail or swimming), limit)
     if limit and self._on_ground and self._family in ("legs", "person"):
         striding = 0.0
         # Nothing new moves in the first and last instants of a scene: the cut stays seamless.
@@ -237,17 +283,13 @@ def _pose(
                 layer = self._lean(
                     layer, forward * reach * striding * calm * (1 - held), math.ceil(reach),
                 )
-        # Every scene begins and ends as the drawing stands, so that cuts stay seamless; a
-        # part that is pointed at breathes with the rest, so its mark stays on it.
-        # A cut subject already moves its own parts; one on four legs also breathes.
-        # A scene that points at a part keeps the drawing still under its marks: no idle
-        # breath or twitch there, so a mark never lands on a part that has moved.
+        # Keep a named part under its teaching mark. Idle motion eases in and out at cuts.
         idle = 0.0 if any(
             e.template not in ("move", "name") for e in scene.events
         ) else 1.0
-        if not isinstance(rig, BendingRig) or rig.family == "legs":
-            legs = self._leg_length() if rig is not None and rig.family == "legs" else 0.0
-            layer = self._breathing(layer, calm * (1 - striding) * idle, seconds, legs)
+        legs = self._leg_length() if rig is not None and rig.family == "legs" else 0.0
+        stride = max(striding, self._striding_now) if self._family == "person" else striding
+        layer = self._breathing(layer, calm * (1 - stride) * idle, seconds, legs)
         if setting is not None and self._family == "legs" and (
             setting.gestures or setting.sounds or isinstance(rig, BendingRig)
         ):
@@ -407,15 +449,26 @@ def _pose(
             # A plant that stays still sways a little in the air; anything else stands.
             angle = angle * STAY_SWAY if self._plant else 0.0
     if self._family == "boat" and limit:
+        if self.sailboat:
+            layer = self._wind_in_sail(layer, seconds + self._start_seconds, limit)
         # A boat is never still on the water, also while a part of it is pointed at.
         rock, bob = self._afloat(ms)
         angle, dy = rock * limit * (1 - 0.5 * held), bob * limit
-    departing = stage_action == "leave" and self._family == "wings"
+    departing = stage_action == "leave" and self._family == "wings" and not self.taxis
     departure = ms / max(self._last_ms(scene), 1) if departing else 0.0
     if departing and self._resumed() is None:
         wave = _window(departure * 1000, 410, 640, 55)
         angle += 12 * amount * envelope * wave * math.sin(math.tau * (departure - .41) * 8)
-    self._part_angle = angle if self._family in ("person", "swim", "wings") else 0.0
+    plane_ground = self.taxis and self._on_ground and self._altitude(scene, ms) == 0
+    if self.taxis:
+        if plane_ground:
+            dy, angle = 0.0, 0.0
+            if self._family != "wheels":
+                layer = self._breathing(layer, 0.45 * limit, seconds + self._start_seconds)
+        else:
+            clock = seconds + self._start_seconds
+            angle += 3 * limit * math.sin(math.tau * clock / 2.4)
+    self._part_angle = angle if self._family in ("person", "swim", "wings", "boat") or self.taxis else 0.0
     wide, height = self._subject.size
     base_y = feet + dy
     centre_y = base_y - height / 2
@@ -429,6 +482,9 @@ def _pose(
             centre_x -= math.sin(radians) * height / 2
             centre_y = base_y - math.cos(radians) * height / 2
         layer = layer.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    if self._bird:
+        rest = landing if stage_action in ("stay", "land_on") else 1 - strength
+        layer = perch_breath(layer, rest * limit * (1 - held), seconds + self._start_seconds)
     scale = 1.0
     away = 0.0
     if departing and setting is not None:
@@ -448,7 +504,10 @@ def _pose(
         layer = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     x, y = round(centre_x - layer.width / 2), round(centre_y - layer.height / 2)
     box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
-    if self._on_ground or perched:
+    if plane_ground and self.plane_gear and not rig_motion.draws_gear(self):
+        layer = self._add_plane_gear(layer)
+        box = layer.getchannel("A").getbbox() or box
+    if (self._on_ground and not self.taxis) or plane_ground or perched:
         sole = box[3]
         if perched:
             ink = binary(layer.getchannel("A")).getbbox()
@@ -482,6 +541,41 @@ def _pose(
     self._walked_centre = x + layer.width / 2
     x, y = x + across, y + down
     corner = (corner[0] + across, corner[1] + down)
+    if self._water_bounds is not None:
+        top, bottom = (edge * self.size[1] for edge in self._water_bounds)
+        left, right = (edge * self.size[0] for edge in self._water_span)
+        if setting is not None and setting.zoom > 1 and self._water_span != (0.0, 1.0):
+            start, _, _, _ = setting._window(self._scenery_progress(scene, ms))
+            left, right = (max(side, 0) for side in (
+                (left - start) * setting.zoom, (right - start) * setting.zoom,
+            ))
+            left, right = min(left, self.size[0]), min(right, self.size[0])
+        across_water = 0
+        if self._family == "boat":
+            middle = x + (box[0] + box[2]) / 2
+            hull = min((box[2] - box[0]) / 2, (right - left) / 2)
+            across_water = _held(middle - hull, middle + hull, left, right)
+            waterline = y + box[3] - .1 * (box[3] - box[1])
+            correction = round(min(max(waterline, top), bottom) - waterline)
+        else:
+            top, bottom = math.ceil(top), math.floor(bottom)
+            depth = max(1, bottom - top)
+            span = max(1, math.floor(right) - math.ceil(left))
+            wide, tall = box[2] - box[0], box[3] - box[1]
+            scale = min(1.0, depth / tall, span / wide)
+            if scale < 1:
+                cut = layer.crop(box)
+                width, height = max(1, round(wide * scale)), max(1, round(tall * scale))
+                x += box[0] + (cut.width - width) // 2
+                y += box[1] + (cut.height - height) // 2
+                layer = cut.resize((width, height), Image.Resampling.LANCZOS)
+                box = layer.getchannel("A").getbbox() or (0, 0, *layer.size)
+                self._part_pose_known = False
+            correction = _held(y + box[1], y + box[3], top, bottom)
+            across_water = _held(x + box[0], x + box[2], left, right)
+        x += across_water
+        y += correction
+        corner = (corner[0] + across_water, corner[1] + correction)
     self._feet_now = feet
     self._centre_now = x + layer.width / 2
     return layer, x, y, corner

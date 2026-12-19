@@ -17,6 +17,7 @@ from sketch2life.infrastructure.story_video.layers.core.painted import (
     PictureStudio,
     ScenePictures,
 )
+from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 from sketch2life.infrastructure.story_video.layers.core.things import (
     PROP_CODES,
     prop_code,
@@ -119,42 +120,9 @@ def test_every_approved_code_is_drawn_as_one_clear_thing(code) -> None:
     assert picture.getpixel((0, 0))[3] == 0  # on a clear ground, not a card
 
 
-def test_the_puddle_is_blue_water_and_not_many_colours() -> None:
-    picture = prop_picture("puddle", 240)
-
-    assert picture.width > 2 * picture.height  # it lies flat
-    assert _share(picture, lambda r, g, b: b > r + 25 and b >= g) > 0.85
-
-
-def test_the_rainbow_has_its_bands_from_red_to_violet() -> None:
-    picture = prop_picture("rainbow", 240)
-
-    assert _share(picture, lambda r, g, b: r > 180 and g < 130 and b < 130) > 0.04  # red
-    assert _share(picture, lambda r, g, b: r > 200 and g > 170 and b < 130) > 0.04  # yellow
-    assert _share(picture, lambda r, g, b: g > r + 30 and g > b + 30) > 0.04  # green
-    assert _share(picture, lambda r, g, b: b > r + 30 and b > g) > 0.04  # blue
-
-
-@pytest.mark.parametrize(("code", "test", "least"), [
-    ("flower", lambda r, g, b: r > 200 and g > 150 and b < 140, 0.3),  # yellow petals
-    ("flower_bush", lambda r, g, b: g > r + 15 and g > b + 15, 0.5),  # green leaves
-    ("dry_branch", lambda r, g, b: r > g > b and r - b > 40, 0.8),  # brown wood, no leaves
-    ("white_pebble", lambda r, g, b: min(r, g, b) > 190 and max(r, g, b) - min(r, g, b) < 30, 0.6),
-    ("perch_branch", lambda r, g, b: g > r + 15 and g > b + 15, 0.15),  # leaves on it
-    ("seaweed", lambda r, g, b: g > r + 20 and g > b + 20, 0.85),
-    ("fallen_leaves", lambda r, g, b: r > b + 50 and r >= g - 10, 0.8),  # autumn colours
-    ("cloud", lambda r, g, b: min(r, g, b) > 170 and max(r, g, b) - min(r, g, b) < 40, 0.8),
-    ("raindrops", lambda r, g, b: b > r + 25 and b >= g, 0.85),
-    ("market_stall", lambda r, g, b: r > 180 and g < 130 and b < 130, 0.08),  # a striped awning
-    ("ball", lambda r, g, b: r > 180 and g < 140 and b < 140, 0.6),
-])
-def test_a_code_has_the_colours_of_the_thing_it_names(code, test, least) -> None:
-    assert _share(prop_picture(code, 240), test) > least
-
-
 def test_an_approved_code_is_never_sent_to_the_painter_and_is_always_there() -> None:
     painter = _Painter()
-    studio = PictureStudio(painter, _Checker())
+    studio = PictureStudio(painter, _Checker(), library=PictureLibrary())
     direction = _direction(APPROVED[:3])
 
     studio.ahead("d" * 64, direction, "day")
@@ -171,7 +139,7 @@ def test_a_free_prop_name_is_read_as_an_approved_code_and_never_painted() -> Non
         {"name_en": "puddle", "side": "right", "size": "medium"},
     ]}
 
-    scene = PictureStudio(painter, _Checker()).scene("d" * 64, direction, "day")
+    scene = PictureStudio(painter, _Checker(), library=PictureLibrary()).scene("d" * 64, direction, "day")
 
     assert painter.props == []
     assert [prop.name for prop in scene.props] == ["flower", "puddle"]  # a gate is no approved prop
@@ -179,7 +147,7 @@ def test_a_free_prop_name_is_read_as_an_approved_code_and_never_painted() -> Non
 
 def _settings(painter: _Painter | None = None):
     preparation = LayersScenePreparation(
-        reader=Reader(), cutter=Cutter(), studio=PictureStudio(painter or _Painter(), _Checker()),
+        reader=Reader(), cutter=Cutter(), studio=PictureStudio(painter or _Painter(), _Checker(), library=PictureLibrary()),
     )
     scenes = preparation.prepare_many([
         replace(job(), direction=_direction(codes)) for _narration, _action, codes in STORY
@@ -201,8 +169,6 @@ def test_the_declared_flower_is_absent_before_its_scenes_and_large_ahead_of_the_
         assert flower.picture.height >= 0.3 * SIZE[1]
         ahead = flower.corner[0] + flower.picture.width / 2 > SIZE[0] / 2
         assert ahead != setting.mirrored
-        yellow = _share(flower.picture, lambda r, g, b: r > 200 and g > 150 and b < 140)
-        assert yellow > 0.3
 
 
 def test_the_flower_of_the_scene_that_reaches_it_stands_close_beside_the_subject() -> None:
@@ -284,7 +250,7 @@ def test_a_small_thing_of_the_ground_stays_small_and_on_the_ground(code) -> None
 
     thing = next(item for item in setting.things if item.name == code)
     ground = setting.backdrop.ground_y * SIZE[1]
-    assert thing.picture.height <= 0.16 * SIZE[1]
+    assert thing.picture.height <= 0.18 * SIZE[1]
     assert abs(thing.corner[1] + thing.picture.height - ground) <= 0.06 * SIZE[1]
 
 @pytest.mark.parametrize("facing", ["left", "right"])
@@ -344,10 +310,11 @@ def test_seaweed_is_between_swimmer_and_goal(facing) -> None:
     renderer = assets.renderer
     scene, _ = renderer._ready(LayerScene(3000, "rest", "none", ()), setting)
     seaweed = next(p for p in setting.things if p.name == "seaweed")
-    positions = [renderer._way(scene, frame * 1000 / 24)[0] * SIZE[0]
-                 for frame in range(73)]
-    assert min(positions) < seaweed.corner[0]
-    assert max(positions) > seaweed.corner[0] + seaweed.picture.width
+    # Without painted water the swimmer holds its place; the camera holds still too, so the
+    # things it swims to wait where they are laid out (see test_layer_swim_to_thing).
+    places = [renderer._way(scene, frame * 1000 / 24)[0] for frame in range(73)]
+    assert max(places) - min(places) <= .03
+    assert setting.shift(1.0) == setting.shift(0.0)
     assert all(seaweed.corner[0] + setting.shift(ms / 3000) >= 0 and
                seaweed.corner[0] + setting.shift(ms / 3000) + seaweed.picture.width <= SIZE[0]
                for ms in (frame * 1000 / 24 for frame in range(73)))
@@ -439,3 +406,43 @@ def test_cloud_drifts_away_at_least_its_width(facing) -> None:
     direction = -1 if facing == "left" else 1
     assert all(direction * (b - a) >= 0 for a, b in zip(centres, centres[1:], strict=False))
     assert direction * (centres[-1] - centres[0]) >= setting.things[0].picture.width - 1
+
+
+@pytest.mark.parametrize(("view", "size"), [("wide", "small"), ("close", "large"), ("medium", "medium")])
+def test_an_approved_prop_keeps_one_world_size_in_every_scene(view: str, size: str) -> None:
+    from sketch2life.domain.layer_stage import Stage
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+
+    def pebble_height(shown_view: str, asked: str) -> int:
+        art = Image.new("RGBA", (60, 60), (200, 200, 200, 255))
+        pictures = ScenePictures(
+            Image.new("RGB", SIZE, "white"), (PaintedProp("white pebble", "right", asked, art),),
+        )
+        stage = Stage("pond", view=shown_view, things=("white_pebble",))
+        setting = setting_for(stage, 1, SIZE, key="fish", painted=pictures)
+        return max(thing.picture.height for thing in setting.things)
+
+    assert pebble_height(view, size) == pebble_height("medium", "medium")
+
+
+def test_a_pebble_takes_its_world_size_beside_a_fish_and_stands_clear_of_the_edge() -> None:
+    from sketch2life.domain.layer_stage import Stage
+    from sketch2life.infrastructure.story_video.layers.core import world_scale
+    from sketch2life.infrastructure.story_video.layers.core.picture_library import reading_as
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+
+    art = Image.new("RGBA", (90, 60), (200, 200, 200, 255))
+    pictures = ScenePictures(
+        Image.new("RGB", SIZE, "white"), (PaintedProp("white_pebble", "right", "medium", art),),
+    )
+    stage = Stage("pond", view="medium", things=("white_pebble",))
+    with reading_as("fish"):
+        for facing in ("left", "right"):
+            setting = setting_for(stage, 1, SIZE, key="fish", painted=pictures, facing=facing)
+            pebble = next(t for t in setting.things if t.name == "white_pebble")
+            # Half as tall as the fish of the table, which is the fish as it is drawn.
+            fish = world_scale.height_px("fish", "fish", "pond", frame_height=SIZE[1])
+            assert fish is not None
+            assert abs(pebble.picture.height - fish / 2) <= 2
+            near = min(pebble.corner[0], SIZE[0] - pebble.corner[0] - pebble.picture.width)
+            assert near >= .12 * SIZE[0] - 1

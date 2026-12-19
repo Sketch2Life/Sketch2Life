@@ -26,6 +26,7 @@ from story_writer.kinds import (
     APPROVED_PROPS,
     PLACE_DESCRIPTIONS,
     _subject_kind,
+    job_title,
     motion_family,
 )
 from story_writer.lexicon import PLACE_WORDS, named_props
@@ -107,11 +108,11 @@ SCRIPTS: tuple[dict[str, Any], ...] = (
                  "Voi hút nước bằng vòi rồi đưa vào miệng. Voi sống trong rừng có nhiều lá, cỏ.",
         "part": "tai", "terms": (("con voi",), ("tai to", "mát"), ("hút nước", "vào miệng"), ("trong rừng",)),
         "scenes": (
-            ("Đây là con voi tên Bông. Bông đi tìm nước mát.", "enter", "mountain_meadow", None),
-            ("Trời nóng, cành khô chắn lối. Voi có tai to phe phẩy cho mát.", "stay", "mountain_meadow", "dry_branch"),
-            ("Bông bước vòng qua cành khô. Bông đi tiếp tới bãi cỏ.", "go_to", "meadow", "dry_branch"),
-            ("Nước đây rồi! Voi hút nước bằng vòi rồi đưa vào miệng. Mình cùng xem Bông hút nước nào!", "go_to", "meadow", "puddle"),
-            ("Voi sống trong rừng có nhiều lá, cỏ. Bông vẫy vòi đi về.", "cross", "mountain_meadow", None),
+            ("Đây là con voi tên Bông, có cái vòi thật dài. Bông bước từng bước vào bãi cỏ xanh.", "enter", "meadow", None),
+            ("Trời nóng quá, Bông lững thững đi đến bên hồ nước. Voi có tai to phe phẩy cho mát.", "go_to", "meadow", None),
+            ("Đàn vịt nhỏ đi ngang lối đi trong vườn. Bông dừng lại thật ngoan để chờ đàn vịt qua.", "stay", "garden_path", None),
+            ("Bông đứng bên bờ ao. Voi hút nước bằng vòi rồi đưa vào miệng. Mình cùng xem Bông phun nước nào!", "go_to", "meadow", None),
+            ("Voi sống trong rừng có nhiều lá, cỏ. Chiều xuống, Bông vẫy tai chào tạm biệt các bạn nhỏ.", "stay", "meadow", None),
         ),
     },
     {
@@ -224,11 +225,11 @@ SCRIPTS: tuple[dict[str, Any], ...] = (
                  "Chú công an giúp bạn khi bạn bị lạc. Chú làm ở đồn công an, sẵn sàng giúp đỡ.",
         "part": "đồng phục", "terms": (("công an",), ("đồng phục", "nhận ra"), ("bị lạc",), ("đồn công an",)),
         "scenes": (
-            ("Đây là chú công an. Chú công an đi xem có ai bị lạc.", "enter", "village_road", None),
-            ("Lá rụng nằm trên lối đi. Chú mặc đồng phục để mọi người dễ nhận ra.", "stay", "village_road", "fallen_leaves"),
-            ("Chú công an nghe có tiếng gọi. Chú bước qua đống lá.", "cross", "garden_path", "fallen_leaves"),
-            ("Đến nơi rồi! Chú công an giúp bạn bị lạc tìm đường về. Mình cùng cảm ơn chú nhé.", "go_to", "police_station", _LOST_CHILD),
-            ("Chú làm ở đồn công an, sẵn sàng giúp đỡ. Chú đi tới đồn.", "go_to", "police_station", _LOST_CHILD),
+            ("Đây là chú công an. Chú công an đi trên đường phố.", "enter", "village_road", None),
+            ("Đàn vịt qua đường. Chú giơ tay. Chú mặc đồng phục để mọi người dễ nhận ra.", "stay", "village_road", None),
+            ("Trong công viên có một bé đứng khóc. Chú nhìn quanh rồi đi tới.", "go_to", "garden_path", None),
+            ("Chú công an giúp bạn khi bạn bị lạc. Chú dẫn bé về đồn công an chờ mẹ.", "cross", "police_station", None),
+            ("Chú làm ở đồn công an, sẵn sàng giúp đỡ. Chiều rồi, chú vẫy tay chào con nhé.", "stay", "police_station", None),
         ),
     },
     {
@@ -607,6 +608,8 @@ def teacher_story(data: Mapping[str, Any], model: ls.GenerateJson) -> Story | No
         "visible_parts": [str(feature) for feature in data.get("visible_features") or ()],
         "drawing_subject": str(data.get("confirmed_subject") or ""),
         "adult_wish": str(data.get("adult_rewrite_hint") or data.get("adult_confirmed_idea") or ""),
+        **({"no_given_name": f"name để trống; gọi nhân vật là {job[1]}"}
+           if (job := job_title(plan.subject)) else {}),
     }, ensure_ascii=False)
     paced = min(_PACED_WORDS, max_words)
     animal = _subject_kind(plan.subject) in _ANIMAL_KINDS
@@ -619,7 +622,7 @@ def teacher_story(data: Mapping[str, Any], model: ls.GenerateJson) -> Story | No
             scenes = [{**scene, "narration": _joined(scene)} for scene in answer["scenes"]]
             # A title of stray marks is not worth another ask; a name of stray marks is no name.
             title = _clean(answer["title"]) or plan.subject[:1].upper() + plan.subject[1:]
-            name = _clean(answer["name"]).rstrip(" ,.;:!?-")
+            name = "" if job_title(plan.subject) else _clean(answer["name"]).rstrip(" ,.;:!?-")
             if len(scenes) != len(plan.numbers):
                 raise ValueError
         except (ValueError, KeyError, TypeError):

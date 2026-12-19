@@ -32,7 +32,7 @@ GESTURE_WORDS: Final = {
     "tiếng động": "heed", "có tiếng": "heed",
     "kêu": "call", "gọi": "call", "sủa": "call", "gáy": "call", "hót": "call", "hát": "call",
     "meo meo": "call", "gâu gâu": "call", "calls": "call", "meows": "call", "barks": "call",
-    "sings": "call",
+    "sings": "call", "tu tu": "call",
     "dò đường": "creep", "dò dẫm": "creep", "rón rén": "creep", "đánh hơi": "creep",
     "ngửi": "creep", "sniffs": "creep", "creeps": "creep",
     "nhìn xuống": "look_down", "cúi đầu": "look_down", "cúi xuống": "look_down",
@@ -91,7 +91,7 @@ _DROP: Final = {
 BIRD_LEANS: Final = tuple(name for name in _DROP if name != "lie")
 # How far the head itself goes down about the neck, in degrees; below zero it goes up.
 _NOD: Final = {
-    "nose_down": 50.0, "look_down": 22.0, "creep": 9.0, "call": -18.0, "listen": -12.0,
+    "nose_down": 50.0, "look_down": 22.0, "creep": 9.0, "call": -30.0, "listen": -12.0,
     "heed": -14.0, "spot": 32.0,
 }
 # A nose put to the ground: at this turn the head is also lowered until it touches it.

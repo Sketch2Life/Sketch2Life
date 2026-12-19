@@ -17,8 +17,6 @@ from typing import Final
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from sketch2life.infrastructure.story_video.layers.core.crayon import crayon, stroke
-
 W: Final = 1280
 H: Final = 720
 X_TRAVELLER: Final = 640.0
@@ -188,41 +186,6 @@ def _land_alpha(rgb: np.ndarray) -> np.ndarray:
     return np.asarray(Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(1.2)))
 
 
-def _crayon_road(length: int) -> np.ndarray:
-    """One clean road the whole way: crayon strokes along it, pale edges, even yellow dashes.
-    Nothing is mirrored or bent, so it neither waves nor shows a seam."""
-
-    tall = ROAD_BOTTOM - ROAD_TOP
-    chance = np.random.default_rng(7)
-
-    def noise(stretch: int) -> np.ndarray:
-        small = chance.normal(128.0, 40.0, (tall, length // stretch + 2)).clip(0, 255)
-        wide = Image.fromarray(small.astype(np.uint8)).resize(
-            (length, tall), Image.Resampling.BILINEAR
-        )
-        return (np.asarray(wide, np.float32) - 128.0) / 40.0
-
-    streak, fine = noise(70), noise(4)
-    rows = np.arange(tall, dtype=np.float32)[:, None]
-    xs = np.arange(length, dtype=np.float32)[None, :]
-    # Slanted crayon strokes with the paper showing through here and there.
-    slant = np.sin((xs + 1.7 * rows) / 3.1 + 2.5 * streak) * np.sin((xs + 1.7 * rows) / 17.0)
-    rgb = np.array(_ROAD_GREY, np.float32) + (13 * streak + 13 * fine + 15 * slant)[..., None]
-    fleck = np.clip(noise(3) * 0.7 + 0.5 * slant - 0.9, 0, 1)[..., None]
-    rgb = rgb * (1 - fleck) + np.array([226, 224, 218], np.float32) * fleck
-    wob = 1.5 * np.sin(xs / 97.0) + np.sin(xs / 41.0)
-    for at in (4, tall - 6):  # pale edge lines
-        line = np.clip(1 - np.abs(rows - at - wob) / 2.6, 0, 1) * (0.75 + 0.25 * fine.clip(-1, 1))
-        rgb = rgb * (1 - line[..., None]) + np.array([236, 232, 220]) * line[..., None]
-    phase = (xs + 30) % 120
-    ends = np.clip(np.minimum(phase, 50 - phase) / 4, 0, 1) * (phase < 50)
-    dash = np.clip(1 - np.abs(rows - tall / 2 - 0.6 * wob) / 4.2, 0, 1) * ends
-    dash = dash * (0.8 + 0.2 * fine.clip(-1, 1))
-    rgb = rgb * (1 - dash[..., None]) + np.array([244, 202, 72]) * dash[..., None]
-    road: np.ndarray = np.clip(rgb, 0, 255).astype(np.uint8)
-    return road
-
-
 def _painted_bridge(plate: Image.Image) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
     """The bridge of a painted picture, moved so its road lies on this world's road: what goes
     into the road layer, the near rail that goes over the traveller, and where the water is.
@@ -326,8 +289,7 @@ class RideWorld:
             np.dstack([road, near]).astype(np.uint8)[:, inner], 1.0, total
         )
         data = self._road.data
-        data[ROAD_TOP:ROAD_BOTTOM, :, :3] = _crayon_road(data.shape[1])
-        data[ROAD_TOP:ROAD_BOTTOM, :, 3] = 255
+        data[ROAD_TOP:ROAD_BOTTOM, :, 3] = 255  # the plate's own road, not one drawn by code
         self._front: np.ndarray | None = None
         self._water: np.ndarray | None = None
         painted = plates.get("bridge")
@@ -354,7 +316,7 @@ class RideWorld:
         self._cloud = None if cloud is None else cut_on_white(cloud, 190)
         house = plates.get("house")
         cut = None if house is None else cut_on_white(house, 215)
-        self._house = _house() if cut is None else cut
+        self._house = cut  # no picture of a house: none stands by the road
         self._near: list[tuple[float, str, float]] = []
         q = 80.0
         while q < _VERGE * total + W + 400:
@@ -373,9 +335,6 @@ class RideWorld:
                 n for n in self._near
                 if not -_REST_CLEAR < n[0] - _VERGE * rest < _REST_CLEAR + room
             ]
-        self._river = (
-            None if bridge is None or self._front is not None else _river_bridge()
-        )  # drawn by code only when no painted bridge is at hand
 
     # -- the road's shape --------------------------------------------------------------------
 
@@ -408,13 +367,6 @@ class RideWorld:
         if self._water is not None:
             j = min(max(self._road.start(s), 0), self._water.shape[1] - W)
             _water_shimmer(frame, self._lifted(self._water[:, j : j + W], s), t)
-        if self._river is not None and self.bridge is not None:
-            x = self.screen(self.bridge, s)
-            if -500 < x < W + 500:
-                water, top = self._river
-                paste(frame, water, x - water.width / 2, top)
-                _shimmer(frame, x, t)
-                self._rail(frame, s)
         if dusk > 0:  # the land warms and dims a little under the evening sky
             warm = [1 - (1 - v) * min(dusk, 1.0) for v in _DUSK_LAND]
             red, green, blue, alpha = frame.split()
@@ -446,17 +398,6 @@ class RideWorld:
         if front[..., 3].any():
             frame.alpha_composite(Image.fromarray(front, "RGBA"))
 
-    def _rail(self, frame: Image.Image, s: float) -> None:
-        """The wooden rail along the far side of the bridge, behind the traveller."""
-
-        assert self.bridge is not None
-        xs = [self.screen(self.bridge, s) - 250 + 500 * i / 20 for i in range(21)]
-        ys = [ROAD_TOP - 40 - float(self.rise(s + X_TRAVELLER - x)) for x in xs]
-        points = list(zip(xs, ys, strict=True))
-        for x, y in points[::4]:
-            stroke(frame, [(x, y), (x, y + 46)], (164, 108, 66), 9)
-        stroke(frame, points, (178, 118, 72), 10)
-
     def _sky_things(self, frame: Image.Image, s: float, t: float, dusk: float = 0.0) -> None:
         if self._cloud is not None:
             for q, y, scale in self._clouds:
@@ -476,15 +417,6 @@ class RideWorld:
                         cloud.putalpha(cloud.getchannel("A").point(faint))
                     paste(frame, cloud, x - cloud.width / 2, y)
         sun_rays(frame, (1015 + 0.02 * s - 70 * dusk, 108 + _SUN_SINKS * dusk), 52, t)
-        draw = ImageDraw.Draw(frame)
-        for i in range(3):  # birds that fly across again and again
-            x = (t * 70 + i * 40) % (W + 600) - 60
-            if x < W + 40:
-                y = 130 + 25 * i + 12 * math.sin(t * 0.9 + i)
-                flap = 6 * math.sin(t * 7 + i * 1.7)
-                for side in (-16, 0):
-                    draw.arc((x + side, y - 6 + flap, x + side + 16, y + 8 + flap), 200, 340,
-                             (90, 90, 110), 2)
 
     def _near_things(self, frame: Image.Image, s: float, t: float) -> None:
         foot = ROAD_TOP - 4
@@ -493,6 +425,8 @@ class RideWorld:
             if not -200 < x < W + 200:
                 continue
             if kind == "house":
+                if self._house is None:
+                    continue
                 left, top = x - self._house.width / 2, foot - self._house.height
                 for i in range(5):  # smoke from the chimney
                     u = (t * 0.45 + i / 5 + phase) % 1
@@ -530,45 +464,6 @@ def sun_rays(
     if disc:
         draw.ellipse((x - radius, y - radius, x + radius, y + radius), fill=(255, 208, 60),
                      outline=(232, 160, 40), width=4)
-
-
-def _house() -> Image.Image:
-    """A small crayon house with a chimney."""
-
-    house = Image.new("RGBA", (150, 150))
-    crayon(house, [(100, 16), (124, 16), (124, 66), (100, 66)], (176, 104, 80), 1.0, seed=11)
-    crayon(house, [(20, 70), (130, 70), (130, 150), (20, 150)], (244, 214, 150), 1.0, seed=12)
-    crayon(house, [(6, 76), (75, 24), (144, 76)], (214, 92, 70), 1.0, seed=13)
-    crayon(house, [(62, 102), (90, 102), (90, 150), (62, 150)], (150, 100, 70), 1.0, seed=14)
-    crayon(house, [(30, 90), (52, 90), (52, 112), (30, 112)], (150, 204, 236), 1.0, seed=15)
-    stroke(house, [(6, 76), (75, 24), (144, 76), (6, 76)], (120, 60, 50), 4)
-    stroke(house, [(20, 76), (20, 148), (130, 148), (130, 76)], (140, 110, 80), 3)
-    return house
-
-
-def _river_bridge() -> tuple[Image.Image, int]:
-    """The river under the road and the stone arch that carries it: a picture whose middle is
-    the crest, and the frame row of its top."""
-
-    wide, top = 2 * BRIDGE_HALF + 200, ROAD_BOTTOM - HUMP - 12
-    picture = Image.new("RGBA", (wide, H - top))
-    middle = wide / 2
-    crayon(picture, [(middle - 200, 40), (middle + 200, 40), (middle + 330, H - top),
-                     (middle - 330, H - top)], (112, 188, 236), 1.0, seed=2)
-    xs = [middle - BRIDGE_HALF + 2 * BRIDGE_HALF * i / 40 for i in range(41)]
-    deck = [
-        ROAD_BOTTOM - HUMP * math.sin(math.pi * i / 40) ** 2 - top for i in range(41)
-    ]
-    foot = ROAD_BOTTOM + 30 - top
-    under = []
-    for x, y in zip(xs, deck, strict=True):
-        u = min(max((x - (middle - 170)) / 340, 0.0), 1.0)
-        under.append((x, max(y + 24, foot - 56 * math.sin(math.pi * u) ** 0.6)))
-    top_edge = list(zip(xs, deck, strict=True))
-    crayon(picture, top_edge + under[::-1], (196, 160, 122), 1.0, seed=3)
-    stroke(picture, under, (146, 108, 78), 6)
-    stroke(picture, top_edge, (240, 228, 196), 9)
-    return picture, top
 
 
 def _shimmer(frame: Image.Image, x: float, t: float) -> None:

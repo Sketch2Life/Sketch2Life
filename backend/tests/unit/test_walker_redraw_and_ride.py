@@ -5,23 +5,31 @@ from __future__ import annotations
 import base64
 import io
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 import pytest
 from motion_drawings import girl_drawing
-from PIL import Image
+from PIL import Image, ImageDraw
 from test_vehicle_redraw_and_ride import Painter, design_picture, designer
 from test_video_layers_engine import Cutter, Reader, job, png, render_job
 
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.gemini.designer import LIVING_INSTRUCTION, LIVING_VIEWS
-from sketch2life.infrastructure.story_video.layers.families.walker import jointed, journey
+from sketch2life.infrastructure.story_video.layers.core.picture_library import (
+    PictureLibrary,
+    clear_missing,
+    missing,
+)
+from sketch2life.infrastructure.story_video.layers.families.walker import company, jointed, journey
 from sketch2life.infrastructure.story_video.layers.families.walker.journey import (
+    WALKER_PLACES,
     WALKER_PLATE_NAMES,
     PlaceWorld,
     told_places,
 )
+from sketch2life.infrastructure.story_video.layers.scene import making
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
@@ -58,11 +66,8 @@ class Places:
 
     def places(self, names: tuple[str, ...]) -> dict[str, bytes]:
         self.asked.append(tuple(names))
-        colours = COLOURS
-        return {
-            name: png(Image.new("RGB", (640, 360), colour))
-            for name, colour in zip(names, colours, strict=True)
-        }
+        colours = dict(zip(WALKER_PLATE_NAMES, COLOURS, strict=True))
+        return {name: png(Image.new("RGB", (640, 360), colours[name])) for name in names}
 
 
 def _opened(data: bytes) -> Image.Image:
@@ -102,7 +107,7 @@ def test_a_faithful_redraw_takes_the_five_scene_journey_on_its_own_feet(made: An
     tiles = renderer._asset_tiles([render_job(assets, 1, count=5, words=WORDS)])
     # every place, the other sides and the redraw itself are all checked
     sides = len(assets.walker.views)
-    assert len(tiles) == len(WALKER_PLATE_NAMES) + sides + 1
+    assert len(tiles) == len(WALKER_PLACES[assets.family]) + sides + 1  # the places of its own family
     for story in stories:
         for share in (0.05, 0.5, 0.95):
             assert story.frame(share * story.duration_ms).size == (1280, 720)
@@ -133,12 +138,13 @@ def test_its_feet_keep_to_the_ground_as_it_walks_and_its_legs_move(made: Any) ->
         (child, ("street", "crossing", "station", "park", "street_sunset")),
     ],
 )
-def test_a_story_that_names_no_place_takes_the_places_of_its_kind(made: Any, names: Any) -> None:
+def test_a_story_that_names_no_new_place_keeps_its_place(made: Any, names: Any) -> None:
     scenery = Places()
     assets = made(Redrawer(), scenery)
-    assert scenery.asked == [WALKER_PLATE_NAMES]
+    asked = (*names, "forest", "garden") if made is animal else names  # told of, never the usual place
+    assert scenery.asked == [asked]  # no place of the other family is paid for
     renderer = LayersSceneRenderer()
-    assert [ride(assets, index, renderer).name for index in range(1, 6)] == list(names)
+    assert [ride(assets, index, renderer).name for index in range(1, 6)] == [names[0]] * 5
 
 
 def test_the_places_follow_what_the_story_says() -> None:
@@ -165,14 +171,16 @@ def test_a_painted_place_is_panned_across_once_and_never_repeated() -> None:
     assert max(seen) == 1
 
 
-def test_without_painted_places_the_journey_goes_through_a_drawn_meadow() -> None:
+def test_without_painted_places_the_journey_shows_plain_paper_and_reports_them() -> None:
+    clear_missing()
     assets = animal(Redrawer(), None)
     assert assets.design is not None and assets.walker is not None and assets.plates == {}
     story = ride(assets, 3, LayersSceneRenderer())
     frame = story.frame(0.5 * story.duration_ms)
     ground = np.asarray(frame)[680:].reshape(-1, 3)
     red, green, blue = np.median(ground, axis=0)
-    assert green > red and green > blue  # grass underfoot, not a road
+    assert not (green > red + 20 and green > blue + 20)  # no grass is drawn by code
+    assert any(tag.endswith("background.walker_place") for tag in missing())
 
 
 def test_an_unfaithful_or_missing_redraw_leaves_the_video_as_it_was() -> None:
@@ -222,3 +230,87 @@ def test_a_jointed_person_keeps_its_soles_on_the_ground_when_it_stands() -> None
     assert sole(standing) == 140
     assert abs(sole(walker.pose(0.25, 1.0, 0.0)) - 140) <= 6
     assert walker.pose(0.25, 1.0, 0.0).tobytes() != standing.tobytes()
+
+
+def test_the_crossing_light_turns_green_for_crossing() -> None:
+    plate = Image.open(
+        PictureLibrary(subject="police_officer").find("background.crossing.day.png"),
+    ).convert("RGB")
+    stop, go = (journey.walk_light(plate, go=on) for on in (False, True))
+    red = green = 0
+    for x in range(1340, 1430, 3):
+        for y in range(120, 370, 3):
+            r, g, _ = stop.getpixel((x, y))
+            red += r > 220 and g < 120
+            r, g, _ = go.getpixel((x, y))
+            green += g > 220 and r < 150
+    assert red > 20 and green > 20
+    blank = Image.new("RGB", (1600, 900), "white")
+    assert journey.walk_light(blank, go=True) is blank
+
+
+def test_nobody_steps_out_while_the_light_is_red() -> None:
+    said = "Đèn đỏ, chú đứng chờ. Đèn xanh, chú qua đường."
+    story = SimpleNamespace(said=said)
+    turns = journey.WalkStory._turns(story, None)  # type: ignore[arg-type]
+    assert 0.0 < turns < 1.0
+
+
+def test_a_person_the_lesson_names_gets_a_drawn_figure_once_asked_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    asked: list[str] = []
+    page = Image.new("RGB", (200, 320), "white")
+    ImageDraw.Draw(page).ellipse((50, 30, 150, 290), fill=(40, 90, 200))
+    buffer = io.BytesIO()
+    page.save(buffer, "PNG")
+
+    def person(who: str, *, style: bytes | None, accept) -> bytes | None:
+        asked.append(who)
+        return buffer.getvalue() if accept(buffer.getvalue()) else None
+
+    assert company.mentioned("Bà nội và bố ra đón con.") == ("grandmother", "father")
+    assert company.mentioned("Chú công an đi tuần trên phố.") == ()  # kept, not used
+    assert company.led_along("Chú đưa bà qua vạch kẻ.", ("grandmother",)) == "grandmother"
+    assert company.led_along("Chú vẫy tay chào ông.", ("grandfather",)) is None
+    designer = SimpleNamespace(_designer=SimpleNamespace(person=person))
+    making._companions(designer, ("father",))
+    assert asked == []  # the library holds him: nothing is drawn or paid for
+    monkeypatch.setattr(company, "figure", lambda code: None)
+    monkeypatch.setattr(company, "walk_frames", lambda code: None)
+    found = making._companions(
+        SimpleNamespace(_designer=SimpleNamespace(person=person)), ("father",)
+    )
+    still, steps = found["father"]
+    assert asked == [company.PEOPLE["father"][1]]
+    assert still.mode == "RGBA" and still.getbbox() is not None and steps is None
+
+
+@pytest.mark.parametrize(
+    ("said", "hugs"),
+    [
+        ("Mẹ chạy đến đón bé và ôm bé thật chặt.", True),
+        ("Mẹ đến đón bé.", True),
+        ("Mẹ ôm bé thật chặt.", True),
+        ("Bé ôm mẹ.", True),
+        ("Cuối cùng bé gặp mẹ.", True),
+        ("Bé ngồi chờ mẹ.", False),
+        ("Trong công viên, một em bé bị lạc đang khóc.", False),
+    ],
+)
+def test_the_words_of_an_embrace_bring_the_hug(said: str, hugs: bool) -> None:
+    assert journey._embraces(said) is hugs
+    assert journey._meets_mother(said, True) is hugs
+
+
+def test_a_story_in_the_yard_is_in_the_garden_and_rain_is_out_of_doors() -> None:
+    assert told_places({1: "Vàng chạy ra sân tìm bóng."}, {}, 2) == ["garden", "garden"]
+    assert told_places({2: "Trời bỗng mưa."}, {}, 2) == [None, "street"]
+
+
+def test_the_writers_place_for_a_scene_wins_when_a_plate_of_it_is_at_hand() -> None:
+    said = {1: "Đầu bếp muốn nấu nồi canh.", 2: "Đủ rau rồi! Đầu bếp nấu món ngon."}
+    where = {1: "A quiet village road.", 2: "A village market with a wide square."}
+    known = {"street", "village_market", "kitchen"}
+    assert told_places(said, where, 2, known=known) == ["street", "village_market"]
+    assert told_places(said, where, 2, known={"kitchen"}) == [None, "kitchen"]

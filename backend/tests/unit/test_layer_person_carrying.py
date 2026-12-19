@@ -54,7 +54,7 @@ def test_walking_the_other_way_it_is_held_at_the_other_side() -> None:
 def test_a_four_legged_animal_still_carries_it_at_the_mouth() -> None:
     x, y = _held_centre("legs", mirrored=False)
 
-    # The mouth spot as before: past the front of the face, lifted above the chin (here a plain
-    # block: the chin is at 0.6 of its height).
-    assert abs(x - (50 + 100 + 0.1 * 20)) <= 1
+    # The mouth spot: between the jaws, a little inside the front of the face, lifted above the
+    # chin (here a plain block: the chin is at 0.6 of its height).
+    assert abs(x - (50 + 100 - 0.3 * 20)) <= 1
     assert abs(y - (40 + 120 - 0.2 * 20)) <= 1

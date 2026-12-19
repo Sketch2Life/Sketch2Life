@@ -26,7 +26,6 @@ from sketch2life.infrastructure.story_video.layers.core.bend import (
     Source,
 )
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
-    _INK,
     _LABEL_FLOOR,
     _LEG_STEP_MS,
     _ORANGE,
@@ -35,6 +34,7 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _landmark,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rigging import above_hull_point
+from sketch2life.infrastructure.story_video.layers.scene import label_crayon
 from sketch2life.infrastructure.story_video.typography import (
     story_label_font,
 )
@@ -52,10 +52,13 @@ _BESIDE: Final = (0, 1, 2, 11, 3, 4, 5)  # the places next to what a label names
 
 _YELLOW: Final = (255, 188, 0)
 _GLOW_STRENGTH: Final = 0.8  # the most a part's glow covers what is behind it
-_PART_WORD: Final = 0.065  # of the frame's height: the size of a part's word
+_ACTION_WORD: Final = 0.046  # of the frame's height: a word for what the whole subject does
+_PART_WORD: Final = 0.052  # of the frame's height: the size of a part's word
 _GROUND_PARTS: Final = ("leg", "wheel")  # what stands on the ground: its word goes beside it
 # Words for what a subject wears, and the part that wears it.
 _WORN_ON: Final = {"đồng phục": "body", "áo": "body", "áo khoác": "body", "quần": "leg"}
+_WORN_JOINT: Final = {"body": "chest", "leg": "knee_near"}  # the fixed joint of that part
+_WORN_SPOT: Final = {"body": (0.5, 0.45), "leg": (0.5, 0.78)}  # shares of a standing figure's box
 _KEPT_COVER: Final = 0.02  # the most of a kept word's spot the drawing may come to cover
 
 
@@ -144,6 +147,8 @@ def _behind(
     if event.template in ("part", "count"):
         if self._bird and _landmark(event.label) == "leg" and event.template == "part":
             return
+        if self._family == "swim" and self.rig is not None:
+            return  # the word points by the fixed joints; a glow cut from the sheet lags the tail
         if (
             self._setting is not None and event.template == "part"
             and _landmark(event.label) == "body"
@@ -183,7 +188,8 @@ def _behind(
                 alpha = halo.getchannel("A").point(lambda value, s=strength: round(value * s))
             at = (round(left) - pad, round(top) - pad)
             picture.paste(_YELLOW, (*at, at[0] + alpha.width, at[1] + alpha.height), alpha)
-    elif event.template == "move":
+    elif event.template == "move" and not (self._setting is not None and self._setting.painted):
+        # Speed marks are drawn in code: only on a place that is not a painted one.
         draw = ImageDraw.Draw(picture)
         unit = self.size[1] / 720
         mirrored = self._setting is not None and self._setting.mirrored
@@ -199,6 +205,9 @@ def _behind(
                 fill=(shade, shade, shade + 20),
                 width=max(1, round(5 * unit)),
             )
+
+
+_DARK: Final = (45, 30, 20)
 
 
 def _leader(
@@ -217,7 +226,7 @@ def _leader(
         ]
         x, y, end_x, end_y = flat
         count = max(1, math.ceil(max(abs(end_x - x), abs(end_y - y)) / 8))
-        reach = width + 1
+        reach = 3 * width + 3  # the crayon line bends a little and ends in a dot
         for index in range(count):
             a, b = index / count, (index + 1) / count
             xa, xb = x + (end_x - x) * a, x + (end_x - x) * b
@@ -227,10 +236,17 @@ def _leader(
                 max(xa, xb) + reach, max(ya, yb) + reach,
             ))
     picture = self._shown_picture
-    if drawn is None or picture is None:
-        draw.line(xy, fill=_ORANGE, width=width)
-        return
     flat = [value for item in xy for value in (item if isinstance(item, tuple) else (item,))]
+    ends = (flat[0], flat[1]), (flat[2], flat[3])
+    mark = "leader"  # one hand draws every line: its bend does not flicker from frame to frame
+    if self._family == "swim":
+        # On orange crayon an orange line is lost: dark crayon on a pale halo, over the drawing.
+        draw.line(flat, fill=label_crayon.PAPER, width=width + 4)
+        label_crayon.line(draw, *ends, width, label_crayon.CRAYON, mark)
+        return
+    if drawn is None or picture is None:
+        label_crayon.line(draw, *ends, width, _ORANGE, mark)
+        return
     reach = width + 2
     box = (
         max(math.floor(min(flat[0], flat[2])) - reach, 0),
@@ -239,10 +255,10 @@ def _leader(
         min(math.ceil(max(flat[1], flat[3])) + reach, picture.height),
     )
     if box[0] >= box[2] or box[1] >= box[3]:
-        draw.line(xy, fill=_ORANGE, width=width)
+        label_crayon.line(draw, *ends, width, _ORANGE, mark)
         return
     before = picture.crop(box)
-    draw.line(xy, fill=_ORANGE, width=width)
+    label_crayon.line(draw, *ends, width, _ORANGE, mark)
     silhouette, origin = drawn
     kept = Image.new("L", before.size, 0)
     kept.paste(
@@ -262,6 +278,8 @@ def _label_landmark(
 ) -> None:
     """Place a small tag near its landmark in the nearest clear patch of the drawing; with
     ``size`` it is a part's word of that size instead (a vessel's sail)."""
+    if getattr(self, "_tag_gone", False):
+        return  # read already: the tag has left the picture
     x, y = point
     unit = self.size[1] / 720
     tag = size is None
@@ -329,7 +347,33 @@ def _label_landmark(
         self._kept_words[text] = offset
     for target in targets or (point,):
         self._leader(draw, (start, target), max(1, round(2 * unit)), (silhouette, origin))
+        if not tag and not self.hide_text:
+            # A part's word ends on a dot on the part, so it is seen what it names.
+            dot = max(3, round(5 * unit))
+            draw.ellipse(
+                (target[0] - dot, target[1] - dot, target[0] + dot, target[1] + dot),
+                fill=_DARK if self._family == "swim" else _ORANGE,
+                outline=(255, 255, 255), width=max(1, round(unit)),
+            )
     self._draw_pill(draw, text, label, free, font, box, pad)
+
+
+# Where a word with nothing cut out for it points, as a share of the subject's box (facing left).
+LESSON_WORD_SPOTS = {
+    "tai": (0.18, 0.05), "mũi": (0.07, 0.33), "bánh": (0.2, 0.85),
+    "mũ": (0.5, 0.06), "ống nghe": (0.5, 0.45), "đồng phục": (0.5, 0.5), "áo": (0.5, 0.45), "sách": (0.3, 0.6),
+    # The wagons are drawn behind the engine, outside the drawing's own box.
+    "toa": (1.2, 0.7),
+}
+
+
+_BIG_EAR_SPOT: Final = (0.36, 0.21)  # an elephant's ear, as shares of its box (facing left)
+
+
+def _word_spot(self: LayerRenderer, text: str) -> tuple[float, float]:
+    if text == "tai" and self.big_ears:
+        return _BIG_EAR_SPOT
+    return LESSON_WORD_SPOTS.get(text, (0.5, 0.0))
 
 
 def _part_pill(
@@ -338,12 +382,14 @@ def _part_pill(
     count: int, numbered: int,
     silhouette: Image.Image | None = None, origin: tuple[int, int] = (0, 0),
 ) -> None:
+    if getattr(self, "_tag_gone", False):
+        return  # read already: the tag has left the picture
     left, top = corner
     wide, tall = self._subject.size
     right = left + wide
     # A moving tail must not pull an estimated landmark on the head along with it.
     front = self._facing in ("left", "right")
-    across, down = {"tai": (0.18, 0.05), "mũi": (0.07, 0.33)}.get(text, (0.5, 0.0))
+    across, down = _word_spot(self, text)
     if not front:
         across = 0.5
     elif self._facing == "right":
@@ -360,9 +406,9 @@ def _part_pill(
             # Beside the sail, not above the mast: the drawing's own box is not kept off.
             self._label_landmark(
                 draw, text, numbered, point, silhouette, origin,
-                size=max(14, round(self.size[1] * _PART_WORD)),
+                size=max(10, round(self.size[1] * _PART_WORD)),
             )
-            return
+        return
     y = min(y, self.size[1] * _LABEL_FLOOR)
     worn = self._part_boxes.get(PART_CONCEPTS[_WORN_ON[text]], ()) if text in _WORN_ON else ()
     if worn:
@@ -370,8 +416,17 @@ def _part_pill(
         x = left + sum((box[0] + box[2]) / 2 for box in worn) / len(worn) * wide
         y = min(top + sum((box[1] + box[3]) / 2 for box in worn) / len(worn) * tall,
                 self.size[1] * _LABEL_FLOOR)
+    elif text in _WORN_ON:
+        # Nothing was cut out for the part that wears it: the fixed joints say where the
+        # torso (or the leg) is, else its usual place on a standing figure; never the head.
+        joint = (getattr(self, "rig", None) or {}).get(_WORN_JOINT[_WORN_ON[text]])
+        spot = (joint[0] / 1000, joint[1] / 1000) if joint else _WORN_SPOT[_WORN_ON[text]]
+        across = spot[0] if self._facing != "right" else 1 - spot[0]
+        x = left + across * wide
+        y = min(top + spot[1] * tall, self.size[1] * _LABEL_FLOOR)
+        worn = ((spot[0], spot[1], spot[0], spot[1]),)
 
-    size = max(14, round(self.size[1] * _PART_WORD))
+    size = max(10, round(self.size[1] * _PART_WORD))
     font = self._part_fonts.get(size)
     if font is None:
         font = self._part_fonts[size] = story_label_font(self._font_path, size)
@@ -400,7 +455,9 @@ def _part_pill(
     elif worn:
         # Beside the subject at the height of that part, on the side with more room.
         on_right = self.size[0] - subject[2] >= subject[0]
-        side_x = subject[2] + pad if on_right else subject[0] - pad - w
+        # A worn thing's word stands close by the part that wears it, not out at the box's edge.
+        reach = 0.16 * (subject[3] - subject[1])
+        side_x = x + reach + pad if on_right else x - reach - pad - w
         free = self._inside_picture((side_x, y - h / 2, side_x + w, y + h / 2))
         spot = 1 if on_right else 2
     elif text == "mũi" and front:
@@ -424,7 +481,7 @@ def _part_pill(
 def _pill(self: LayerRenderer, text: str) -> tuple[tuple[float, float, float, float], float, float]:
     """The text's box, and the width and height of the pill around it."""
 
-    pad = self.size[1] * 0.022
+    pad = self.size[1] * 0.015
     box = self._font.getbbox(text)
     return box, box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad
 
@@ -540,19 +597,35 @@ def _label(
     spot: int | None = None,  # the place to keep, pushed inside the picture
     reserve: Rect | None = None,  # space for the ring through the whole label
     drawn: tuple[Image.Image, tuple[int, int]] | None = None,  # the drawing: lines keep off it
+    target: tuple[float, float] | None = None,
 ) -> None:
     """A pill with one word or short phrase: off the drawing when there is room, never on what
     is taught.
 
     A short line joins it to the part it names.
     """
+    if getattr(self, "_tag_gone", False):
+        return  # read already: the tag has left the picture
 
     width, height = self.size
-    pad = height * 0.022
+    pad = height * 0.015
     selected = self._part_text(text)
     if selected is None:
         return
     box, w, h = self._pill(selected)
+    font = self._font
+    said = self._label_event
+    about_subject = joined and drawn is not None and (
+        taught == subject or (said is not None and said.template in ("use", "change", "compare", "move"))
+    )
+    if about_subject:
+        # What the whole subject does ("bơi"): a bigger word, joined to the body by a line.
+        size = max(10, round(height * _ACTION_WORD))
+        font = self._part_fonts.get(size)
+        if font is None:
+            font = self._part_fonts[size] = story_label_font(self._font_path, size)
+        box = font.getbbox(selected)
+        w, h = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad
     middle = (taught[0] + taught[2]) / 2
     floor = height * _LABEL_FLOOR
     rects = self._places(w, h, reserve or taught, subject)
@@ -586,17 +659,28 @@ def _label(
     self.report.label_spots.append(
         spot if kept is not None else rects.index(free) if free in rects else -1
     )
-    if joined and taught != subject:
+    if joined and taught != subject and not about_subject:
         start = (
             min(max(middle, free[0]), free[2]),
             min(max((taught[1] + taught[3]) / 2, free[1]), free[3]),
         )
-        end = (
+        end = target or (
             min(max(start[0], taught[0]), taught[2]),
             min(max(start[1], taught[1]), taught[3], floor),
         )
         self._leader(draw, (start, end), max(1, height // 240), drawn)
-    self._draw_pill(draw, text, selected, free, self._font, box, pad)
+    if about_subject:
+        centre = ((subject[0] + subject[2]) / 2, (subject[1] + subject[3]) / 2)
+        start = (min(max(centre[0], free[0]), free[2]), min(max(centre[1], free[1]), free[3]))
+        # Point at the body's near edge (a little inside), not at the middle of the body.
+        inset_x = 0.08 * (subject[2] - subject[0])
+        inset_y = 0.08 * (subject[3] - subject[1])
+        edge = (
+            min(max(start[0], subject[0] + inset_x), subject[2] - inset_x),
+            min(max(start[1], subject[1] + inset_y), subject[3] - inset_y),
+        )
+        self._leader(draw, (start, edge), max(1, height // 240), drawn)
+    self._draw_pill(draw, text, selected, free, font, box, pad)
 
 
 def _part_text(self: LayerRenderer, text: str) -> str | None:
@@ -679,19 +763,27 @@ def _draw_pill(
 ) -> None:
     if self.hide_text:
         return
-    draw.rounded_rectangle(
-        free, radius=(free[3] - free[1]) / 3, fill=(255, 255, 255), outline=_YELLOW,
-        width=max(1, self.size[1] // 240),
+    # A paper tag with a wobbly crayon rim and the word in dark crayon: hand-made, like the
+    # picture it lies on. The tag reaches a little past its box, as a hand overshoots a line.
+    unit = max(1.0, self.size[1] / 240)
+    grow = round(2 * unit)
+    left, top = round(free[0]) - grow, round(free[1]) - grow
+    size = (
+        max(8, round(free[2] - free[0]) + 2 * grow), max(8, round(free[3] - free[1]) + 2 * grow),
     )
-    draw.text(
-        (free[0] + pad - box[0], free[1] + pad - box[1]), shown_text, font=font, fill=_INK
-    )
+    paper, shape = label_crayon.tag(shown_text, size, unit)
+    draw.bitmap((left, top), shape, fill=label_crayon.PAPER)
+    picture = self._shown_picture
+    if picture is not None and getattr(draw, "im", None) is picture.im:
+        picture.paste(paper, (left, top), shape)
+    at = (free[0] + pad - box[0], free[1] + pad - box[1])
+    draw.text(at, shown_text, font=font, fill=label_crayon.CRAYON)
     event = self._label_event
     kind = "invitation" if event is None else event.template
     if kind in ("use", "change", "compare"):
         kind = "subject" if self.expected_drawn_text is not None else "name"
     self._record_text(kind, shown_text, free)
-    self._mask_text(free)
+    self._mask_text((left, top, left + size[0], top + size[1]))
     self.report.labels += 1
     self.report.texts.add(text)
 

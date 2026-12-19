@@ -9,7 +9,9 @@ import pytest
 
 from sketch2life.infrastructure.config.settings import Settings
 from sketch2life.infrastructure.story_video import video_worker
+from sketch2life.infrastructure.story_video.layers.core.picture_library import reading_as
 from sketch2life.infrastructure.story_video.saved_pictures import (
+    LibraryScenery,
     SavedDrawingDesigner,
     SavedRideScenery,
 )
@@ -48,7 +50,7 @@ def test_the_folder_is_off_unless_set_and_refused_outside_local_test(tmp_path: P
 
     on = Settings(_env_file=None, env="local", story_video_saved_pictures=tmp_path)
     assert isinstance(video_worker._designer(on), SavedDrawingDesigner)
-    assert isinstance(video_worker._scenery(on), SavedRideScenery)
+    assert isinstance(video_worker._scenery(on), LibraryScenery)
 
     with pytest.raises(ValueError, match="saved story pictures"):
         Settings.model_construct(
@@ -114,3 +116,71 @@ def test_without_a_painter_the_engine_keeps_its_fallback(
     assert SavedRideScenery(tmp_path, painter).places(("meadow",)) == {}
     assert SavedRideScenery(tmp_path, painter).plates() == {}
     assert list(tmp_path.rglob("*.png")) == []
+
+
+def test_places_kept_with_the_product_are_read_before_any_is_painted(tmp_path: Path) -> None:
+    (tmp_path / "elephant").mkdir()
+    (tmp_path / "elephant" / "background.pond.day.png").write_bytes(b"kept-pond")
+    painter = Painter()
+    painter.places = painter.paint_places
+    scenery = LibraryScenery(painter, tmp_path)
+    with reading_as("elephant"):
+        assert scenery.places(("pond", "meadow")) == {
+            "pond": b"kept-pond", "meadow": b"painted",
+        }
+    assert painter.asked == [("meadow",)]
+    with reading_as("elephant"):
+        assert LibraryScenery(None, tmp_path).places(("forest",)) == {}
+    with reading_as("elephant"):  # the real library: the elephant's own places, nothing borrowed
+        assert "pond" in LibraryScenery().places(("pond",))
+
+
+def test_only_the_car_has_the_car_road_plates() -> None:
+    with reading_as("car"):
+        assert {"road", "bridge", "sunset"} <= set(LibraryScenery().plates())
+    for subject in ("elephant", "police_officer", "bicycle", "boat", "airplane", "cat", None):
+        with reading_as(subject):
+            assert LibraryScenery().plates() == {}, subject
+            assert LibraryScenery().places(("road",)) == {}, subject
+
+
+def _still_png() -> bytes:
+    import io
+
+    from PIL import Image, ImageDraw
+
+    page = Image.new("RGB", (100, 100), (255, 255, 255))
+    ImageDraw.Draw(page).rectangle((20, 20, 80, 80), fill=(90, 60, 30))
+    out = io.BytesIO()
+    page.save(out, "PNG")
+    return out.getvalue()
+
+
+
+
+def test_no_joints_are_ever_asked_for_or_read_from_skeleton_files(tmp_path: Path) -> None:
+    """The fixed joints live in rig.json only: no skeleton*.json is kept, and no painter is
+    asked for joints (no paid call)."""
+
+    class Painter:
+        def skeleton(self, picture: bytes) -> dict[str, object]:
+            raise AssertionError("asked for joints")
+
+    designer = SavedDrawingDesigner(tmp_path / "runs", Painter())
+    assert not hasattr(designer, "skeleton")
+
+
+def test_joints_that_land_off_the_drawing_do_not_fit() -> None:
+    import io
+
+    from PIL import Image
+
+    from sketch2life.infrastructure.story_video.layers.core.skeleton_fit import joints_fit
+
+    still = Image.open(io.BytesIO(_still_png())).convert("RGBA")
+    on = {"legs": [{"hip": [500, 400], "foot": [500, 700], "width": 50}]}
+    off = {"legs": [{"hip": [50, 50], "foot": [50, 100], "width": 50}]}
+    assert joints_fit(on, still.copy()) is True  # a full-alpha page: ink is everywhere
+    assert joints_fit({"legs": []}, still) is False
+    still.putalpha(Image.new("L", still.size, 0))
+    assert joints_fit(on, still) is False and joints_fit(off, still) is False

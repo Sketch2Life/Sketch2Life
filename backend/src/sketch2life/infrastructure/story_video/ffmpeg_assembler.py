@@ -17,7 +17,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Final
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageStat
 
 from sketch2life.application.video_pipeline.age_profile import FPS
 from sketch2life.application.video_pipeline.caption_plan import (
@@ -48,6 +48,15 @@ TARGET_LUFS: Final = -16
 LABEL_FONT: Final = DEJAVU_FONT
 LABEL_FROM_SECONDS: Final = 0.4
 LABEL_TO_SECONDS: Final = 4.4
+# Between two scenes whose pictures differ the old picture's last frame fades out over the first
+# frames of the new one: a soft dissolve, never a hard cut. The scenes keep their frame counts.
+DISSOLVE_FRAMES: Final = 12
+DISSOLVE_SHORTEST_SCENE: Final = 3 * DISSOLVE_FRAMES
+DISSOLVE_LEAST_CHANGE: Final = 2.0  # mean 0-255 change of a downscaled frame that makes a cut
+# A cut whose upper picture (the place, above where the subject stands) is this alike is the same
+# place seen again: a dissolve there shows two subjects at once (a ghost), so it is a clean cut.
+SAME_PLACE_MOST_CHANGE: Final = 3.0
+_PLACE_BAND: Final = 0.4  # the top share of the frame that shows the place, not the subject
 Runner = Callable[[Sequence[str]], None]
 # Chroma subsampling and lossy inter-frame prediction can change pixels beyond an overlay.
 LOSSLESS_RGB = (
@@ -145,12 +154,29 @@ def _subtitle_image(
     return image
 
 
+def _change(before: Path, after: Path, band: float = 1.0) -> float:
+    """How much two stills differ: the mean change of a small grey copy, 0-255. ``band``: only
+    this top share of the pictures is compared."""
+
+    with Image.open(before) as one, Image.open(after) as two:
+        a = one.convert("L").resize((64, 36))
+        b = two.convert("L").resize((64, 36))
+    if band < 1.0:
+        rows = max(1, round(36 * band))
+        a, b = a.crop((0, 0, 64, rows)), b.crop((0, 0, 64, rows))
+    return float(ImageStat.Stat(ImageChops.difference(a, b)).mean[0])
+
+
 class FfmpegAssembler:
     def __init__(
         self, *, executable: str = "ffmpeg", runner: Runner = subprocess_runner,
         label_font: str | None = None, subtitle_font: str | None = None,
+        soft_cuts: bool = False,
     ) -> None:
         self._exe = executable
+        # A dissolve between two scenes shows the subject twice at once (a ghost): story cuts
+        # are clean unless soft cuts are asked for.
+        self._soft_cuts = soft_cuts
         self._run = runner
         default_font = story_font()
         self._font = label_font or default_font
@@ -164,11 +190,18 @@ class FfmpegAssembler:
             return self._assemble_pass(job)
         if any(not clip.final or not clip.text_free_video for clip in job.clips):
             raise VideoPipelineError(G4_TEXT_FREE_MISMATCH)
-        published = self._assemble_pass(job)
-        text_free = self._assemble_pass(job, hide_text=True)
+        chosen: list[int] = []
+        published = self._assemble_pass(job, chosen=chosen)
+        text_free = self._assemble_pass(job, hide_text=True, known=frozenset(chosen))
         return replace(published, text_free_video=text_free.video)
 
-    def _assemble_pass(self, job: AssembleJob, *, hide_text: bool = False) -> AssembledVideo:
+    def _assemble_pass(
+        self, job: AssembleJob, *, hide_text: bool = False,
+        known: frozenset[int] | None = None, chosen: list[int] | None = None,
+    ) -> AssembledVideo:
+        """``chosen`` collects the scenes that start with a dissolve; ``known`` is what a first
+        pass chose, so the text-free video dissolves at the same cuts."""
+
         plan = job.plan
         clips = {clip.scene_index: clip for clip in job.clips}
         if [scene.index for scene in plan.scenes] != sorted(clips):
@@ -243,9 +276,13 @@ class FfmpegAssembler:
             self._run([self._exe, "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-c", "copy", str(silent)])
             output = work / "final.mp4"
             master = work / "master.mp4" if job.text_free_check and not hide_text else output
+            dissolves = self._dissolves(
+                work, silent, plan.scenes, known, chosen if chosen is not None else [],
+            )
             self._run(self._mux_command(
                 work, silent, master, job, plan.total_frames, records,
                 regions=regions if job.text_free_check else None, hide_text=hide_text,
+                dissolves=dissolves,
             ))
             self._require_output(master)
             if master != output:
@@ -256,6 +293,45 @@ class FfmpegAssembler:
                 text_mask_regions=tuple(regions) if job.text_free_check else None,
                 published_master=master.read_bytes() if master != output else None,
             )
+
+    def _dissolves(
+        self, work: Path, silent: Path, scenes: Sequence[ScenePlan],
+        known: frozenset[int] | None, chosen: list[int],
+    ) -> list[tuple[int, Path]]:
+        """The cuts that get a soft dissolve: (first frame of the new scene, the old picture's
+        last frame as a still). A cut between two pictures that already run on into each other
+        (a camera that goes with the subject) needs none and gets none. ``known``: the scenes a
+        first pass chose (the second video dissolves at the same cuts); ``chosen`` is filled with
+        the scenes this pass chose.
+        """
+
+        found: list[tuple[int, Path]] = []
+        if not self._soft_cuts:
+            return found
+        start = 0
+        for position, scene in enumerate(scenes):
+            first, start = start, start + scene.target_frames + scene.hold_frames
+            if not position or start - first < DISSOLVE_SHORTEST_SCENE:
+                continue
+            if known is not None and scene.index not in known:
+                continue
+            self._run([
+                self._exe, "-y", "-v", "error", "-i", str(silent), "-filter:v",
+                f"select='eq(n\\,{first - 1})+eq(n\\,{first})'", "-fps_mode", "passthrough",
+                "-frames:v", "2", str(work / f"cut-{scene.index}-%d.png"),
+            ])
+            before = work / f"cut-{scene.index}-1.png"
+            after = work / f"cut-{scene.index}-2.png"
+            if not (before.is_file() and after.is_file()):
+                continue  # no stills (a runner that only records commands): nothing to dissolve
+            if known is None and (
+                _change(before, after) < DISSOLVE_LEAST_CHANGE
+                or _change(before, after, band=_PLACE_BAND) <= SAME_PLACE_MOST_CHANGE
+            ):
+                continue
+            chosen.append(scene.index)
+            found.append((first, before))
+        return found
 
     @staticmethod
     def _require_output(path: Path) -> None:
@@ -328,16 +404,34 @@ class FfmpegAssembler:
         self, work: Path, silent: Path, output: Path, job: AssembleJob, total_frames: int,
         records: list[DrawnText] | None = None,
         *, regions: list[TextMaskRegion] | None = None, hide_text: bool = False,
+        dissolves: Sequence[tuple[int, Path]] = (),
     ) -> list[str]:
         records = [] if records is None else records
         total_seconds = f"{total_frames / FPS:.3f}"
         command = [self._exe, "-y", "-threads", "2", "-filter_complex_threads", "1", "-i", str(silent)]
+        # The old pictures' last frames come right after the video: input 1.. ; the rest follow.
+        stills = len(dissolves)
+        mixed = "rgb" if job.text_free_check else "auto"
+        graph = [f"[0:v]setpts=N/({FPS}*TB),fps={FPS}[master]"] if job.text_free_check or hide_text else []
+        here = "master" if graph else "0:v"
+        for number, (first, still) in enumerate(dissolves):
+            command += ["-loop", "1", "-framerate", str(FPS), "-i", str(still)]
+            at, length = first / FPS, DISSOLVE_FRAMES / FPS
+            graph.append(
+                f"[{number + 1}:v]format=rgba,fade=t=out:st={at:.4f}:d={length:.4f}:alpha=1"
+                f"[still{number}]"
+            )
+            graph.append(
+                f"[{here}][still{number}]overlay=format={mixed}:"
+                f"enable='between(t,{at:.4f},{at + length:.4f})'[soft{number}]"
+            )
+            here = f"soft{number}"
         if hide_text:
+            graph.append(f"[{here}]null[vout]")
             return [
-                *command, "-vf", f"setpts=N/({FPS}*TB),fps={FPS}", "-an", *LOSSLESS_RGB,
-                "-t", total_seconds, str(output),
+                *command, "-filter_complex", ";".join(graph), "-map", "[vout]", "-an",
+                *LOSSLESS_RGB, "-t", total_seconds, str(output),
             ]
-        graph = [f"[0:v]setpts=N/({FPS}*TB),fps={FPS}[master]"] if job.text_free_check else []
         for index, cue in enumerate(job.cues):
             path = work / f"subtitle-{index}.png"
             scene = next(
@@ -352,36 +446,37 @@ class FfmpegAssembler:
                 ))
             image.save(path)
             command += ["-loop", "1", "-i", str(path)]
-            first = "master" if job.text_free_check else "0:v"
-            source = first if index == 0 else f"sub{index - 1}"
+            source = here if index == 0 else f"sub{index - 1}"
             target = "vout" if index == len(job.cues) - 1 else f"sub{index}"
             rgb = "format=rgb:shortest=1:" if job.text_free_check else ""
             y = "18" if job.captions_top else "H-h-18"
             graph.append(
-                f"[{source}][{index + 1}:v]overlay=x=(W-w)/2:y={y}:{rgb}"
+                f"[{source}][{index + 1 + stills}:v]overlay=x=(W-w)/2:y={y}:{rgb}"
                 f"enable='gte(t,{cue.start_ms / 1000:.3f})*lt(t,{cue.end_ms / 1000:.3f})'[{target}]"
             )
         labels: list[str] = []
-        for index, chunk in enumerate(job.chunks):
+        for index, chunk in enumerate((*job.chunks, *job.effects)):
             path = work / f"chunk-{index}.wav"
             path.write_bytes(chunk.wav)
             command += ["-i", str(path)]
             label = f"c{index}"
             head = chunk.trim_head_ms / 1000
             length = chunk.duration_ms / 1000
+            is_effect = index >= len(job.chunks)
+            effect = f"volume=0.40,afade=t=out:st={max(0, length - 0.03):.3f}:d=0.030," if is_effect else ""
             graph.append(
-                f"[{index + len(job.cues) + 1}:a]aresample={SAMPLE_RATE},aformat=channel_layouts=mono,"
+                f"[{index + len(job.cues) + stills + 1}:a]aresample={SAMPLE_RATE},aformat=channel_layouts=mono,"
                 f"atrim=start={head:.3f}:duration={length:.3f},asetpts=PTS-STARTPTS,"
-                f"adelay={chunk.start_ms}:all=1[{label}]"
+                f"{effect}adelay={chunk.start_ms}:all=1[{label}]"
             )
             labels.append(f"[{label}]")
-        if labels:
+        if job.chunks:
             if job.bed is not None:  # already quiet: mixed with the voices before loudness
                 path = work / "bed.wav"
                 path.write_bytes(job.bed)
                 command += ["-i", str(path)]
                 graph.append(
-                    f"[{len(job.cues) + len(job.chunks) + 1}:a]aresample={SAMPLE_RATE},"
+                    f"[{len(job.cues) + len(job.chunks) + len(job.effects) + stills + 1}:a]aresample={SAMPLE_RATE},"
                     "aformat=channel_layouts=mono[bed]"
                 )
                 labels.append("[bed]")

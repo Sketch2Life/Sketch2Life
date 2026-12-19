@@ -15,16 +15,19 @@ from typing import Final
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 from sketch2life.domain.layer_stage import Stage, things_named
+from sketch2life.infrastructure.story_video.layers.core import world_scale
 from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     Backdrop,
     Picture,
     _crayon_texture,
     _textured,
     backdrop_for,
+    drawn_backdrop,
     painted_backdrop,
 )
 from sketch2life.infrastructure.story_video.layers.core.doorway import Doorway, kind_of
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
 from sketch2life.infrastructure.story_video.layers.core.things import (
     HANGING,
     PROP_PLACE,
@@ -32,7 +35,7 @@ from sketch2life.infrastructure.story_video.layers.core.things import (
     prop_code,
     thing_picture,
 )
-from sketch2life.infrastructure.story_video.layers.core.water import _water_band
+from sketch2life.infrastructure.story_video.layers.core.water import _water_band, _water_span
 
 VIEW_SIZE: Final = {"wide": 0.62, "medium": 1.0, "close": 1.35}  # of the subject's usual size
 _ZOOM: Final = {"wide": 1.0, "medium": 1.18, "close": 1.7}  # into the picture behind
@@ -59,8 +62,9 @@ _HUNG_AT: Final = 0.30
 _PROP_HEIGHT: Final = {"small": 0.18, "medium": 0.30, "large": 0.45}
 _PROP_AT: Final = {"left": 0.16, "right": 0.82, "middle": 0.68}
 _PAINTED_GROUND: Final = 0.79
-# An approved prop code has its own height (``PROP_PLACE``), a little less or more by its size.
-_CODE_SIZE: Final = {"small": 0.8, "medium": 1.0, "large": 1.3}
+# ...but where a plate's ground is a line the wheels run on, they stand on it: the near rail's top.
+_PAINTED_GROUNDS: Final = {"railway": 0.8}
+# An approved prop code has its own height (``PROP_PLACE``), the same in every scene.
 _SKY_AT: Final = 0.07  # the top of a thing of the sky, as a share of the frame's height
 _OBSTACLE_SUBJECT_AT: Final = 0.45  # where the subject stands beside a lying thing
 _OBSTACLE_GAP: Final = 0.02  # of the frame, between a painted lying thing and the subject
@@ -75,13 +79,18 @@ _GOAL_TALL: Final = 0.42  # what the subject goes to: large enough to be read as
 _LANDING_AT: Final = 0.72  # with room for the open wings over it
 _LANDING_FOOT: Final = 0.05  # it stands this far in front of the ground line
 _BESIDE_AT: Final = 0.70  # where a standing prop is while the subject stays: close beside it
+# Of the frame: the room kept between the thing the subject comes to and the picture's edge, so
+# it is seen whole and the subject stops beside it inside the picture.
+_EDGE_ROOM: Final = 0.12
+_VIEW_ROOM: Final = 0.02  # of the frame: never nearer the edge than this, whatever the pan
+_SWIM_EDGE: Final = 0.025  # of the frame: how near the edge the thing a swimmer swims to stands
 # What a walker goes round stands nearer the middle, with room for the walker before it and
 # beyond it, and a little in front of the ground line: the walker passes behind it.
 _ROUND_AT: Final = 0.58
 _ROUND_FOOT: Final = 0.03
 # No drawn thing stands in on a painting: a movement to a missing prop becomes one needing none.
 _WITHOUT_GOAL: Final = {"go_to": "cross", "land_on": "enter"}
-_NO_STRIP: Final = ("water", "sky")  # nothing grows in front of the feet there
+_NO_STRIP: Final = ("water", "sky", "open_water")  # nothing grows in front of the feet there
 
 
 @dataclass(frozen=True)
@@ -101,6 +110,7 @@ class Placed:
     emerges: tuple[float, float, int, int] | None = None
     carried: bool = False  # the subject carries it (at its mouth), not lying on the ground
     picked: bool = False  # it is carried from when the subject's mouth reaches it
+    kept_clear: bool = False  # what the story comes to: kept _EDGE_ROOM off the edge all scene
 
 
 @dataclass
@@ -120,6 +130,9 @@ class Setting:
     rain: bool = False
     # When the words say the subject travels: from, to (ms on the scene's clock) and the pace.
     travel: tuple[tuple[int, int, str], ...] = ()
+    # A swimmer's way to one thing told over several scenes that follow each other: which part
+    # of the way this scene shows, and of how many (1 of 1: the whole way).
+    leg: tuple[int, int] = (1, 1)
 
     # When the words say what it does where it stands (lies down, listens, calls): ``gestures``.
     gestures: tuple[tuple[int, int, str], ...] = ()
@@ -357,12 +370,35 @@ def _outlined(picture: Image.Image) -> Image.Image:
     return under
 
 
+def _plate_scale(place: str) -> float:
+    """How much smaller the subject stands on a plate drawn at a wider scale than its own usual
+    one (a dog by the big front gate): its own entry in the world scale table over its usual
+    scale. Never larger; 1 when the table has no entry of its own for the plate."""
+
+    subject = current_subject()
+    if not place or subject is None:
+        return 1.0
+    own, usual = world_scale.px_per_metre(subject, place), world_scale.px_per_metre(subject, "")
+    if own is None or not usual:
+        return 1.0
+    return max(0.3, min(1.0, own / usual))
+
+
+def _world_tall(name: str, place: str, frame_height: int) -> int | None:
+    """The height of ``name`` from the one world scale table for the subject shown now on its
+    plate of ``place``; ``None`` when the table does not know it (the code height then holds)."""
+
+    found = world_scale.height_px(name, current_subject(), place, frame_height=frame_height)
+    return None if found is None else max(8, round(found))
+
+
 def _standing(
     props: Sequence[PaintedProp], stage: Stage, size: tuple[int, int], ground: float,
     mirrored: bool, subject_width: int = 0, landing: frozenset[str] = frozenset(),
-    round_goal: bool = False, rolls: bool = False,
+    round_goal: bool = False, rolls: bool = False, swims: bool = False, plate: str = "",
 ) -> tuple[tuple[Placed, ...], tuple[float, float] | None]:
-    """Painted props on the ground, each at a side of its own, and what the story goes to."""
+    """Painted props on the ground, each at a side of its own, and what the story goes to.
+    ``plate``: the library place code of the picture behind them (its ground scale)."""
 
     width, height = size
     placed: list[Placed] = []
@@ -380,9 +416,14 @@ def _standing(
         free.remove(side)
         code = prop_code(prop.name)
         share, where = (_PROP_HEIGHT[prop.size], "stand") if code is None else PROP_PLACE[code]
-        if code is not None:
-            share *= _CODE_SIZE[prop.size]
-        tall = max(8, round(height * share * _THING_VIEW[stage.view]))
+        # An approved prop has one world height: the size a scene asks for and the shot do not
+        # change it (the camera zoom is applied to the whole picture, not to the prop).
+        if code is None:
+            tall = max(8, round(height * share * _THING_VIEW[stage.view]))
+        else:
+            tall = max(8, round(height * share))
+        world = _world_tall(code or prop.name, plate or stage.place or "", height)
+        tall = world or tall
         # Alike in every scene that shows it, not only the one the flyer lands in.
         # A bush keeps its own size: the one bloom a flyer lands on is what comes forward.
         named = {prop.name, *things_named(prop.name)}
@@ -401,13 +442,14 @@ def _standing(
                 max(0, box[0] - 8), max(0, box[1] - 8),
                 min(art.width, box[2] + 8), min(art.height, box[3] + 8),
             ))
-        if where == "stand" and stage.action == "go_to" and is_goal(prop) and share >= .25:
+        if (where == "stand" and stage.action == "go_to" and is_goal(prop) and share >= .25
+                and code != "white_pebble" and world is None):  # a pebble keeps one size
             # A large thing the story goes to (a bush, a tree) is shown large; a pebble stays one.
             tall = max(tall, round(height * _GOAL_TALL))
         if code == "puddle":
             tall = max(tall, round(height * 0.13))
         toy = where in ("stand", "line") and is_toy(prop.name)
-        if toy:
+        if toy and world is None:  # a toy of the world table keeps its one world size
             tall = max(tall, min(max(round(tall * _TOY_SCALE), round(height * _TOY_SHORTEST)),
                                  round(height * _TOY_TALLEST)))
         wide = max(1, round(art.width * tall / art.height))
@@ -507,17 +549,49 @@ def _standing(
         if over:
             across = _ROUND_AT
             top = round(height * (ground + _ROUND_FOOT)) - bounds[3]
+        if (index == 0 and where == "stand" and code is not None and not toy and not front
+                and not over and not met and not obstacle and code != "cloud"):
+            # The first thing (what the story comes to) stands clear of the edge (see also
+            # ``kept_in_view``, which holds it there while the picture moves).
+            across = min(across, 1 - _EDGE_ROOM - wide / (2 * width))
+            if swims and stage.action in ("go_to", "cross"):
+                # A swimmer is long and swims to the thing across the picture: the thing stands
+                # at the far edge, so that there is water between them to swim through.
+                across = 1 - _SWIM_EDGE - wide / (2 * width)
         left = min(max(round(width * across - wide / 2), 0), width - wide)
         if mirrored:
             picture = ImageOps.mirror(picture)
             left = width - left - wide
+        clear = (index == 0 and where == "stand" and code is not None and not toy and not front
+                 and not over and not met and not obstacle and code != "cloud")
         placed.append(Placed(
             prop.name, picture, (left, top), front=front or toy, over=over or passed,
-            origin=prop if kind_of(prop.name) is not None else None,
+            origin=prop if kind_of(prop.name) is not None else None, kept_clear=clear,
         ))
         targets[side] = (across, (top + 0.2 * tall) / height)
     goal = next((targets[side] for side in ("right", "middle", "left") if side in targets), None)
     return tuple(placed), goal if stage.goal is not None else None
+
+
+def kept_in_view(setting: Setting) -> Setting:
+    """What the story comes to is never cut by the edge (_VIEW_ROOM inside it) for the whole
+    scene, also while the picture behind it moves (a pan carries the things with it). The layout
+    keeps it _EDGE_ROOM inside; a long pan may take it nearer the edge, not out of the picture."""
+
+    width = setting.size[0]
+    moves = [setting.shift(step / 8) for step in range(9)]
+    low, high = min(moves), max(moves)
+    room = round(width * _VIEW_ROOM)
+    things = []
+    for thing in setting.things:
+        if thing.kept_clear and not thing.anchored:
+            wide = thing.picture.width
+            least, most = room - low, width - room - wide - high
+            x = thing.corner[0]
+            x = round((least + most) / 2) if least > most else min(max(x, least), most)
+            thing = replace(thing, corner=(x, thing.corner[1]))
+        things.append(thing)
+    return replace(setting, things=tuple(things))
 
 
 def _perch_site(placed: Sequence[Placed], size: tuple[int, int]) -> tuple[float, float] | None:
@@ -584,11 +658,14 @@ def setting_for(
     painted: ScenePictures | None = None,
     rain: bool = False,
     bird: bool = False,
+    aquatic: bool = False,
+    floating_leaves: bool = False,
     plant: bool = False,
     subject_width: int = 0,
     landing: frozenset[str] = frozenset(),
     round_goal: bool = False,
     rolls: bool = False,
+    swims: bool = False,
 ) -> Setting:
     """The surroundings of one scene. ``key`` keeps one video's pictures the same from scene to
     scene; approved paintings (``pictures``, ``painted_things``) take the place of drawn ones.
@@ -609,9 +686,16 @@ def setting_for(
     ):
         stage = replace(stage, action=_WITHOUT_GOAL[stage.action], goal=None)
     if painting:
-        backdrop = painted_backdrop(painted.background, _PAINTED_GROUND, size, stage.place)
+        backdrop = painted_backdrop(painted.background,
+                                    _PAINTED_GROUNDS.get(stage.place, _PAINTED_GROUND), size,
+                                    stage.place)
         if stage.place in _NO_STRIP:
             backdrop = replace(backdrop, front=None)
+        if aquatic and _water_band(backdrop) is None:
+            painting = False
+            backdrop = drawn_backdrop(stage.place, size)
+            if stage.light != "day":
+                backdrop = _lit(backdrop, stage.light)
     else:
         night_picture = stage.light == "night" and stage.place in _NIGHT_PICTURE_FOR
         backdrop = backdrop_for("night" if night_picture else stage.place, size, key, pictures)
@@ -627,7 +711,9 @@ def setting_for(
         zoom = max(zoom, _TRAVEL_ZOOM)
         pan = _PAN[::-1] if mirrored else _PAN
     else:
-        look = _LOOKS[scene_index % len(_LOOKS)]
+        # One library plate is seen from one place in every scene that shows it: a cut between
+        # two of them moves no tree and no fence (no ghost of the place in the dissolve).
+        look = 0.5 if painting else _LOOKS[scene_index % len(_LOOKS)]
         pan = (look, look)
     width, height = size
     placed: list[Placed] = []
@@ -635,10 +721,10 @@ def setting_for(
     if props:
         standing, goal = _standing(
             props, stage, size, backdrop.ground_y, mirrored, subject_width, landing,
-            round_goal, rolls,
+            round_goal, rolls, swims, plate=painted.place if painting and painted else "",
         )
         # Water plants grow within the water, not on the shore's ground line.
-        if stage.place in ("water", "pond", "beach"):
+        if stage.place in ("water", "pond", "beach", "open_water"):
             water = _water_band(backdrop)
             if water is not None:
                 # The camera zoom keeps the ground fixed, but moves the water edges.
@@ -670,6 +756,24 @@ def setting_for(
                         left = min(max(0, item.corner[0]), width - picture.width)
                         item = replace(item, picture=picture,
                                        corner=(left, bottom - picture.height))
+                    elif floating_leaves and item.name in ("fallen_leaves", "green leaves"):
+                        level = round((visible_top + visible_bottom) * height / 2)
+                        picture = item.picture
+                        stretch = max(2, min(picture.height // 3, (bottom - top) // 3))
+                        banks = _water_span(backdrop, water)
+                        offsets = [
+                            min(max(edge - .5 / zoom, inset), 1 - 1 / zoom - inset)
+                            for edge in pan
+                        ]
+                        left = max(0, math.ceil((banks[0] - min(offsets)) * zoom * width))
+                        right = min(width, math.floor((banks[1] - max(offsets)) * zoom * width))
+                        if right <= left:
+                            continue
+                        wide = min(picture.width, right - left)
+                        picture = picture.resize((wide, stretch), Image.Resampling.LANCZOS)
+                        across = min(max(item.corner[0], left), right - wide)
+                        item = replace(item, picture=picture, anchored=True,
+                                       corner=(across, level - stretch // 2))
                     adjusted.append(item)
                 standing = tuple(adjusted)
         placed.extend(standing)
@@ -679,24 +783,26 @@ def setting_for(
         wide = max(8, round(width * .54))
         tall = max(8, round(height * .26 * _THING_VIEW[stage.view]))
         picture = perch_picture(wide, tall)
-        if stage.light != "day":
-            picture = _graded(picture, stage.light)
-        if mirrored:
-            picture = ImageOps.mirror(picture)
-        top = round(height * (.55 if perch else _HUNG_AT) - tall / 2)
-        left = 0 if mirrored else width - wide
-        placed.insert(0, Placed("branch", picture, (left, top), anchored=True))
-        if perch or stage.goal == "branch":
-            goal = (.73, .55 if perch else _HUNG_AT)
+        if picture is not None:  # no library picture of the branch: reported, none is shown
+            if stage.light != "day":
+                picture = _graded(picture, stage.light)
+            if mirrored:
+                picture = ImageOps.mirror(picture)
+            top = round(height * (.55 if perch else _HUNG_AT) - tall / 2)
+            left = 0 if mirrored else width - wide
+            placed.insert(0, Placed("branch", picture, (left, top), anchored=True))
+            if perch or stage.goal == "branch":
+                goal = (.73, .55 if perch else _HUNG_AT)
     elif perch and "branch" not in drawn and not any("branch" in p.name.casefold() for p in props):
         drawn = (*drawn, "branch")
     if stage.action == "play" and stage.goal == "ball" and not any(p.name == "ball" for p in props):
         ball = thing_picture("ball", max(8, round(height * .10)))
-        standing, goal = _standing(
-            (PaintedProp("ball", "right", "small", ball),),
-            stage, size, backdrop.ground_y, mirrored,
-        )
-        placed.extend(standing)
+        if ball is not None:
+            standing, goal = _standing(
+                (PaintedProp("ball", "right", "small", ball),),
+                stage, size, backdrop.ground_y, mirrored,
+            )
+            placed.extend(standing)
         drawn = tuple(name for name in drawn if name != "ball")
     for number, name in enumerate(drawn):
         tall = max(8, round(height * _HEIGHT[name] * _THING_VIEW[stage.view]))
@@ -707,6 +813,8 @@ def setting_for(
         painted = (painted_things or {}).get(name)
         if painted is None:
             picture = thing_picture(name, tall)
+            if picture is None:  # no library picture: reported missing, not drawn
+                continue
         else:
             wide = max(1, round(painted.width * tall / painted.height))
             picture = painted.convert("RGBA").resize((wide, tall), Image.Resampling.LANCZOS)
@@ -766,7 +874,8 @@ def setting_for(
         zoom=zoom,
         pan=pan,
         blur=_SOFT * height / 720 if stage.view == "close" and not painting else 0.0,
-        subject_size=VIEW_SIZE[stage.view],
+        subject_size=VIEW_SIZE[stage.view] * _plate_scale(
+            painted.place if painting and painted else ""),
         mirrored=mirrored,
         things=tuple(placed),
         goal=goal,
@@ -777,4 +886,4 @@ def setting_for(
     )
 
 
-__all__ = ["Placed", "Setting", "VIEW_SIZE", "laid_out_width", "setting_for"]
+__all__ = ["Placed", "Setting", "VIEW_SIZE", "kept_in_view", "laid_out_width", "setting_for"]

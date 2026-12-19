@@ -4,10 +4,13 @@ from test_video_layers_engine import job
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import SceneWords, Stage
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation, setting_of
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
+    LayersScenePreparation,
+    setting_of,
+)
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
 def test_narrated_play_selects_toy_and_teaching_does_not():
@@ -75,12 +78,15 @@ def test_nose_pixels_override_inaccurate_part_box(monkeypatch):
     monkeypatch.setattr(ImageDraw.ImageDraw, "line", record)
     event = _event("part", label="mũi", boxes=((0.20, 0.18, 0.30, 0.25),))
     setting = setting_for(Stage("garden"), 1, renderer.size, key="cat")
-    renderer.last_frame(_scene(event), setting)
+    frame = renderer.last_frame(_scene(event), setting)
     left, top, _, _ = renderer.report.subject_boxes[-1]
     bounds = renderer._subject.getchannel("A").getbbox()
     u, v = renderer._face_landmark("mũi")
-    assert abs(lines[-1][1][0] - (left - bounds[0] + u * renderer._subject.width)) < 2
-    assert abs(lines[-1][1][1] - (top - bounds[1] + v * renderer._subject.height)) < 2
+    x, y = lines[-1][1]
+    assert abs(x - (left - bounds[0] + u * renderer._subject.width)) < 5
+    assert abs(y - (top - bounds[1] + v * renderer._subject.height)) < 5
+    red, green, blue = frame.getpixel((round(x), round(y)))
+    assert red > green + 80 and red > blue + 50
 
 
 def test_static_ball_is_grounded_without_changing_other_props():

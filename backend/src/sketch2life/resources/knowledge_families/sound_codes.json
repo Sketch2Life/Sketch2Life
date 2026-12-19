@@ -52,6 +52,10 @@
       "file": "train.ogg"
     },
     {
+      "code": "high_speed_train",
+      "source": "ride_bed"
+    },
+    {
       "code": "wind",
       "source": "ride_bed"
     },

@@ -13,10 +13,12 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.bend import BendingRig
 from sketch2life.infrastructure.story_video.layers.core.ride_world import glow, paste
+from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.walker.jointed import (
     build_jointed,
 )
@@ -39,6 +41,15 @@ _PERSON_STRIDE: Final = 0.5  # of its height: ground covered by one left and one
 _PERSON_CYCLE: Final = 0.85  # seconds of the rig's own clock for that stride
 _PERSON_STEP: Final = 0.7  # of the rig's full step: a higher one folds a short leg
 _SHADOW: Final = (30, 28, 24)
+_IDLE_RATE: Final = 8  # idle frames a second
+_WALKING: Final = 0.3  # how full a step is before the walk frames are played
+_BEAT: Final = 1.2  # times a second a told movement is made
+_FLAP: Final = 2.2  # ear flaps in a second
+_LOOK: Final = 3.0  # seconds to look round and back
+_FLICK: Final = (2.2, 0.4)  # seconds: how often a standing animal flicks its ears, and how long
+_FACING_US: Final = ("wave", "smile")  # a person's states drawn from the front: turned to, held
+SHEET_WALK_SUBJECTS: Final = frozenset({"elephant", "dog", "cat"})  # walked by the model's own drawn walk
+_SWAY: Final = (1.5, 3.2)  # degrees and seconds: a walker that stands is never quite still
 
 
 @dataclass(frozen=True)
@@ -130,15 +141,150 @@ def _stepped(still: Image.Image, rig: BendingRig, gait: _Gait, strides: float) -
     ).convert("RGBA")
 
 
+@dataclass(frozen=True)
+class WalkerFrames:
+    """The drawn key frames of the character sheet, facing left, all aligned at the feet: the
+    walk cycle, and one picture for each state (``stand`` among them)."""
+
+    walk: tuple[Image.Image, ...]
+    states: Mapping[str, Image.Image]
+    idle: tuple[Image.Image, ...] = ()  # standing with the tail swaying and a blink, on a loop
+
+    def picture(
+        self, strides: float, moving: float, seconds: float, acts: Mapping[str, float],
+    ) -> tuple[Image.Image, float]:
+        """The key frame to show and the height its sheet was drawn standing at."""
+
+        flaps = "ears" in self.states and acts.get("ears", 0.0) > 0.5
+        if acts.get("call") and "trunk" in self.states:  # held up for as long as it calls
+            held = self.states["trunk"]
+            if flaps:
+                held = _flapped(held, self.states["stand"], self.states["ears"], seconds)
+            return held, _middle((self.states["stand"],))
+
+        if moving > _WALKING:
+            step = self.walk[int(strides * len(self.walk)) % len(self.walk)]
+            if flaps and step.size == self.states["stand"].size:  # it waves its ears as it goes
+                step = _flapped(step, self.states["stand"], self.states["ears"], seconds)
+            return step, _middle(self.walk)
+        stand = self.states["stand"]
+        if acts.get("drink", 0.0) > 0.5 and "drink" in self.states:  # its trunk at its mouth
+            return self.states["drink"], _middle((stand,))
+        name, weight = max(
+            ((name, acts.get(name, 0.0)) for name in self.states if name != "stand"),
+            key=lambda told: told[1], default=("stand", 0.0),
+        )
+        if name in _FACING_US and 0.2 < weight < 0.8:  # turning round, like a sheet of paper
+            key = self.states[name] if weight > 0.5 else stand
+            narrow = min(1.0, 0.6 + abs(weight - 0.5) / 0.3 * 0.4)
+            size = (max(1, round(key.width * narrow)), key.height)
+            return key.resize(size, Image.Resampling.BICUBIC), _middle((stand,))
+        if name in _FACING_US and weight > 0.5:  # flicking between two sides reads as a jump
+            return self.states[name], _middle((stand,))
+        if flaps:  # a flap is quick, and wide enough to be seen
+            return _flapped(stand, stand, self.states["ears"], seconds), _middle((stand,))
+        # A told movement goes there and back; a still picture held for long looks frozen.
+        if weight > 0.5 and math.sin(2 * math.pi * _BEAT * seconds) > -0.5:
+            return self.states[name], _middle((stand,))
+        if weight < 0.2 and "ears" in self.states and seconds % _FLICK[0] < _FLICK[1]:
+            return self.states["ears"], _middle((stand,))
+        if self.idle:
+            return self.idle[int(seconds * _IDLE_RATE) % len(self.idle)], _middle((stand,))
+        return stand, _middle((stand,))
+
+
+def _ear(stand: Image.Image, ears: Image.Image) -> tuple[int, int, int, int] | None:
+    """Where the ear is: the largest patch in which the two drawings differ."""
+
+    if stand.size != ears.size:
+        return None
+    small = (max(1, stand.width // 4), max(1, stand.height // 4))
+    one, two = (np.asarray(Image.alpha_composite(Image.new("RGBA", p.size, (255, 255, 255, 255)),
+                                                 p.convert("RGBA")).convert("L").filter(
+        ImageFilter.BoxBlur(6)).resize(small), np.float32) for p in (stand, ears))
+    left = np.abs(one - two) > 9
+    best: list[tuple[int, int]] = []
+    while left.any():
+        seed = tuple(int(v) for v in np.argwhere(left)[0])
+        left[seed] = False
+        found, at = [seed], 0
+        while at < len(found):
+            row, column = found[at]
+            at += 1
+            for r, c in ((row + 1, column), (row - 1, column), (row, column + 1),
+                         (row, column - 1)):
+                if 0 <= r < left.shape[0] and 0 <= c < left.shape[1] and left[r, c]:
+                    left[r, c] = False
+                    found.append((r, c))
+        best = max(best, found, key=len)
+    if len(best) < 20:
+        return None
+    rows, columns = zip(*best, strict=True)
+    return 4 * min(columns), 4 * min(rows), 4 * max(columns) + 4, 4 * max(rows) + 4
+
+
+def _flapped(
+    under: Image.Image, stand: Image.Image, ears: Image.Image, seconds: float,
+) -> Image.Image:
+    """``under`` with the ear of the ``ears`` drawing swung out from its front edge and back."""
+
+    box = _ear(stand, ears)
+    if box is None:
+        return ears if math.sin(2 * math.pi * _FLAP * seconds) > 0 else under
+    open_ = 0.5 - 0.5 * math.cos(2 * math.pi * _FLAP * seconds)
+    wide, high = box[2] - box[0], box[3] - box[1]
+    round_ = Image.new("L", (wide, high))
+    ImageDraw.Draw(round_).ellipse((0, 0, wide - 1, high - 1), fill=255)
+    patch = ears.convert("RGBA").crop(box)
+    patch.putalpha(ImageChops.multiply(patch.getchannel("A"), round_))
+    patch = patch.resize((round(wide * (1 + 0.45 * open_)), round(high * (1 + 0.08 * open_))),
+                         Image.Resampling.BICUBIC)
+    flapped = under.convert("RGBA").copy()
+    at = (box[0], box[1] - (patch.height - high) // 2)
+    flapped.alpha_composite(patch, (at[0], max(0, at[1])))
+    return flapped
+
+
+def _looking(seconds: float) -> int:
+    """Where a walker that looks round is looking: ahead (1), to us (0) or behind (-1)."""
+
+    side = math.sin(2 * math.pi * seconds / _LOOK)
+    return 0 if abs(side) < 0.6 else (1 if side > 0 else -1)
+
+
+def _standing(acts: Mapping[str, float], seconds: float) -> tuple[float, bool, float]:
+    """How a standing walker leans, whether it has looked round, and how narrow it is while it
+    turns."""
+
+    if acts.get("around", 0.0) > 0.5:  # looks one way, to us, then the other
+        return 0.0, _looking(seconds) < 0, 1.0
+    if acts.get("wave", 0.0) > 0.5:
+        return 3.0 * math.sin(2 * math.pi * 1.6 * seconds), False, 1.0
+    if acts.get("nod", 0.0) > 0.5:  # bows forward and comes up again
+        return 4.0 * max(0.0, math.sin(2 * math.pi * _BEAT * seconds)), False, 1.0
+    degrees, period = _SWAY
+    return degrees * math.sin(2 * math.pi * seconds / period), False, 1.0
+
+
+def _middle(pictures: tuple[Image.Image, ...]) -> float:
+    return float(np.median([picture.getbbox()[3] - picture.getbbox()[1]  # type: ignore[index]
+                            for picture in pictures]))
+
+
 class WalkerMover:
     """``renderer`` holds the redraw facing left (or to the front), built for the journey's
-    frame; ``views`` are its other redrawn sides, facing left."""
+    frame; ``views`` are its other redrawn sides, facing left. With ``frames`` the drawn key
+    frames are played and nothing of the drawing is bent."""
 
     walks = True
 
     def __init__(
         self, renderer: LayerRenderer, views: Mapping[str, Image.Image] | None = None,
+        frames: WalkerFrames | None = None,
     ) -> None:
+        self.frames = frames
+        # A drawn sheet may stand another way than the child drew it (turned to its side).
+        self.redrawn_pose = frames is not None
         self.renderer = renderer
         self.views = dict(views or {})
         self.subject = renderer._subject
@@ -156,7 +302,8 @@ class WalkerMover:
         # An animal's three-quarter redraw spreads both ears beside its body and reads as a
         # second head, so it turns straight from its side to its front.
         rig = self.renderer._rig
-        if name == "three_quarter_front" and rig is not None and rig.family == "legs":
+        if name == "three_quarter_front" and rig is not None and rig.family == "legs" and (
+            current_subject() not in ("dog", "cat")):
             return False
         return name == "side" or name in self.views
 
@@ -209,7 +356,48 @@ class WalkerMover:
         picture = self.views.get(view) if view != "side" else None
         hop = moving * abs(math.sin(2 * math.pi * strides)) * 0.025 * tall
         lean = 0.0
-        if picture is None and self.jointed is not None:
+        fixed = None
+        if picture is None and self.frames is not None:
+            acts = gestures if gestures is not None else {"wave": act}
+            if (moving > _WALKING and all(weight <= 0.2 for weight in acts.values())
+                    and "stand" in self.frames.states
+                    and current_subject() not in SHEET_WALK_SUBJECTS):
+                # Walking: its fixed joints move the standing picture.
+                stand = self.frames.states["stand"]
+                high = self.height / _middle((stand,))
+                fixed = rig_motion.walker_pose(
+                    self, stand, travelled / max(scale * high, 1e-6), seconds,
+                )
+        if fixed is not None:
+            posed_stand, sole = fixed
+            layer = posed_stand.resize(
+                (max(1, round(posed_stand.width * high)), max(1, round(posed_stand.height * high))),
+                Image.Resampling.LANCZOS,
+            )
+            sole, hop = sole * high, 0.0
+        elif picture is None and self.frames is not None:
+            acts = gestures if gestures is not None else {"wave": act}
+            held = self.__dict__.get("_fixed_rig")
+            cycle = float(getattr(held[1], "cycle_length", 0.0) or 0.0) if held else 0.0
+            if cycle > 0 and "stand" in self.frames.states:
+                # The drawn steps keep the same pace as the rig's: one cycle per its stride,
+                # so the feet do not slide over the ground.
+                per = self.height / _middle((self.frames.states["stand"],))
+                strides = travelled / max(scale * per, 1e-6) / cycle
+            key, standing = self.frames.picture(strides, moving, seconds, acts)
+            high = self.height / standing
+            layer = key.resize(
+                (max(1, round(key.width * high)), max(1, round(key.height * high))),
+                Image.Resampling.LANCZOS,
+            )
+            sole, hop = float(layer.height), 0.0
+            if moving <= _WALKING:
+                lean, turned, narrow = _standing(acts, seconds)
+                mirrored = mirrored != turned
+                if narrow < 1.0:
+                    size = (max(1, round(layer.width * narrow)), layer.height)
+                    layer = layer.resize(size, Image.Resampling.BICUBIC)
+        elif picture is None and self.jointed is not None:
             acts = gestures if gestures is not None else {"wave": act}
             layer = self.jointed.pose(strides, moving, seconds, acts)
             hop = 0.0
@@ -231,16 +419,33 @@ class WalkerMover:
             sole = float(layer.height)
             lean = 2.0 * moving * math.sin(math.pi * seconds * 3)
             hop = moving * abs(math.sin(math.pi * seconds * 3)) * 0.02 * tall
-        breathe = 1 + (0.008 * math.sin(2 * math.pi * seconds / 2.8) if moving <= 1e-3 else 0.0)
-        middle = layer.width / 2
-        if abs(scale - 1) > 1e-3 or abs(breathe - 1) > 1e-4:
-            layer = layer.resize(
-                (max(1, round(layer.width * scale)), max(1, round(layer.height * scale * breathe))),
+        # Apply subpixel breathing before reducing the picture to its size in the place.
+        breath = 0.018 * (1 - moving) * (1 - math.cos(math.tau * seconds / 1.9)) / 2
+        if breath > 1e-4:
+            stretch = 1 / (1 - breath)
+            layer = layer.transform(
+                layer.size, Image.Transform.AFFINE, (1, 0, 0, 0, stretch, sole * (1 - stretch)),
                 Image.Resampling.BICUBIC,
             )
-            sole, middle = sole * scale * breathe, middle * scale
+        middle = layer.width / 2
+        if abs(scale - 1) > 1e-3:
+            layer = layer.resize(
+                (max(1, round(layer.width * scale)), max(1, round(layer.height * scale))),
+                Image.Resampling.BICUBIC,
+            )
+            sole, middle = sole * scale, middle * scale
         if abs(lean) > 0.05:
-            layer = layer.rotate(lean, Image.Resampling.BICUBIC, center=(middle, sole))
+            if moving <= _WALKING:
+                # Shift the upper body over the feet without tipping either foot up.
+                slope = math.tan(math.radians(lean))
+                pad = math.ceil(abs(slope) * layer.height)
+                layer = layer.transform(
+                    (layer.width + 2 * pad, layer.height), Image.Transform.AFFINE,
+                    (1, slope, -pad - slope * sole, 0, 1, 0), Image.Resampling.BICUBIC,
+                )
+                middle += pad
+            else:
+                layer = layer.rotate(lean, Image.Resampling.BICUBIC, center=(middle, sole))
         if mirrored:
             layer = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             middle = layer.width - middle
@@ -249,4 +454,4 @@ class WalkerMover:
         paste(frame, layer, x - middle, ground - sole - hop)
 
 
-__all__ = ["TALL", "WIDE", "WalkerMover"]
+__all__ = ["TALL", "WIDE", "WalkerFrames", "WalkerMover"]

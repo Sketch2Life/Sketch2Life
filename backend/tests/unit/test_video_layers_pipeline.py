@@ -171,18 +171,51 @@ def fitted(source, narration=None) -> tuple[list[Any], Any]:
     return renderer.jobs, result
 
 
-def test_the_thirty_second_padding_goes_first_to_inviting_and_counting_scenes() -> None:
+def test_counting_and_activity_invitations_leave_room_for_the_next_scene() -> None:
+    assembler = _Assembler()
     source = learning_source()
     said = ["Chó chạy.", "Chó có bốn chân.", "Chó chạy.", "Chó chạy.", "Mình cùng chạy."]
     for scene, text in zip(source.learning["scenes"], said, strict=True):
         scene["narration"] = text
 
-    result = fitted(source)[1]
+    result = VideoPipeline(
+        timeline_generator=_Generator(_draft()), preparation=_Prep(), renderer=_Fits(),
+        narration=_Narration(), assembler=assembler, validator=_Validator(),
+    ).run(source)
 
-    frames = [scene.target_frames for scene in result.plan.scenes]
-    plain = max(frames[0], frames[2], frames[3])
-    assert sum(frames) == result.plan.total_frames == 30 * 24
-    assert frames[1] >= plain + 20 and frames[4] >= plain + 48
+    chunks = assembler.job.chunks
+    gaps = [next_chunk.start_ms - chunk.start_ms - chunk.duration_ms
+            for chunk, next_chunk in zip(chunks, chunks[1:], strict=False)]
+    gaps.append(result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms)
+    assert max(gaps) - min(gaps) < 90
+    assert result.plan.total_ms == 30_000
+
+
+def test_the_subject_call_overlaps_speech_and_stays_in_the_inviting_scene() -> None:
+    from dataclasses import replace
+
+    from test_call_sound import _tone
+
+    source = learning_source()
+    source.learning["scenes"][2]["narration"] = "Mình cùng nghe chó sủa. Chó chạy đi."
+    source.learning["scenes"][4]["narration"] = "Mình cùng chạy với chó."
+    source = replace(source, call_sound=_tone([(40, 600)], 700, 24_000))
+    renderer, assembler = _Fits(), _Assembler()
+    result = VideoPipeline(
+        timeline_generator=_Generator(_draft()), preparation=_Prep(), renderer=renderer,
+        narration=_Narration(), assembler=assembler, validator=_Validator(),
+    ).run(source)
+
+    effect, = assembler.job.effects
+    scene = result.plan.scenes[2]
+    assert scene.start_ms <= effect.start_ms < effect.start_ms + effect.duration_ms <= scene.start_ms + scene.duration_ms
+    voice = next(chunk for chunk in assembler.job.chunks
+                 if chunk.start_ms <= effect.start_ms < chunk.start_ms + chunk.duration_ms)
+    assert voice.start_ms == scene.lines[0].start_ms
+    assert any(beat.calls_ms for beat in renderer.jobs[2].beats)
+    for chunk in assembler.job.chunks:
+        owner = next(item for item in reversed(result.plan.scenes) if item.start_ms <= chunk.start_ms)
+        assert chunk.start_ms + chunk.duration_ms <= owner.start_ms + owner.duration_ms
 
 
 def voiced(source, words: int, sentences: int = 3):
@@ -206,14 +239,7 @@ def test_a_scene_ends_soon_after_its_voice_when_the_renderer_can_make_any_length
         spoken_until = max(beat.end_ms for beat in job.beats)
         assert scene.hold_frames == 0 and 5_000 <= scene.duration_ms <= 10_000
         assert 80 <= scene.duration_ms - spoken_until <= 650
-        if scene.index == 1:
-            # The picture is seen before the first word: padding from after the voice, moved.
-            assert all(
-                scene.start_ms + 100 < line.start_ms <= scene.start_ms + 100 + 16 * 1000 // 24
-                for line in scene.lines
-            )
-        else:
-            assert all(line.start_ms == scene.start_ms + 100 for line in scene.lines)
+        assert scene.lines[0].start_ms == scene.start_ms + 100
     assert result.plan.total_frames == sum(scene.target_frames for scene in result.plan.scenes)
     assert all(
         later.start_frame == earlier.start_frame + earlier.target_frames
@@ -234,7 +260,7 @@ def test_fitted_narration_distributes_thirty_second_padding_without_long_gaps(se
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(
         following.start_ms - current.start_ms - current.duration_ms
-        for current, following in zip(chunks, chunks[1:])
+        for current, following in zip(chunks, chunks[1:], strict=False)
     )
     assert 30_000 <= result.plan.total_ms <= 90_000
     assert result.plan.total_ms == 30_000
@@ -274,7 +300,7 @@ def test_enough_natural_speech_meets_both_silence_targets() -> None:
     chunks = assembler.job.chunks
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(next_chunk.start_ms - chunk.start_ms - chunk.duration_ms
-                for chunk, next_chunk in zip(chunks, chunks[1:]))
+                for chunk, next_chunk in zip(chunks, chunks[1:], strict=False))
     assert max(gaps) <= 800
     assert sum(gaps) / result.plan.total_ms < 0.10
 
@@ -494,7 +520,7 @@ def _voice_gaps(lines, voice_tempo=1.0):
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(
         after.start_ms - before.start_ms - before.duration_ms
-        for before, after in zip(chunks, chunks[1:])
+        for before, after in zip(chunks, chunks[1:], strict=False)
     )
     return result.plan.total_ms, gaps
 
@@ -592,13 +618,12 @@ def test_scene_lengths_follow_the_narration_and_the_video_is_at_most_35_seconds(
         assert letters / SPEECH_LETTERS_PER_SECOND * 1000 + VOICE_MARGIN_MS <= length, (line, length)
 
 
-def test_the_first_word_waits_for_the_picture_without_making_the_video_longer() -> None:
+def test_the_opening_lead_in_is_a_short_breath() -> None:
     jobs, result = fitted(voiced(learning_source(), 5))
     plain = [scene.target_frames for scene in result.plan.scenes]
     first = result.plan.scenes[0]
     opening = first.lines[0].start_ms - first.start_ms
 
-    # As much of 0.77 s as the first scene has padding for; here most of it.
-    assert 500 <= opening <= 100 + 16 * 1000 // 24
+    assert opening == 100
     assert first.duration_ms - max(beat.end_ms for beat in jobs[0].beats) >= 80
     assert result.plan.total_frames == sum(plain) == 30 * 24

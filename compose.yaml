@@ -290,6 +290,9 @@ services:
       SKETCH2LIFE_STORY_VIDEO_REVOKED_CHECKERS: ${SKETCH2LIFE_STORY_VIDEO_REVOKED_CHECKERS:-}
       # Safety filter O3: refuse a video whose drawn text differs from the checked text.
       SKETCH2LIFE_STORY_VIDEO_DRAWN_TEXT_CHECK: ${SKETCH2LIFE_STORY_VIDEO_DRAWN_TEXT_CHECK:-true}
+      # VieNeu cloud voice; required to narrate story videos.
+      SKETCH2LIFE_VIENEU_API_KEY: ${SKETCH2LIFE_VIENEU_API_KEY:-}
+      SKETCH2LIFE_VIENEU_VOICE: ${SKETCH2LIFE_VIENEU_VOICE:-hai-dang}
       SKETCH2LIFE_STORY_VIDEO_PART_ROUTE: ${SKETCH2LIFE_STORY_VIDEO_PART_ROUTE:-off}
       SKETCH2LIFE_STORY_VIDEO_PART_THRESHOLD: ${SKETCH2LIFE_STORY_VIDEO_PART_THRESHOLD:-0.3}
       # FEAT-101: scenes drawn at the same time (0: from the processors).

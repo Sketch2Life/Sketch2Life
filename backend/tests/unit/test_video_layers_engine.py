@@ -162,8 +162,8 @@ def test_directed_movement_uses_the_named_painted_destination() -> None:
 def test_directed_rain_is_visible_on_the_procedural_background() -> None:
     assets = LayersScenePreparation(size=(320, 180)).prepare(job()).layers
     proposal = Proposal(place="road", action="stay")
-    wet = SceneWords(2, "", "Rain over a quiet road.", proposed=proposal, directed=True)
-    dry = SceneWords(2, "", "A quiet road.", proposed=proposal, directed=True)
+    wet = SceneWords(2, "Mưa rơi trên con đường.", proposed=proposal, directed=True)
+    dry = SceneWords(2, "", "Rain over a quiet road.", proposed=proposal, directed=True)
     renderer = LayersSceneRenderer()
     wet_frame = renderer.last_picture(render_job(assets, index=2, words=[wet]))
     dry_frame = renderer.last_picture(render_job(assets, index=2, words=[dry]))

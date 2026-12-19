@@ -121,6 +121,7 @@ class GeminiClient:
             raise ValueError("Invalid timeout")
         self._values = dict(values or {})
         self.image_model = _model(self._values, "GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
+        self.text_model = _model(self._values, "GEMINI_TEXT_MODEL", "gemini-4-flash")
         self._transport = _post if transport is None else transport
         self._timeout, self._sleep = timeout, sleep
         self.ledger = ledger or Ledger()
@@ -132,7 +133,8 @@ class GeminiClient:
         return self._generate([{"text": text}], seed, aspect, run=run, attempt=attempt)
 
     def redraw(
-        self, drawing_png: bytes, instruction: str, *, run: str, attempt: int = 0
+        self, drawing_png: bytes, instruction: str, *, run: str, attempt: int = 0,
+        aspect: str = "4:3",
     ) -> tuple[str, bytes, object]:
         """A new picture made from a drawing and a fixed local instruction."""
 
@@ -141,7 +143,7 @@ class GeminiClient:
                             "data": base64.b64encode(drawing_png).decode("ascii")}},
             {"text": instruction},
         ]
-        return self._generate(parts, 0, "4:3", run=run, attempt=attempt)
+        return self._generate(parts, 0, aspect, run=run, attempt=attempt)
 
     def compose(
         self, instruction: str, *, aspect: str, run: str, attempt: int = 0
@@ -149,6 +151,51 @@ class GeminiClient:
         """A picture from a fixed local instruction alone: nothing of the child is sent."""
 
         return self._generate([{"text": instruction}], 0, aspect, run=run, attempt=attempt)
+
+    def read(
+        self, picture_png: bytes, instruction: str, *, run: str, attempt: int = 0
+    ) -> dict[str, Any]:
+        """A JSON object said about a picture, for a fixed local instruction."""
+
+        body = json.dumps({
+            "contents": [{"role": "user", "parts": [
+                {"inlineData": {"mimeType": "image/png",
+                                "data": base64.b64encode(picture_png).decode("ascii")}},
+                {"text": instruction},
+            ]}],
+            "generationConfig": {"responseModalities": ["TEXT"],
+                                 "responseMimeType": "application/json", "temperature": 0},
+        }).encode()
+        key = (self._values.get("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+        if not key:
+            raise GeminiError("Missing Gemini credential")
+        headers = {"Content-Type": "application/json", "x-goog-api-key": key}
+        ticket = self.ledger.reserve(run)
+        try:
+            status, raw = self._transport(
+                _ENDPOINT.format(self.text_model), headers, body, self._timeout
+            )
+        except Exception:
+            raise GeminiError("Gemini transport failed") from None
+        answer: dict[str, Any] = {}
+        try:
+            if status != 200 or len(raw) > _LIMIT or key.encode() in raw:
+                raise ValueError
+            answer = json.loads(raw, object_pairs_hook=_unique)
+            (candidate,) = answer["candidates"]
+            if candidate["finishReason"] != "STOP":
+                raise ValueError
+            said = json.loads("".join(
+                part.get("text", "") for part in candidate["content"]["parts"]
+                if not part.get("thought")
+            ))
+            if not isinstance(said, dict):
+                raise ValueError
+            return said
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise InvalidPainting("Blocked or invalid Gemini response") from None
+        finally:
+            self.ledger.finish(ticket, status == 200, answer.get("usageMetadata"))
 
     def _generate(
         self, parts: list[dict[str, Any]], seed: int, aspect: str, *, run: str, attempt: int
