@@ -1,7 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ResizeMode, Video } from 'expo-av';
 import Svg, { Polyline } from 'react-native-svg';
+
+const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
+/** The drawing step plays again this long after its strokes finish, once. */
+const REPLAY_MS = 15000;
+const STROKE_MS = 1400;
+const STROKE_GAP_MS = 450;
 import type { LessonBlockSlide, LessonSlideBlock, LessonSlideLayout } from '../../domain/lessonBlocks';
 import { AnnotatedPhoto, PartChips } from './AnnotatedPhoto';
 import { SecondaryButton, palette, radius, textSize } from './ui';
@@ -68,12 +74,86 @@ function ClipBlock({ block, videoSource, tone }: { block: Extract<LessonSlideBlo
   );
 }
 
-function DrawBlock({ block, tone }: { block: Extract<LessonSlideBlock, { type: 'DRAW_STEPS' }>; tone: Tone }): React.JSX.Element {
+function strokeLength(stroke: ReadonlyArray<readonly [number, number]>): number {
+  let total = 0;
+  for (let i = 1; i < stroke.length; i += 1) total += Math.hypot(stroke[i]![0] - stroke[i - 1]![0], stroke[i]![1] - stroke[i - 1]![1]);
+  return Math.max(total, 0.01);
+}
+
+function ReferencePhoto({ photoId, photoSource }: { photoId: string; photoSource: Sources['photoSource'] }): React.JSX.Element | null {
+  const [source, setSource] = useState<Source | null>(null);
+  const load = useRef(photoSource);
+  load.current = photoSource;
+  useEffect(() => {
+    let live = true;
+    setSource(null);
+    load.current(photoId).then((value) => { if (live) setSource(value); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [photoId]);
+  if (!source) return null;
+  return <Image source={source} style={styles.refPhoto} resizeMode="cover" accessibilityLabel="Ảnh thật để bé nhìn khi vẽ" />;
+}
+
+type DrawStep = Extract<LessonSlideBlock, { type: 'DRAW_STEPS' }>['steps'][number];
+
+/** The drawing canvas. Earlier steps are fixed; the current step's strokes draw themselves when `replay` changes. */
+function DrawCanvas({ steps, at, accent, replay, size, onDone }: { steps: ReadonlyArray<DrawStep>; at: number; accent: string; replay: number; size: number; onDone?: () => void }): React.JSX.Element {
+  const progress = useRef(new Animated.Value(0)).current;
+  const current = steps[at]?.strokes ?? [];
+  const lengths = useMemo(() => current.map(strokeLength), [current]);
+  useEffect(() => {
+    progress.setValue(0);
+    const total = Math.max(1, current.length) * STROKE_GAP_MS + STROKE_MS;
+    const run = Animated.timing(progress, { toValue: total, duration: total, easing: Easing.linear, useNativeDriver: false });
+    run.start(({ finished }) => { if (finished) onDone?.(); });
+    return () => run.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, replay, current]);
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg viewBox="0 0 100 100" width={size} height={size}>
+        {steps.slice(0, at).flatMap((step, stepIndex) => step.strokes.map((stroke, strokeIndex) => (
+          <Polyline key={`${stepIndex}-${strokeIndex}`} points={stroke.map((point) => `${point[0]},${point[1]}`).join(' ')} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} stroke="#3B3B3B" />
+        )))}
+        {current.map((stroke, strokeIndex) => {
+          const start = strokeIndex * STROKE_GAP_MS;
+          const length = lengths[strokeIndex]!;
+          return (
+            <AnimatedPolyline
+              key={`now-${at}-${replay}-${strokeIndex}`}
+              points={stroke.map((point) => `${point[0]},${point[1]}`).join(' ')}
+              fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} stroke={accent}
+              strokeOpacity={progress.interpolate({ inputRange: [start, start + 40], outputRange: [0, 1], extrapolate: 'clamp' })}
+              strokeDasharray={`${length} ${length}`}
+              strokeDashoffset={progress.interpolate({ inputRange: [start, start + STROKE_MS], outputRange: [length, 0], extrapolate: 'clamp' })}
+            />
+          );
+        })}
+      </Svg>
+    </View>
+  );
+}
+
+function DrawBlock({ block, tone, referencePhotoId, photoSource }: { block: Extract<LessonSlideBlock, { type: 'DRAW_STEPS' }>; tone: Tone; referencePhotoId?: string; photoSource: Sources['photoSource'] }): React.JSX.Element {
   const [index, setIndex] = useState(0);
+  const [replay, setReplay] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [width, setWidth] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoPlayed = useRef(false);
   const last = Math.max(0, block.steps.length - 1);
   const at = Math.min(index, last);
+  const stopTimer = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => { setReplay(0); autoPlayed.current = false; stopTimer(); return stopTimer; }, [at]);
+  const done = () => {
+    if (autoPlayed.current || timer.current) return;
+    timer.current = setTimeout(() => { timer.current = null; autoPlayed.current = true; setReplay((v) => v + 1); }, REPLAY_MS);
+  };
+  const replayNow = () => { stopTimer(); autoPlayed.current = true; setReplay((v) => v + 1); };
+  const step = (to: number) => { setIndex(Math.max(0, Math.min(last, to))); };
+  const size = Math.max(200, width);
   return (
-    <View style={styles.gap}>
+    <View style={styles.gap} onLayout={(event) => setWidth(Math.floor(event.nativeEvent.layout.width))}>
       <View style={styles.stepHeader}>
         <Text style={[styles.stepCount, { color: tone.accent }]}>Bước {at + 1} / {block.steps.length}</Text>
         <View style={styles.stepDots}>
@@ -83,17 +163,36 @@ function DrawBlock({ block, tone }: { block: Extract<LessonSlideBlock, { type: '
         </View>
       </View>
       {block.steps[at]?.text ? <Text style={styles.stepText}>{block.steps[at].text}</Text> : null}
-      <View style={[styles.canvas, { borderColor: tone.accent }]} accessible accessibilityLabel={`Nét vẽ bước ${at + 1}`}>
-        <Svg viewBox="0 0 100 100" width="100%" height="100%">
-          {block.steps.slice(0, at + 1).flatMap((step, stepIndex) => step.strokes.map((stroke, strokeIndex) => (
-            <Polyline key={`${stepIndex}-${strokeIndex}`} points={stroke.map((point) => `${point[0]},${point[1]}`).join(' ')} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={stepIndex === at ? 2.2 : 1.6} stroke={stepIndex === at ? tone.accent : '#3B3B3B'} />
-          )))}
-        </Svg>
+      <View style={[styles.canvas, { borderColor: tone.accent, width: size, height: size }]} accessible accessibilityLabel={`Nét vẽ bước ${at + 1}`}>
+        <DrawCanvas steps={block.steps} at={at} accent={tone.accent} replay={replay} size={size - 4} onDone={done} />
       </View>
       <View style={styles.row}>
-        <View style={styles.flex}><SecondaryButton label="Bước trước" disabled={at === 0} onPress={() => setIndex(Math.max(0, at - 1))} /></View>
-        <View style={styles.flex}><SecondaryButton label="Bước tiếp" disabled={at === last} onPress={() => setIndex(Math.min(last, at + 1))} /></View>
+        <View style={styles.flex}><SecondaryButton label="Bước trước" disabled={at === 0} onPress={() => step(at - 1)} /></View>
+        <View style={styles.flex}><SecondaryButton label="Bước tiếp" disabled={at === last} onPress={() => step(at + 1)} /></View>
       </View>
+      <View style={styles.row}>
+        <View style={styles.flex}><SecondaryButton label="Xem lại nét vẽ" onPress={replayNow} /></View>
+        <View style={styles.flex}><SecondaryButton label="Phóng to hình" onPress={() => setZoom(true)} /></View>
+      </View>
+      {referencePhotoId ? (
+        <View style={styles.gapSmall}>
+          <Text style={[styles.stepCount, { color: tone.accent }]}>Ảnh thật để nhìn khi vẽ</Text>
+          <ReferencePhoto photoId={referencePhotoId} photoSource={photoSource} />
+        </View>
+      ) : null}
+      <Modal visible={zoom} animationType="fade" onRequestClose={() => setZoom(false)} supportedOrientations={['portrait', 'landscape']}>
+        <View style={styles.zoomRoot}>
+          <Text style={styles.zoomCount}>Bước {at + 1} / {block.steps.length}</Text>
+          <View style={styles.zoomStage}>
+            <DrawCanvas steps={block.steps} at={at} accent={tone.accent} replay={replay} size={Math.min(width + 40, 560)} />
+          </View>
+          <View style={styles.row}>
+            <View style={styles.flex}><SecondaryButton label="Bước trước" disabled={at === 0} onPress={() => step(at - 1)} /></View>
+            <View style={styles.flex}><SecondaryButton label="Bước tiếp" disabled={at === last} onPress={() => step(at + 1)} /></View>
+          </View>
+          <SecondaryButton label="Đóng" onPress={() => setZoom(false)} />
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -116,7 +215,7 @@ function QuestionCard({ number, text, answer, tone }: { number: number; text: st
   );
 }
 
-function Block({ block, sources, tone, layout }: { block: LessonSlideBlock; sources: Sources; tone: Tone; layout: LessonSlideLayout }): React.JSX.Element | null {
+function Block({ block, sources, tone, layout, referencePhotoId }: { block: LessonSlideBlock; sources: Sources; tone: Tone; layout: LessonSlideLayout; referencePhotoId?: string }): React.JSX.Element | null {
   switch (block.type) {
     case 'TEXT': return <Text style={layout === 'TITLE' ? styles.lead : styles.bodyLarge}>{block.text}</Text>;
     case 'BULLETS': return (
@@ -126,7 +225,7 @@ function Block({ block, sources, tone, layout }: { block: LessonSlideBlock; sour
     );
     case 'PHOTO': return <PhotoBlock block={block} photoSource={sources.photoSource} />;
     case 'CLIP': return <ClipBlock block={block} videoSource={sources.videoSource} tone={tone} />;
-    case 'DRAW_STEPS': return <DrawBlock block={block} tone={tone} />;
+    case 'DRAW_STEPS': return <DrawBlock block={block} tone={tone} referencePhotoId={referencePhotoId} photoSource={sources.photoSource} />;
     case 'QUESTIONS': return (
       <View style={styles.gapSmall}>{block.items.map((item, i) => <QuestionCard key={`${i}-${item.text}`} number={i + 1} text={item.text} answer={item.answer} tone={tone} />)}</View>
     );
@@ -150,7 +249,7 @@ function Block({ block, sources, tone, layout }: { block: LessonSlideBlock; sour
 }
 
 /** One lesson slide made of blocks. View only: nothing here edits the lesson. */
-export function BlockSlide({ slide, photoSource, videoSource }: { slide: LessonBlockSlide } & Sources): React.JSX.Element {
+export function BlockSlide({ slide, photoSource, videoSource, referencePhotoId }: { slide: LessonBlockSlide; referencePhotoId?: string } & Sources): React.JSX.Element {
   const sources = { photoSource, videoSource };
   const tone = TONES[slide.layout] ?? TONES.TEXT;
   return (
@@ -159,7 +258,7 @@ export function BlockSlide({ slide, photoSource, videoSource }: { slide: LessonB
         <View style={[styles.titleBar, { backgroundColor: tone.accent }]} />
         <Text accessibilityRole="header" style={styles.title}>{slide.title}</Text>
       </View>
-      {slide.blocks.map((block, index) => <Block key={`${slide.title}-${index}`} block={block} sources={sources} tone={tone} layout={slide.layout} />)}
+      {slide.blocks.map((block, index) => <Block key={`${slide.title}-${index}`} block={block} sources={sources} tone={tone} layout={slide.layout} referencePhotoId={referencePhotoId} />)}
     </View>
   );
 }
@@ -197,7 +296,11 @@ const styles = StyleSheet.create({
   stepDots: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   stepDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: palette.line },
   stepText: { color: palette.ink, fontSize: 19, lineHeight: 28, fontWeight: '700' },
-  canvas: { width: '100%', aspectRatio: 1, maxHeight: 340, alignSelf: 'center', backgroundColor: '#FFFDF8', borderRadius: radius.m, borderWidth: 2, overflow: 'hidden' },
+  canvas: { alignSelf: 'center', backgroundColor: '#FFFDF8', borderRadius: radius.m, borderWidth: 2, overflow: 'hidden' },
+  refPhoto: { width: '100%', aspectRatio: 1, borderRadius: radius.m, backgroundColor: '#F6F1E8' },
+  zoomRoot: { flex: 1, backgroundColor: '#FFFDF8', padding: 16, gap: 14, justifyContent: 'center' },
+  zoomCount: { color: palette.ink, fontSize: 20, fontWeight: '800', textAlign: 'center' },
+  zoomStage: { alignItems: 'center', justifyContent: 'center' },
   video: { width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000', borderRadius: radius.s, overflow: 'hidden' },
   playButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 10, minHeight: 48, paddingVertical: 8, paddingLeft: 10, paddingRight: 20, borderRadius: radius.full },
   playIcon: { width: 32, height: 32, borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
