@@ -57,6 +57,7 @@ from sketch2life.contracts.schemas.lesson_library import (
     ParentGroupPageV1,
     ParentGroupV1,
     ParentLessonDetailV1,
+    ParentLessonSlidesV1,
     ParentLessonPageV1,
     PublicLessonPageV1,
     RemixLessonRequestV1,
@@ -1190,6 +1191,23 @@ def get_parent_lesson(
     return _call(lambda: service.get_parent_lesson(
         parent_principal_ref=principal.subject, lesson_id=lesson_id
     ))
+
+
+@router.get("/me/lessons/{lesson_id}/slides", response_model=ParentLessonSlidesV1)
+def get_parent_lesson_slides(
+    lesson_id: str,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    db: Session = Depends(get_db),
+    service: LessonLibraryService = Depends(get_lesson_library_service),
+) -> dict[str, object]:
+    """View-only slides for a lesson the parent may read; access is the lesson's own."""
+    from sketch2life.infrastructure.svg.guide_slides import lesson_slide_set
+
+    _parent_actor(db, principal)
+    lesson = _call(lambda: service.get_parent_lesson(
+        parent_principal_ref=principal.subject, lesson_id=lesson_id
+    ))
+    return lesson_slide_set(lesson)
 
 
 @router.get("/me/lessons/{lesson_id}/download", response_model=LessonExportV1)

@@ -1,0 +1,108 @@
+/* Slide blocks. The slide canvas owns the paper and the ink colour; everything here borrows them
+   (currentColor + colour-mix) so a slide reads the same on the light and the dark theme.
+   Each layout gets one accent hue; it is the only colour a slide adds. */
+.sb {
+  --sb-accent: #8a5ad6;
+  --sb-tint: color-mix(in srgb, var(--sb-accent) 12%, transparent);
+  --sb-line: color-mix(in srgb, currentColor 16%, transparent);
+  --sb-soft: color-mix(in srgb, currentColor 7%, transparent);
+  --sb-muted: color-mix(in srgb, currentColor 62%, transparent);
+  display: flex; flex-direction: column; gap: 1em; min-height: 0; width: 100%;
+  font-size: clamp(0.9rem, 1.45vw, 1.2rem); line-height: 1.5; color: inherit; text-align: left;
+}
+.sb-title { --sb-accent: #8a5ad6; }
+.sb-observe { --sb-accent: #1f9d8f; }
+.sb-photo-text { --sb-accent: #e8832a; }
+.sb-draw-steps { --sb-accent: #3b7de0; }
+.sb-clip { --sb-accent: #e0524d; }
+.sb-questions { --sb-accent: #d4529a; }
+.sb-vocab { --sb-accent: #3f9b4f; }
+.sb-safety { --sb-accent: #e0a020; }
+
+/* In the full-screen presenter the canvas is a size container: scale the whole slide with it. */
+.tp-slide-presenter-canvas .sb { font-size: calc(clamp(9px, 2.35cqi, 44px) * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-photo-frame { max-height: calc(42cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-draw svg { max-width: calc(50cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-clip-block video { max-height: calc(44cqh * var(--sb-scale, 1)); }
+
+.sb-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 1.6em; }
+@media (max-width: 640px) { .sb-split { grid-template-columns: minmax(0, 1fr); } }
+.sb .sb-media, .sb .sb-body { display: flex; flex-direction: column; gap: 0.9em; min-width: 0; }
+.sb .sb-body { align-items: stretch; }
+
+/* Words */
+.sb .sb-text { margin: 0; max-width: 42ch; font-size: 1.04em; line-height: 1.55; }
+.sb.sb-split .sb-text:first-child:not(:only-child) { font-weight: 600; color: var(--sb-accent); }
+.sb .sb-bullets, .sb .sb-qlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55em; }
+.sb .sb-bullets li { position: relative; padding-left: 1.35em; }
+.sb .sb-bullets li::before { content: ""; position: absolute; left: 0.1em; top: 0.62em; width: 0.5em; height: 0.5em; border-radius: 50%; background: var(--sb-accent); }
+/* A title slide reads as a short opening: centred lines, a small accent bar between them. */
+.sb-title { align-items: center; text-align: center; }
+.sb-title .sb-body { align-items: center; }
+.sb-title .sb-bullets { gap: 0.9em; max-width: 34ch; font-size: 1.12em; line-height: 1.45; }
+.sb-title .sb-bullets li { padding: 0; }
+.sb-title .sb-bullets li::before { display: none; }
+.sb-title .sb-bullets li + li::before { content: ""; display: block; position: static; width: 2.2em; height: 0.2em; margin: 0 auto 0.9em; border-radius: 999px; background: var(--sb-accent); opacity: 0.8; }
+
+/* Questions: a real sequence, so numbered */
+.sb .sb-qlist { counter-reset: q; gap: 0.7em; width: 100%; }
+.sb .sb-qlist li { counter-increment: q; display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: 0.8em; align-items: start; padding: 0.55em 0.9em 0.55em 0.6em; border-radius: 14px; background: var(--sb-soft); }
+.sb .sb-qlist li::before { content: counter(q); grid-row: span 2; display: grid; place-items: center; width: 2em; height: 2em; border-radius: 50%; background: var(--sb-accent); color: #fff; font-weight: 800; font-size: 0.9em; }
+.sb .sb-qlist span { font-weight: 700; }
+.sb .sb-qlist small { grid-column: 2; margin-top: 0.2em; font-size: 0.82em; line-height: 1.35; opacity: 0.9; }
+.sb .sb-qlist small::before { content: "Đáp án: "; font-weight: 800; color: var(--sb-accent); }
+
+/* Vocabulary: flash cards */
+.sb .sb-vlist { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 0.6em; margin: 0; width: 100%; }
+.sb .sb-vlist > div { display: grid; gap: 0.25em; align-content: start; padding: 0.6em 0.8em 0.7em; border-radius: 14px; background: var(--sb-soft); border-top: 0.32em solid var(--sb-accent); }
+.sb .sb-vlist dt { font-size: 1.08em; font-weight: 800; letter-spacing: -0.01em; }
+.sb .sb-vlist dd { margin: 0; color: var(--sb-muted); font-size: 0.8em; line-height: 1.4; }
+
+/* Safety: a warm band that cannot be missed */
+.sb .sb-safety-box { width: 100%; padding: 0.9em 1.1em 1em 1.3em; border-radius: 16px; background: color-mix(in srgb, var(--sb-accent) 16%, transparent); border-left: 0.4em solid var(--sb-accent); }
+.sb .sb-safety-box strong { display: block; margin-bottom: 0.4em; font-size: 1.02em; letter-spacing: 0.01em; }
+/* On a safety slide the slide title already says it. */
+.sb.sb-safety .sb-safety-box strong { display: none; }
+.sb .sb-safety-box ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.4em; }
+.sb .sb-safety-box li { position: relative; padding-left: 1.2em; }
+.sb .sb-safety-box li::before { content: ""; position: absolute; left: 0.05em; top: 0.6em; width: 0.45em; height: 0.45em; border-radius: 1px; background: var(--sb-accent); transform: rotate(45deg); }
+
+/* Photo: a framed picture with a caption underneath */
+.sb .sb-photo, .sb .sb-clip-block { margin: 0; display: grid; gap: 0.55em; justify-items: center; width: 100%; }
+.sb .sb-photo-frame { position: relative; width: 100%; max-height: 46vh; background: #f6f1e8; border-radius: 18px; overflow: hidden; box-shadow: 0 0.35em 1.2em color-mix(in srgb, #000 22%, transparent), 0 0 0 0.18em color-mix(in srgb, var(--sb-accent) 55%, transparent); }
+.sb .sb-photo-frame img, .sb .sb-photo-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.sb .sb-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35em 0.5em; list-style: none; margin: 0; padding: 0; font-size: 0.82em; font-weight: 600; }
+.sb .sb-legend li { display: inline-flex; align-items: center; padding: 0.15em 0.7em 0.15em 0.55em; border-radius: 999px; background: var(--sb-soft); }
+.sb .sb-legend i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; margin-right: 0.4em; }
+.sb .sb-caption { font-weight: 700; text-align: center; font-size: 1.02em; }
+.sb .sb-muted { margin: 0; font-size: 0.66em; color: var(--sb-muted); text-align: center; }
+
+/* Clip */
+.sb .sb-clip-block video { width: 100%; max-height: 40vh; border-radius: 16px; background: #000; box-shadow: 0 0.35em 1.2em color-mix(in srgb, #000 22%, transparent); }
+.sb .sb-play { display: inline-flex; align-items: center; gap: 0.55em; border: 0; border-radius: 999px; padding: 0.5em 1.2em 0.5em 0.6em; background: var(--sb-accent); color: #fff; cursor: pointer; font: inherit; font-size: 0.92em; font-weight: 700; box-shadow: 0 0.2em 0.7em color-mix(in srgb, var(--sb-accent) 45%, transparent); transition: transform 0.12s ease; }
+.sb .sb-play::before { content: ""; width: 1.7em; height: 1.7em; border-radius: 50%; background: rgb(255 255 255 / 24%) center / 46% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 1.2v7.6L8.8 5z' fill='white'/%3E%3C/svg%3E"); }
+.sb .sb-play:hover { transform: translateY(-1px); }
+
+/* Drawing steps: the canvas is graph paper, the steps are dots */
+.sb .sb-draw { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.6em; align-items: center; width: 100%; }
+@media (max-width: 640px) { .sb-draw { grid-template-columns: minmax(0, 1fr); } }
+.sb .sb-draw svg { width: 100%; max-width: 52vh; justify-self: center; aspect-ratio: 1; border-radius: 18px; background-color: #fffdf8; background-image: linear-gradient(#dfe6f3 1px, transparent 1px), linear-gradient(90deg, #dfe6f3 1px, transparent 1px); background-size: 10% 10%; box-shadow: 0 0.35em 1.2em color-mix(in srgb, #000 22%, transparent), 0 0 0 0.18em color-mix(in srgb, var(--sb-accent) 55%, transparent); }
+.sb .sb-draw-side { display: grid; gap: 0.7em; }
+.sb .sb-step-count { margin: 0; font-size: 0.8em; font-weight: 800; color: var(--sb-accent); }
+.sb .sb-step-dots { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
+.sb .sb-step-dots li { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--sb-line); }
+.sb .sb-step-dots li[data-state="done"] { background: color-mix(in srgb, var(--sb-accent) 55%, transparent); }
+.sb .sb-step-dots li[data-state="now"] { background: var(--sb-accent); transform: scale(1.35); }
+.sb .sb-step-text { margin: 0; font-size: 1.3em; font-weight: 800; line-height: 1.25; letter-spacing: -0.01em; text-wrap: balance; }
+.sb .sb-step-nav { display: flex; gap: 0.5em; flex-wrap: wrap; }
+.sb .sb-step-nav button { border: 1.5px solid var(--sb-line); background: transparent; color: inherit; border-radius: 999px; padding: 0.4em 1.1em; cursor: pointer; font: inherit; font-size: 0.85em; font-weight: 700; }
+.sb .sb-step-nav button:last-child { border-color: var(--sb-accent); background: var(--sb-accent); color: #fff; }
+.sb .sb-step-nav button:hover:not(:disabled) { filter: brightness(1.08); }
+.sb .sb-step-nav button:disabled { opacity: 0.35; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { .sb-play { transition: none; } }
+
+/* Teacher editor, outside the slide */
+.teacher-slide-block-edit { display: grid; gap: 0.35rem; border: 1px solid #e3e6ec; border-radius: 10px; padding: 0.55rem 0.7rem; margin: 0.4rem 0; }
+.teacher-slide-notes { background: #f4f7fb; border-radius: 8px; padding: 0.45rem 0.7rem; }
+

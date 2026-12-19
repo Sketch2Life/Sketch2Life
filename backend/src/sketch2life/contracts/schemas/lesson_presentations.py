@@ -23,6 +23,102 @@ class CreatePresentationRequestV1(StrictPresentationModel):
     seed: Literal["PLAN_ACTIVITIES", "BLANK"] = "PLAN_ACTIVITIES"
 
 
+
+SlideLayout = Literal[
+    "TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY"
+]
+Unit = Annotated[float, Field(ge=0, le=1)]
+GridNumber = Annotated[float, Field(ge=-1000, le=1000)]
+ShortText = Annotated[str, Field(max_length=300)]
+MediaId = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9._:-]+$")]
+
+
+class TextBlockV1(StrictPresentationModel):
+    type: Literal["TEXT"]
+    text: Annotated[str, Field(max_length=1200)]
+
+
+class BulletsBlockV1(StrictPresentationModel):
+    type: Literal["BULLETS"]
+    items: list[ShortText] = Field(max_length=12)
+
+
+class PhotoMarkV1(StrictPresentationModel):
+    x: Unit
+    y: Unit
+    w: float = Field(gt=0, le=1)
+    h: float = Field(gt=0, le=1)
+    label: Annotated[str, Field(max_length=40)]
+    note: Annotated[str, Field(max_length=200)] = ""
+    color: Literal["red", "blue", "green", "purple", "orange", "pink"] | None = None
+
+
+class PhotoBlockV1(StrictPresentationModel):
+    type: Literal["PHOTO"]
+    photo_id: MediaId
+    aspect: float = Field(default=1.0, gt=0, le=10)
+    marks: list[PhotoMarkV1] = Field(default_factory=list, max_length=12)
+    caption: Annotated[str, Field(max_length=200)] = ""
+    credit: Annotated[str, Field(max_length=300)] = ""
+
+
+class ClipBlockV1(StrictPresentationModel):
+    type: Literal["CLIP"]
+    video_id: MediaId
+    label: Annotated[str, Field(max_length=120)] = ""
+    credit: Annotated[str, Field(max_length=300)] = ""
+
+
+class DrawStepV1(StrictPresentationModel):
+    text: Annotated[str, Field(max_length=300)]
+    strokes: list[Annotated[list[Annotated[list[GridNumber], Field(min_length=2, max_length=2)]], Field(min_length=2, max_length=120)]] = Field(max_length=24)
+
+
+class DrawStepsBlockV1(StrictPresentationModel):
+    type: Literal["DRAW_STEPS"]
+    steps: list[DrawStepV1] = Field(min_length=1, max_length=12)
+
+
+class QuestionItemV1(StrictPresentationModel):
+    text: ShortText
+    answer: ShortText = ""
+
+
+class QuestionsBlockV1(StrictPresentationModel):
+    type: Literal["QUESTIONS"]
+    items: list[QuestionItemV1] = Field(max_length=8)
+
+
+class VocabItemV1(StrictPresentationModel):
+    term: Annotated[str, Field(max_length=60)]
+    plain: ShortText
+
+
+class VocabBlockV1(StrictPresentationModel):
+    type: Literal["VOCAB"]
+    items: list[VocabItemV1] = Field(max_length=12)
+
+
+class SafetyBlockV1(StrictPresentationModel):
+    type: Literal["SAFETY"]
+    items: list[ShortText] = Field(max_length=8)
+
+
+SlideBlockV1 = Annotated[
+    TextBlockV1
+    | BulletsBlockV1
+    | PhotoBlockV1
+    | ClipBlockV1
+    | DrawStepsBlockV1
+    | QuestionsBlockV1
+    | VocabBlockV1
+    | SafetyBlockV1,
+    Field(discriminator="type"),
+]
+SlideBlocks = Annotated[list[SlideBlockV1], Field(max_length=8)]
+SlideNotes = Annotated[str, Field(max_length=1000)]
+
+
 class UpdateSlideOperationV1(StrictPresentationModel):
     op: Literal["UPDATE_SLIDE"]
     slide_id: SlideRef
@@ -41,6 +137,17 @@ class AddSlideOperationV1(StrictPresentationModel):
     after_slide_id: SlideRef | None
     title: Annotated[str, Field(max_length=200)]
     body_text: Annotated[str, Field(max_length=2000)]
+    layout: SlideLayout | None = None
+    blocks: SlideBlocks | None = None
+    notes: SlideNotes | None = None
+
+
+class SetSlideContentOperationV1(StrictPresentationModel):
+    op: Literal["SET_SLIDE_CONTENT"]
+    slide_id: SlideRef
+    layout: SlideLayout
+    blocks: SlideBlocks
+    notes: SlideNotes = ""
 
 
 class DeleteSlideOperationV1(StrictPresentationModel):
@@ -104,7 +211,8 @@ PresentationOperationV1 = Annotated[
     | DeleteSlideOperationV1
     | MoveSlideOperationV1
     | SetMediaOperationV1
-    | ClearMediaOperationV1,
+    | ClearMediaOperationV1
+    | SetSlideContentOperationV1,
     Field(discriminator="op"),
 ]
 
@@ -170,6 +278,9 @@ class PresentationSlideV1(StrictPresentationModel):
     body_text: Annotated[str, Field(max_length=2000)]
     media: SlideMediaV1 | None
     media_state: Literal["CURRENT", "STALE"] | None
+    layout: SlideLayout = "TEXT"
+    blocks: SlideBlocks = Field(default_factory=list)
+    notes: SlideNotes = ""
 
 
 class LessonPresentationRevisionV1(StrictPresentationModel):
@@ -241,6 +352,8 @@ __all__ = [
     "PresentationSlideV1",
     "PresentationSvgDraftV1",
     "SetMediaOperationV1",
+    "SetSlideContentOperationV1",
+    "SlideBlockV1",
     "SlideMediaInputV1",
     "SlideMediaV1",
     "UpdateSlideOperationV1",

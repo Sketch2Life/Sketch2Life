@@ -36,6 +36,7 @@ export interface ParentApplicationModule {
   lessons: Pick<ParentLessonUseCases,
     | 'list'
     | 'get'
+    | 'slides'
     | 'listInvitations'
     | 'acceptInvitation'
     | 'declineInvitation'

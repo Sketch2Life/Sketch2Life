@@ -806,6 +806,11 @@ export class ParentApi implements ParentApiPort {
     return this.request<LessonDetail>(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}`, 'GET');
   }
 
+  /** FEAT-118: the lesson as view-only slides made of blocks. */
+  getLessonSlides(lessonId: string) {
+    return this.request<unknown>(`/api/lesson-library/v1/me/lessons/${encodeURIComponent(lessonId)}/slides`, 'GET');
+  }
+
   listTopicSuggestions(draftId: string, excludedSetIds: string[], requestId: string) {
     const query = new URLSearchParams({ draft_id: draftId, request_id: requestId });
     excludedSetIds.forEach((setId) => query.append('exclude_set_ids', setId));

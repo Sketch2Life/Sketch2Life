@@ -9290,6 +9290,15 @@ MOUNTED_OPERATIONS: Final[dict[tuple[str, str], OperationMetadata]] = {('post', 
                                                                                           'Error',
                                                                            'media_type': 'application/json',
                                                                            'schema_name': 'HTTPValidationError'})},
+ ('get', '/api/lesson-library/v1/me/lessons/{lesson_id}/slides'): {'purpose': 'Parent xem lesson dạng slide (chỉ đọc), cùng định dạng khối với slide của giáo viên.',
+ 'request_inputs': 'path `lesson_id*`: string',
+ 'surface': 'Lesson Library',
+ 'tag': 'Parent — Invitations & Lesson Library',
+ 'handler': 'lesson_library.py::get_parent_lesson_slides',
+ 'authentication': 'HTTPBearer (bearer)',
+ 'verification': 'Mounted in OpenAPI; covered by FEAT-118 tests',
+ 'responses': ({'status': '200', 'description': 'Successful Response', 'media_type': 'application/json', 'schema_name': 'ParentLessonSlidesV1'},
+               {'status': '422', 'description': 'Validation Error', 'media_type': 'application/json', 'schema_name': 'HTTPValidationError'})},
  ('get', '/api/lesson-library/v1/me/lessons/{lesson_id}/download'): {'purpose': 'Parent tải bản '
                                                                                 'xuất nội dung '
                                                                                 'lesson; không tải '
@@ -12597,6 +12606,17 @@ MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation"
     "responses": _occurrence_responses(
         ("200", "Presentation aggregate", "LessonPresentationV1"), "304", "401", "403", "404", "503"
     ),
+    "surface": _OCCURRENCE_SURFACE,
+    "tag": _OCCURRENCE_TAG,
+    "authentication": _OCCURRENCE_AUTHENTICATION,
+    "verification": _PRESENTATION_VERIFICATION,
+}
+MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/guide-slides")] = {
+    "purpose": "List the drawing-guide subjects, or build unsaved slides from one subject's guide pack, "
+    "after occurrence authorization.",
+    "request_inputs": "path `occurrence_id*`: string; query `subject_id`, `age_group`",
+    "handler": "lesson_presentations.py::get_guide_slides",
+    "responses": _occurrence_responses(("200", "Guide subjects or unsaved slides", ""), "401", "403", "404", "503"),
     "surface": _OCCURRENCE_SURFACE,
     "tag": _OCCURRENCE_TAG,
     "authentication": _OCCURRENCE_AUTHENTICATION,

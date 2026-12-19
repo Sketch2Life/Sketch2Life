@@ -124,6 +124,7 @@ export interface ParentApiPort {
   deleteStoryRun(runId: string): Promise<ParentRunLifecycleReceipt>;
   listLessons(): Promise<{ contract: string; items: LessonSummary[]; next_cursor: string | null }>;
   getLesson(lessonId: string): Promise<LessonDetail>;
+  getLessonSlides(lessonId: string): Promise<unknown>;
   listLessonInvitations(): Promise<{ contract: string; items: LessonInvitation[]; next_cursor: string | null }>;
   acceptLessonInvitation(invitationId: string): Promise<unknown>;
   declineLessonInvitation(invitationId: string): Promise<unknown>;

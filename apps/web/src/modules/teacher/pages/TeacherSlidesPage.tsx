@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Plus, RefreshCw, Trash2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
@@ -10,6 +10,8 @@ import { TeacherBackLink } from "../components/TeacherBackLink";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, useSvgDraftCooldownUntil, useSvgDraftRequest } from "../services/svgDraftRequests";
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
+import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
+import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherSvgCatalogApi, type SvgDocumentV1 } from "../../../shared/api/teacherSvgCatalogApi";
@@ -20,6 +22,7 @@ import {
   type PresentationOperation,
   type PresentationRevision,
   type PresentationSvgDraft,
+  type GuideSlideSubject,
 } from "../../../shared/api/teacherPresentationApi";
 
 type SlideMediaPayload = Extract<PresentationOperation, { op: "SET_MEDIA" }>["media"];
@@ -71,6 +74,16 @@ function safePresentationError(cause: unknown): string {
   return "Chưa thể hoàn tất yêu cầu. Hãy thử lại sau.";
 }
 
+type SlideContent = { layout: SlideLayout; blocks: SlideBlock[]; notes: string };
+function contentOf(slide: PresentationRevision["slides"][number]): SlideContent {
+  return { layout: slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT", blocks: cleanBlocks(slide.blocks ?? []), notes: (slide.notes ?? "").trim() };
+}
+const hasContent = (content: SlideContent) => content.layout !== "TEXT" || content.blocks.length > 0 || content.notes !== "";
+const addOperation = (afterSlideId: string | null, slide: PresentationRevision["slides"][number]): PresentationOperation => {
+  const content = contentOf(slide);
+  return { op: "ADD_SLIDE", after_slide_id: afterSlideId, title: slide.title, body_text: slide.body_text, ...(hasContent(content) ? content : {}) };
+};
+
 function buildOperations(original: PresentationRevision["slides"], edited: PresentationRevision["slides"], mediaEdits: Record<string, SlideMediaInput | null>): PresentationOperation[] {
   const originalIds = new Set(original.map((slide) => slide.slide_id));
   const editedIds = new Set(edited.map((slide) => slide.slide_id));
@@ -85,7 +98,7 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
     }
     for (let index = edited.length - 1; index >= 0; index -= 1) {
       const slide = edited[index];
-      operations.push({ op: "ADD_SLIDE", after_slide_id: null, title: slide.title, body_text: slide.body_text });
+      operations.push(addOperation(null, slide));
     }
     for (const slide of original) {
       if (keptIds.has(slide.slide_id)) operations.push({ op: "DELETE_SLIDE", slide_id: slide.slide_id });
@@ -118,7 +131,7 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
     }
     for (let insert = end; insert >= index; insert -= 1) {
       const slide = edited[insert];
-      operations.push({ op: "ADD_SLIDE", after_slide_id: anchor, title: slide.title, body_text: slide.body_text });
+      operations.push(addOperation(anchor, slide));
       const position = anchor === null ? 0 : sequence.indexOf(anchor) + 1;
       sequence.splice(position, 0, slide.slide_id);
     }
@@ -130,6 +143,12 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
     if (before && (before.title !== slide.title || before.body_text !== slide.body_text)) {
       operations.push({ op: "UPDATE_SLIDE", slide_id: slide.slide_id, ...(before.title !== slide.title ? { title: slide.title } : {}), ...(before.body_text !== slide.body_text ? { body_text: slide.body_text } : {}) });
     }
+  }
+  for (const slide of edited) {
+    const before = originalById.get(slide.slide_id);
+    if (!before) continue;
+    const next = contentOf(slide);
+    if (JSON.stringify(contentOf(before)) !== JSON.stringify(next)) operations.push({ op: "SET_SLIDE_CONTENT", slide_id: slide.slide_id, ...next });
   }
   for (const [slideId, media] of Object.entries(mediaEdits)) {
     if (!originalIds.has(slideId) || !editedIds.has(slideId)) continue;
@@ -284,6 +303,10 @@ export function TeacherSlidesPage() {
   const [subjectText, setSubjectText] = useState("");
   const [planActivityId, setPlanActivityId] = useState("");
   const [svgCooldown, setSvgCooldown] = useState(0);
+  const [guideSubjects, setGuideSubjects] = useState<GuideSlideSubject[]>([]);
+  const [guideSubject, setGuideSubject] = useState("");
+  const [guideAge, setGuideAge] = useState<"3_4" | "5_6">("3_4");
+  const [guideBusy, setGuideBusy] = useState(false);
   const blockedSvgError = useRef<string | null>(null);
   const catalogDetailPending = useRef(new Set<string>());
   const actionKeys = useRef(new Map<string, string>());
@@ -367,6 +390,15 @@ export function TeacherSlidesPage() {
   const svgBlocked = svgRequest?.status === "failed" && svgRequest.blockedUntil !== null && now < svgRequest.blockedUntil;
   const svgMinutes = svgRequest ? Math.max(0, Math.floor((now - svgRequest.startedAt) / 60_000)) : 0;
   const selectedPlanActivities = (plan?.activities ?? []).filter((activity) => activity.plan_activity_id && activity.title);
+
+  useEffect(() => {
+    let active = true;
+    if (!occurrenceId || !presentation) return () => { active = false; };
+    Promise.resolve().then(() => teacherPresentationApi.guideSlideSubjects(occurrenceId))
+      .then((items) => { if (active) { setGuideSubjects(items); setGuideSubject((current) => current || items[0]?.subject_id || ""); } })
+      .catch(() => { if (active) setGuideSubjects([]); });
+    return () => { active = false; };
+  }, [occurrenceId, presentation?.presentation_id]);
 
   useEffect(() => {
     if (!hasUnsavedEdits) return;
@@ -683,6 +715,60 @@ export function TeacherSlidesPage() {
     setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, [field]: value } : slide));
   };
 
+  const updateContent = (slideId: string, patch: Partial<{ layout: SlideLayout; blocks: SlideBlock[]; notes: string }>) => {
+    setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide));
+  };
+
+  const editBlock = (slide: PresentationRevision["slides"][number], index: number, text: string) => {
+    const blocks = [...(slide.blocks ?? [])];
+    blocks[index] = textToBlock(blocks[index], text);
+    updateContent(slide.slide_id, { blocks });
+  };
+
+  const moveBlock = (slide: PresentationRevision["slides"][number], index: number, delta: -1 | 1) => {
+    const blocks = [...(slide.blocks ?? [])];
+    const to = index + delta;
+    if (to < 0 || to >= blocks.length) return;
+    [blocks[index], blocks[to]] = [blocks[to], blocks[index]];
+    updateContent(slide.slide_id, { blocks });
+  };
+
+  const addBlock = (slide: PresentationRevision["slides"][number], type: SlideBlockType) => {
+    const block = newBlock(type);
+    if (!block || (slide.blocks ?? []).length >= MAX_BLOCKS) return;
+    updateContent(slide.slide_id, { blocks: [...(slide.blocks ?? []), block] });
+  };
+
+  const duplicateSlide = (slideId: string) => {
+    if (slides.length >= 100) return;
+    const from = slides.findIndex((slide) => slide.slide_id === slideId);
+    if (from < 0) return;
+    const localId = `local-${createIdempotencyKey()}`;
+    const copy = { ...slides[from], slide_id: localId, media: null, media_state: null, title: slides[from].title };
+    setSlides((current) => [...current.slice(0, from + 1), copy, ...current.slice(from + 1)]);
+    setSelectedSlideId(localId);
+  };
+
+  const addGuideSlides = async () => {
+    if (!guideSubject || busy || guideBusy) return;
+    setGuideBusy(true); setError(null); setNotice(null);
+    try {
+      const built = await teacherPresentationApi.guideSlides(occurrenceId, guideSubject, guideAge);
+      if (slides.length + built.slides.length > 100) { setError("Bộ slide làm vượt giới hạn 100 slide. Hãy xóa bớt slide trước."); return; }
+      const added = built.slides.map((slide, index) => ({
+        slide_id: `local-${createIdempotencyKey()}`, position: slides.length + index + 1, title: slide.title, body_text: slide.body_text,
+        media: null, media_state: null, layout: slide.layout, blocks: slide.blocks, notes: slide.notes,
+      }));
+      // A blank starting slide is replaced by the built set instead of being left in front of it.
+      const blank = slides.length === 1 && !slides[0].title && !slides[0].body_text && !slides[0].media && !(slides[0].blocks ?? []).length;
+      setSlides((current) => blank ? added : [...current, ...added]);
+      setSelectedSlideId(added[0]?.slide_id ?? "");
+      setNotice(`Đã thêm ${added.length} slide về ${built.name_vi}. Xem lại, chỉnh sửa rồi bấm “Lưu bản nháp mới”.`);
+    } catch (cause) {
+      setError(safePresentationError(cause));
+    } finally { setGuideBusy(false); }
+  };
+
   const moveSlide = (slideId: string, delta: -1 | 1) => {
     setSlides((current) => {
       const from = current.findIndex((slide) => slide.slide_id === slideId);
@@ -793,7 +879,9 @@ export function TeacherSlidesPage() {
                     Slide {previewIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
                   {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
-                  {previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
+                  {previewSlide.blocks?.length
+                    ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} />
+                    : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
                   <MediaPreview
                     occurrenceId={occurrenceId}
                     media={previewSlide.media}
@@ -803,11 +891,12 @@ export function TeacherSlidesPage() {
                     catalogUnavailable={catalogUnavailable}
                     isPresentation={isPresenting}
                   />
-                  {!previewSlide.title && !previewSlide.body_text && !previewSlide.media && (
+                  {!previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
                     <p className="tw-sub">Slide chưa có nội dung.</p>
                   )}
                 </div>
               ) : <p className="tw-sub">Chưa có slide để xem.</p>}
+              {!isPresenting && previewSlide?.notes && <p className="tw-meta teacher-slide-notes"><strong>Ghi chú của bạn:</strong> {previewSlide.notes}</p>}
               <div className={`tp-slide-pager${isPresenting ? " tp-slide-presenter-pager" : ""}`} aria-hidden={isPresenting || undefined}>
                 <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex <= 0} onClick={() => showPreviewSlide(previewIndex - 1)}>Slide trước</Button>
                 <Button type="button" variant="secondary" disabled={!previewSlide || previewIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(previewIndex + 1)}>Slide sau</Button>
@@ -825,10 +914,37 @@ export function TeacherSlidesPage() {
                 <div className="s2l-section-heading"><h3>Slide {index + 1}</h3><div className="tp-chip-row">
                   <Button type="button" aria-label={`Đưa slide ${index + 1} lên`} disabled={busy || index === 0} onClick={() => moveSlide(slide.slide_id, -1)}><ArrowUp size={15} aria-hidden="true" /></Button>
                   <Button type="button" aria-label={`Đưa slide ${index + 1} xuống`} disabled={busy || index === slides.length - 1} onClick={() => moveSlide(slide.slide_id, 1)}><ArrowDown size={15} aria-hidden="true" /></Button>
+                  <Button type="button" aria-label={`Nhân bản slide ${index + 1}`} disabled={busy || slides.length >= 100} onClick={() => duplicateSlide(slide.slide_id)}><Copy size={15} aria-hidden="true" /></Button>
                   <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></Button>
                 </div></div>
                 <FormField label="Tiêu đề" htmlFor={`slide-title-${index}`}><input id={`slide-title-${index}`} className="cozy-input" maxLength={200} value={slide.title} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "title", event.target.value)} /></FormField>
                 <FormField label="Nội dung" htmlFor={`slide-body-${index}`}><textarea id={`slide-body-${index}`} className="cozy-textarea" maxLength={2000} rows={4} value={slide.body_text} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "body_text", event.target.value)} /></FormField>
+                <FormField label="Mẫu slide" htmlFor={`slide-layout-${index}`}>
+                  <Select id={`slide-layout-${index}`} value={slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { layout: event.target.value as SlideLayout })}>
+                    {LAYOUTS.map((layout) => <option key={layout} value={layout}>{LAYOUT_LABELS[layout]}</option>)}
+                  </Select>
+                </FormField>
+                {(slide.blocks ?? []).map((block, blockIndex) => {
+                  const text = blockToText(block);
+                  return <div key={blockIndex} className="teacher-slide-block-edit">
+                    <div className="tw-row tw-between"><strong className="tw-meta">{BLOCK_LABELS[block.type]}</strong><span className="tp-chip-row">
+                      <Button type="button" aria-label={`Đưa khối ${blockIndex + 1} của slide ${index + 1} lên`} disabled={busy || blockIndex === 0} onClick={() => moveBlock(slide, blockIndex, -1)}><ArrowUp size={14} aria-hidden="true" /></Button>
+                      <Button type="button" aria-label={`Đưa khối ${blockIndex + 1} của slide ${index + 1} xuống`} disabled={busy || blockIndex === (slide.blocks ?? []).length - 1} onClick={() => moveBlock(slide, blockIndex, 1)}><ArrowDown size={14} aria-hidden="true" /></Button>
+                      <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa khối ${blockIndex + 1} của slide ${index + 1}`} disabled={busy} onClick={() => updateContent(slide.slide_id, { blocks: (slide.blocks ?? []).filter((_, at) => at !== blockIndex) })}><Trash2 size={14} aria-hidden="true" /></Button>
+                    </span></div>
+                    {text !== null
+                      ? <textarea className="cozy-textarea" aria-label={`${BLOCK_LABELS[block.type]} ${blockIndex + 1} của slide ${index + 1}`} rows={Math.min(8, Math.max(2, text.split("\n").length))} value={text} disabled={busy} onChange={(event) => editBlock(slide, blockIndex, event.target.value)} />
+                      : <p className="tw-sub">{block.type === "PHOTO" ? `Ảnh ${block.photo_id}${block.credit ? ` · ${block.credit}` : ""}` : block.type === "CLIP" ? `Clip ${block.label || block.video_id}${block.credit ? ` · ${block.credit}` : ""}` : block.type === "DRAW_STEPS" ? `${block.steps.length} bước vẽ` : ""}</p>}
+                    {(block.type === "QUESTIONS" || block.type === "VOCAB") && <p className="cozy-form-hint">Mỗi dòng một mục, dùng dấu | để tách {block.type === "QUESTIONS" ? "câu hỏi và đáp án" : "từ và nghĩa"}.</p>}
+                  </div>;
+                })}
+                <FormField label="Thêm khối" htmlFor={`slide-add-block-${index}`}>
+                  <Select id={`slide-add-block-${index}`} value="" disabled={busy || (slide.blocks ?? []).length >= MAX_BLOCKS} onChange={(event) => { if (event.target.value) addBlock(slide, event.target.value as SlideBlockType); }}>
+                    <option value="">Chọn khối để thêm</option>
+                    {ADDABLE_BLOCKS.map((type) => <option key={type} value={type}>{BLOCK_LABELS[type]}</option>)}
+                  </Select>
+                </FormField>
+                <FormField label="Ghi chú cho giáo viên (không hiện khi trình chiếu)" htmlFor={`slide-notes-${index}`}><textarea id={`slide-notes-${index}`} className="cozy-textarea" maxLength={1000} rows={2} value={slide.notes ?? ""} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { notes: event.target.value })} /></FormField>
                 <p className="tw-meta">{mediaEdits[slide.slide_id] === null ? "Hình ảnh sẽ được gỡ khi lưu." : mediaEdits[slide.slide_id] ? "Có hình ảnh mới chờ lưu." : slide.media ? `Hình ảnh hiện tại · ${mediaKindLabel(slide.media.kind)}${slide.media.kind === "VIDEO_EMBED" ? ` · ${slide.media.provider}` : ` · ${slide.media.alt_text}`}` : "Chưa có hình minh họa."}</p>
               </li>)}
             </ol>
@@ -843,6 +959,30 @@ export function TeacherSlidesPage() {
 
         </div>
         <div className="teacher-panel-stack teacher-slide-tools">
+        <section className="teacher-panel" aria-label="Dựng từ hướng dẫn vẽ">
+          <div className="tp-form-column">
+            <h2><BookOpen size={18} aria-hidden="true" /> Dựng từ hướng dẫn vẽ</h2>
+            <p className="tw-sub">Tạo sẵn một bộ slide kiến thức về chủ thể: giới thiệu, quan sát, từng bộ phận, vẽ từng bước, câu hỏi, từ mới và an toàn. Xem lại rồi sửa trước khi lưu.</p>
+            <div className="cozy-form-grid">
+              <FormField className="cozy-span-3" label="Chủ đề hướng dẫn vẽ" htmlFor="guide-slide-subject">
+                <Select id="guide-slide-subject" value={guideSubject} disabled={guideBusy || !guideSubjects.length} onChange={(event) => setGuideSubject(event.target.value)}>
+                  {guideSubjects.map((item) => <option key={item.subject_id} value={item.subject_id}>{item.name_vi}</option>)}
+                </Select>
+              </FormField>
+              <FormField className="cozy-span-3" label="Độ tuổi của lớp" htmlFor="guide-slide-age">
+                <Select id="guide-slide-age" value={guideAge} disabled={guideBusy} onChange={(event) => setGuideAge(event.target.value as "3_4" | "5_6")}>
+                  <option value="3_4">3–4 tuổi</option>
+                  <option value="5_6">5–6 tuổi</option>
+                </Select>
+              </FormField>
+            </div>
+            {!guideSubjects.length && <p className="s2l-note">Chưa có chủ thể nào có hướng dẫn vẽ.</p>}
+            <FormActionBar>
+              <Button type="button" variant="secondary" loading={guideBusy} disabled={busy || guideBusy || !guideSubject} onClick={() => void addGuideSlides()}>Thêm bộ slide vào bản nháp</Button>
+            </FormActionBar>
+          </div>
+        </section>
+
         <section className="teacher-panel" aria-label="Đính kèm hình ảnh minh họa">
           <div className="tp-form-column">
             <h2><ImageIcon size={18} aria-hidden="true" /> Hình ảnh cho slide đang chọn</h2>
