@@ -62,12 +62,14 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
   const steps = block.steps;
   const last = Math.max(0, steps.length - 1);
   const at = Math.min(index, last);
-  // The step being taught is drawn once more after a few seconds (once, not in a loop); "Xem lại" draws it again on demand.
+  // The step being taught is drawn once more after 5 seconds after the strokes are done (once, not in a loop); "Xem lại" draws it again on demand.
   useEffect(() => {
     setReplay(0);
-    const timer = window.setTimeout(() => setReplay(1), REPLAY_MS);
+    // The wait starts when the strokes have finished drawing, not when the step appears.
+    const drawMs = ((steps[at]?.strokes.length ?? 1) - 1) * 450 + 1400;
+    const timer = window.setTimeout(() => setReplay(1), drawMs + REPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [at]);
+  }, [at, steps]);
   useEffect(() => {
     if (!zoom) return undefined;
     const onKey = (event: KeyboardEvent) => {
