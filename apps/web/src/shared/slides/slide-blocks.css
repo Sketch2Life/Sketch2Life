@@ -126,3 +126,22 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp
 .tp-slide-preview-canvas.has-draw .sb .sb-draw svg { width: calc(90cqh * var(--sb-scale, 1)); }
 .tp-slide-preview-canvas.has-draw .sb-step-text { font-size: 1.8em; }
 .tp-slide-preview-canvas.has-draw .sb-step-nav button { font-size: 1em; }
+
+/* The step being taught draws itself, then repeats every few seconds */
+.sb .sb-stroke-now { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sb-draw-in 1.4s ease-out forwards; }
+@keyframes sb-draw-in { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .sb .sb-stroke-now { animation: none; stroke-dashoffset: 0; } }
+.sb .sb-zoom-btn { justify-self: start; border: 1.5px solid var(--sb-line); background: transparent; color: inherit; border-radius: 999px; padding: 0.35em 1em; cursor: pointer; font: inherit; font-size: 0.8em; font-weight: 700; }
+.sb .sb-zoom-btn:hover { border-color: var(--sb-accent); color: var(--sb-accent); }
+
+/* Zoom: the drawing alone on a dark screen, as large as it can be (outside .sb, in the body) */
+.sb-zoom { position: fixed; inset: 0; z-index: 20000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 12px; padding: 14px 20px 18px; background: #170d2b; color: #fbf7ff; font-family: inherit; }
+.sb-zoom-bar { display: flex; align-items: center; justify-content: space-between; font-weight: 800; color: #8fb4f2; }
+.sb-zoom-stage { display: grid; place-items: center; min-height: 0; }
+.sb-zoom-stage svg { height: 100%; max-height: 100%; width: auto; max-width: 100%; aspect-ratio: 1; border-radius: 22px; background-color: #fffdf8; background-image: linear-gradient(#dfe6f3 1px, transparent 1px), linear-gradient(90deg, #dfe6f3 1px, transparent 1px); background-size: 10% 10%; box-shadow: 0 0 0 4px #3b7de0; }
+.sb-zoom-text { margin: 0; text-align: center; font-size: clamp(18px, 3vh, 30px); font-weight: 800; }
+.sb-zoom-nav { display: flex; justify-content: center; }
+.sb-zoom button { border: 1.5px solid rgb(255 255 255 / 30%); background: transparent; color: inherit; border-radius: 999px; padding: 0.5em 1.4em; cursor: pointer; font: inherit; font-weight: 700; }
+.sb-zoom .sb-step-nav { display: flex; gap: 12px; }
+.sb-zoom .sb-step-nav button:last-child { background: #3b7de0; border-color: #3b7de0; }
+.sb-zoom button:disabled { opacity: 0.35; cursor: default; }

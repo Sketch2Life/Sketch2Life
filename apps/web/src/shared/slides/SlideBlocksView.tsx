@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { guideApi } from "../guides/guideApi";
 import { usePhotoUrls } from "../guides/usePhotoUrls";
 import { isSlideLayout, type PhotoMark, type SlideBlock, type SlideLayout } from "./slideBlocks";
@@ -52,27 +53,70 @@ function ClipBlockView({ block }: { block: Extract<SlideBlock, { type: "CLIP" }>
   );
 }
 
+const REPLAY_MS = 5000;
+
 function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }> }) {
   const [index, setIndex] = useState(0);
+  const [zoom, setZoom] = useState(false);
+  const [replay, setReplay] = useState(0);
   const steps = block.steps;
   const last = Math.max(0, steps.length - 1);
   const at = Math.min(index, last);
+  // The step being taught is drawn again every few seconds, so the children can watch the strokes once more.
+  useEffect(() => {
+    setReplay(0);
+    const timer = window.setInterval(() => setReplay((value) => value + 1), REPLAY_MS);
+    return () => window.clearInterval(timer);
+  }, [at]);
+  useEffect(() => {
+    if (!zoom) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoom(false);
+      else if (event.key === "ArrowRight") setIndex((value) => Math.min(last, value + 1));
+      else if (event.key === "ArrowLeft") setIndex((value) => Math.max(0, value - 1));
+      else return;
+      event.stopPropagation();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [zoom, last]);
+  const picture = (
+    <svg viewBox="0 0 100 100" role="img" aria-label={`Bước vẽ ${at + 1} trên ${steps.length}`}>
+      {steps.slice(0, at + 1).flatMap((step, stepIndex) => step.strokes.map((stroke, strokeIndex) => {
+        const now = stepIndex === at;
+        return (
+          <polyline key={`${stepIndex}-${strokeIndex}${now ? `-${replay}` : ""}`} points={stroke.map((point) => point.join(",")).join(" ")} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={now ? 2.2 : 1.6} stroke={now ? "#2f6fd6" : "#3b3b3b"}
+            {...(now ? { pathLength: 1, className: "sb-stroke-now", style: { animationDelay: `${strokeIndex * 0.45}s` } } : {})} />
+        );
+      }))}
+    </svg>
+  );
+  const nav = (
+    <div className="sb-step-nav">
+      <button type="button" onClick={() => setIndex(Math.max(0, at - 1))} disabled={at === 0}>Bước trước</button>
+      <button type="button" onClick={() => setIndex(Math.min(last, at + 1))} disabled={at === last}>Bước tiếp</button>
+    </div>
+  );
   return (
     <div className="sb-draw">
-      <svg viewBox="0 0 100 100" role="img" aria-label={`Bước vẽ ${at + 1} trên ${steps.length}`}>
-        {steps.slice(0, at + 1).flatMap((step, stepIndex) => step.strokes.map((stroke, strokeIndex) => (
-          <polyline key={`${stepIndex}-${strokeIndex}`} points={stroke.map((point) => point.join(",")).join(" ")} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={stepIndex === at ? 2.2 : 1.6} stroke={stepIndex === at ? "#2f6fd6" : "#3b3b3b"} />
-        )))}
-      </svg>
+      {picture}
       <div className="sb-draw-side">
         <p className="sb-step-count">Bước {at + 1} / {steps.length}</p>
         <ul className="sb-step-dots" aria-hidden="true">{steps.map((_, i) => <li key={i} data-state={i < at ? "done" : i === at ? "now" : "todo"} />)}</ul>
         {steps[at]?.text ? <p className="sb-step-text">{steps[at].text}</p> : null}
-        <div className="sb-step-nav">
-          <button type="button" onClick={() => setIndex(Math.max(0, at - 1))} disabled={at === 0}>Bước trước</button>
-          <button type="button" onClick={() => setIndex(Math.min(last, at + 1))} disabled={at === last}>Bước tiếp</button>
-        </div>
+        {nav}
+        <button type="button" className="sb-zoom-btn" onClick={() => setZoom(true)}>Phóng to hình</button>
       </div>
+      {zoom ? createPortal(
+        <div className="sb-zoom" role="dialog" aria-label="Hình vẽ phóng to">
+          <div className="sb-zoom-bar">
+            <span>Bước {at + 1} / {steps.length}</span>
+            <button type="button" onClick={() => setZoom(false)}>Thu nhỏ</button>
+          </div>
+          <div className="sb-zoom-stage">{picture}</div>
+          {steps[at]?.text ? <p className="sb-zoom-text">{steps[at].text}</p> : null}
+          <div className="sb-zoom-nav">{nav}</div>
+        </div>, document.body) : null}
     </div>
   );
 }
