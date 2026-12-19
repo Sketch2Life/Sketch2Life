@@ -75,7 +75,9 @@ export interface ParentApplicationModule {
     | 'generateSketchGuide'
     | 'guideAudioSource'
     | 'guidePhotoSource'
-    | 'guideVideoSource'> & {
+    | 'guideVideoSource'
+    | 'sharedGuides'
+    | 'openSharedGuide'> & {
       getActiveRunV1(): Promise<ParentActiveStoryRunEnvelopeV1>;
     };
   platform: Pick<ParentPlatformUseCases,

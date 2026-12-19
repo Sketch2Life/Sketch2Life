@@ -25,5 +25,5 @@ it("without a teacher's layer it asks for the system strokes and numbers the ste
   vi.spyOn(guideApi, "lineart").mockResolvedValue([{ points: stroke(10) }, { points: stroke(20) }].map((item) => [item]) as never);
   render(<GuideDrawPreview subject="dog" />);
   await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(2));
-  expect(screen.getByText("Bước 1")).toBeTruthy();
+  expect(screen.getByText("Nét vẽ 1/2")).toBeTruthy();
 });
