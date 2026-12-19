@@ -145,3 +145,4 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp
 .sb-zoom .sb-step-nav { display: flex; gap: 12px; }
 .sb-zoom .sb-step-nav button:last-child { background: #3b7de0; border-color: #3b7de0; }
 .sb-zoom button:disabled { opacity: 0.35; cursor: default; }
+.sb .sb-draw-tools { display: flex; flex-wrap: wrap; gap: 0.5em; }

@@ -62,11 +62,11 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
   const steps = block.steps;
   const last = Math.max(0, steps.length - 1);
   const at = Math.min(index, last);
-  // The step being taught is drawn again every few seconds, so the children can watch the strokes once more.
+  // The step being taught is drawn once more after a few seconds (once, not in a loop); "Xem lại" draws it again on demand.
   useEffect(() => {
     setReplay(0);
-    const timer = window.setInterval(() => setReplay((value) => value + 1), REPLAY_MS);
-    return () => window.clearInterval(timer);
+    const timer = window.setTimeout(() => setReplay(1), REPLAY_MS);
+    return () => window.clearTimeout(timer);
   }, [at]);
   useEffect(() => {
     if (!zoom) return undefined;
@@ -105,7 +105,10 @@ function DrawBlockView({ block }: { block: Extract<SlideBlock, { type: "DRAW_STE
         <ul className="sb-step-dots" aria-hidden="true">{steps.map((_, i) => <li key={i} data-state={i < at ? "done" : i === at ? "now" : "todo"} />)}</ul>
         {steps[at]?.text ? <p className="sb-step-text">{steps[at].text}</p> : null}
         {nav}
-        <button type="button" className="sb-zoom-btn" onClick={() => setZoom(true)}>Phóng to hình</button>
+        <span className="sb-draw-tools">
+          <button type="button" className="sb-zoom-btn" onClick={() => setReplay((value) => value + 1)}>Xem lại nét vẽ</button>
+          <button type="button" className="sb-zoom-btn" onClick={() => setZoom(true)}>Phóng to hình</button>
+        </span>
       </div>
       {zoom ? createPortal(
         <div className="sb-zoom" role="dialog" aria-label="Hình vẽ phóng to">
