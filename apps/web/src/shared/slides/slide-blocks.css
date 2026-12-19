@@ -22,7 +22,7 @@
 /* In the full-screen presenter the canvas is a size container: scale the whole slide with it. */
 .tp-slide-presenter-canvas .sb, .teacher-slide-preview .tp-slide-preview-canvas .sb { font-size: calc(clamp(9px, 2.35cqi, 44px) * var(--sb-scale, 1)); }
 .tp-slide-presenter-canvas .sb .sb-photo-frame, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-photo-frame { max-height: calc(42cqh * var(--sb-scale, 1)); }
-.tp-slide-presenter-canvas .sb .sb-draw svg, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-draw svg { max-width: calc(78cqh * var(--sb-scale, 1)); }
+.tp-slide-presenter-canvas .sb .sb-draw svg, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-draw svg { max-width: calc(90cqh * var(--sb-scale, 1)); }
 .tp-slide-presenter-canvas .sb .sb-clip-block video, .teacher-slide-preview .tp-slide-preview-canvas .sb .sb-clip-block video { max-height: calc(44cqh * var(--sb-scale, 1)); }
 
 .sb-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: 1.6em; }
@@ -112,3 +112,11 @@ button.sb-q { cursor: pointer; }
 .teacher-slide-notes { margin: 0; background: var(--s2l-ui-paper-muted, #f4f7fb); color: var(--s2l-ui-ink-soft, inherit); border: 1px solid var(--s2l-ui-rule, transparent); border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .teacher-slide-notes strong { color: var(--s2l-ui-ink, inherit); }
 
+
+/* A drawing slide is for children to copy: the picture takes the whole stage, the title shrinks to a caption. */
+.tp-slide-preview-canvas.has-draw { gap: 1cqi; padding: 2.5cqi 4cqi; }
+.tp-slide-preview-canvas.has-draw .s2l-status-badge { display: none; }
+html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp-slide-preview-title { font-size: clamp(11px, 3.4cqi, 40px); }
+.tp-slide-preview-canvas.has-draw .sb-draw { grid-template-columns: auto minmax(0, 1fr); gap: 3cqi; justify-content: center; }
+.tp-slide-preview-canvas.has-draw .sb-step-text { font-size: 1.5em; }
+.tp-slide-preview-canvas.has-draw .sb .sb-draw svg { width: calc(80cqh * var(--sb-scale, 1)); max-width: 100%; }
