@@ -176,7 +176,7 @@ function QuestionListView({ block }: { block: Extract<SlideBlock, { type: "QUEST
   );
 }
 
-function BlockView({ block, photoId }: { block: SlideBlock; photoId?: string }) {
+export function BlockView({ block, photoId }: { block: SlideBlock; photoId?: string }) {
   switch (block.type) {
     case "TEXT": return <p className="sb-text">{block.text}</p>;
     case "BULLETS": return <ul className="sb-bullets">{block.items.map((item, i) => <li key={i}>{item}</li>)}</ul>;
