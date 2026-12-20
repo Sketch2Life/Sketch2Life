@@ -7,7 +7,10 @@ from PIL import Image, ImageDraw
 
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
-from sketch2life.infrastructure.story_video.layers.families.person.cut import without_paper_rim
+from sketch2life.infrastructure.story_video.layers.families.person.cut import (
+    without_hair_paper,
+    without_paper_rim,
+)
 from sketch2life.infrastructure.story_video.layers.scene.transitions import overlap, passing
 
 
@@ -53,3 +56,23 @@ def test_two_places_meet_at_one_narrow_line_with_nothing_seen_through() -> None:
     mixed = [x for x, dot in enumerate(row) if dot not in ((200, 40, 40), (40, 40, 200))]
     assert mixed and max(mixed) - min(mixed) < overlap(width, soft=True)
     assert row[0] == (200, 40, 40) and row[-1] == (40, 40, 200)
+
+
+def _head_with_hair() -> SubjectArt:
+    image = Image.new("RGBA", (200, 400), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((40, 20, 160, 380), fill=(235, 235, 235, 255))  # the cut, bare paper in it
+    for x in (40, 60, 160):
+        draw.line((x, 20, x, 40), fill=(10, 10, 10, 255), width=4)  # hair strands up top
+    draw.rectangle((40, 100, 160, 380), fill=(240, 170, 120, 255))  # the body
+    draw.rectangle((90, 190, 110, 210), fill=(250, 250, 250, 255))  # a pale spot shut in by it
+    return SubjectArt(image)
+
+
+def test_paper_wedges_between_the_hair_strands_go_and_a_pale_face_stays() -> None:
+    art, _ = without_hair_paper(_head_with_hair(), [])
+    alpha = art.image.getchannel("A")
+
+    assert alpha.getpixel((50, 30)) == 0  # paper between two strands, open to the outside
+    assert alpha.getpixel((100, 200)) == 255  # a pale spot inside the body
+    assert alpha.getpixel((40, 30)) == 255  # a strand itself stays

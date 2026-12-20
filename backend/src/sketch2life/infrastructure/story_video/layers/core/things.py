@@ -39,13 +39,13 @@ _CODES: Final = frozenset({
     "fallen_leaves", "rainbow", "cloud", "raindrops", "market_stall", "ball", "yarn_ball", "chair",
     "fence", "vegetables", "gate", "pupils",
 })
-_ALSO: Final = {"ball": ("play_ball",), "perch_branch": ("branch",)}
+_ALSO: Final = {"ball": ("play_ball", "red_ball"), "perch_branch": ("branch",)}
 PROP_CODES: Final = PROPS
 
 # code -> (height as a share of the frame's in a medium view, where it belongs): standing on the
 # ground, lying on it, on the ground line (a ball), hung over the way, or in the sky.
 PROP_PLACE: Final = {
-    "flower": (0.36, "stand"), "flower_bush": (0.30, "stand"), "puddle": (0.13, "lie"),
+    "flower": (0.2, "stand"), "flower_bush": (0.22, "stand"), "puddle": (0.13, "lie"),
     "dry_branch": (0.14, "lie"), "white_pebble": (0.22, "stand"), "perch_branch": (0.26, "hang"),
     "seaweed": (0.38, "stand"), "fallen_leaves": (0.13, "lie"), "rainbow": (0.34, "sky"),
     "cloud": (0.22, "sky"), "raindrops": (0.32, "sky"), "market_stall": (0.56, "stand"),

@@ -184,14 +184,28 @@ def test_a_wheel_the_cut_out_left_hollow_is_filled_like_the_fullest_wheel() -> N
     layer = np.asarray(rig.skin.layers[f"wheel{len(wheels) - 1}"].convert("RGBA"))
     inside = layer[round(cy - 0.5 * r):round(cy + 0.5 * r), round(cx - 0.5 * r):round(cx + 0.5 * r)]
     assert (inside[..., 3] > 200).mean() > 0.95
-    # See-through wheels (none coloured in) stay see-through.
+    # An engine's see-through wheels are redrawn as clean discs, all alike.
     hollow = rig_vehicle.build(kept, picture)
     assert hollow is not None
     cx, cy, r = wheels[0]
     layer = np.asarray(hollow.skin.layers["wheel0"].convert("RGBA"))[..., 3]
     ys, xs = np.mgrid[0:layer.shape[0], 0:layer.shape[1]]
     ring = (np.hypot(xs - cx, ys - cy) > 0.45 * r) & (np.hypot(xs - cx, ys - cy) < 0.75 * r)
-    assert (layer[ring] > 200).mean() < 0.6
+    assert (layer[ring] > 200).mean() > 0.95
+
+
+def test_a_bicycles_wheels_are_redrawn_open_with_fine_spokes() -> None:
+    kept, picture = _stick(_kept("bicycle"))
+    rig = rig_vehicle.build(kept, picture)
+    assert rig is not None
+    wheels = [(_PAD + w["centre"][0] * _K, _PAD + w["centre"][1] * _K, w["radius"] * _K)
+              for w in kept["wheels"]]
+    cx, cy, r = wheels[0]
+    layer = np.asarray(rig.skin.layers["wheel0"].convert("RGBA"))[..., 3]
+    ys, xs = np.mgrid[0:layer.shape[0], 0:layer.shape[1]]
+    ring = (np.hypot(xs - cx, ys - cy) > 0.45 * r) & (np.hypot(xs - cx, ys - cy) < 0.75 * r)
+    assert (layer[ring] > 200).mean() < 0.4  # open between the hub and the tyre
+    assert layer[ring].max() > 0  # but the spokes are there to show it turning
 
 
 def test_the_wagons_stand_on_the_engine_wheel_line_close_behind_it() -> None:
@@ -580,7 +594,7 @@ def test_a_plain_ring_wheel_gets_spokes_to_show_it_turning_but_a_spoked_one_does
     marked = turning_marks(plain, (50, 50), 40)
     assert marked is not None
     inked = (np.asarray(marked)[..., 3] > 0).sum() - (np.asarray(plain)[..., 3] > 0).sum()
-    assert inked > 150  # two crossed spokes, out toward the tyre
+    assert inked > 40  # a soft crank pin off the hub (no black cross)
 
     spoked = plain.copy()
     for angle in range(0, 360, 45):
@@ -646,3 +660,13 @@ def test_a_whistle_blows_a_big_burst_of_steam_that_trails_back() -> None:
     steam(drift, (300, 200), 1.0, True, 1.2)
     xs = np.nonzero((np.asarray(drift)[..., 0] > 100).any(axis=0))[0]
     assert xs.min() > 300  # carried back, away from a left-facing nose
+
+
+def test_a_pedalled_vehicle_shows_no_stick_rider_and_keeps_its_own_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert rig_motion.RIDER_SHOWN is False
+    monkeypatch.setattr(rig_motion, "_driver", lambda renderer: pytest.fail("rider asked"))
+    layer = Image.new("RGBA", (40, 30))
+
+    assert rig_motion.with_rider(SimpleNamespace(), layer, 3, 4) == (layer, 3, 4)

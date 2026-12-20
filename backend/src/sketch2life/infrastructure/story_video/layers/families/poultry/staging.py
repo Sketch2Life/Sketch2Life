@@ -265,7 +265,15 @@ def _serve_run(
             art = graded(art, setting.stage.light)
         left = shares_left(len(stand))
         eaten = 0
+        # What is left of it is not in the way of a bird that walks on after the last peck:
+        # it is eaten by then, and the bird does not cross it with its feet hidden.
+        last_peck = max(peck[0] for peck in pecks)
         for i in scenes:
+            after = staged[i][2]
+            if i > last_peck and after is not None and after.stage.action in (
+                "cross", "leave", "enter",
+            ):
+                continue
             here = [(-1.0, left[eaten])]
             for scene_index, ms, _tip, _foot in stand:
                 if scene_index == i:

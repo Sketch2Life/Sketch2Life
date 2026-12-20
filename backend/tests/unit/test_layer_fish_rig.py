@@ -73,3 +73,17 @@ def test_swim_warps_one_picture_and_keeps_the_head_still() -> None:
 def test_swim_needs_the_fish_joints() -> None:
     assert not rig_swim.usable(None)
     assert not rig_swim.usable({"class": "fish", "mouth": [1, 2]})
+
+
+def test_a_joint_just_off_a_redrawn_fish_is_moved_onto_it(tmp_path: Path) -> None:
+    near = {**_JOINTS, "tail_bottom": [950, 960]}  # a little below the tail's lower corner
+    rig = load_rig("fish", _fish(), _library(tmp_path, near))
+
+    assert rig is not None
+    assert rig["tail_bottom"][1] < 960  # moved up onto the drawing
+    assert rig["mouth"] == [20, 500]  # the joints that fit stay where they are
+
+
+def test_a_fish_needing_more_than_two_joints_moved_is_another_drawing(tmp_path: Path) -> None:
+    far = {**_JOINTS, "tail_bottom": [950, 960], "tail_top": [950, 60], "eye": [120, 150]}
+    assert load_rig("fish", _fish(), _library(tmp_path, far)) is None

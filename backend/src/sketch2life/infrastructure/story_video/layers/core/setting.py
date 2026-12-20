@@ -133,6 +133,9 @@ class Setting:
     # A swimmer's way to one thing told over several scenes that follow each other: which part
     # of the way this scene shows, and of how many (1 of 1: the whole way).
     leg: tuple[int, int] = (1, 1)
+    # A swimmer that the scene before sent to a thing and that this scene does not send anywhere
+    # else keeps its place beside that thing (its name) until the words name another.
+    beside: str | None = None
 
     # When the words say what it does where it stands (lies down, listens, calls): ``gestures``.
     gestures: tuple[tuple[int, int, str], ...] = ()

@@ -20,10 +20,14 @@ from PIL import Image, ImageDraw
 from sketch2life.infrastructure.story_video.layers.families.vehicle import landing_gear
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rig_vehicle import (
     VehicleRig,
+    clean_wheel,
     turning_marks,
 )
 
-COUNT: Final = 2
+COUNT: Final = 4  # at least this many wagons; one more when the picture has room
+MOST: Final = 5
+ROOM: Final = 0.9  # the whole train is at most this share of its picture wide
+_WHEEL_OF: Final = 0.28  # a wagon wheel's radius, of the wagon's length at most
 _WIDE: Final = 0.42  # a wagon's length, of the engine's
 _SQUAT: Final = 0.8  # a wagon is at most this tall, of its length
 IN_PICTURE: Final = 9  # a wagon is at most this share (1/n) of its picture's width
@@ -45,6 +49,9 @@ class Consist:
     body: Image.Image  # one wagon body, its wheels left out
     rear: float  # the engine's trailing end (x)
     pad: float  # the body picture's room round its box
+    count: int = 2  # how many wagons
+    small: float = 0.0  # the wagons' own wheel radius (smaller than the engine's)
+    reach: float = 0.0  # the whole line of wagons, from the engine's rear to the last end
 
     def draw(self, picture: Image.Image, corner: tuple[float, float], faces_left: bool,
              turn: float, lift: float = 0.0) -> None:
@@ -57,17 +64,19 @@ class Consist:
         hitch = x0 + self.rear
         wheel = self.wheel.rotate(math.degrees(turn), resample=Image.Resampling.BICUBIC)
         half = wheel.width / 2
-        bar_y = y0 + self.wheel_y - (_TUCK + 0.25) * self.radius - lift
+        wheel_y = self.wheel_y + self.radius - self.small  # tyres on the same rails
+        top_of_wheel = y0 + self.wheel_y + self.radius - 2 * self.small
+        bar_y = top_of_wheel - (_TUCK + 0.25) * self.small - lift
         draw = ImageDraw.Draw(picture)
-        for index in range(COUNT):
+        for index in range(self.count):
             near = hitch + direction * gap
             left = near if faces_left else near - self.length
             # The coupling: a short bar across the gap, in the drawing's outline crayon.
             draw.line([(hitch, bar_y), (near, bar_y)], fill=self._bar,
                       width=max(2, round(0.18 * self.radius)))
-            for share in (0.22, 0.78):
+            for share in (0.2, 0.8):
                 cx = left + share * self.length
-                picture.paste(wheel, (round(cx - half), round(y0 + self.wheel_y - half)), wheel)
+                picture.paste(wheel, (round(cx - half), round(y0 + wheel_y - half)), wheel)
             body_y = y0 + self.top - lift + 0.01 * index * self.radius
             picture.paste(self.body, (round(left - self.pad), round(body_y)), self.body)
             hitch = near + direction * self.length
@@ -164,8 +173,19 @@ def _body(style: landing_gear.GearStyle, accent: tuple[int, int, int] | None,
     return solid
 
 
+def _inked(wheel: Image.Image) -> Image.Image:
+    """A small wheel thins the engine wheel's black ink as it shrinks: darken the ink that is
+    left, so the wagons' wheels look like the engine's, not paler ones."""
+
+    data = np.asarray(wheel.convert("RGBA")).astype(np.float32)
+    grey = data[..., :3].mean(axis=2, keepdims=True)
+    data[..., :3] = np.where(grey < 150, data[..., :3] * 0.45, data[..., :3])
+    return Image.fromarray(np.clip(data, 0, 255).astype(np.uint8), "RGBA")
+
+
 def build(
     rig: VehicleRig, picture: Image.Image, name: str = "", longest: float = float("inf"),
+    room: float = float("inf"),
 ) -> Consist | None:
     """The wagons behind ``rig``'s engine drawn as ``picture``, each at most ``longest`` long (so
     the train stays in its picture), or ``None`` when its crayon cannot be read."""
@@ -174,7 +194,7 @@ def build(
     if style is None or not rig.radii:
         return None
     margin = rig.skin.margin
-    wheels = [(rig.skin.bones[n].a, r) for n, r in rig.radii.items()]
+    wheels = [(rig.centres.get(n, rig.skin.bones[n].a), r) for n, r in rig.radii.items()]
     pixels = np.asarray(picture.convert("RGBA"))
     ys, xs = np.mgrid[0:picture.height, 0:picture.width]
 
@@ -204,12 +224,18 @@ def build(
     cols = np.nonzero(alpha.any(axis=0))[0]
     if not len(rows):
         return None
-    wheel_y = float(np.mean([c[1] for c, _ in wheels]))
+    wheel_y = (rig.rail or float(np.mean([c[1] + radius for c, _ in wheels]))) - radius
     engine_top = float(rows.min())
-    mean_radius = float(np.mean([r for _, r in wheels]))
-    bottom = wheel_y - _TUCK * mean_radius
+    engine_width = float(cols.max() - cols.min())
+    length = max(4.0, min(_WIDE * engine_width, longest))
+    gap = _GAP * radius
+    # Four wagons at least ("many"): shorter ones where the picture has no room for more.
+    length = max(4.0, min(length, (ROOM * room - engine_width) / COUNT - gap))
+    count = MOST if engine_width + MOST * (length + gap) <= ROOM * room else COUNT
+    small = min(radius, _WHEEL_OF * length)
+    # The wagons' tyres stand on the engine's wheel line: their body sits on those small wheels.
+    bottom = wheel_y + radius - 2 * small + _TUCK * small
     tall = max(4.0, _TALL * (bottom - engine_top))
-    length = max(4.0, min(_WIDE * float(cols.max() - cols.min()), longest))
     tall = min(tall, _SQUAT * length)  # a short wagon is a low one too
     crayons = _crayons(picture)
     if crayons:  # its own crayon outline, coloured in with its second crayon
@@ -225,7 +251,14 @@ def build(
     ends = np.nonzero(band.any(axis=0))[0]
     ends = ends if len(ends) else cols
     rear = float(ends.max() if faces_left else ends.min())
+    if rig.pins:  # an engine with clean spoked wheels: the wagons roll on the same ones
+        small_wheel = clean_wheel(small)
+    else:
+        small_wheel = _inked(wheel.resize((max(2, round(wheel.width * small / radius)),) * 2,
+                                          Image.Resampling.LANCZOS))
     return Consist(
-        wheel=wheel, radius=radius, wheel_y=wheel_y + margin, top=bottom - tall - pad + margin,
-        length=length, body=body, rear=rear + margin, pad=pad,
+        wheel=small_wheel,
+        radius=radius, wheel_y=wheel_y + margin, top=bottom - tall - pad + margin,
+        length=length, body=body, rear=rear + margin, pad=pad, count=count, small=small,
+        reach=count * (length + gap),
     )

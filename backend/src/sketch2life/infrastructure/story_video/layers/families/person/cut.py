@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Final
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt, drawn_strokes
@@ -40,6 +41,9 @@ _RIM: Final = 0.012  # of the cut's smaller side: bare paper this deep at its ed
 _PAPER: Final = 205  # a dot at least this light in every channel ...
 _PAPER_GREY: Final = 30  # ... and this near to grey is bare paper, not crayon
 _RIM_MOST: Final = 0.2  # of the subject: more pale edge than this is drawn so, and is kept
+_HEAD_ROWS: Final = 0.22  # of the subject's height: the head, where hair strands leave paper wedges
+_HAIR_NEAR: Final = 9  # a wedge lies this near (pixels) the dark hair strands that frame it
+_WEDGES_MOST: Final = 0.05  # of the subject: more paper than this is the person's own (a pale face)
 
 
 def _above_soles(legs: Image.Image, reach: int, margin: int) -> Image.Image:
@@ -314,10 +318,63 @@ def without_paper_rim(
     return replace(art, image=image), trimmed
 
 
+def without_hair_paper(
+    art: SubjectArt, masks: list[PartMask],
+) -> tuple[SubjectArt, list[PartMask]]:
+    """``art`` without the bare paper that lies in wedges between the hair strands at the top of
+    the head: the cut fills the gaps between strands that reach out, and the paper there shows as
+    ragged white patches over the picture. Only paper at the head, near dark strands and joined
+    to the outside, goes; a pale face or cheek, shut in by its own outline, stays."""
+
+    if art.whole_card or art.image.mode != "RGBA":
+        return art, masks
+    rgba = np.asarray(art.image, np.uint8)
+    inside = rgba[..., 3] > 127
+    rows = np.flatnonzero(inside.any(axis=1))
+    area = int(inside.sum())
+    if rows.size == 0 or not area:
+        return art, masks
+    top, height = int(rows[0]), int(rows[-1] - rows[0] + 1)
+    rgb = rgba[..., :3].astype(np.int16)
+    lightest, darkest = rgb.max(axis=2), rgb.min(axis=2)
+    paper = (darkest >= _PAPER) & (lightest - darkest <= _PAPER_GREY) & inside
+    dark = Image.fromarray(((lightest < 110) & inside).astype(np.uint8) * 255)
+    framed = np.asarray(dark.filter(ImageFilter.MaxFilter(2 * _HAIR_NEAR + 1))) > 0
+    head = np.zeros_like(inside)
+    head[top:top + max(1, round(_HEAD_ROWS * height))] = True
+    wedges = paper & framed & head
+    grown = np.asarray(Image.fromarray((~inside).astype(np.uint8) * 255).filter(
+        ImageFilter.MaxFilter(5))) > 0
+    reached = wedges & grown
+    while True:  # the wedges that run on from the outside, step by step
+        wider = np.asarray(Image.fromarray(reached.astype(np.uint8) * 255).filter(
+            ImageFilter.MaxFilter(3))) > 0
+        more = wider & wedges
+        if (more == reached).all():
+            break
+        reached = more
+    if not reached.any() or reached.sum() > _WEDGES_MOST * area:
+        return art, masks
+    gone = np.asarray(Image.fromarray(reached.astype(np.uint8) * 255).filter(
+        ImageFilter.MaxFilter(3))) > 0
+    kept = Image.fromarray((inside & ~gone).astype(np.uint8) * 255)
+    image = art.image.copy()
+    image.putalpha(ImageChops.darker(image.getchannel("A"), kept))
+    trimmed = [
+        replace(part, mask=ImageChops.darker(part.mask, kept))
+        if part.mask.size == kept.size else part
+        for part in masks
+    ]
+    return replace(art, image=image), trimmed
+
+
 def person_cut(art: SubjectArt, masks: list[PartMask]) -> tuple[SubjectArt, list[PartMask]]:
-    """A person's cut, its small holes shut, clear of the drawn ground and of the paper rim."""
+    """A person's cut, its small holes shut, clear of the drawn ground, of the paper rim and of
+    the paper wedges between the hair strands."""
 
-    return without_paper_rim(*clear_of_ground(small_holes_shut(art), masks))
+    return without_hair_paper(*without_paper_rim(*clear_of_ground(small_holes_shut(art), masks)))
 
 
-__all__ = ["clear_of_ground", "person_cut", "small_holes_shut", "without_paper_rim"]
+__all__ = [
+    "clear_of_ground", "person_cut", "small_holes_shut", "without_hair_paper", "without_paper_rim",
+]

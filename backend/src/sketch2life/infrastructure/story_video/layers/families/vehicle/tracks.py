@@ -1,12 +1,13 @@
 """A side-on railway drawn in crayon, with the near rail under the wheels."""
 
 import io
+import math
 from collections.abc import Sequence
 from dataclasses import replace
 from typing import Final
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
@@ -83,6 +84,22 @@ def draw_tracks(picture: Image.Image, contact: int, shift: int = 0,
                   width=max(1, tall // 3))
 
 
+def rail_glow(picture: Image.Image, contact: int, seconds: float) -> None:
+    """A soft yellow glow along both rails that breathes: the rails the words point at."""
+
+    width, height = picture.size
+    far = contact - round(_FAR_RAIL * height)
+    rail = max(3, round(_RAIL * height))
+    pulse = 0.55 + 0.45 * math.sin(math.tau * seconds / 1.4)
+    glow = Image.new("L", picture.size, 0)
+    ink = ImageDraw.Draw(glow)
+    for top, tall in ((far, max(2, rail // 2)), (contact, rail)):
+        ink.rectangle((0, top - 2, width, top + tall + 2), fill=255)
+    glow = glow.filter(ImageFilter.GaussianBlur(max(3, 0.012 * height)))
+    glow = glow.point(lambda value: round(value * 0.8 * pulse))
+    picture.paste((255, 214, 64), (0, 0), glow)
+
+
 def train_kind(label: str, picture: Image.Image) -> str:
     if any(name in label.casefold() for name in ("cao tốc", "tàu nhanh", "bullet train", "high-speed", "high speed")):
         return "high_speed_train"
@@ -144,9 +161,46 @@ def wagon_art(cut: bytes, kind: str, designer: object | None) -> Image.Image | N
     return PictureLibrary(subject="train").prop(f"{kind}_wagon")
 
 
+def _wagon_wheels(art: Image.Image) -> list[tuple[float, float, float, float]]:
+    """The middle and the two half-sizes (across, up) of each dark wheel at the foot of a wagon's
+    picture: the picture is squeezed to the wagon's size, so a round wheel may be an oval."""
+
+    data = np.asarray(art.convert("RGBA"), dtype=np.float32)
+    dark = (data[..., 3] > 128) & (data[..., :3].mean(axis=2) < 80)
+    dark[: int(0.55 * dark.shape[0])] = False
+    columns = np.nonzero(dark.any(axis=0))[0]
+    if not len(columns):
+        return []
+    found = []
+    for run in np.split(columns, np.nonzero(np.diff(columns) > 2)[0] + 1):
+        rows = np.nonzero(dark[:, run[0]:run[-1] + 1].any(axis=1))[0]
+        across = (run[-1] - run[0] + 1) / 2
+        if across >= 2 and len(rows):
+            found.append((float(run[0] + run[-1]) / 2, float(rows.min() + rows.max()) / 2,
+                          float(across), float(rows.max() - rows.min() + 1) / 2))
+    return found
+
+
+def _turn_wheels(
+    picture: Image.Image, corner: tuple[int, int],
+    wheels: list[tuple[float, float, float, float]], angle: float,
+) -> None:
+    """A wagon's wheels, turned: a pale spoke through each hub, so its rolling can be seen
+    (a plain black disc looks the same however far it has turned)."""
+
+    draw = ImageDraw.Draw(picture)
+    for cx, cy, across, up in wheels:
+        x, y = corner[0] + cx, corner[1] + cy
+        dx, dy = 0.7 * across * math.cos(angle), 0.7 * up * math.sin(angle)
+        thick = max(1, round(0.2 * across))
+        draw.line((x - dx, y - dy, x + dx, y + dy), fill=(176, 176, 182), width=thick)
+        draw.line((x - dy * across / up, y + dx * up / across, x + dy * across / up,
+                   y - dx * up / across), fill=(176, 176, 182), width=thick)
+
+
 def draw_wagons(
     picture: Image.Image, engine: tuple[float, float, float, float], faces_left: bool,
-    *, kind: str = "train", art: Image.Image | None = None,
+    *, kind: str = "train", art: Image.Image | None = None, ran: float = 0.0,
 ) -> None:
     left, top, right, bottom = engine
     width = max(8, min(round((right - left) * .33), picture.width // 9))
@@ -155,7 +209,8 @@ def draw_wagons(
     finished = art.resize((width, height), Image.Resampling.LANCZOS) if art else None
     direction = 1 if faces_left else -1
     hitch = right if faces_left else left
-    gap = max(2, width // 10)
+    gap = max(4, width // 9)
+    wheels = _wagon_wheels(finished) if finished is not None else []
     for _wagon in range(2):
         end = hitch + direction * gap
         x = round(end if faces_left else end - width)
@@ -163,5 +218,15 @@ def draw_wagons(
         if finished is None:  # no wagon picture: reported missing, none is drawn
             PictureLibrary(subject="train").note_missing(f"prop.{kind}_wagon")
             return
+        # A coupling between the two cars: a dark bar with its ends on the buffers.
+        bar = sorted((hitch - direction * max(2, width // 40), end + direction * 2))
+        level = y + round(0.72 * height)
+        thick = max(2, height // 14)
+        ImageDraw.Draw(picture).rectangle(
+            (bar[0], level - thick // 2, bar[1], level + thick // 2),
+            fill=(70, 70, 76), outline=(40, 40, 46),
+        )
         picture.paste(finished, (x, y), finished)
+        for wheel in wheels:  # rolling: as far round as the ground has gone by
+            _turn_wheels(picture, (x, y), [wheel], (-1 if faces_left else 1) * ran / wheel[3])
         hitch = end + direction * width

@@ -9,9 +9,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
-import pytest
 from PIL import Image, ImageDraw
-
 from sketch2life.infrastructure.story_video.layers.core.picture_library import LIBRARY
 from sketch2life.infrastructure.story_video.layers.families.vehicle import rig_aircraft
 
@@ -109,51 +107,12 @@ def test_aircraft_rig_of_another_class_or_missing_wing_gives_the_old_motion() ->
     assert rig_aircraft.build({**kept, "class": "vessel"}, picture) is None
 
 
-def _gear_rig() -> Any:
-    """The plane with no wheels drawn: its gear is drawn in the drawing's crayon."""
-
-    kept, _drawn = _stick(_kept("airplane"))
-    _bare, picture = _stick({**_kept("airplane"), "landing_gear": []})
-    rig = rig_aircraft.build({**kept, "subject": "airplane"}, picture)
-    assert rig is not None and rig.gear is not None and len(rig.legs) == 2
-    return rig
-
-
-def _ink_rows(picture: Image.Image) -> np.ndarray:
-    return np.nonzero((np.asarray(picture)[..., 3] > 40).any(axis=1))[0]
-
-
-def test_aircraft_gear_is_down_on_the_ground_and_drawn_up_in_the_air() -> None:
-    rig = _gear_rig()
-    untold = rig.frame(0.0, 0.0)
-    flying = rig.frame(0.0, 0.0, ground=0.0)
-    landed = rig.frame(0.0, 0.0, ground=1.0)
-    assert _changed(untold, flying) == 0.0  # in the air (or not told) no gear shows
-    assert _ink_rows(landed).max() > _ink_rows(flying).max()  # the wheels stand lowest
-    halfway = rig.frame(0.0, 0.0, ground=0.5)
-    assert _ink_rows(flying).max() <= _ink_rows(halfway).max() < _ink_rows(landed).max()
-
-
-def test_aircraft_gear_wheels_roll_by_the_way_gone_and_hold_still_when_parked() -> None:
-    rig = _gear_rig()
-    parked = rig.frame(0.0, 0.0, ground=1.0)
-    assert _changed(parked, rig.frame(0.0, 0.0, ground=1.0)) == 0.0  # no flicker
-    assert _changed(parked, rig.frame(0.0, 15.0, ground=1.0)) > 0.0
-
-
-def test_aircraft_gear_is_drawn_in_the_drawing_crayon() -> None:
-    from sketch2life.infrastructure.story_video.layers.families.vehicle import landing_gear
-
-    rig = _gear_rig()
-    landed = np.asarray(rig.frame(0.0, 0.0, ground=1.0)).astype(int)
-    flying = np.asarray(rig.frame(0.0, 0.0, ground=0.0)).astype(int)
-    added = (landed[..., 3] > 120) & (flying[..., 3] == 0)
-    assert added.sum() > 50
-    strokes = landed[added][:, :3]
-    outline = np.asarray(rig.gear.outline)
-    near = np.abs(strokes - outline).sum(axis=1) < 90
-    assert near.mean() > 0.4  # most of the gear is the drawing's own outline colour
-    assert landing_gear.style_of(Image.new("RGBA", (40, 40))) is None
+def test_aircraft_does_not_draw_missing_gear() -> None:
+    kept, _ = _stick(_kept("airplane"))
+    _, picture = _stick({**_kept("airplane"), "landing_gear": []})
+    rig = rig_aircraft.build(kept, picture)
+    assert rig is not None
+    assert _changed(rig.frame(0, 0, ground=0), rig.frame(0, 0, ground=1)) == 0
 
 
 _PLANE_W, _PLANE_H = 600, 338  # the airplane still's shape (1344 x 756)
@@ -206,23 +165,6 @@ PLANES: dict[str, tuple[tuple[int, int, int], tuple[int, int, int], int, bool]] 
 }
 
 
-def test_aircraft_gear_follows_each_drawing_colour_and_stroke() -> None:
-    widths = {}
-    for index, (name, (outline, fill, wide, hatch)) in enumerate(PLANES.items()):
-        kept, picture = _drawn_plane(outline, fill, wide, hatch, index)
-        rig = rig_aircraft.build(kept, picture)
-        assert rig is not None and rig.gear is not None, name
-        landed = np.asarray(rig.frame(0.0, 0.0, ground=1.0)).astype(int)
-        flying = np.asarray(rig.frame(0.0, 0.0, ground=0.0)).astype(int)
-        added = (landed[..., 3] > 150) & (flying[..., 3] == 0)
-        gear_colour = np.median(landed[added][:, :3], axis=0)
-        assert np.abs(gear_colour - np.asarray(outline)).sum() < 110, (name, gear_colour)
-        assert 0.6 * wide <= rig.gear.width <= 1.8 * wide, (name, rig.gear.width)
-        assert rig.gear.hatch == hatch, name  # coloured in with strokes only if the drawing is
-        widths[name] = rig.gear.width
-    assert widths["red marker"] > 2 * widths["green pencil"]
-
-
 def test_aircraft_gear_of_an_unreadable_drawing_is_a_plain_pencil() -> None:
     from sketch2life.infrastructure.story_video.layers.families.vehicle import landing_gear
 
@@ -236,7 +178,7 @@ def test_aircraft_gear_of_an_unreadable_drawing_is_a_plain_pencil() -> None:
 def test_aircraft_with_its_own_drawn_gear_gets_none_drawn() -> None:
     kept, picture = _stick(_kept("airplane"))  # the stick drawing draws the rig's wheels
     rig = rig_aircraft.build({**kept, "subject": "airplane"}, picture)
-    assert rig is not None and rig.gear is None
+    assert rig is not None
 
 
 def _renderer(picture: Image.Image, subject: str, old_rig: Any = None) -> Any:
@@ -248,23 +190,6 @@ def _renderer(picture: Image.Image, subject: str, old_rig: Any = None) -> Any:
     joints = {n: v for n, v in kept["joints"].items() if v is not None}
     return SimpleNamespace(rig={"class": kept["class"], **joints}, _subject=picture,
                            _rig=old_rig, _start_seconds=0.0)
-
-
-def test_the_renderer_hook_draws_the_plane_gear_by_the_ground_and_skips_the_old_gear(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from sketch2life.infrastructure.story_video.layers.families import rig_motion
-
-    kept, _drawn = _stick(_kept("airplane"))
-    _bare, picture = _stick({**_kept("airplane"), "landing_gear": []})
-    # The stored rig laid on this stick drawing, as the library's is laid on its own still.
-    monkeypatch.setattr(rig_motion, "kept_rig", lambda rig: {**kept, "subject": "airplane"})
-    renderer = _renderer(picture, "airplane")
-    assert rig_motion.drives(renderer) and rig_motion.draws_gear(renderer)
-    flying = rig_motion.posed(renderer, None, 0.0, 0.0, 1.0, ground=0.0)
-    landed = rig_motion.posed(renderer, None, 0.0, 0.0, 1.0, ground=1.0)
-    assert flying is not None and landed is not None
-    assert _ink_rows(landed)[-1] > _ink_rows(flying)[-1]  # the wheels hang below the belly
 
 
 def test_the_renderer_hook_leaves_a_car_on_its_old_rolling_rig() -> None:

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Final
 
 import numpy as np
@@ -38,6 +38,11 @@ class Bone:
     reach: float | None = None
     fixed: bool = False  # never claims ink by itself (a joint only)
     like_rim: bool = False  # a wheel: claims only ink of the colour of its own rim
+    # Ink inside this mask (a picture-sized boolean array) is this bone's, and it claims no other.
+    region: np.ndarray | None = field(default=None, compare=False, repr=False)
+    # Under that region, behind the bone, the bone it hangs from keeps a plain patch of the
+    # region's own colour, so a turned part leaves no hole (an ear lifting off a head).
+    patch: bool = field(default=False, compare=False)
 
 
 def _segment_distance(xs: np.ndarray, ys: np.ndarray, bone: Bone) -> np.ndarray:
@@ -150,6 +155,8 @@ class Skin:
             if bone.like_rim and bone.reach:
                 rim = _rim_coloured(self.picture, ink, distance, bone.reach)
                 cost = np.where(rim, cost, np.inf)
+            if bone.region is not None:
+                cost = np.where(bone.region, -1.0, np.inf)  # this ink, and no other
             costs.append(cost)
         stacked = np.stack(costs)
         owner = np.argmin(stacked, axis=0)
@@ -181,6 +188,23 @@ class Skin:
                 weight = np.maximum(weight, into_parent.astype(np.float32)) * ramp
             share = premultiplied * weight[..., None]
             layers[bone.name] = Image.fromarray(np.rint(share).astype(np.uint8), "RGBa")
+        for bone in bones:
+            if not bone.patch or bone.region is None or bone.parent not in layers:
+                continue
+            region = bone.region & ink
+            if region.sum() < 30:
+                continue
+            tone = np.percentile(np.asarray(self.picture.convert("RGB"))[region], 70, axis=0)
+            plain = np.zeros((height, width, 4), np.uint8)
+            plain[region] = (*[int(v) for v in tone], 255)
+            # Under the bone it hangs from and under that one's parent too: the patch stays
+            # whole when either of them turns (a head nodding over the neck).
+            holder: str | None = bone.parent
+            while holder is not None and holder in layers:
+                under = Image.fromarray(plain, "RGBA")
+                under.alpha_composite(layers[holder].convert("RGBA"))
+                layers[holder] = under.convert("RGBa")
+                holder = self.bones[holder].parent
         self.layers = layers
 
     def worlds(self, turns: Mapping[str, float], shift: tuple[float, float] = (0.0, 0.0),
@@ -211,6 +235,8 @@ class Skin:
         margin = self.margin
         size = (width + 2 * margin, height + 2 * margin)
         canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+        cover = np.zeros((size[1], size[0]), np.float32)  # what the bones' own alphas add up to
+        colour = np.zeros((size[1], size[0], 3), np.float32)
         to_canvas = moved(margin, margin)
         for bone in self.order:
             layer = self.layers.get(bone.name)
@@ -222,7 +248,29 @@ class Skin:
                 size, Image.Transform.AFFINE, data, resample=Image.Resampling.BILINEAR,
             ).convert("RGBA")
             canvas.alpha_composite(shown)
+            weight = np.asarray(shown.getchannel("A"), np.float32) / 255
+            cover += weight
+            colour += np.asarray(shown.convert("RGB"), np.float32) * weight[..., None]
+        return _without_seams(canvas, cover, colour)
+
+
+def _without_seams(canvas: Image.Image, cover: np.ndarray, colour: np.ndarray) -> Image.Image:
+    """``canvas`` with the thin see-through lines closed where two bones' feathered edges meet:
+    two layers that are half there each, laid one over the other, leave a quarter of the
+    background showing. The alpha is raised to what the layers add up to (never above 1)."""
+
+    pixels = np.asarray(canvas, np.uint8).copy()
+    alpha = pixels[..., 3].astype(np.float32)
+    want = np.clip(cover, 0.0, 1.0) * 255
+    low = want > alpha + 2
+    if not low.any():
         return canvas
+    blank = low & (alpha < 10)  # nothing was laid here: the layers' own mean colour
+    mean = colour / np.maximum(cover, 1e-3)[..., None]
+    pixels[..., :3] = np.where(blank[..., None], np.clip(mean, 0, 255), pixels[..., :3]).astype(
+        np.uint8)
+    pixels[..., 3] = np.where(low, want, alpha).astype(np.uint8)
+    return Image.fromarray(pixels, "RGBA")
 
 
 def lowest(skin: Skin, worlds: Mapping[str, Matrix], names: Sequence[str]) -> float:

@@ -60,7 +60,12 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _landmark,
 )
 from sketch2life.infrastructure.story_video.layers.core.rig import Rig, build_rig
-from sketch2life.infrastructure.story_video.layers.core.setting import VIEW_SIZE, Placed, Setting, is_toy
+from sketch2life.infrastructure.story_video.layers.core.setting import (
+    VIEW_SIZE,
+    Placed,
+    Setting,
+    is_toy,
+)
 from sketch2life.infrastructure.story_video.layers.core.stage import default_background, draw_effect
 from sketch2life.infrastructure.story_video.layers.core.water import (
     _water_band as _water_band,
@@ -98,8 +103,11 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle import (
     rendering as renderer_vehicle,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import (
-    add_gear,
     altitude,
+)
+from sketch2life.infrastructure.story_video.layers.families.vehicle.sheet_smoke import (
+    Smoke,
+    sheet_plume,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.story import (
     VehicleRide,
@@ -108,8 +116,10 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.story import
 from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import (
     draw_tracks,
     draw_wagons,
+    rail_glow,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import (
+    boarding_party,
     dock_at,
     on_deck,
     plume,
@@ -159,6 +169,9 @@ _FLOWER_SWAY: Final = 4.0  # degrees to either side
 _CAMERA_MS: Final = 1_100  # the camera takes this long to come near, and to go back
 _CAMERA_WAIT_MS: Final = 250
 _IDLE_WAG: Final = 0.4
+_DOCK_BOAT: Final = 0.72  # of its size: a boat moored at a pier is not bigger than the pier
+_BANK_FEET: Final = 0.71  # of the picture's height: the grass at the library pier's bank
+_DOCK_DROP: Final = 0.05  # of the picture's height: it lies out on the water, off the bank
 _BOAT_LEAST: Final = 0.35  # the share of its rolling a boat keeps when the frame is tight
 _GROUND: Final = 0.80  # the feet stand above the captions
 _FLIGHT_MS: Final = 1_000  # a traveller leaves by one edge, or comes in by the other
@@ -174,7 +187,7 @@ def _flight_sky(size: tuple[int, int]) -> Image.Image:
     return painted_backdrop(plate, 0.9, size, "sky").at(0)
 
 
-_PLACE_BLEND: Final = 0.35  # of a crossing's time next to the cut, when two places blend
+_PLACE_BLEND: Final = 0.22  # of a crossing's time next to the cut, when two places blend
 # A walker steps round a flat thing on its way (``_stepped_round``): how far before the middle
 # of the walker its feet reach (of its width), and how far in front of the thing its feet pass
 # (of the picture's height). Which things lie flat is the plan's to say (``SceneEdge.ahead``).
@@ -325,6 +338,7 @@ class LayerRenderer:
         self.fps = fps
         width, height = size
         self._subject = sized_subject(art, size, subject_scale)
+        self._subject = rig_motion.cleaned_person(self._subject)
         if family == "legs" and not bird:  # an ear, a tail or a leg drawn close to the body
             self._subject = _gaps_closed(self._subject, width)
         self._backdrop = backdrop
@@ -437,14 +451,18 @@ class LayerRenderer:
         self.boat_load = (False, False, False)
         self.fish_swims = False
         self.rig: dict | None = None  # the fixed joints of a drawing (0-1000), when it fits one
+        self._rolled = 0.0  # how far the subject has gone, so a plane's wheels turn by it
         self._ground_now: float | None = None  # a plane's gear, 1 down on the runway, 0 drawn up
         self.big_ears = False  # an elephant's ears: its "tai" points at the middle of the ear
         # The frames of a character sheet's motion, facing left and aligned; played only where
         # code has nothing to move (a bird's wing beat with no wing cut).
         self.cycle: tuple[Image.Image, ...] = ()
-        self.plane_gear = False
+        self.gear_figures: tuple[Image.Image, ...] = ()
+        self.rails_told = False  # the words point at the rails: they glow
+        self.boarding = False  # a plane at the gate: steps and people climbing them
         self.taxis = False  # an aeroplane: on its wheels until it takes off
         self.train = False
+        self.smoke_sheet: Smoke | None = None  # a train's smoke as its sheet drew it
         self.train_kind: str | None = None
         self.wagon_art: Image.Image | None = None
         self.wagons = False
@@ -537,13 +555,13 @@ class LayerRenderer:
     _afloat = renderer_vehicle._afloat
 
     _wake = renderer_vehicle._wake
+    _in_water = renderer_vehicle._in_water
 
     _breathing = staticmethod(renderer_posing._breathing)
 
     _lean = staticmethod(renderer_posing._lean)
 
     _surge = renderer_vehicle._surge
-    _add_plane_gear = staticmethod(add_gear)
     _wind_in_sail = staticmethod(wind_in_sail)
     _swum = renderer_swimmer._swum
     _swim_float = renderer_swimmer._swim_float
@@ -616,6 +634,7 @@ class LayerRenderer:
     ) -> Image.Image:
         """The subject with its moving parts as they are at this instant."""
 
+        self._rolled = dx
         fixed = rig_motion.posed(self, walking, seconds, dx, envelope, ground=self._ground_now)
         if fixed is not None:
             return fixed  # posed by the fixed joints of its drawing (RIG_SPEC)
@@ -881,6 +900,9 @@ class LayerRenderer:
         near = _ease((ms - self._entry_end - _CAMERA_WAIT_MS) / _CAMERA_MS)
         if self._exit_start is not None:
             near *= _ease((self._exit_start - ms) / _CAMERA_MS)
+        # Back to the whole view before the cut: the next scene begins wide, so a camera that
+        # held its zoom to the last frame would jump out at the cut.
+        near *= _ease((self._last_ms(scene) - ms) / _CAMERA_MS)
         return 1.0 + (setting.camera - 1.0) * near
 
     def _through_camera(self, picture: Image.Image, scene: LayerScene, ms: float) -> Image.Image:
@@ -1622,9 +1644,14 @@ class LayerRenderer:
             ground = setting.backdrop.ground_y if setting else (
                 self._backdrop.ground_y if self._backdrop else _GROUND
             )
+            # The sleepers go by at the pace of the wheels (and of the country behind).
+            runs = round(self._train_way(scene, ms)) if setting else 0
             draw_tracks(picture, round(ground * self.size[1] - self._lift),
-                        setting.shift(progress) if setting else 0,
+                        -runs if scenery_goes_right(self._facing) else runs,
                         setting.stage.place if setting else None)
+            if self.rails_told and setting is not None:
+                rail_glow(picture, round(ground * self.size[1] - self._lift),
+                          self._start_seconds + ms / 1000)
         if ride is not None and ride.sunset:
             picture = ride.evening(picture, ms)
         introducing = ride is not None and ride.introducing(ms)
@@ -1698,7 +1725,7 @@ class LayerRenderer:
             solid = layer.getbbox() or (0, 0, layer.width, layer.height)
             engine = (x + solid[0], y + solid[1], x + solid[2], y + solid[3])
             draw_wagons(picture, engine, self._facing == "left", kind=self.train_kind or "train",
-                        art=self.wagon_art)
+                        art=self.wagon_art, ran=self._train_way(scene, ms) if self.train else 0.0)
         layer, x, y = rig_motion.with_rider(self, layer, x, y)
         if introducing:
             assert ride is not None
@@ -1715,6 +1742,15 @@ class LayerRenderer:
                 )
                 box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
                 x, y = round(centre - layer.width / 2), sole - box[3]
+        if self._family == "boat" and getattr(self, "_at_dock", False):
+            # By the pier it is no bigger than the pier, and lies in the water, not on the bank.
+            centre, sole = x + layer.width / 2, y + box[3]
+            layer = layer.resize((max(1, round(layer.width * _DOCK_BOAT)),
+                                  max(1, round(layer.height * _DOCK_BOAT))),
+                                 Image.Resampling.LANCZOS)
+            box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
+            x = round(centre - layer.width / 2)
+            y = sole - box[3] + round(_DOCK_DROP * self.size[1])
         shown: Rect = (x + box[0], y + box[1], x + box[2], y + box[3])
         if self._part_pose_known:
             for event in active:
@@ -1764,9 +1800,13 @@ class LayerRenderer:
                 self._foot_shadows(picture, layer, (x, y), opacity * self._home_shadow)
         if self._family == "boat" and setting is not None and limit and not introducing:
             self._wake(picture, shown, ms, opacity)
-        picture.paste(layer, (x, y), layer)
+        if self._family == "boat" and setting is not None and limit and not introducing:
+            self._in_water(picture, layer, (x, y), ms, opacity)
+        else:
+            picture.paste(layer, (x, y), layer)
         rolling = self._train_clock(scene, ms) - self._train_clock(scene, ms - 100) > 0.02
-        if self.train_kind == "train" and not introducing and rolling:  # none once it has stopped
+        if (self.train_kind == "train" and not introducing and rolling
+                and not rig_motion.drawn_smoke(self)):  # none once it has stopped
             top = rig_motion.chimney(self)
             if top is not None:  # out of the drawn chimney's top
                 puff_at = (x + top[0], y + top[1])
@@ -1774,7 +1814,11 @@ class LayerRenderer:
                 funnel = shown[0] + (.24 if self._facing == "left" else .76) * (
                     shown[2] - shown[0])
                 puff_at = (funnel, shown[1] + .25 * (shown[3] - shown[1]))
-            plume(picture, puff_at, self._train_clock(scene, ms), self._facing == "left")
+            if self.smoke_sheet is not None:
+                sheet_plume(picture, puff_at, self._train_clock(scene, ms),
+                            self._facing == "left", self.smoke_sheet, shown[2] - shown[0])
+            else:
+                plume(picture, puff_at, self._train_clock(scene, ms), self._facing == "left")
         called = amount_at(setting.gestures, ms, "call") if setting is not None else 0.0
         if self.train_kind == "train" and not introducing and called > 0.05:
             top = rig_motion.chimney(self)
@@ -1784,12 +1828,21 @@ class LayerRenderer:
             blown = max((start for start, end, name in (setting.gestures if setting else ())
                          if name == "call" and start <= ms <= end), default=ms)
             steam(picture, whistle_at, called, self._facing == "left", (ms - blown) / 1000)
+        if (self.taxis and self.boarding and not introducing
+                and self._altitude(scene, ms) == 0):
+            boarding_party(picture, shown, left=self._facing == "left",
+                           share=ms / max(1.0, self._last_ms(scene)))
         if self._family == "boat" and not introducing:
             if not self.sailboat:
                 smoke(picture, ((shown[0] + shown[2]) / 2, shown[1]),
                       self._start_seconds + ms / 1000, self._facing == "left")
             if not dock and (people or boxes):
-                on_deck(picture, shown, people=people, boxes=boxes, left=self._facing == "left")
+                gone = ms / max(1.0, self._last_ms(scene))
+                walk = _ease(min(max((gone - 0.3) / 0.55, 0.0), 1.0))
+                on_deck(picture, shown, people=people, boxes=boxes, left=self._facing == "left",
+                        walk=walk if getattr(self, "_at_dock", False) else 0.0,
+                        ground=_BANK_FEET * self.size[1]
+                        if getattr(self, "_at_dock", False) else None)
         if setting is not None and any(
             thing.carried or (thing.picked and thing.name in self._taken)
             for thing in setting.things
@@ -1817,8 +1870,16 @@ class LayerRenderer:
                         kept = ImageChops.subtract(strip.getchannel("A"), cover.crop(box))
                         strip = strip.copy()
                         strip.putalpha(kept)
-                    picture.paste(strip, at, strip)
-                    self._shadow_on(picture, strip, at)
+                    gone = _ease(self._altitude(scene, ms)) if self.taxis else 0.0
+                    if gone > 0:
+                        # A plane in the air has left the runway: its strip fades with the
+                        # runway, else its upper edge shows as a line across the sky.
+                        strip = strip.copy()
+                        strip.putalpha(strip.getchannel("A").point(
+                            lambda value, keep=1.0 - gone: round(value * keep)))
+                    if gone < 0.999:
+                        picture.paste(strip, at, strip)
+                        self._shadow_on(picture, strip, at)
             elif self._backdrop is not None and self._backdrop.front is not None:
                 front_layer = self._backdrop.front
                 picture.paste(front_layer, (0, 0), front_layer)

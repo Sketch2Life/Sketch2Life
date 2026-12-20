@@ -11,7 +11,7 @@ from PIL import ImageOps
 
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import SceneWords
-from sketch2life.infrastructure.story_video.layers.core.goals import props_for, shows
+from sketch2life.infrastructure.story_video.layers.core.goals import props_for, said, shows
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 from sketch2life.infrastructure.story_video.layers.core.setting import (
     Placed,
@@ -50,15 +50,19 @@ def _revealed(
 ) -> Setting:
     """A thing the words hid under another comes out from under it in the scene where it is
     found (``revealed_in``): the cover lies there too, and the thing rolls out of it
-    toward the subject as the words name it.
+    toward the subject as the words name it. A cover that this scene's words do not name is not
+    carried over to it (the leaf pile of an earlier place): the thing is simply there.
     """
 
     names = [thing.name for thing in setting.things]
+    here = next((scene.narration for scene in words if scene.index == index), "")
     for thing in setting.things:
         found = revealed_in(words, thing.name)
         if found is None or found[0] != index or found[1] in names:
             continue
         cover = found[1]
+        if not said(cover, here):
+            continue
         art = prop_picture(cover, size[1] // 3)
         if art is None:  # no library picture of the cover: reported missing, not drawn
             continue
@@ -97,14 +101,19 @@ def _revealed(
     return setting
 
 
-def _carrying(setting: Setting, load: str, narration: str) -> Setting:
+_INDOORS = ("living_room", "bedroom", "kitchen", "home", "classroom")
+
+
+def _carrying(setting: Setting, load: str, narration: str, *, house: bool = True) -> Setting:
     """``load`` goes along with the subject; taken home, it is taken to a house that stands where
     the way across the picture ends (the engine's own drawing, when the place has none).
     """
 
     things = [replace(thing, carried=True) if thing.name == load else thing
               for thing in setting.things]
-    if goes_home_with(narration) and not any(kind_of(t.name) == "home" for t in things):
+    indoors = setting.stage.place in _INDOORS  # already at home: no house is set up in a room
+    if house and goes_home_with(narration) and not indoors and not any(
+            kind_of(t.name) == "home" for t in things):
         width, height = setting.size
         tall = round(height * _HOUSE_TALL)
         house = thing_picture("house", tall)
@@ -179,27 +188,32 @@ def _with_goal(
 _NARRATED_PROPS: Final = {
     "dry_branch": r"cành (?:cây )?khô|nhánh khô|fallen branch|dry branch",
     "puddle": r"vũng (?:nước|mưa)|puddles?",
-    "fallen_leaves": r"lá (?:rụng|khô|(?:nổi |trôi )?trên (?:mặt )?nước)|fallen leaves|leaves on (?:the )?water",
+    "fallen_leaves": r"đống lá|lá (?:rụng|khô|(?:nổi |trôi )?trên (?:mặt )?nước)|fallen leaves|leaves on (?:the )?water",
     "gate": r"cánh cổng|cổng (?:trường|nhà|sân)|gate",
     "pupils": r"học sinh|pupils|schoolchildren",
     "cloud": r"đám mây|clouds?",
     "rainbow": r"cầu vồng|rainbow",
     "seaweed": r"rong biển|seaweed",
+    "flower_bush": r"bụi hoa|flower bush",
 }
 
 
 def _narrated_props(
     pictures: ScenePictures | None, narration: str, stage_things: Sequence[str],
-    size: tuple[int, int],
+    size: tuple[int, int], plate_paints: frozenset[str] = frozenset(),
 ) -> ScenePictures | None:
+    """``plate_paints``: names the journey's plate already shows (the front gate), so no
+    separate picture of them is asked for."""
+
     words = narration.casefold()
     spoken = [name for name, pattern in _NARRATED_PROPS.items()
-              if re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)]
+              if name not in plate_paints and re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)]
     if not spoken:
         return pictures
     pictures = pictures or ScenePictures()
     existing = {prop.name for prop in pictures.props}
-    wanted = dict.fromkeys((*spoken, *stage_things))
+    wanted = dict.fromkeys(
+        name for name in (*spoken, *stage_things) if name not in plate_paints)
     extra = tuple(
         PaintedProp(name, ("right", "left", "middle")[index % 3], "medium", art)
         for index, name in enumerate(wanted)

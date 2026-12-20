@@ -22,7 +22,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Final
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from sketch2life.application.video_pipeline.age_profile import FPS, MAX_SCENES
 from sketch2life.application.video_pipeline.ports import (
@@ -62,6 +62,7 @@ from sketch2life.infrastructure.story_video.layers.core.parts import (
 )
 from sketch2life.infrastructure.story_video.layers.core.picture_library import (
     PictureLibrary,
+    current_subject,
     needs_report,
     reading_as,
     subject_folder,
@@ -83,6 +84,7 @@ from sketch2life.infrastructure.story_video.layers.core.setting import (
     laid_out_width,
     setting_for,
 )
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.plant.parts import (
     plant_beats,
 )
@@ -102,7 +104,10 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.story import
     VehicleRide,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import beyond_tracks
-from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import cargo_of
+from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import (
+    boarding_of,
+    cargo_of,
+)
 from sketch2life.infrastructure.story_video.layers.families.walker import company as walker_company
 from sketch2life.infrastructure.story_video.layers.families.walker.journey import (
     WALKER_PLACES,
@@ -125,6 +130,7 @@ from sketch2life.infrastructure.story_video.layers.scene.dressing import (
 )
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     gesture_spans,
+    held_spans,
     sound_spans,
 )
 from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer, RenderReport
@@ -291,6 +297,10 @@ _WRITTEN_PLACE: Final = re.compile(r"the place ([a-z_]+)", re.IGNORECASE)
 _JOURNEY_PEOPLE: Final = frozenset(walker_company.COMPANIONS)
 
 
+# What a journey's painted plates already show, so no separate picture of it is asked for.
+_PLATE_PAINTS: Final = frozenset({"gate"})
+
+
 def _journey_has_plates(assets: LayerAssets, words: Sequence[SceneWords]) -> bool:
     """Whether every place the script sets a scene in has a plate the journey can lay; else a
     walk over a drawn meadow would stand in for the library's own picture of it."""
@@ -366,6 +376,15 @@ def _in_the_way(
                 if prop.side == "right"
             )
     return frozenset(named)
+
+
+def _dock_plate(assets: LayerAssets, spoken: str) -> bool:
+    """Does this boat scene come to the bank, where the library paints a pier? Its words say
+    "bến" and the boat's library holds the pier plate."""
+
+    return (assets.family == "boat" and cargo_of(spoken)[0]
+            and PictureLibrary(subject=subject_folder(assets.name)).background("dock", "day")
+            is not None)
 
 
 def _scenery_for(
@@ -452,6 +471,34 @@ def _swim_leg(setting: Setting, words: Sequence[SceneWords], index: int) -> tupl
     return before + 1, before + 1 + after
 
 
+def _swim_told_to_go(stage: Any, narration: str) -> Any:
+    """A swimmer whose words say it swims to a thing of the scene (``để bơi tới cây rong``)
+    goes there, though the writer left the scene standing: its purpose clause names the place."""
+
+    if stage.action != "stay" or pace_of(narration) is None:
+        return stage
+    named = next((name for name in stage.things if said(name, narration)), None)
+    return stage if named is None else replace(stage, action="go_to", goal=named)
+
+
+def _swim_beside(
+    stages: Sequence[Any], words: Sequence[SceneWords], index: int, setting: Setting,
+) -> str | None:
+    """The thing the scene before sent a swimmer to, when this scene sends it nowhere new and
+    still shows that thing: the swimmer stays beside it, it does not drift back to the far side."""
+
+    if setting.stage.action in ("go_to", "cross"):
+        return None
+    at = next((place for place, scene in enumerate(words) if scene.index == index), None)
+    if at is None or at == 0:
+        return None
+    before = _swim_told_to_go(stages[at - 1], words[at - 1].narration)
+    goal = before.goal if before.action in ("go_to", "cross") else None
+    if goal is None or not any(thing.name == goal for thing in setting.things):
+        return None
+    return goal
+
+
 def setting_of(
     assets: LayerAssets, words: Sequence[SceneWords], index: int, size: tuple[int, int],
     beats: Sequence[Beat] = (), duration_ms: int | None = None,
@@ -493,22 +540,24 @@ def setting_of(
         rained_at = stage.place if raining else None
         if scene.index == index:
             stage = replace(stage, light=light)
+            walks_plates = assets.walker is not None and _journey_has_plates(assets, words)
             pictures = _with_green_leaves(
                 _narrated_props(_with_goal(assets, words, index, size),
-                                scene.narration, stage.things, size),
+                                scene.narration, stage.things, size,
+                                _PLATE_PAINTS if walks_plates else frozenset()),
                 scene.narration, size,
             )
             exact_place = None
             if assets.family == "swim":
                 # Show pond and stream stories from below the surface, at the fish's scale.
-                stage = replace(stage, place="water")
+                stage = replace(_swim_told_to_go(stage, scene.narration), place="water")
                 exact_place = "lake_bottom"
             elif assets.family == "boat" and (
                 stage.place != "beach"
                 or re.search(r"\b(ao|hồ|sông|suối|pond|lake|stream|river|brook|creek)\b", spoken)
             ):
                 stage = replace(stage, place="open_water")
-                exact_place = "lake_surface"
+                exact_place = "dock" if _dock_plate(assets, spoken) else "lake_surface"
             if assets.renderer.taxis:
                 runway = "airport" if plane_action in ("rise", "descend") else plane_place
                 stage = replace(stage, place=runway, action=plane_action or stage.action)
@@ -543,6 +592,11 @@ def setting_of(
                     pictures, stage.place, light, light_of(scene), exact=exact_place,
                     subject=subject_folder(assets.name),
                 )
+            if (exact_place == "dock" and pictures is not None and pictures.background is not None
+                    and assets.renderer._facing == "left"):
+                # The plate's pier lies on the right, where a boat that looks right sails to:
+                # one that looks left comes to a pier on the left.
+                pictures = replace(pictures, background=ImageOps.mirror(pictures.background))
             props = pictures.props if pictures else ()
             if (pictures is not None and assets.walker is not None
                     and any(prop.name in _JOURNEY_PEOPLE for prop in props)
@@ -626,7 +680,17 @@ def setting_of(
                 gestures = gesture_spans(
                     beats, duration_ms, last_scene=index == words[-1].index,
                     bird=assets.renderer._walking_bird,
+                    trunk=current_subject() in rig_motion.TRUNK_SUBJECTS,
                 )
+            elif (assets.family == "person" and duration_ms
+                    and current_subject() in rig_motion.PROFESSIONS):
+                # A person posed by its own skeleton: the arm stirs, picks, holds, greets, sings.
+                gestures = tuple(sorted((
+                    *gesture_spans(
+                        beats, duration_ms, last_scene=index == words[-1].index, person=True,
+                    ),
+                    *held_spans(beats, duration_ms),
+                )))
             if gestures and not spans and stage.action in ("cross", "leave"):
                 # The words tell what it does where it stands: it does not walk away meanwhile.
                 stage = replace(stage, action="stay", goal=None)
@@ -685,6 +749,7 @@ def setting_of(
             )
             if assets.family == "swim":
                 setting = replace(setting, leg=_swim_leg(setting, words, index))
+                setting = replace(setting, beside=_swim_beside(stages, words, index, setting))
             if assets.renderer.train:
                 setting = replace(setting, things=tuple(
                     beyond_tracks(thing, size, setting.backdrop.ground_y)
@@ -732,7 +797,7 @@ def setting_of(
             if carrier and duration_ms:
                 setting = _revealed(setting, assets, words, index, beats, size)
                 if load is not None:
-                    setting = _carrying(setting, load, scene.narration)
+                    setting = _carrying(setting, load, scene.narration, house=not walks_plates)
                 else:
                     # What the next scene carries is picked up here if the subject comes to it.
                     after = next((w for w in words if w.index == index + 1), None)
@@ -1214,7 +1279,14 @@ class LayersSceneRenderer:
         spoken = next((word.narration.casefold() for word in job.words
                        if word.index == job.scene.index), "")
         if assets.family == "boat":
-            renderer.boat_load = cargo_of(spoken)
+            at_dock, people, boxes = cargo_of(spoken)
+            renderer._at_dock = _dock_plate(assets, spoken)
+            # The library's pier plate paints the dock itself: only the people are drawn on top.
+            renderer.boat_load = (at_dock and not renderer._at_dock, people, boxes)
+        elif assets.renderer.train:
+            renderer.rails_told = bool(re.search(r"\b(đường ray|đường sắt|rails?)\b", spoken))
+        elif assets.renderer.taxis:
+            renderer.boarding = boarding_of(spoken)
         elif assets.family == "swim":
             renderer.fish_swims = bool(re.search(r"\b(bơi|đuôi|swims?|swimming|tail)\b", spoken))
         if renderer._limb is not None:
@@ -1227,8 +1299,15 @@ class LayersSceneRenderer:
         )
         if setting is not None and assets.shared is not None:
             view = assets.shared
+            # What the words have the subject carry (or take up) stays so in the shared view.
+            holds = {t.name: (t.carried, t.picked) for t in setting.things
+                     if t.carried or t.picked}
+            shared_things = tuple(
+                replace(t, carried=holds[t.name][0], picked=holds[t.name][1])
+                if t.name in holds else t for t in view.things
+            )
             setting = replace(
-                setting, things=view.things, zoom=view.zoom, pan=view.pan, camera=view.camera,
+                setting, things=shared_things, zoom=view.zoom, pan=view.pan, camera=view.camera,
                 horizontal_inset=view.horizontal_inset, _kept={},
             )
         renderer.ride, setting = ride_of(

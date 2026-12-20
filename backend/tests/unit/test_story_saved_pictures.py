@@ -184,3 +184,17 @@ def test_joints_that_land_off_the_drawing_do_not_fit() -> None:
     assert joints_fit({"legs": []}, still) is False
     still.putalpha(Image.new("L", still.size, 0))
     assert joints_fit(on, still) is False and joints_fit(off, still) is False
+
+
+def test_a_folder_named_for_the_lesson_subject_is_tried_before_any_other(tmp_path: Path) -> None:
+    for subject in ("chef", "teacher"):
+        (tmp_path / subject).mkdir()
+        (tmp_path / subject / "model.png").write_bytes(f"{subject}-model".encode())
+    designer = SavedDrawingDesigner(tmp_path)
+    with reading_as("teacher"):
+        found = designer.sheets(b"cut", kind="person")
+    # "chef" sorts first, but a model drawn for another subject is not this teacher's.
+    assert found == {"model": b"teacher-model"}
+    with reading_as("teacher"):
+        taken = designer.sheets(b"cut", kind="person", accept=lambda name, data: b"chef" in data)
+    assert taken == {"model": b"chef-model"}  # still only the ones that are accepted

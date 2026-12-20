@@ -395,15 +395,15 @@ class ToldStory:
                 if turned:
                     # Its arms or legs lie elsewhere than the clean one's: all of its box goes.
                     old = self._drawn_box
-                    box = (min(box[0], old[0]), min(box[1], old[1]),
-                           max(box[2], old[2]), max(box[3], old[3]))
+                    box = _rub_box((min(box[0], old[0]), min(box[1], old[1]),
+                                    max(box[2], old[2]), max(box[3], old[3])))
                 if getattr(traveller, "walks", False):  # spare what is drawn well clear of it
                     outline = Image.new("RGBA", (W, H))
                     traveller.draw(outline, home_x, home_ground, tall=start / aspect,
                                    mirrored=self.facing_right)
                     near = outline.getchannel("A").point(lambda v: 255 if v > 90 else 0)
                     near = near.filter(ImageFilter.MaxFilter(31))
-                self._rubbed = _erased(table, box, near, turned=turned)
+                self._rubbed = _erased(table, box, near, turned=turned, sheet=paper)
             clean = self._rubbed.convert("RGBA")
             traveller.draw(clean, x, ground, tall=tall, mirrored=self.facing_right,
                            travelled=rolled, **self._steps(_bump(move) ** 0.5, t))
@@ -414,7 +414,7 @@ class ToldStory:
                 picture = Image.composite(clean, picture, mask)
                 glow(picture, edge, home_ground - tall / 2, 16, tall * 0.62, (255, 244, 190),
                      0.55 * _bump(swept) ** 0.5, 12)
-                for i in range(9):
+                for i in range(0 if getattr(traveller, "walks", False) else 9):
                     star(picture, edge + 22 * math.sin(i * 2.4 + t * 7),
                          home_ground - tall * ((i * 0.37 + t * 0.9) % 1), 5 + 7 * ((i * 0.61) % 1),
                          _bump(swept) ** 0.5)
@@ -443,12 +443,13 @@ class ToldStory:
             traveller.draw(layer, x, ground, tall=tall, mirrored=self.facing_right,
                            travelled=rolled, **self._steps(_bump(move) ** 0.5, t))
             picture.alpha_composite(layer)
-        sparks = smooth(0.4, 0.5, share) * (1 - smooth(0.8, 0.95, share))
+        sparks = smooth(0.4, 0.5, share) * (1 - smooth(0.62, 0.78, share))  # gone before the road
         for i in range(14):
             u = (t * 0.6 + i * 0.137) % 1
             angle = i * 2.399
-            star(picture, x + math.cos(angle) * (wide * 0.5 + u * 90),
-                 ground - tall / 2 + math.sin(angle) * (tall * 0.55 + u * 70), 4 + 9 * (1 - u),
+            # Clear of the body: the stars rise round it, never lie on its feet or chest.
+            star(picture, x + math.cos(angle) * (wide * 0.62 + u * 90),
+                 ground - tall / 2 + math.sin(angle) * (tall * 0.62 + u * 70), 4 + 9 * (1 - u),
                  (1 - u) * sparks)
         self._boxed(x, ground, wide, tall)
         return picture
@@ -507,17 +508,32 @@ def _from_around(rgb: np.ndarray, known: np.ndarray) -> np.ndarray:
     return np.asarray(mean, np.float32)
 
 
+_RUB_SPARE: Final = 0.08  # of the box: a drawn one's hair, hand or hem that lies just outside it
+
+
+def _rub_box(box: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+    """The box of a drawn traveller that a redraw in another pose replaces, widened a little: the
+    outline the cut was made on misses a wisp of hair or a fingertip, and a stray bit left on
+    the sheet after the figure lifts off reads as a mistake."""
+
+    wide, high = box[2] - box[0], box[3] - box[1]
+    return (box[0] - _RUB_SPARE * wide, box[1] - _RUB_SPARE * high,
+            box[2] + _RUB_SPARE * wide, box[3] + _RUB_SPARE * high)
+
+
 def _erased(
     table: Image.Image, box: tuple[float, float, float, float], near: Image.Image | None = None,
-    *, turned: bool = False,
+    *, turned: bool = False, sheet: tuple[float, float, float, float] | None = None,
 ) -> Image.Image:
     """The paper with the drawn traveller rubbed out: its strokes inside ``box`` are filled from
     the paper round them, so the sheet stays a sheet and shows no hole. With ``near`` only what
     lies on that mask, or in the lower part of the box (its legs), goes. When the clean one is
-    ``turned`` another way, a stroke that stays within the box goes too (an arm held out)."""
+    ``turned`` another way, a stroke that stays within the box goes too (an arm held out), and
+    so does every stroke that runs on from what goes, a little beyond the box (an ear, a tail).
+    Only the ``sheet`` is rubbed: the table round it is not paper and is never filled."""
 
     rgb = np.asarray(table, np.float32)
-    ink = rgb.max(axis=2) - rgb.min(axis=2) > 22
+    ink = rgb.max(axis=2) - rgb.min(axis=2) > 16
     ink |= rgb.max(axis=2) < 165
     inside = Image.new("L", table.size)
     ImageDraw.Draw(inside).rectangle(
@@ -532,12 +548,106 @@ def _erased(
         if turned:
             ours |= ~_reaching(np.asarray(grown) > 0, np.asarray(inside) > 0, ours)
         hole &= ours
-    fill = _from_around(rgb, ~ink & ~hole)
-    fill += np.random.default_rng(3).normal(0, 2.5, fill.shape[:2])[..., None]
-    soft = Image.fromarray(hole.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(3))
+        if turned:
+            hole |= _running_on(np.asarray(grown) > 0, hole, box)
+    if sheet is not None:
+        on_sheet = np.zeros(hole.shape, bool)
+        top, left, bottom, right = (round(v) for v in (sheet[1], sheet[0], sheet[3], sheet[2]))
+        on_sheet[top + 2:bottom - 2, left + 2:right - 2] = True
+        hole &= on_sheet
+    known = ~ink & ~hole
+    fill = _from_around(rgb, known) + _paper_grain(rgb, known, hole)
+    soft = Image.fromarray(hole.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(6))
     share = np.asarray(soft, np.float32)[..., None] / 255
     out = rgb * (1 - share) + fill * share
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+_GRAIN_BLUR: Final = 18.0  # the paper's creases and grain lie finer than this (pixels)
+
+
+def _blurred(plane: np.ndarray, sigma: float) -> np.ndarray:
+    """``plane`` softened (three box passes per axis, close to a Gaussian of ``sigma``)."""
+
+    reach = max(1, round(sigma * 0.9))
+    out = plane.astype(np.float32)
+    for axis in (0, 1):
+        for _ in range(3):
+            padded = np.pad(out, [(reach, reach) if a == axis else (0, 0) for a in (0, 1)],
+                            mode="edge")
+            total = np.cumsum(padded, axis=axis, dtype=np.float64)
+            total = np.concatenate([np.zeros_like(np.take(total, [0], axis=axis)), total], axis)
+            size = out.shape[axis]
+            out = ((np.take(total, range(2 * reach + 1, 2 * reach + 1 + size), axis=axis)
+                    - np.take(total, range(0, size), axis=axis)) / (2 * reach + 1)
+                   ).astype(np.float32)
+    return out
+
+
+def _paper_grain(rgb: np.ndarray, known: np.ndarray, hole: np.ndarray) -> np.ndarray:
+    """The creases and grain of the paper, laid over the mean that fills a rubbed-out place: a
+    flat fill is a bright, smooth patch beside the crumpled sheet. They are copied from a clean
+    stretch of the sheet beside the hole (the one that is clean over most of it)."""
+
+    weight = known.astype(np.float32)
+    base = np.dstack([
+        _blurred(rgb[..., i] * weight, _GRAIN_BLUR)
+        / np.maximum(_blurred(weight, _GRAIN_BLUR), 1e-3)
+        for i in range(3)
+    ])
+    detail = np.where(known[..., None], rgb - base, 0.0).astype(np.float32)
+    ys, xs = np.nonzero(hole)
+    if ys.size == 0:
+        return np.zeros_like(rgb, np.float32)
+    tall, wide = int(ys.max() - ys.min()) + 30, int(xs.max() - xs.min()) + 30
+    shifts = tuple(
+        (round(tall * up), round(wide * across))
+        for up, across in (
+            (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1),
+            (0, 2), (0, -2), (2, 0), (-2, 0), (0, .5), (0, -.5), (.5, 0), (-.5, 0),
+            (0, 1.5), (0, -1.5), (1.5, 0), (-1.5, 0), (0, .25), (0, -.25), (.25, 0), (-.25, 0),
+        )
+    )
+    by_share = sorted(shifts, key=lambda s: -float(np.roll(known, s, axis=(0, 1))[hole].mean()))
+    grain = np.zeros_like(rgb, np.float32)
+    left = hole.copy()
+    for shift in by_share:  # each stretch of the hole takes the first clean copy that covers it
+        covered = left & np.roll(known, shift, axis=(0, 1))
+        grain[covered] = np.roll(detail, shift, axis=(0, 1))[covered]
+        left &= ~covered
+    return grain
+
+
+_RUN_ON_X: Final = 0.3  # of the box's width: how far past it a stroke that runs on is followed
+_RUN_ON_Y: Final = 0.2  # of the box's height
+
+
+def _running_on(
+    grown: np.ndarray, hole: np.ndarray, box: tuple[float, float, float, float],
+) -> np.ndarray:
+    """The strokes (``grown``) that run on from ``hole`` into a margin round ``box``: the tail or
+    ear of a figure whose redraw stands wider than the child's drawing was."""
+
+    pad_x, pad_y = _RUN_ON_X * (box[2] - box[0]), _RUN_ON_Y * (box[3] - box[1])
+    reach = np.zeros(grown.shape, bool)
+    reach[max(round(box[1] - pad_y), 0):round(box[3] + pad_y),
+          max(round(box[0] - pad_x), 0):round(box[2] + pad_x)] = True
+    size = (grown.shape[1] // 4, grown.shape[0] // 4)
+
+    def small(mask: np.ndarray) -> np.ndarray:
+        shown = Image.fromarray(mask.astype(np.uint8) * 255)
+        return np.asarray(shown.resize(size, Image.Resampling.BILINEAR)) > 60
+
+    open_ = small(grown & reach)
+    found = small(hole) & open_
+    while True:
+        wider = Image.fromarray(found.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3))
+        next_ = (np.asarray(wider) > 0) & open_
+        if (next_ == found).all():
+            break
+        found = next_
+    whole = Image.fromarray(found.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3))
+    return (np.asarray(whole.resize((grown.shape[1], grown.shape[0]))) > 0) & grown & reach
 
 
 def _reaching(ink: np.ndarray, inside: np.ndarray, ours: np.ndarray) -> np.ndarray:

@@ -45,7 +45,7 @@ _SAID: Final = {
     "seaweed": ("rong", "seaweed", "weed"),
     "flower_bush": ("bụi hoa", "bụi cây", "bush"),
     "dry_branch": ("cành khô", "cành cây", "branch"),
-    "fallen_leaves": ("lá rụng", "lá khô", "fallen leaves"),
+    "fallen_leaves": ("lá rụng", "lá khô", "đống lá", "fallen leaves"),
     "puddle": ("vũng nước", "vũng mưa", "puddle"),
     "white_pebble": ("hòn đá", "viên đá", "hòn sỏi", "viên sỏi", "pebble", "stone"),
 }

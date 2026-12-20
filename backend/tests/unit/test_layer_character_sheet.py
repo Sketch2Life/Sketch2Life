@@ -8,6 +8,7 @@ import wave
 from collections.abc import Collection
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageDraw
 
 from sketch2life.infrastructure.gemini.designer import (
@@ -28,7 +29,7 @@ from sketch2life.infrastructure.story_video.layers.families.walker.mover import 
 )
 from sketch2life.infrastructure.story_video.layers.families.walker.redraw import living_mask
 from sketch2life.infrastructure.story_video.layers.scene.ride_sound import RATE, bed
-from sketch2life.infrastructure.story_video.layers.scene.told_story import _erased
+from sketch2life.infrastructure.story_video.layers.scene.told_story import _erased, _rub_box
 from sketch2life.infrastructure.story_video.saved_pictures import SavedDrawingDesigner
 
 
@@ -227,3 +228,65 @@ def test_companions_and_drinking_are_told_by_the_words() -> None:
     assert company.ducks() is not None and company.lost_child() is not None
     assert "trunk" not in _gestures("Bim hút nước bằng vòi.", 0.5)
     assert _gestures("Bim đưa vòi lên.", 0.5)["trunk"] == 1.0
+
+
+def test_a_board_model_in_another_pose_is_judged_by_the_mean_of_its_measures() -> None:
+    from sketch2life.infrastructure.story_video.layers.core.redraw_match import fidelity_scores
+    from sketch2life.infrastructure.story_video.layers.families.walker.redraw import (
+        board_fidelity,
+        living_fidelity,
+    )
+
+    purple = (150, 60, 170, 255)
+    cut = Image.new("RGBA", (200, 400), (0, 0, 0, 0))
+    ImageDraw.Draw(cut).rectangle((20, 20, 180, 380), fill=purple)
+    model = Image.new("RGBA", (200, 400), (0, 0, 0, 0))  # same colour and box, half the outline
+    draw = ImageDraw.Draw(model)
+    draw.rectangle((20, 20, 180, 200), fill=purple)
+    draw.rectangle((20, 380, 60, 380), fill=purple)
+    draw.rectangle((140, 200, 180, 380), fill=purple)
+    mask = model.getchannel("A")
+    scores = fidelity_scores(cut, model, mask)
+    assert scores["silhouette"] < 0.7
+    assert living_fidelity(cut, model, mask) <= scores["silhouette"]
+    assert board_fidelity(cut, model, mask) > living_fidelity(cut, model, mask)
+
+
+def test_the_box_rubbed_out_for_a_redrawn_pose_is_widened_a_little() -> None:
+    page = Image.new("RGB", (600, 400), (240, 240, 240))
+    ImageDraw.Draw(page).line((395, 100, 410, 130), fill=(20, 140, 40), width=4)  # a wisp outside
+
+    assert _rub_box((150.0, 80.0, 400.0, 340.0)) == (130.0, 59.2, 420.0, 360.8)
+    rubbed = _erased(page, _rub_box((150, 80, 400, 340)), Image.new("L", page.size), turned=True)
+    assert max(rubbed.getpixel((402, 115))) - min(rubbed.getpixel((402, 115))) < 12
+
+
+def test_a_rubbed_out_place_keeps_the_grain_and_creases_of_the_paper() -> None:
+    rng = np.random.default_rng(5)
+    base = 215 + rng.normal(0, 6, (240, 320))
+    base[:, 60:62] -= 40  # a crease running down the sheet
+    page = Image.fromarray(np.dstack([base, base, base]).clip(0, 255).astype(np.uint8))
+    ImageDraw.Draw(page).rectangle((130, 60, 190, 180), fill=(150, 30, 160))  # a drawn figure
+
+    rubbed = np.asarray(_erased(page, (125, 55, 195, 185), None, turned=True), np.float32)
+    inside = rubbed[80:160, 140:180, 0]
+
+    assert inside.min() > 150 and inside.std() > 2.0  # no stroke left, and no flat patch
+    assert abs(inside.mean() - 215) < 15  # as bright as the sheet round it
+
+
+def test_a_tail_that_runs_on_past_the_box_goes_with_the_body_and_the_table_is_not_filled() -> None:
+    page = Image.new("RGB", (400, 300), (120, 80, 50))  # the table
+    draw = ImageDraw.Draw(page)
+    draw.rectangle((20, 20, 380, 270), fill=(225, 225, 225))  # the sheet
+    draw.rectangle((100, 100, 200, 170), fill=(150, 80, 40))  # the body
+    draw.rectangle((200, 110, 245, 120), fill=(150, 80, 40))  # a tail running on past the box
+    draw.ellipse((330, 30, 370, 70), fill=(230, 210, 20))  # a sun that is no part of it
+    near = Image.new("L", page.size, 255)
+
+    rubbed = np.asarray(
+        _erased(page, (95, 95, 205, 175), near, turned=True, sheet=(20, 20, 380, 270)))
+
+    assert rubbed[115, 222].min() > 190  # the tail is gone
+    assert rubbed[40, 350, 2] < 100  # the sun stays
+    assert (rubbed[285:, :200] == (120, 80, 50)).all()  # the table below the sheet is as it was

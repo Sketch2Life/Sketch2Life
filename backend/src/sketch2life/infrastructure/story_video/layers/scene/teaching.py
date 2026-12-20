@@ -22,8 +22,10 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _ease,
     _landmark,
 )
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import tip_circles
 from sketch2life.infrastructure.story_video.layers.families.plant import rendering as renderer_plant
+from sketch2life.infrastructure.story_video.layers.families.vehicle.wing_boxes import wing_boxes
 
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
@@ -228,6 +230,14 @@ def _explain(
         # Nothing was cut out for this word: it is shown where that thing is on such a subject.
         self._part_pill(draw, event.label, shown, corner, 0, 0, silhouette, origin)
         return
+    if self.taxis and event.template in ("part", "count") and landmark == "wing":
+        # The wings of the plane shown, not of the child's picture.
+        found = wing_boxes(self._subject, rig_motion.aircraft_points(self))
+        if found:
+            if event.template == "count" and len(found) >= event.count:
+                event = replace(event, boxes=found[: event.count])
+            else:
+                event = replace(event, template="part", boxes=found[:1], count=0)
     sources = [self._part_source(box, event.label, bent) for box in event.boxes]
     if (
         self._bird and event.template == "part"
@@ -375,6 +385,8 @@ def _explain(
     # The spoken subject name is already captioned; keep labels for taught parts.
     if event.template == "name":
         return
+    if event.template == "move" and self.taxis:
+        return  # a plane's "fly" word points at no part: a tag left floating by the tail
     if nearby and event.template == "part" and parts:
         x, y = (taught[0] + taught[2]) / 2, (taught[1] + taught[3]) / 2
         if self.big_ears and landmark == "tai" and self._facing in ("left", "right"):

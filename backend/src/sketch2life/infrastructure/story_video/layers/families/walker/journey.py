@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Collection, Mapping, Sequence
+from functools import lru_cache
 from typing import Any, Final
 
 import numpy as np
@@ -18,6 +19,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core import world_scale
 from sketch2life.infrastructure.story_video.layers.core.crayon import crayon, stroke
+from sketch2life.infrastructure.story_video.layers.core.goals import said as props_said
 from sketch2life.infrastructure.story_video.layers.core.picture_library import (
     PictureLibrary,
     current_subject,
@@ -33,8 +35,13 @@ from sketch2life.infrastructure.story_video.layers.core.ride_world import (
 from sketch2life.infrastructure.story_video.layers.core.setting import Setting, graded
 from sketch2life.infrastructure.story_video.layers.core.stage import draw_effect
 from sketch2life.infrastructure.story_video.layers.core.things import job_prop, prop_picture
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.walker import company
-from sketch2life.infrastructure.story_video.layers.scene import told_story
+from sketch2life.infrastructure.story_video.layers.families.walker.mover import (
+    SHEET_WALK_SUBJECTS,
+)
+from sketch2life.infrastructure.story_video.layers.scene import label_crayon, told_story
+from sketch2life.infrastructure.story_video.typography import story_font, story_label_font
 
 # The plates of each walking family, one per scene of its story, in scene order: an animal in
 # the open (the pond goes with the hot day, the flower with the way to it), a person in town.
@@ -244,6 +251,9 @@ def walk_light(plate: Image.Image, *, go: bool) -> Image.Image:
         pen.ellipse((x - 11 * unit, middle - 47 * unit, x + 11 * unit, middle - 25 * unit),
                     fill=colour)
     return lit
+
+
+_HELD_SHRINK = 0.45  # how much smaller a branch is drawn while the trunk holds it up
 
 
 class PlaceWorld:
@@ -537,6 +547,7 @@ class WalkStory(told_story.ToldStory):
         self._patient = None
         self._carried = None
         self._mouthed: tuple[Image.Image, int, int, float] | None = None
+        ball_at: tuple[Image.Image, int, int] | None = None
         if self.setting is not None:
             for prop in self.setting.things:
                 had.append(prop.name)
@@ -545,6 +556,9 @@ class WalkStory(told_story.ToldStory):
                     continue
                 if not shows_prop(self.name, prop.name, fire=fire):
                     continue
+                named = self._named_from(prop.name, heard)
+                if named is not None and share < named - 0.02:
+                    continue  # a thing the words name is not there before they do
                 sx, sy = W / self.setting.size[0], H / self.setting.size[1]
                 art = prop.picture.resize(
                     (max(1, round(prop.picture.width * sx)), max(1, round(prop.picture.height * sy))),
@@ -553,33 +567,59 @@ class WalkStory(told_story.ToldStory):
                 left = round(prop.corner[0] * sx)
                 if self.facing_right:
                     left = W - left - art.width
+                left = self._ahead(prop.name, left, art.width)
+                if (prop.name == "fallen_leaves" and not self.person and _SOUGHT.search(self.said)
+                        and self._ball_hidden_by(prop, share)):
+                    hidden = self._ball_under(art, left, ground, tall, share)
+                    if hidden is not None:
+                        picture.alpha_composite(hidden[0], hidden[1])
                 top = round(ground + (prop.corner[1] - self.setting.backdrop.ground_y
                                       * self.setting.size[1]) * sy)
+                if prop.carried and not self.person:
+                    # What the words have the pet carry home goes along in its mouth.
+                    self._mouthed = (art, left, top, 1.0)
+                    continue
+                if prop.name == "red_ball" and not self.person and not self.facing_right:
+                    # The toy lies ahead of the pet's nose, never under it: it is nudged on.
+                    wide = self.traveller.width * tall / self.traveller.height
+                    left = min(left, round(x - wide / 2 - art.width - 0.05 * tall))
+                    ball_at = (art, left, top)  # laid over the other things of the place
+                    continue
                 if prop.name in _FETCHED and not self.person:
                     self._mouthed = (art, left, top, self._carry(share, heard))
                     continue  # drawn at its mouth, or lying where it is, once the walker is
                 aside = self._aside(prop.name, share, heard)
                 if 0.02 < aside < 0.999 and not self.person:
                     # Held up by the trunk's end, then laid down by the way's side.
-                    far = round((-1 if left < W / 2 else 1) * 0.22 * W)
+                    far = _aside_far(left, art.width)
+                    if art.width < _CARRIED_WIDE * tall:  # a thing a trunk lifts is read at a glance
+                        grown = _CARRIED_WIDE * tall / art.width
+                        big = art.resize((round(art.width * grown), round(art.height * grown)),
+                                         Image.Resampling.LANCZOS)
+                        top -= big.height - art.height
+                        art = big
                     self._carried = (art, left, top, far, aside)
                     continue
                 if aside > 0:  # lifted off the way and laid down by its side
-                    left += round((-1 if left < W / 2 else 1) * 0.22 * W * aside)
-                    top -= round(0.16 * H * math.sin(math.pi * aside))
+                    left += round(_aside_far(left, art.width) * aside)
+                    top += round(_LAID_NEARER * H * aside - 0.16 * H * math.sin(math.pi * aside))
                 picture.alpha_composite(art, (left, top))
+            if ball_at is not None:
+                picture.alpha_composite(ball_at[0], (ball_at[1], ball_at[2]))
         end_x = self._stops_at_x() - shift
         before_car = picture.copy() if self.person and self.name == "crossing" else None
         if self.ducking and _HALTS_TRAFFIC.search(self.said):
             _stopped_car(picture, ground, share, self._go_at, tall)
         elif self.person and self.name == "crossing" and not self.ducking:
-            _passing_car(picture, ground, t, tall)  # the traffic the hand signals keep moving
+            _passing_car(picture, ground, ms / 1000, tall, end_x)  # waits clear of the officer
         if before_car is not None:
             _pole_in_front(picture, before_car)
         if self.person:
             self._job_things(picture, end_x, ground, tall, had)
         self._child(layer, x, ground, tall, moving, t, share, shift, heard)
         self._others(layer, x, ground, tall, moving, t, share, shift)
+        visit = Image.new("RGBA", layer.size)  # kept apart: the bone and the tag follow the dog
+        self._visitor(visit, self._stops_at_x() - shift, ground, tall, share, t, heard)
         if self.person:
             # A patient stands by where the walker is once it stands, so both stay in the picture.
             self._helped(layer, x if moving < 0.05 else end_x, ground, tall, t, share, fire)
@@ -588,13 +628,23 @@ class WalkStory(told_story.ToldStory):
                 and current_subject() == "police_officer"):
             # Standing at the crossing the officer signals the traffic: the palm goes up and
             # down all the while it stands.
-            acts["wave"] = max(acts.get("wave", 0.0), 0.5 * (1 + math.sin(2 * math.pi * t / 2.6)))
+            # (only once it stands: a waving walker would be played by the code-bent frames)
+            acts["wave"] = max(acts.get("wave", 0.0), (1 - smooth(0.0, 0.05, moving)) * 0.5 * (
+                1 + math.sin(2 * math.pi * t / 2.6)))
+        if self.person and self.name == "street" and current_subject() == "police_officer":
+            # Saying goodbye, the officer keeps waving to the end of the scene, not standing idle.
+            first = next((begin for sentence, begin, _last in _spans(self.said, heard)
+                          if _ACTS["wave"].search(sentence)), None)
+            if first is not None and share >= first:
+                acts["wave"] = max(acts.get("wave", 0.0), (1 - smooth(0.0, 0.05, moving)) * 0.5 * (
+                    1 + math.sin(2 * math.pi * t / 2.6)))
         if self.ducking and "giơ tay" in self.said.lower():  # up until the last duck is over
             acts["wave"] = max(acts.get("wave", 0.0), self._holding(share))
         # It turns from its side through its three-quarter view to its front and back with a
         # short crossfade (``_draw_turning``), so no other drawing pops in.
         acts.pop("around", None)
-        if any(first <= ms <= last for first, last in self.calls):
+        barks = any(first <= ms <= last for first, last in self.calls)
+        if barks and not (not self.person and current_subject() in _NO_HEAD_UP):
             acts |= {"call": 1.0, "trunk": 1.0}  # an animal lifts its trunk or head to call
         if self._carried is not None:
             acts |= {"call": 1.0, "trunk": 1.0}  # the trunk is up for as long as it holds it
@@ -604,17 +654,55 @@ class WalkStory(told_story.ToldStory):
         drinking = self._drinking(share, heard) if water <= 0 else 0.0
         if drinking > 0.5 and "drink" in getattr(getattr(walker, "frames", None), "states", ()):
             acts["drink"] = drinking
+        elif (not self.person and moving < 0.05 and water <= 0
+              and "drink" in getattr(getattr(walker, "frames", None), "states", ())):
+            # Standing and sniffing, its nose goes down in the pose of its drinking drawing.
+            sniffing = _told_over(self.said, share, heard, _SNIFFS)
+            if sniffing > 0.05:
+                acts["drink"] = sniffing
+        if (not self.person and moving < 0.05 and water <= 0
+                and "drink" in getattr(getattr(walker, "frames", None), "states", ())):
+            dip = self._pickup_dip(share, heard)
+            if dip > 0.05:  # nose down to the bone, then up with it in its mouth
+                acts["drink"] = max(acts.get("drink", 0.0), dip)
+        if not self.person and current_subject() == "elephant" and moving < 0.05 and water <= 0:
+            eating = _told_over(self.said, share, heard, _GRAZES)
+            if eating > 0.05:  # it reaches down for the leaves and grass the words tell of
+                acts["nod"] = max(acts.get("nod", 0.0), eating)
+                if "drink" in getattr(getattr(walker, "frames", None), "states", ()):
+                    acts["drink"] = max(acts.get("drink", 0.0), eating)
+        rigged = not self.person and current_subject() in rig_motion.PET_RIG_SUBJECTS
+        if rigged:
+            # A pet posed by code from its own skeleton: the words move its head and tail.
+            still = moving < 0.05 and water <= 0
+            # It follows a scent with its nose down, walking or standing.
+            down = max(drinking if water <= 0 else 0.0,
+                       _told_over(self.said, share, heard, _SNIFFS) if water <= 0 else 0.0,
+                       self._pickup_dip(share, heard) if still else 0.0,
+                       _told_over(self.said, share, heard, _GRAZES) if still else 0.0)
+            acts["nose_down"] = max(acts.get("nose_down", 0.0), down)
+            acts["wag"] = max(acts.get("wag", 0.0), _told_over(self.said, share, heard, _WAGS))
+            acts["call"] = max(acts.get("call", 0.0), self._sounded(share, heard))
+            acts.pop("trunk", None)
+        elif not self.person and current_subject() in _NO_HEAD_UP:
+            for held in ("call", "trunk"):  # its head-up redraw is not the same dog
+                acts.pop(held, None)
         turn = _turned(self.said, share, heard)
         if self.ducking and "giơ tay" in self.said.lower():
             turn = max(turn, self._holding(share))
+        if self.person and current_subject() in rig_motion.PROFESSIONS:
+            turn = 0.0  # a posed profession keeps its side view: its own arm greets
         if not self.person and current_subject() not in DRAWN_WALK_SUBJECTS:
             turn = 0.0  # its front redraw is another elephant: it greets with its side's ears
         away = 0.0
         self._away = 0.0
         if (not self.person and current_subject() in DRAWN_WALK_SUBJECTS
-                and self.role == told_story.SUNSET and self.name != "living_room"):
+                and self.role == told_story.SUNSET and self.name != "living_room"
+                and not _CARRIES.search(self.said) and not _VISITOR.search(self.said)
+                and not _SOUNDS.search(self.said)):
             away = smooth(0.76, 0.88, share)  # at the end of its story it looks away, to the house
         self._away = away
+        self._turn = turn
         if turn > 0.3 or away > 0.3:
             moving = 0.0  # it turns to us standing, never on the move
         _draw_turning(
@@ -622,6 +710,18 @@ class WalkStory(told_story.ToldStory):
             away=away, tall=tall, gestures=acts, soften=not self.person,
             raised=acts.get("wave", 0.0) * min(1.0, 1.5 * turn) if self.person else 0.0,
         )
+        sounded = self._sounded(share, heard) if current_subject() in DRAWN_WALK_SUBJECTS else 0.0
+        self._laid = 0.0
+        if self._brings_toy():  # it lays the toy down by its feet once it is in the room
+            self._laid = smooth(0.52, 0.64, share)
+        elif self._visitor_scene() and self._mouthed is not None:
+            self._laid = smooth(0.3, 0.42, share)  # it sets the bone down before it barks
+        if not self.person and current_subject() in DRAWN_WALK_SUBJECTS:
+            self._pet_acts(
+                layer, t, tall, barks, _told_over(self.said, share, heard, _WAGS),
+                still=moving < 0.05, sniff=_told_over(self.said, share, heard, _SNIFFS),
+                calling=sounded,
+            )
         if self._carried is not None:
             self._hold_up(picture, layer)
         if self._mouthed is not None:
@@ -629,8 +729,14 @@ class WalkStory(told_story.ToldStory):
         if evening:
             warm = dusk_at(self.said, heard, share) if dusk_told else 1.0
             layer = _warmed(layer, 0.28 * warm)
+            visit = _warmed(visit, 0.28 * warm)
         behind = picture.copy() if into > 0.02 else None
-        self._passing(picture, road, share, t, lambda: picture.alpha_composite(layer))
+
+        def lay() -> None:
+            picture.alpha_composite(visit)  # the visitor stands behind the pet
+            picture.alpha_composite(layer)
+
+        self._passing(picture, road, share, t, lay)
         end = None
         if company.SIP.search(self.said) and "drink" not in acts:
             end = company.trunk_end(layer)
@@ -650,11 +756,18 @@ class WalkStory(told_story.ToldStory):
         if tip is not None:
             company.spray(picture, tip, water, t, forward=self.person)
         self._boxed(x, ground, walker.width * tall / walker.height, tall)
-        if _BALL.search(self.said) and not _SOUGHT.search(self.said):
-            _roll_ball(picture, x - 0.55 * tall, ground, round(0.2 * tall), smooth(0.0, 0.55, share))
+        if (_BALL.search(self.said) and not _SOUGHT.search(self.said)
+                and self._ball_prop() is None
+                and self._mouthed is None):  # the ball of the place, or the one it carries, is
+            # there: no second one
+            wide = walker.width * tall / walker.height
+            _roll_ball(picture, x - 0.5 * wide - 0.3 * tall, ground, round(0.2 * tall),
+                       smooth(0.0, 0.55, share))
         raining = self.setting.rain if self.setting is not None else _RAINS.search(self.said)
         if raining and self.name not in _INDOORS:
             draw_effect(ImageDraw.Draw(picture), "rain", t, picture.size, 1.0)
+        if sounded > 0.05:
+            self._caption(picture, layer, sounded, t)
         if self.role != told_story.INTRO:  # a slow push in, so a still place is not frozen
             picture = self._pushed_in(picture, x, ground, share)
         if self.facing_right:  # the whole world runs the other way round
@@ -666,23 +779,53 @@ class WalkStory(told_story.ToldStory):
         )
 
     def _hold_up(self, picture: Image.Image, layer: Image.Image) -> None:
-        """The thing in the way: taken up at the trunk's end, carried, and laid down aside."""
+        """The thing in the way: taken up at the trunk's end, carried hanging from it, and laid
+        down aside."""
 
         art, left, top, far, aside = self._carried  # type: ignore[misc]
         tip = company.trunk_tip(layer)
-        home = (left, top)
-        laid = (left + far, top)
+        grip = round(0.82 * art.width)  # the thick end is the one the trunk holds
+        home = (left + grip, top + art.height // 2)
+        laid = (home[0] + far, home[1] + round(_LAID_NEARER * H))
         if tip is None:
             picture.alpha_composite(art, (round(left + far * aside), top))
             return
-        held = (tip[0] - art.width // 2, tip[1] - art.height // 2)
-        up = smooth(0.02, 0.3, aside)
-        down = smooth(0.72, 0.98, aside)
+        held = (tip[0], tip[1] + 8)
+        up = smooth(0.02, 0.16, aside)
+        down = smooth(0.8, 0.98, aside)
         x = home[0] + (held[0] - home[0]) * up
-        y = home[1] + (held[1] - home[1]) * up
+        y = home[1] + (held[1] - home[1]) * up - 0.06 * H * math.sin(math.pi * up)
         x += (laid[0] - held[0]) * down
-        y += (laid[1] - held[1]) * down
-        layer.alpha_composite(art, (round(x), round(y)))
+        y += (laid[1] - held[1]) * down - 0.06 * H * math.sin(math.pi * down)
+        # Held by a trunk it hangs down in front of the tusks, its thin end low.
+        hangs = 60.0 if current_subject() in rig_motion.TRUNK_SUBJECTS else 8.0
+        angle = hangs * up * (1 - down) + 3.0 * math.sin(6.0 * aside) * up * (1 - down)
+        # Held up it is drawn smaller, so its free end does not reach over the scene behind it.
+        code = current_subject() in rig_motion.TRUNK_SUBJECTS
+        # A trunk's thing stays the very sprite lying on the way: as thick, as solid.
+        shrink = 1.0 if code else 1.0 - _HELD_SHRINK * up * (1 - down)
+        if shrink < 0.999:
+            art = art.resize((max(2, round(art.width * shrink)), max(2, round(art.height * shrink))),
+                             Image.Resampling.LANCZOS)
+            grip = round(0.82 * art.width)
+        span = 2 * art.width
+        board = Image.new("RGBA", (2 * span, 2 * span))
+        board.paste(art, (span - grip, span - art.height // 2))
+        board = board.rotate(angle, Image.Resampling.BICUBIC, center=(span, span))
+        if code:
+            # Kept whole inside the picture: the held thing is moved in from an edge.
+            seen = board.getbbox()
+            if seen is not None:
+                x = min(max(x, span - seen[0] + 4), W - 4 - (seen[2] - span))
+                y = min(max(y, span - seen[1] + 4), H - 4 - (seen[3] - span))
+        if code and up > 0.05 and down < 0.95:
+            # Held, it hangs behind the trunk's end, so the end is seen wrapped round it.
+            under = Image.new("RGBA", layer.size)
+            under.alpha_composite(board, (round(x) - span, round(y) - span))
+            under.alpha_composite(layer)
+            layer.paste(under)
+            return
+        layer.alpha_composite(board, (round(x) - span, round(y) - span))
 
     def _job_things(
         self, picture: Image.Image, end_x: float, ground: float, tall: float, had: list[str],
@@ -734,7 +877,7 @@ class WalkStory(told_story.ToldStory):
         if has_patient(self.name, self.said) or self._patient is not None:
             child = self._patient or self._figure("lost_child")
             if child is not None:
-                company.stand_child(layer, child, end_x - 0.7 * tall, ground, tall, 0.0, t,
+                company.stand_child(layer, child, end_x - 0.55 * tall, ground, tall, 0.0, t,
                                     turned=True,
                                     steps=None if self._patient else self.steps.get("lost_child"))
         if not (fire and _HELPS.search(self.said)):
@@ -806,6 +949,7 @@ class WalkStory(told_story.ToldStory):
         else:
             hers = at - (_EMBRACE if embraced else 0.3) * tall
         walking = moving if led else 0.0
+        holding = bool(led)  # hand in hand with the walker until the child runs to its mother
         turned = not led  # waiting, it looks at the one who comes to it
         if mother is not None:
             stepping = 0.0
@@ -818,12 +962,13 @@ class WalkStory(told_story.ToldStory):
                 if led:  # and the child goes to her
                     over = smooth(told + 0.24, told + 0.46, share)
                     walking = max(walking, 4 * over * (1 - over))
+                    holding = over < 0.01
                     at += (hers + _EMBRACE * tall - at) * over
                     arrived = told + 0.46
                 turned = turned and come < 0.5
                 if embraced and company.hug() is not None:
                     low = smooth(arrived - 0.12, arrived + 0.08, share)  # she kneels to the child
-                    met = smooth(arrived + 0.04, arrived + 0.2, share)
+                    met = smooth(arrived + 0.06, arrived + 0.068, share)  # a quick swap, no ghosts
                     if met > 0:
                         self._embrace(layer, child, mother, at, hers, ground, tall, t, low, met)
                         return
@@ -842,6 +987,22 @@ class WalkStory(told_story.ToldStory):
             turned=turned,
             steps=self.steps["lost_child"],
         )
+        if holding:
+            self._hands(layer, at, x, ground, tall)
+
+    def _hands(self, layer: Image.Image, child_x: float, x: float, ground: float, tall: float) -> None:
+        """The child's arm reaching back to the walker's hand: they hold hands as they go."""
+
+        skin, line = (236, 184, 156, 255), (150, 92, 72, 255)
+        wide = max(3, round(tall * 0.014))
+        start = (child_x + 0.05 * tall, ground - 0.27 * tall)  # the child's hand, low at its side
+        end = (x - 0.075 * tall, ground - 0.35 * tall)  # the walker's hand
+        draw = ImageDraw.Draw(layer)
+        draw.line([start, end], fill=line, width=wide + 2)
+        draw.line([start, end], fill=skin, width=wide)
+        radius = wide * 0.9
+        draw.ellipse((end[0] - radius, end[1] - radius, end[0] + radius, end[1] + radius),
+                     fill=skin, outline=line, width=1)
 
     def _embrace(
         self, layer: Image.Image, child: Image.Image, mother: Image.Image, at: float,
@@ -871,7 +1032,9 @@ class WalkStory(told_story.ToldStory):
     def _pushed_in(
         self, picture: Image.Image, x: float, ground: float, share: float,
     ) -> Image.Image:
-        zoom = 1 + _PUSH * smooth(0.0, 1.0, share)
+        # A plate with a house on it is already close: it moves in only a little.
+        push = _PUSH * (0.4 if self.name == "front_gate" else 1.0)
+        zoom = 1 + push * smooth(0.0, 1.0, share)
         left = min(max(x, 0.0), float(W)) * (1 - 1 / zoom)
         top = ground * (1 - 1 / zoom)
         wide, high = picture.size
@@ -896,7 +1059,8 @@ class WalkStory(told_story.ToldStory):
                 sx = W / self.setting.size[0]
                 left = prop.corner[0] * sx
                 wide = prop.picture.width * sx
-                return (W - left - wide if self.facing_right else left), wide
+                left = W - left - wide if self.facing_right else left
+                return self._ahead(prop.name, left, wide), wide
         return None
 
     def _fetch_end(self) -> float | None:
@@ -915,10 +1079,49 @@ class WalkStory(told_story.ToldStory):
         if _CARRIES.search(self.said):
             return 1.0
         if _FOUND_BONE.search(self.said):
-            spans = _spans(self.said, heard)
-            at = spans[1][1] if len(spans) > 1 else 0.7
-            return smooth(at - 0.02, at + 0.06, share)
+            at = self._pickup_at(heard)
+            return smooth(at + 0.06, at + 0.2, share)
         return 0.0
+
+    def _pickup_at(self, heard: list[tuple[str, float, float]] | None) -> float:
+        spans = _spans(self.said, heard)
+        # Not before it has walked up to the bone: the walk takes the first half of the scene.
+        return max(spans[1][1] if len(spans) > 1 else 0.7, _PICKUP_FROM)
+
+    def _pickup_dip(self, share: float, heard: list[tuple[str, float, float]] | None) -> float:
+        """1 while the pet bends its head down to take the bone up: the bone is lifted with it."""
+
+        if _CARRIES.search(self.said) or not _FOUND_BONE.search(self.said):
+            return 0.0
+        at = self._pickup_at(heard)
+        return smooth(at - 0.01, at + 0.03, share) * (1 - smooth(at + 0.12, at + 0.2, share))
+
+    def _pet_acts(
+        self, layer: Image.Image, seconds: float, tall: float, barks: bool, wag: float,
+        *, still: bool = False, sniff: float = 0.0, calling: float = 0.0,
+    ) -> None:
+        """What a drawn pet does that its sheets do not draw: the tail wags while the words tell
+        of it, and the whole pet hops with each bark. Done on the layer, from the pet's own
+        drawing."""
+
+        rigged = current_subject() in rig_motion.PET_RIG_SUBJECTS  # its rig wags and sniffs
+        if wag > 0.02 and self._turn < 0.3 and self._away < 0.3 and not rigged:
+            _wag_tail(layer, wag * math.sin(2 * math.pi * 2.6 * seconds), False)
+        if still and self._turn < 0.3 and self._away < 0.3 and not barks and not rigged:
+            # Standing, it never freezes: it breathes, and nods its nose to the ground while it
+            # sniffs (turned on the layer about the middle of its feet).
+            box = layer.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox()
+            if box is not None:
+                swing = (1.4 + 2.6 * sniff) * math.sin(2 * math.pi * 0.8 * seconds)
+                layer.paste(layer.rotate(  # drawn facing left: the world is flipped at the end
+                    swing + 0.8 * sniff, resample=Image.Resampling.BICUBIC,
+                    center=((box[0] + box[2]) / 2, box[3])))
+        if (barks and self._turn > 0.5) or calling > 0.5:
+            lift = round(0.045 * tall * max(0.0, math.sin(2 * math.pi * 2.4 * seconds)))
+            if lift:
+                moved = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+                moved.alpha_composite(layer, (0, 0), (0, lift))
+                layer.paste(moved)
 
     def _to_mouth(self, layer: Image.Image) -> None:
         """The bone between the pet's teeth: it follows the head, so it is drawn on the layer,
@@ -932,11 +1135,26 @@ class WalkStory(told_story.ToldStory):
             layer.alpha_composite(art, (max(box[0] - art.width // 2, 0), max(box[3] - art.height, 0)))
             return
         wide, high = box[2] - box[0], box[3] - box[1]
-        size = max(art.width, round(0.3 * wide))
+        # Facing us (a narrow drawing, not the cross-fade of two views) it holds it across.
+        front = smooth(0.4, 0.9, getattr(self, "_turn", 0.0)) * min(
+            max((1.3 - wide / max(high, 1)) / 0.4, 0.0), 1.0)
+        size = max(art.width, round((0.3 + front * (0.48 * high / max(wide, 1) - 0.3)) * wide))
+        # A round toy (a ball) is no bone: smaller than the head, and held out in front of the
+        # muzzle, not laid over the face.  The cap holds only when the head is small beside it.
+        roundish = art.height > 0.7 * art.width
+        if roundish:
+            size = min(size, max(8, round(0.3 * wide)))
         bone = art.resize((size, round(art.height * size / art.width)), Image.Resampling.LANCZOS)
-        mouth = (box[0] + 0.0 * wide - 0.4 * size, box[1] + 0.40 * high - bone.height / 2)
+        side = box[0] - (1.0 if roundish else 0.4) * size  # a ball clear of the teeth
+        mouth = (side + front * (box[0] + wide / 2 - size / 2 - side),
+                 box[1] + (0.46 if roundish else 0.40) * high - bone.height / 2)
         rise = math.sin(math.pi * carry) * 0.06 * high
         at = (round(left + (mouth[0] - left) * carry), round(top + (mouth[1] - top) * carry - rise))
+        laid = getattr(self, "_laid", 0.0)
+        if laid > 0.0:  # put down: from its mouth to the floor ahead of its nose
+            lying = (box[0] - 0.9 * bone.width, box[3] - bone.height)
+            at = (round(at[0] + (lying[0] - at[0]) * laid),
+                  round(at[1] + (lying[1] - at[1]) * laid - 0.05 * high * math.sin(math.pi * laid)))
         layer.alpha_composite(bone, (max(at[0], 0), max(at[1], 0)))
 
     def _ambles(self) -> bool:
@@ -972,7 +1190,9 @@ class WalkStory(told_story.ToldStory):
             found = _MOVED.search(sentence)
             if found:
                 at = first + (last - first) * found.start() / max(len(sentence), 1)
-                return smooth(at, at + 0.22, share)
+                # A trunk takes its time: it grips, lifts, carries and lays the thing down.
+                takes = 0.5 if current_subject() in rig_motion.TRUNK_SUBJECTS else 0.22
+                return smooth(at, at + takes, share)
         return 0.0
 
     def _into(self, share: float, heard: list[tuple[str, float, float]] | None) -> float:
@@ -1018,6 +1238,186 @@ class WalkStory(told_story.ToldStory):
         return next((first for sentence, first, _last in _spans(self.said, heard)
                      if _GO.search(sentence) and not _RED.search(sentence)), 0.5)
 
+    def _goal_stop(self) -> tuple[float, float] | None:
+        """Where a pet told to go to a prop starts and stops: it comes in from the far side and
+        halts with its nose by the prop, so the ground it covers is the ground the words say."""
+
+        if self.person or self.setting is None or current_subject() not in DRAWN_WALK_SUBJECTS:
+            return None
+        goal = self.setting.stage.goal or (
+            "red_ball" if self._ball_prop() is not None and not _SOUGHT.search(self.said) else None)
+        scenery = False
+        if not goal:  # a thing of the place that the words name ("quanh bụi hoa")
+            goal = next((prop.name for prop in self.setting.things
+                         if prop.name in _BIG_SCENERY and not prop.carried
+                         and props_said(prop.name, self.said)), None)
+            scenery = goal is not None
+        for prop in self.setting.things:
+            if not goal or prop.name != goal or prop.name in _FETCHED or prop.carried:
+                continue
+            if not shows_prop(self.name, prop.name):
+                continue
+            sx = W / self.setting.size[0]
+            left = prop.corner[0] * sx
+            wide = prop.picture.width * sx
+            if self.facing_right:
+                left = W - left - wide
+            left = self._ahead(prop.name, left, wide)
+            own = self.traveller.width * self._walker_height() / self.traveller.height
+            # A bush is not walked into: the pet halts clear of its edge, its nose short of it.
+            stop = left + wide + (0.62 if scenery else 0.42) * own
+            if stop > X_TRAVELLER + (320.0 if scenery else 160.0) or stop < 0.6 * own:
+                return None  # the prop is not ahead of it, or too far in the corner
+            return min(stop + 440.0, W + 0.3 * own), stop
+        return None
+
+    def _named_from(self, name: str, heard: list[tuple[str, float, float]] | None) -> float | None:
+        """The share of the scene at which the words first name the prop ``name``, or ``None``
+        when they never do (the prop is then there the whole scene, as the script put it)."""
+
+        return next((first for sentence, first, _last in _spans(self.said, heard)
+                     if props_said(name, sentence)), None)
+
+    def _ahead(self, name: str, left: float, wide: float) -> int:
+        """Where a thing a pet goes to lies: always ahead of it. The pet faces left as drawn, so
+        what the place put on the right (behind it) is laid on the left side instead."""
+
+        if not self.person and name in _AHEAD_PROPS and left + wide / 2 > W / 2:
+            left = W - left - wide
+        return round(left)
+
+    def _ball_hidden_by(self, prop: Any, share: float) -> bool:
+        return prop is not None and share < 0.7
+
+    def _ball_under(
+        self, pile: Image.Image, left: int, ground: float, tall: float, share: float,
+    ) -> tuple[Image.Image, tuple[int, int]] | None:
+        """The ball the leaves come down on: seen first, then covered as the pile settles."""
+
+        seen = 1.0 - smooth(0.15, 0.55, share)
+        if seen <= 0.02:
+            return None
+        ball = prop_picture("red_ball", max(10, round(0.22 * tall)))
+        if ball is None:
+            return None
+        ball = ball.copy()
+        ball.putalpha(ball.getchannel("A").point(lambda v: round(v * seen)))
+        return ball, (left + max(0, (pile.width - ball.width) // 2), round(ground - ball.height))
+
+    def _ball_prop(self) -> Any | None:
+        """The toy ball this scene's place shows lying on the ground, if any."""
+
+        if self.person or self.setting is None or current_subject() not in DRAWN_WALK_SUBJECTS:
+            return None
+        return next((prop for prop in self.setting.things
+                     if prop.name == "red_ball" and not prop.carried), None)
+
+    def _ball_walk(self) -> tuple[float, float] | None:
+        """Where a pet walks to the ball it is told of (``start``, ``stop``), or stands by it
+        (both the same) in the scene after, when the words no longer name it."""
+
+        stop = self._goal_stop() if self._ball_prop() is not None else None
+        if stop is None or self.setting.stage.goal or self.role == told_story.INTRO:  # type: ignore[union-attr]
+            return None
+        return stop if _BALL.search(self.said) else (stop[1], stop[1])
+
+    def _brings_toy(self) -> bool:
+        """A pet that comes into a room with its toy in its mouth."""
+
+        return (not self.person and self.name in _INDOORS and self.setting is not None
+                and current_subject() in DRAWN_WALK_SUBJECTS
+                and any(prop.carried and prop.name not in _FETCHED for prop in self.setting.things))
+
+    def _visitor_scene(self) -> bool:
+        return (not self.person and current_subject() == "dog" and self.setting is not None
+                and bool(_VISITOR.search(self.said)))
+
+    def _sounded(self, share: float, heard: list[tuple[str, float, float]] | None) -> float:
+        """1 while the pet is told to make its sound (its caption is up), easing in and out;
+        with a visitor it is the second half of the words, once the visitor has come."""
+
+        best = 0.0
+        for sentence, first, last in _spans(self.said, heard):
+            if not _SOUNDS.search(sentence):
+                continue
+            if _VISITOR.search(sentence):
+                first = first + 0.5 * (last - first)
+            heard_now = smooth(first, first + 0.03, share) * (1 - smooth(last - 0.03, last, share))
+            best = max(best, heard_now)
+        return best
+
+    def _caption(
+        self, picture: Image.Image, layer: Image.Image, sounded: float, seconds: float,
+    ) -> None:
+        """The sound it makes ("meo meo", "gâu gâu") on a crayon tag above its head, as the labels
+        of the scenes are, since the drawings have no open mouth for it."""
+
+        word = _PET_SOUND.get(current_subject())
+        if word is None or sounded < 0.05 or self.person:
+            return
+        box = layer.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox()
+        if box is None:
+            return
+        unit = max(1.0, H / 240)
+        font = _tag_font(max(16, round(0.046 * H)))
+        # The ink's box from the pen's own corner (the default anchor): the word is drawn from
+        # that corner too, so the tag is as high as the word and the word sits inside it.
+        left, top, right, bottom = font.getbbox(word)
+        pad = round(1.6 * unit)
+        size = (right - left + 8 * pad, bottom - top + 4 * pad)
+        paper, shape = label_crayon.tag(word, size, unit)
+        ink = ImageDraw.Draw(paper)
+        ink.text((4 * pad - left, 2 * pad - top), word, font=font, fill=label_crayon.CRAYON)
+        tag = paper.convert("RGBA")
+        tag.putalpha(shape)
+        if self.facing_right:  # the world is turned over at the end: so the tag is turned first
+            tag = tag.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        grow = 0.9 + 0.1 * math.sin(2 * math.pi * 3.0 * seconds)
+        tag = tag.resize((max(2, round(tag.width * grow)), max(2, round(tag.height * grow))),
+                         Image.Resampling.LANCZOS)
+        tag = _faded(tag, min(1.0, sounded))
+        head = box[0] + 0.12 * (box[2] - box[0])  # drawn facing left: the head is on the left
+        x = min(max(round(head - tag.width / 2), 4), W - tag.width - 4)
+        y = max(round(box[1] - tag.height - 0.02 * H - 0.012 * H * math.sin(
+            2 * math.pi * 3.0 * seconds)), 4)
+        picture.alpha_composite(tag, (x, y))
+
+    def _visitor(
+        self, layer: Image.Image, end_x: float, ground: float, tall: float, share: float,
+        t: float, heard: list[tuple[str, float, float]] | None,
+    ) -> None:
+        """The person the words tell the dog will bark at: a library figure that walks in from
+        the side the dog faces and stops before it."""
+
+        if not self._visitor_scene():
+            return
+        span = next(((first, last) for sentence, first, last in _spans(self.said, heard)
+                     if _VISITOR.search(sentence)), None)
+        still = company.figure("father")
+        if span is None or still is None:
+            return
+        come = smooth(span[0], span[0] + 0.55 * (span[1] - span[0]), share)
+        if come <= 0.0:
+            return
+        high = min(_VISITOR_TALL * tall, 0.72 * H)
+        wide = still.width * high / still.height
+        own = self.traveller.width * tall / self.traveller.height
+        stand = max(end_x - 0.5 * own - 0.12 * tall - 0.5 * wide, 0.5 * wide + 10)
+        at = stand - (1 - come) * (stand + 0.6 * wide)  # from wholly off the picture
+        company.stand_child(layer, still, at, ground, tall, 4 * come * (1 - come), t,
+                            high / tall, turned=True)
+
+    def _clear_of_scenery(self, x: float) -> float:
+        """``x``, or the nearest place to its right where an animal does not reach into the big
+        thing its plate paints on the left (the garden shed): its raised trunk and head stand
+        clear of it, never over it."""
+
+        edge = _PLATE_LEFT_EDGE.get(self.name)
+        if edge is None or self.person:
+            return x
+        wide = self.traveller.width * self._walker_height() / self.traveller.height
+        return max(x, edge * W + 0.58 * wide)
+
     def _way(
         self, share: float, length: float, heard: list[tuple[str, float, float]] | None = None,
     ) -> tuple[float, float, float]:
@@ -1030,25 +1430,46 @@ class WalkStory(told_story.ToldStory):
             start, end = W + 0.6 * self.traveller.width, X_TRAVELLER + 60.0
         elif move == "cross":
             start, end = X_TRAVELLER + 330.0, X_TRAVELLER - 290.0
+            if (self.name == "front_gate" and not self.person
+                    and current_subject() in DRAWN_WALK_SUBJECTS):
+                # Only a short walk to the gate's opening: no long way over the pots at its sides.
+                start, end = X_TRAVELLER + 0.16 * W, X_TRAVELLER
+            elif (self.name == "living_room" and not self.person
+                    and current_subject() in DRAWN_WALK_SUBJECTS):
+                # A pet crossing the living room comes to the middle of the rug and stays there.
+                start, end = X_TRAVELLER + 330.0, X_TRAVELLER + 16.0
         elif move == "go_to":
             # A person stops to the side of what stands in the middle of the place.
             aside = 110.0 if self.person else -40.0
             start, end = X_TRAVELLER + 390.0, X_TRAVELLER + aside
+            goal_way = self._goal_stop()
+            if goal_way is not None:  # a pet walks the ground to the prop the words go to
+                start, end = goal_way
+        elif (self.person and self.name == "crossing" and not self.ducking
+              and current_subject() == "police_officer" and self.role != told_story.INTRO):
+            # The officer walks up to its corner and stands there: it is not found standing.
+            stand = _STOP_BY.get(self.name, X_TRAVELLER + _STAND_AT[self.role])
+            start, end = stand + 330.0, stand
         elif company.LED.search(self.said) and company.CHILD.search(self.said):
             # "dắt bé về": it walks in with the child beside it, not found standing there.
             start, end = X_TRAVELLER + 420.0, X_TRAVELLER
         elif _STOPS_AT.search(self.said.lower()) and self.name in _STOP_BY:
             # It walks up to where the words say it stops.
             start, end = _STOP_BY[self.name] + 420.0, _STOP_BY[self.name]
+        elif self._ball_walk() is not None:
+            start, end = self._ball_walk()  # type: ignore[misc]
         elif self._fetch_end() is not None:
             # A pet that is told of its bone walks up to it, nose first, then takes it.
             start, end = X_TRAVELLER + 260.0, float(self._fetch_end())  # type: ignore[arg-type]
         elif self._ambles():
             # An animal does not stand still on its way: it ambles on while the place rolls by.
             start, end = X_TRAVELLER + 200.0, X_TRAVELLER - 200.0
+            if current_subject() == "elephant" and self.name == "meadow":
+                end = X_TRAVELLER - 70.0  # it halts clear of the tree at the meadow's edge
         else:  # it stands
-            return _STOP_BY.get(self.name, X_TRAVELLER + _STAND_AT[self.role]), 0.0, 0.0
-        end = _STOP_BY.get(self.name, end)
+            return self._clear_of_scenery(
+                _STOP_BY.get(self.name, X_TRAVELLER + _STAND_AT[self.role])), 0.0, 0.0
+        end = self._clear_of_scenery(_STOP_BY.get(self.name, end))
         if company.CHILD.search(self.said) and not company.LED.search(self.said):
             end = max(end, X_TRAVELLER + 130.0)  # room for the child it comes to
         if _meets_mother(self.said, self.person):  # room for the mother
@@ -1067,6 +1488,15 @@ class WalkStory(told_story.ToldStory):
         until = 0.92 if passing else _halt(self.said, heard)
         if self.role == told_story.INTRO:  # it walks on to the end of its first scene
             until = 0.92
+        if (self.person and self.name == "crossing" and not self.ducking
+                and current_subject() == "police_officer" and self.role != told_story.INTRO):
+            until = min(until, 0.3)  # it is at its corner early, and then it stands and speaks
+        if not self.person and current_subject() == "elephant":
+            ears = next((first for sentence, first, _last in _spans(self.said, heard)
+                         if _ACTS["ears"].search(sentence)), None)
+            if ears is not None:  # it stops to swing its ears, it does not do it on the march
+                until = min(until, max(ears - 0.03, 0.15))
+                end = start + (end - start) * min(1.0, until / 0.7)  # a shorter walk, not a rush
         if self.person:  # nobody waves on the march: it stands still for it
             waves = next((first for sentence, first, _last in _spans(self.said, heard)
                           if _ACTS["wave"].search(sentence)), None)
@@ -1081,6 +1511,15 @@ class WalkStory(told_story.ToldStory):
             until = min(until, max((self.calls[0][0] - (self.duration_ms - length)) / length, 0.2))
         if company.DUCKS.search(self.said):  # it is at the kerb before the ducks set off
             until = min(until, 0.25)
+        if ((move == "go_to" or self._ball_walk() is not None) and not self.person
+                and current_subject() in DRAWN_WALK_SUBJECTS):
+            until = 0.92  # a pet goes up to what it is told of at its own pace, not in a rush
+            if _SNIFFS.search(self.said):
+                until = 0.45  # it is there in time to sniff about
+        if self._fetch_end() is not None:  # it has walked up to the bone before it bends to it
+            until = min(until, max(self._pickup_at(heard) - 0.04, 0.2))
+        if self._brings_toy() or self._visitor_scene():
+            until = min(until, 0.5)  # in the room, at the gate: it stops, then lays it down / barks
         go = 0.0
         if self.name == "crossing" and _RED.search(self.said):  # nobody steps out on red
             go = self._turns(heard) if self._green_world is not None else 1.0
@@ -1189,24 +1628,33 @@ def _pole_in_front(picture: Image.Image, before: Image.Image) -> None:
     left, right = max(columns[0] - 4, 0), columns[-1] + 5
     box = (left, round(0.3 * high), right, round(0.85 * high))
     old = before.crop(box)
-    mask = old.convert("L").point(lambda v: 255 if v < 110 else 0).filter(ImageFilter.MaxFilter(3))
-    picture.paste(old, box[:2], mask)
+    mask = old.convert("L").point(lambda v: 255 if v < 120 else 0)
+    # The shaft is put back whole, its light middle too, or only its outline stands over the car.
+    shaft = Image.new("L", old.size, 0)
+    ImageDraw.Draw(shaft).rectangle((columns[0] + 2 - left, 0, columns[-1] - 2 - left, old.height), fill=255)
+    picture.paste(old, box[:2], ImageChops.lighter(mask, shaft))
 
 
-def _passing_car(picture: Image.Image, ground: float, t: float, officer: float) -> None:
-    """A library car that drives along the road behind the walker, leftwards and round again."""
+def _passing_car(
+    picture: Image.Image, ground: float, seconds: float, officer: float, stand_x: float,
+) -> None:
+    """A library car that drives in from the left along the far lane and waits there, clear of
+    the walker who stands to the right of it."""
 
     library = PictureLibrary(subject=current_subject())
     sprite = library.prop("car")
     if sprite is None:
         library.note_missing("prop.car")
         return
-    tall = round(0.85 * officer)
+    tall = round(0.6 * officer)  # on the far lane: smaller and higher, clear of the walker
     wide = round(tall * sprite.width / sprite.height)
-    lap = (t / 7.0) % 1.0
-    x = round(W + 20 - lap * (W + wide + 40))
-    art = _rolling_car(sprite, tall, W + 20 - x)
-    picture.alpha_composite(art, (x, round(ground - 0.1 * H - tall)))
+    stop = max(0.06 * W, stand_x - 0.5 * officer - wide - 0.25 * officer)
+    start = -wide - 20.0
+    come = smooth(0.0, 3.2, seconds)
+    x = round(start + (stop - start) * (1 - (1 - come) ** 2))
+    art = _rolling_car(sprite, tall, x - start)
+    picture.alpha_composite(art.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+                            (x, round(ground - 0.17 * H - tall)))
 
 
 def _stirring(life: str, t: float) -> Image.Image:
@@ -1244,7 +1692,7 @@ _BUILT_PLACES: Final = _STREETS | {
 }
 _PAN_ZOOM: Final = 1.15  # room for the view to go along at a painted place
 _LIFE: Final = {"park": "leaves", "station": "birds"}
-_HAND: Final = 0.3  # of the walker's height: a led child walks this far ahead of it
+_HAND: Final = 0.2  # of the walker's height: a led child walks this far ahead of it
 _MOTHERS: Final = 1.05  # and the mother waits this far ahead of where it stops
 _ON_FOOT: Final = re.compile(r"đi (tuần|dạo)|tản bộ", re.IGNORECASE)
 _BY_OTHERS: Final = 0.7  # of the walker's height, to the first other person
@@ -1281,7 +1729,19 @@ _TO_THE_DOOR: Final = re.compile(r"(tới|đến) (cửa|bên)")
 _DIP_MS: Final = 200.0  # one place fades out and the next fades in
 _LIFT_MS: Final = 200  # the trunk is up this long before the call is heard
 _ONE_LIFT_MS: Final = 900.0  # a shorter gap between two lifts is not put down
+_NO_HEAD_UP: Final = frozenset({"dog"})  # its head-up redraw is not the same dog
+_SNIFFS: Final = re.compile(r"dí mũi|ngửi|đánh hơi|hít|sột soạt|thật khẽ", re.IGNORECASE)
+# What a pet goes to: it lies ahead of the pet.
+_AHEAD_PROPS: Final = frozenset({"red_ball", "fallen_leaves", "bone", "dry_branch"})
+_GRAZES: Final = re.compile(r"(ăn|gặm|nhai)[^.]*(lá|cỏ)|nhiều lá và cỏ|lá và cỏ", re.IGNORECASE)
+_WAGS: Final = re.compile(r"vẫy đuôi|quẫy đuôi|vẫy|wag", re.IGNORECASE)
 _FETCHED: Final = frozenset({"bone"})  # what a pet carries in its mouth
+_VISITOR_TALL: Final = 1.45  # of the pet's height: the person it barks at is not a giant
+_PICKUP_FROM: Final = 0.5  # of the scene: the earliest a pet takes up the bone it walks to
+_BIG_SCENERY: Final = frozenset({"flower_bush"})  # taller than the pet: it goes up to, not into
+_SOUNDS: Final = re.compile(r"meo meo|gâu gâu|sủa", re.IGNORECASE)  # what a pet is told to say
+_VISITOR: Final = re.compile(r"người (lạ |khách )?(tới|đến)|khách (tới|đến)", re.IGNORECASE)
+_PET_SOUND: Final = {"cat": "meo meo", "dog": "gâu gâu"}
 _FOUND_BONE: Final = re.compile(r"thấy (khúc )?xương|tìm (thấy )?xương", re.IGNORECASE)
 _CARRIES: Final = re.compile(r"mang (khúc )?xương|ngậm|tha (khúc )?xương", re.IGNORECASE)
 _USUAL_MOVE: Final = {
@@ -1300,6 +1760,9 @@ _GROUND_AT: Final = {
 # Where a walker stops at a place that has one thing to come to: the sunflower stands on the left
 # third of its plate, so the walker stops right beside its head, facing it, and the zebra
 # crossing on the left, so it stops at the kerb beside it.
+# The right edge, as a share of the frame's width, of what a plate paints at its left that a
+# walker must not stand under or overlap (the garden path's shed, roof and eaves included).
+_PLATE_LEFT_EDGE: Final = {"garden_path": 0.31}
 _STOP_BY: Final = {"yellow_flower": X_TRAVELLER + 30.0, "crossing": 470.0}
 _DUCK_ROOM: Final = 370.0  # from the edge of the picture to the front of a walker that waits
 _CROSS_RISE: Final = {"crossing": 195.0}  # how far back the other side of a road lies
@@ -1342,9 +1805,17 @@ _ACTS: Final = {
     "ears": re.compile(r"(vẫy|quạt|phe phẩy)[^.]*tai|tai[^.]*(vẫy|quạt|phe phẩy)"),
     "trunk": re.compile(r"vòi"),
     "nod": re.compile(r"gật"),
+    # A trunk reaches down to the grass and leaves it eats.
+    "graze": re.compile(r"lá và cỏ|ăn (lá|cỏ)|gặm cỏ"),
     "look": re.compile(r"ngắm|nhìn(?! quanh)"),
     "around": re.compile(r"nhìn quanh|quan sát"),
     "smile": re.compile(r"cười|nhé(?!\w)"),  # it turns to us when it speaks to the child
+    # What a person's arm does where the words say so (the skeleton-posed professions show them).
+    "stir": re.compile(r"khuấy|đảo"),
+    "write": re.compile(r"viết|ghi chép|(?<!\w)vẽ(?!\w)"),
+    "hold": re.compile(r"giơ (lên|cao)|nâng|cầm lên|nhấc"),
+    "listen": re.compile(r"nghe tim|ống nghe|nghe nhịp|áp tai"),
+    "pick": re.compile(r"hái|nhặt|cắm"),
 }
 _DRINKS: Final = re.compile(r"(?<!\w)(hút|uống)(?!\w)|vào miệng")
 _TO_MOUTH: Final = re.compile(r"(đưa (nước )?)?vào miệng|(?<!\w)uống(?!\w)")
@@ -1360,7 +1831,20 @@ _HALTS: Final = re.compile(r"đứng|dừng")
 # A thing in the way that the walker moves off it, and the words that move it.
 _HALTS_TRAFFIC: Final = re.compile(r"xe (dừng|đứng lại)|cho xe", re.IGNORECASE)
 _DUCK_WORDS: Final = re.compile(r"(?<!\w)vịt(?!\w)", re.IGNORECASE)
+_CARRIED_WIDE: Final = 0.5  # of the walker's height: the least width of a thing it lifts aside
 _MOVABLE: Final = frozenset({"dry_branch", "branch", "log", "stone", "rock"})
+# Laid aside, a thing is put a little nearer us than the way, and never out of the picture.
+_LAID_NEARER: Final = 0.05  # of the picture's height
+
+
+def _aside_far(left: int, wide: int) -> int:
+    """How far sideways a thing in the way is laid: away from the middle, still in the picture."""
+
+    if left < W / 2:
+        return -min(round(0.22 * W), max(0, left - 8))
+    return min(round(0.22 * W), max(0, W - 8 - left - wide))
+
+
 _MOVED: Final = re.compile(r"(nhấc|dời|gạt|đẩy|kéo)[^.]*(sang bên|ra|đi)", re.IGNORECASE)
 
 
@@ -1500,6 +1984,40 @@ def _spans(
     ]
 
 
+def _told_over(
+    said: str, share: float, heard: list[tuple[str, float, float]] | None, found: re.Pattern[str],
+) -> float:
+    """1 while the sentence that tells of something is heard, easing in and out."""
+
+    for sentence, first, last in _spans(said, heard):
+        if found.search(sentence):
+            return smooth(first, first + 0.03, share) * (1 - smooth(last - 0.03, last, share))
+    return 0.0
+
+
+def _wag_tail(layer: Image.Image, swing: float, facing_right: bool) -> None:
+    """Swing the tail of a side-view pet about its root: the tail is the top corner at the end
+    away from the head, turned on the layer."""
+
+    box = layer.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox()
+    if box is None or abs(swing) < 0.01:
+        return
+    wide, high = box[2] - box[0], box[3] - box[1]
+    cut_w, cut_h = round(0.28 * wide), round(0.4 * high)
+    left = box[0] if facing_right else box[2] - cut_w
+    top = box[1]
+    tail = layer.crop((left, top, left + cut_w, top + cut_h))
+    pad = cut_w
+    canvas = Image.new("RGBA", (cut_w + 2 * pad, cut_h + 2 * pad), (0, 0, 0, 0))
+    canvas.paste(tail, (pad, pad))
+    root = (pad + (0.85 * cut_w if facing_right else 0.15 * cut_w), pad + cut_h)
+    turned = canvas.rotate(
+        math.degrees(0.5 * swing), resample=Image.Resampling.BICUBIC, center=root)
+    layer.paste((0, 0, 0, 0), (left, top, left + cut_w, top + cut_h))
+    layer.alpha_composite(turned, (max(left - pad, 0), max(top - pad, 0)),
+                          (max(pad - left, 0), max(pad - top, 0)))
+
+
 def _halt(said: str, heard: list[tuple[str, float, float]] | None = None) -> float:
     """The share of the scene at which a walk ends."""
 
@@ -1516,11 +2034,21 @@ def _gestures(
     """How far into each movement the walker is while its sentence is heard."""
 
     found: dict[str, float] = {}
-    for sentence, first, last in _spans(said, heard):
+    spans = _spans(said, heard)
+    for at, (sentence, first, last) in enumerate(spans):
         # A movement starts with its words and is still seen a moment after them.
         weight = smooth(first - 0.03, first + 0.04, share) * (
             1 - smooth(last + 0.04, last + 0.1, share))
+        # A subject moved by code keeps greeting until its next sentence begins.
+        greets = (current_subject() in rig_motion.TRUNK_SUBJECTS
+                  and _ACTS["wave"].search(sentence))
+        until = spans[at + 1][1] if at + 1 < len(spans) else 1.2
         for name, pattern in _ACTS.items():
+            if greets and name in ("wave", "ears"):
+                held = smooth(first - 0.03, first + 0.04, share) * (
+                    1 - smooth(until - 0.02, until + 0.06, share))
+                found[name] = max(found.get(name, 0.0), held)
+                continue
             if name == "trunk" and _DRINKS.search(sentence):
                 continue  # it drinks with the trunk down
             if pattern.search(sentence):
@@ -1529,7 +2057,7 @@ def _gestures(
 
 
 _TURNS_TO_US: Final = re.compile(
-    r"đây là|giơ tay|hỏi bé|vẫy tay chào|vẫy tai chào|chào|dừng xe|cho xe dừng"
+    r"đây là|giơ tay|hỏi bé|vẫy tay chào|vẫy tai chào|chào|dừng xe|cho xe dừng|đồng phục"
     r"|cùng kêu|sủa|meo meo nào", re.IGNORECASE)
 
 
@@ -1541,8 +2069,9 @@ def _turned(
     turn = 0.0
     for sentence, first, last in _spans(said, heard):
         if _TURNS_TO_US.search(sentence):
-            # Asking the child it faces it three-quarter, never square to the camera.
-            cap = 0.5 if re.search(r"hỏi", sentence, re.IGNORECASE) else 1.0
+            # Asking the child it keeps its side view, already facing the child: the sheet's
+            # three-quarter figure is drawn with a head too big for the body beside the child.
+            cap = 0.0 if re.search(r"hỏi", sentence, re.IGNORECASE) else 1.0
             turn = max(turn, cap * smooth(first - 0.01, first + 0.12, share)
                        * (1 - smooth(last + 0.01, last + 0.13, share)))
     return turn
@@ -1552,8 +2081,8 @@ def _softened(layer: Image.Image, view: str) -> Image.Image:
     """A turnaround view is drawn with darker lines than the walker's side sketch: pull it
     towards the paper so the crossfade does not change the line weight."""
 
-    if view == "side":
-        return layer
+    if view == "side" or current_subject() in SHEET_WALK_SUBJECTS:
+        return layer  # a sheet's views are all drawn in one style: none is paled
     pale = Image.blend(layer.convert("RGB"), Image.new("RGB", layer.size, (236, 236, 232)), 0.4)
     pale.putalpha(layer.getchannel("A"))
     return pale
@@ -1564,6 +2093,14 @@ def _faded(layer: Image.Image, share: float) -> Image.Image:
     alpha = layer.getchannel("A").point(lambda value: round(value * share))
     layer.putalpha(alpha)
     return layer
+
+
+def _mirrored_at(layer: Image.Image, x: float) -> Image.Image:
+    """``layer`` flipped left to right about the vertical line at ``x``."""
+
+    return layer.transform(
+        layer.size, Image.Transform.AFFINE, (-1, 0, 2 * x, 0, 1, 0), Image.Resampling.BICUBIC,
+    )
 
 
 def _draw_turning(
@@ -1586,7 +2123,8 @@ def _draw_turning(
     if turn <= 0.01 or not steps:
         walker.draw(layer, x, ground, view="side", **drawn)
         return
-    sharp = smooth(0.4, 0.6, min(turn, 1.0)) if soften else min(turn, 1.0)  # an animal's turn is quick
+    # an animal's turn is quick
+    sharp = smooth(0.4, 0.6, min(turn, 1.0)) if soften else min(turn, 1.0)
     position = sharp * len(steps)
     index = min(int(position), len(steps) - 1)
     mix = position - index
@@ -1596,19 +2134,31 @@ def _draw_turning(
     there = Image.new("RGBA", layer.size)
     walker.draw(here, x, ground, view=before, **drawn)
     walker.draw(there, x, ground, view=after, **drawn)
+    if not soften and after == "front":
+        there = _mirrored_at(there, x)  # the hand that goes up is the one towards the others
     if raised > 0.02 and after == "front" and mix > 0.9:
         # The hand goes up as the sheet's own drawn waving figure, arm and hand and all.
         waving = Image.new("RGBA", layer.size)
         walker.draw(waving, x, ground, **{**drawn, "moving": 0.0, "gestures": {"wave": 1.0}})
+        waving = _mirrored_at(waving, x)
         up = smooth(0.3, 0.5, raised)
         there = _faded(there, 1.0 - smooth(0.4, 0.5, raised))
         there.alpha_composite(_faded(waving, up))
     # The new view fades in over the old one, which only leaves once the new is nearly solid,
     # so no half-see-through figure is ever left in between.
-    layer.alpha_composite(
-        _faded(_softened(here, before) if soften else here, 1 - smooth(0.55, 0.85, mix)))
-    layer.alpha_composite(
-        _faded(_softened(there, after) if soften else there, smooth(0.15, 0.5, mix)))
+    # An animal's views differ in size and shape: they swap at once, never one seen through the
+    # other as a double image.
+    old = 1 - smooth(0.55, 0.85, mix)
+    new = smooth(0.15, 0.5, mix)
+    if soften:
+        old, new = (1.0, 0.0) if mix < 0.5 else (0.0, 1.0)
+    layer.alpha_composite(_faded(_softened(here, before) if soften else here, old))
+    layer.alpha_composite(_faded(_softened(there, after) if soften else there, new))
+
+
+@lru_cache(maxsize=4)
+def _tag_font(size: int) -> Any:
+    return story_label_font(story_font(), size)
 
 
 def _calls(beats: Sequence[Any]) -> list[tuple[float, float]]:
@@ -1648,7 +2198,9 @@ def _dipped(
         share = max(share, 1 - min((duration_ms - ms) / _DIP_MS, 1.0))
     if share <= 0:
         return picture
-    return Image.blend(picture, Image.new("RGB", picture.size, (250, 244, 232)), _DIP * share)
+    gentle = 0.4 if current_subject() == "elephant" else 1.0  # a pale body is not washed out
+    return Image.blend(picture, Image.new("RGB", picture.size, (250, 244, 232)),
+                       _DIP * gentle * share)
 
 
 __all__ = [

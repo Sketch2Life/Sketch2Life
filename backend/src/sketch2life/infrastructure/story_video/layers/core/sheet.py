@@ -17,6 +17,7 @@ _PLAY: Final = 0.3  # of a cell: how far a split may move from where the grid pu
 _UPPER: Final = 0.6  # of a figure's height: what holds still while the legs step
 _BOB: Final = 0.2  # of how much the drawn walk frames differ in height, what is kept
 _REPEAT: Final = 0.8  # how alike the feet of the two steps may be before one is a copy
+_PAPER: Final = 240  # a drawn pixel this light on average is the paper showing, not crayon
 _FAR_COLOUR: Final = 60  # a pixel of another colour, not of another crayon stroke
 _RECOLOURED: Final = 0.2  # share of the feet in another colour when the other leg is in front
 
@@ -112,3 +113,40 @@ def aligned(figures: list[Image.Image]) -> list[Image.Image]:
 
 
 __all__ = ["aligned", "cells", "repeats", "steadied"]
+
+
+def toned(view: Image.Image, like: Image.Image) -> Image.Image:
+    """``view`` with the colour of ``like`` (another side of the same character): the model draws
+    one side paler than another, so the mean and spread of the drawn pixels' colours are brought
+    to those of ``like`` (within limits) and the sides read as one animal."""
+
+    one, other = np.asarray(view.convert("RGBA"), np.float32), np.asarray(like.convert("RGBA"))
+    drawn = (one[..., 3] > 127) & (one[..., :3].mean(axis=2) < _PAPER)  # crayon, not paper
+    wanted = (other[..., 3] > 127) & (other[..., :3].mean(axis=2) < _PAPER)
+    if drawn.sum() < 50 or wanted.sum() < 50:
+        return view
+    found = one[..., :3][drawn]
+    target = other[..., :3][wanted].astype(np.float32)
+    gain = np.clip(target.std(axis=0) / np.maximum(found.std(axis=0), 1.0), 0.8, 3.0)
+    shown = one.copy()
+    moved = (found - found.mean(axis=0)) * gain + target.mean(axis=0)
+    shown[..., :3][drawn] = np.clip(moved, 0, 255)
+    return Image.fromarray(shown.astype(np.uint8), "RGBA")
+
+
+def stout(figure: Image.Image, reach: float = 0.008, below: float = 0.4) -> Image.Image:
+    """``figure`` with the lower ``below`` of it (its legs) drawn thicker: its own pixels laid
+    over it shifted by a few pixels, so thin crayon legs do not read as sticks."""
+
+    art = figure.convert("RGBA")
+    step = max(1, round(reach * art.height))
+    top = round(art.height * (1 - below))
+    legs = art.crop((0, top, art.width, art.height))
+    layer = Image.new("RGBA", art.size)
+    for dx, dy in ((-step, 0), (step, 0), (0, -step), (0, step), (-step, -step), (step, step)):
+        if 0 <= top + dy:
+            layer.alpha_composite(legs, (dx, top + dy))
+    out = Image.new("RGBA", art.size)
+    out.alpha_composite(layer)
+    out.alpha_composite(art)
+    return out

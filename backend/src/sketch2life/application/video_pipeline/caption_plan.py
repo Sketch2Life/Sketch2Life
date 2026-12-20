@@ -241,13 +241,20 @@ def build_cues(
     return sorted(cues, key=lambda cue: (cue.start_ms, cue.end_ms))
 
 
+LAST_CUE_HOLD_MS = 3_500  # the last caption is held to the end when the voice stops this early
+
+
 def extend_short_cues(
-    cues: Sequence[Cue], *, duration_ms: int, min_ms: int = MIN_CUE_MS, max_cps: float | None = None
+    cues: Sequence[Cue], *, duration_ms: int, min_ms: int = MIN_CUE_MS, max_cps: float | None = None,
+    scene_ends_ms: Sequence[int] = (),
 ) -> list[Cue]:
     """Keep cues on screen long enough: at least ``min_ms`` and, when ``max_cps`` is given, long enough to read.
 
     The voice can be faster than a child reads (the live voice speaks about 17 characters a second), so a cue may stay
-    after its audio ends. It never passes the start of the next cue (minus a small gap) or the end of the video."""
+    after its audio ends. It never passes the start of the next cue (minus a small gap) or the end of the video.
+
+    With ``scene_ends_ms`` (the end of each scene) the last cue of a scene is held until its scene ends, so the
+    picture never shows a scene without the words that tell it."""
 
     result: list[Cue] = []
     for position, cue in enumerate(cues):
@@ -258,6 +265,11 @@ def extend_short_cues(
         end = cue.end_ms
         if end - cue.start_ms < needed:
             end = max(end, min(cue.start_ms + needed, limit))
+        scene_end = next((edge for edge in sorted(scene_ends_ms) if edge > cue.start_ms), None)
+        if scene_end is not None and end < scene_end:
+            end = max(end, min(scene_end, limit))
+        if position + 1 == len(cues) and 0 < duration_ms - end <= LAST_CUE_HOLD_MS:
+            end = duration_ms  # the last caption stays up to the end of the video
         result.append(Cue(cue.start_ms, end, cue.text, cue.lane, cue.speaker_ref))
     return result
 

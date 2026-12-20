@@ -8,12 +8,14 @@ from typing import TYPE_CHECKING, Final
 from sketch2life.domain.layer_moves import SETS_OFF, move_at
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.infrastructure.story_video.layers.core.bend import BIRD_WALK, BendingRig
+from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _SAFE,
     _SETTLE_MS,
     _TAUGHT,
     _ease,
 )
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.quadruped.rendering import (
     _DONE_STANDING,
 )
@@ -24,8 +26,10 @@ from sketch2life.infrastructure.story_video.layers.scene.verbs import PACES
 if TYPE_CHECKING:
     from PIL import Image
 
+    from sketch2life.infrastructure.story_video.layers.core.setting import Setting
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
+_SCENERY_AT: Final = 0.72  # where a person told to go to a painted-in thing stops (it looks right)
 _FLUTTER_ACTIONS: Final = ("enter", "cross", "go_to")
 _FLUTTER_WAY: Final = 0.08  # a shorter way is a hover, which already bobs
 _FLUTTER_RISE: Final = 0.07  # of the frame height, at the middle of the way
@@ -170,6 +174,89 @@ def _action_time(self: LayerRenderer, scene: LayerScene, ms: float) -> float:
     return last * (min(ms, end) - self._entry_end) / max(end - self._entry_end, 1.0)
 
 
+# of the picture's width: how far a boat sent across the lake sails on from where it lay
+_SAIL_RUN = 0.2
+_MOOR_FROM = 0.2  # of the picture's width: where a boat coming to the bank starts from
+_MOOR_AT = 0.47  # and where it rests by the pier (facing right; mirrored when it faces left)
+_MOOR_END = 0.7  # of the scene: it has stopped by then
+_ROLL_BACK: Final = 0.05  # of the picture's width: where a plane starts its take-off run
+_ROLL_ON: Final = 0.2  # ... how far on from the middle it is by the time it is up and away
+_LIFT_AT: Final = 0.3  # of the take-off scene: the wheels leave the runway at this moment
+_FLY_ON: Final = 0.08  # ... how much further a plane flying across the sky goes ahead
+_TOUCH_FROM: Final = 0.16  # ... how far behind its stop a plane is when it comes down
+_TOUCH_END: Final = 0.75  # of the scene: it has stopped rolling by then
+_ARRIVE_FROM = 0.55  # of the picture's width: how far behind its stop a train enters
+_ARRIVE_END = 0.7  # of the last scene: it has stopped by then
+_DRIFT = 0.05  # of the width: how far a running train goes ahead of, and behind, its place
+
+
+def _sail_x(self: LayerRenderer, scene: LayerScene, ms: float, setting: Setting) -> float:
+    """Where a boat is across the picture: it sails over the water when the words send it, and
+    comes in to rest by the pier when the scene is at the bank; else it floats where it is."""
+
+    side = -1 if setting.mirrored else 1  # the way the boat looks, so the way it sails
+    share = min(max(ms / max(1.0, self._last_ms(scene)), 0.0), 1.0)
+    if getattr(self, "_at_dock", False):
+        run = min(share / _MOOR_END, 1.0)
+        brake = 1.0 - (1.0 - run) ** 2  # fast at first, slower as it comes up to the pier
+        along = _MOOR_FROM + (_MOOR_AT - _MOOR_FROM) * brake
+    elif setting.stage.action in ("go_to", "cross") and not scene.reveal:
+        # It sails on from where it lay and is left where it ends: the next scene (a cut) finds
+        # it there, never jumped back to the middle.
+        if getattr(self, "_boat_scene", None) is not scene:
+            self._boat_scene, self._boat_from = scene, getattr(self, "_boat_to", 0.5)
+        along = self._boat_from + _SAIL_RUN * _ease(share)
+        self._boat_to = self._boat_from + _SAIL_RUN
+    else:
+        return 0.5 + side * (getattr(self, "_boat_to", 0.5) - 0.5)
+    return 0.5 + side * (along - 0.5)
+
+
+def _plane_x(self: LayerRenderer, scene: LayerScene, ms: float, action: str) -> float:
+    """Where a plane is across the picture: it rolls ahead down the runway before it is up,
+    goes on across the sky, and comes in from behind to stop where it lands."""
+
+    share = min(max(ms / max(1.0, self._last_ms(scene)), 0.0), 1.0)
+    if action == "rise":
+        run = min(share / _LIFT_AT, 1.0)  # it speeds up along the runway, then climbs away
+        ahead = -_ROLL_BACK + 0.14 * run * run + (_ROLL_ON - 0.09) * max(
+            (share - _LIFT_AT) / (1 - _LIFT_AT), 0.0)
+    elif action != "descend" and not scene.reveal and self._altitude(scene, ms) > 0.5:
+        ahead = _ROLL_ON - 0.1 + _FLY_ON * _ease(share)
+    elif action == "descend":
+        left = 1.0 - min(share / _TOUCH_END, 1.0)
+        ahead = -_TOUCH_FROM * left * left
+    else:
+        return 0.5
+    return 0.5 + (-1.0 if self._facing == "left" else 1.0) * ahead
+
+
+def plane_tilt(self: LayerRenderer, scene: LayerScene, ms: float, action: str) -> float:
+    """The plane's lean in degrees, positive turning it anticlockwise: the nose lifts as it
+    climbs, drops a little coming down, and the wings bank as it goes across the sky."""
+
+    share = min(max(ms / max(1.0, self._last_ms(scene)), 0.0), 1.0)
+    up = 1.0 if self._facing == "right" else -1.0  # the way a nose lifts
+    if action == "rise":
+        return up * 13 * math.sin(math.pi * min(max((share - 0.1) / 0.85, 0.0), 1.0))
+    if action == "descend":
+        nose_down = math.sin(math.pi * min(share / 0.5, 1.0))
+        flare = math.sin(math.pi * min(max((share - 0.5) / 0.27, 0.0), 1.0))
+        return up * (4 * flare - 7 * nose_down)
+    return 5 * math.sin(math.tau * (1.3 * share + 0.1)) + up * 2 * math.sin(math.tau * share)
+
+
+def _drift(self: LayerRenderer, scene: LayerScene, ms: float, setting: Setting) -> float:
+    """How far a train that is going somewhere has gone along the picture in this scene (positive
+    toward the way it faces): it starts a little behind its place and ends a little ahead of it,
+    so it is seen to travel and not only the scenery behind it."""
+
+    if not setting.travel or scene.is_last:
+        return 0.0
+    share = min(max(ms / max(1.0, self._last_ms(scene)), 0.0), 1.0)
+    return _DRIFT * (2.0 * _ease(share) - 1.0)
+
+
 def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, float]:
     """The staged path, starting where the preceding scene left the drawing."""
     setting = self._setting
@@ -178,15 +265,41 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
         if self._family in ("boat", "swim"):
             dock = self._family == "boat" and self.boat_load[0]
             near = .07 * _ease(ms / min(1_100, max(1, self._last_ms(scene)))) if dock else 0.0
-            held = _swim_hold(self)
+            held = _swim_hold(self, scene, ms)
             if held is not None:
                 return held, self._water_y
+            if self._family == "boat":
+                return _sail_x(self, scene, ms, setting) - near, self._water_y
             return .5 - near, self._water_y
         ground = setting.backdrop.ground_y
         if self.taxis:
             high = max(.49, self._subject.height / self.size[1] + .10)
             amount = self._altitude(scene, ms)
-            return .5, ground + (high - ground) * amount
+            action = "stay" if setting is None else setting.stage.action
+            share = min(max(ms / max(1.0, self._last_ms(scene)), 0.0), 1.0)
+            wave = .025 * math.sin(math.tau * share) if amount >= 1.0 and action != "rise" else 0.0
+            return _plane_x(self, scene, ms, action), ground + (high - ground) * amount - wave
+        if self.train and self.wagons:
+            # The whole train (engine and its wagons) is centred in the picture, not the engine.
+            consist = rig_motion.consist_of(self)
+            if consist is not None:
+                side = 1 if self._facing == "left" else -1
+                centre = .5 - side * (consist.reach / (2 * self.size[0])
+                                      + _drift(self, scene, ms, setting))
+                if scene.is_last:  # it rolls in from behind and brakes to a stop where it goes
+                    stop = max(1.0, _ARRIVE_END * scene.duration_ms)
+                    left = 1.0 - min(max(ms / stop, 0.0), 1.0)
+                    centre += side * _ARRIVE_FROM * left * left
+                return centre, ground
+            # Library wagons behind the engine: the engine sits a little ahead of the middle
+            # and, in the last scene, rolls in and brakes to a stop all the same.
+            side = 1 if self._facing == "left" else -1
+            centre = .5 - side * (.12 + _drift(self, scene, ms, setting))
+            if scene.is_last:
+                stop = max(1.0, _ARRIVE_END * scene.duration_ms)
+                left = 1.0 - min(max(ms / stop, 0.0), 1.0)
+                centre += side * _ARRIVE_FROM * left * left
+            return centre, ground
         return .5, ground
     if self._family == "wings" and not self._bird and setting.stage.action == "land_on":
         return self._path(scene, ms)
@@ -235,6 +348,11 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
         if self._perch_margin:
             settle = min(settle, max(1, self._last_ms(scene) * .45))
         base += (previous_base - start_base) * (1 - _ease(ms / settle))
+    if (self._walking_bird and setting.stage.action == "cross" and self._start_at is None
+            and not self._goes_home and current_subject() in rig_motion.AUTO_BIRD_SUBJECTS):
+        # A ground fowl steps out into the yard: it comes in from beyond the edge it faces away
+        # from and walks to its place, it is not found standing there.
+        first = 1.0 + half_width if setting.mirrored else -half_width
     home = next((t for t in setting.things if kind_of(t.name) == "home"), None)
     if home is not None and self._walking_bird and not self._goes_home:
         # It keeps clear of its home, with room for its food between them; where it comes
@@ -257,6 +375,10 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
             last = min(max((there + bounds[2]) / self.size[0] + room, margin), 1 - margin)
         else:
             last = min(max((there + bounds[0]) / self.size[0] - room, margin), 1 - margin)
+    if (self._walking_bird and setting.stage.action == "cross" and self._start_at is None
+            and not self._goes_home and current_subject() in rig_motion.AUTO_BIRD_SUBJECTS):
+        # The step out into the yard is a clear walk, well into the picture, not a few paces.
+        last = 0.62 if setting.mirrored else 0.38
     if (self._family == "wings" and not self._bird and abs(last - first) > _FLUTTER_WAY
             and setting.stage.action in _FLUTTER_ACTIONS):
         # A butterfly does not slide along a line: it rises over the way and dips twice,
@@ -294,6 +416,7 @@ def _beside_things(
         bounds = thing.picture.getchannel("A").getbbox()
         if (bounds is None or thing.name == touched or thing.anchored
                 or thing.eaten is not None  # food is served where it stands
+                or (self._goes_home and thing.doorway is not None)  # its way goes in
                 # One that walks goes onto or past a thing lying on the ground; wheels stop at
                 # it, and so does a person going to it ("tới bên vũng nước") and one that goes
                 # to do something at it standing (drink at the water).
@@ -422,12 +545,18 @@ def _path(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, flo
         visit = _swim_visit(self, scene, ms)
         if visit is not None:
             return visit
+    goal = setting.goal
+    if (goal is None and self._family == "person" and setting.stage.action == "go_to"
+            and current_subject() in rig_motion.PROFESSIONS):
+        # What a person goes to is often painted into the picture itself (a flower in the meadow),
+        # not a prop with a place: it walks on towards the far side it faces, and stops there.
+        goal = (_SCENERY_AT, setting.backdrop.ground_y)
     x, base, depth = move_at(
         setting.stage.action,
         ms / max(self._last_ms(scene), 1.0),
         grounded=self._on_ground,
         ground=setting.backdrop.ground_y,
-        goal=setting.goal,
+        goal=goal,
         after=self._after,
         near=setting.painted,
     )
@@ -492,14 +621,9 @@ def _swim_visit(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[floa
     moved = 0 if prop.anchored else setting.shift(progress)
     ink = _ink(prop.picture)
     centre = (prop.corner[0] + moved + (ink[0] + ink[2]) / 2) / width
-    half = (ink[2] - ink[0]) / (2 * width)
     way = -1 if centre < .5 else 1  # the way it swims across the picture
     # The swimmer's nose is the end of its drawing in the way it swims.
-    body = _ink(self._subject)
-    front = ((body[2] if way > 0 else body[0]) - self._subject.width / 2) / width
-    target = centre - way * half - front - way * _NOSE_GAP
-    low, high = _subject_room(self, body, width)
-    target = min(max(target, low), high)
+    target, low, high = _beside_x(self, prop, progress)
     # The far side, whole in the picture: where it also keeps its place while it rests
     # (``_swim_hold``), so a swim that follows a rest starts where the rest left it.
     start = high - _SWIM_DRIFT if way < 0 else low + _SWIM_DRIFT
@@ -523,7 +647,28 @@ def _swim_visit(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[floa
     return x, base  # the things are already laid out the way the scene faces
 
 
-def _swim_hold(self: LayerRenderer) -> float | None:
+def _beside_x(self: LayerRenderer, prop, progress: float) -> tuple[float, float, float]:
+    """Where a swimmer's middle is when its nose stands just short of ``prop``'s near edge,
+    and the room it has between the picture's sides (all as shares of the width)."""
+
+    setting = self._setting
+    assert setting is not None
+    width = self.size[0]
+    moved = 0 if prop.anchored else setting.shift(progress)
+    ink = _ink(prop.picture)
+    centre = (prop.corner[0] + moved + (ink[0] + ink[2]) / 2) / width
+    half = (ink[2] - ink[0]) / (2 * width)
+    way = -1 if centre < .5 else 1
+    body = _ink(self._subject)
+    front = ((body[2] if way > 0 else body[0]) - self._subject.width / 2) / width
+    target = centre - way * half - front - way * _NOSE_GAP
+    low, high = _subject_room(self, body, width)
+    return min(max(target, low), high), low, high
+
+
+def _swim_hold(
+    self: LayerRenderer, scene: LayerScene | None = None, ms: float = 0.0,
+) -> float | None:
     """Where a swimmer keeps its place while a thing of the story stands in the picture and no
     words send it there: at the far side from the thing, whole in the picture, with the thing
     ahead of it. A swim to the thing in the next scene starts from the same place.
@@ -532,6 +677,11 @@ def _swim_hold(self: LayerRenderer) -> float | None:
     setting = self._setting
     if self._family != "swim" or setting is None or self._water_bounds is None:
         return None
+    if setting.beside is not None and scene is not None:
+        # The scene before sent it to this thing: it stays beside it.
+        near = next((t for t in setting.things if t.name == setting.beside), None)
+        if near is not None:
+            return _beside_x(self, near, ms / max(self._last_ms(scene), 1.0))[0]
     prop = next((t for t in setting.things if not t.anchored and t.kept_clear), None)
     if prop is None:
         return None

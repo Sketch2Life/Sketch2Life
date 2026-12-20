@@ -10,10 +10,14 @@ more, within the cost cap. Over the cap, or on any failure, there is no design a
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
 from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any, Final
 
+from PIL import Image
+
+from . import board
 from .client import RetryablePaintingError
 from .guard import Adapter
 from .painter import as_png
@@ -166,6 +170,12 @@ _KEEP: Final = (
     "improve or restyle it and add nothing that is not drawn: no shading, joints, wrinkles, "
     "nails, solid fills or smooth lines. "
 )
+_KEEP_SHEET: Final = (
+    "Keep the picture's own drawing: the same pencil and crayon strokes, the same outlines, "
+    "proportions, leg and foot shapes, face, colours and markings. Do not improve or restyle it "
+    "and add nothing that is not drawn: no shading, joints, wrinkles, nails, solid fills or "
+    "smooth lines. "
+)
 _PAGE: Final = (
     "Plain pure white background, no text, no labels, no borders, no ground line, no shadow."
 )
@@ -183,15 +193,37 @@ MODEL_SHEET: Final = (
 )
 SHEET_SHAPES: Final = {
     "turnaround": (1, 5), "states": (1, 3), "motion": (2, 4), "drink": (1, 1),
-    "swim": (2, 4), "flap": (1, 4), "rock": (1, 4), "bank": (1, 4),
+    "swim": (2, 4), "flap": (1, 4), "rock": (1, 4), "bank": (1, 4), "gear": (1, 3),
+    "side": (1, 1), "smoke": (1, 2),
 }
+GEAR_WORDS: Final = (
+    'The picture is a toy aeroplane in side view, drawn in clean pencil-crayon lines with '
+    'light hatching. Draw the same aeroplane with its landing gear put down, on one page as '
+    'one row of three figures, left to right, all in true side view facing left, the same '
+    'size, with a wide empty white space between them: 1) standing level on the ground; 2) '
+    'coming in to land, nose raised a little; 3) just touching down, nose level. Landing gear '
+    'of every figure has exactly TWO wheels in total: one small nose wheel on a short strut '
+    'under the nose, and ONE bigger main wheel whose thick strut is fixed to the underside of '
+    'the wing itself, about halfway along the wing, so that the wing is clearly drawn above '
+    "the strut and the strut starts on the wing's lower surface and does NOT touch the body "
+    'of the aeroplane. The main wheel hangs below the wing, clearly apart from the body, '
+    'never on the belly. Never draw a second main wheel. The wheels are fat dark navy tyres '
+    'with small light-grey hubs. In figures 1 and 3 both wheels touch exactly the same ground '
+    "level. Keep the picture's aeroplane exactly: same colours, same clean soft lines and "
+    'light hatching, same shapes, windows, wings and tail. Do not add shading, sky, runway or '
+    'people. Redraw by hand, do not trace or copy. Number them 1, 2, 3 under the figures. '
+    'Plain pure white background, no paper texture, no other text, no borders, no ground '
+    'line, no shadow. Make the picture 21:9.'
+)
 # The subjects that are no walker, each with the one motion sheet asked after its model. Code
 # moves them first (the body wave, the bob, the tilt); a sheet's frames are played only where
 # code has nothing to move, and only when every frame is faithful to the model.
 SUBJECT_MOTION: Final = {
-    "swimmer": "swim", "bird": "flap", "vessel": "rock", "aircraft": "bank",
+    "swimmer": "swim", "fish": "swim", "bird": "flap", "vessel": "rock", "aircraft": "bank",
+    "bicycle": "rock",
 }
-_MADE: Final = frozenset({"vessel", "aircraft"})  # a made thing, drawn with its own turnaround
+# A made thing, drawn with its own turnaround.
+_MADE: Final = frozenset({"vessel", "aircraft", "bicycle"})
 _CELLS: Final = (
     "Make a strict grid of equal cells with one whole figure centred in each, all drawn at the "
     "same size, figures never touching each other. "
@@ -228,15 +260,97 @@ _SUBJECT_WORDS: Final = {
         "little, coming down. Wings, windows and every part stay the same in all four. "
     ),
 }
+# A steam train is drawn in two boards. Stage 1 comes from the child's picture: its turnaround and
+# two smoke states. The side view that comes back from it is often a copy of the child's own
+# side view, but its three-quarter front is a fresh drawing; stage 2 is drawn from that figure
+# alone and gives a true fresh side view with the two smoke states.
+TRAIN_BOARD_WORDS: Final = (
+    "The picture is a character from a child's drawing. Draw its character board on one page "
+    "as exactly two horizontal bands, one under the other, with a wide empty white space "
+    "between them, the whole page filled evenly, none cut off. Band 1: its turnaround, five "
+    "figures in one row, left to right: straight from the front; three-quarter front; true "
+    "side view facing left; three-quarter rear; straight from behind. Band 2: two figures in "
+    "one row, left to right: 1) a small puff of grey smoke rising from the chimney; 2) a big "
+    "round cloud of grey smoke rising from the chimney. Both in exact side view facing left, "
+    "the same size and build as the side view in band 1, all wheels visible on one level. "
+    "Inside a band every figure is centred in an equal cell, all drawn at the same size, feet "
+    "on the same level, never touching each other. All figures on the page share exactly one "
+    "crayon style: the same stroke texture, line weight, scribble density and colour; only "
+    "the view or pose changes. Draw every figure fresh in that style, so none looks pasted "
+    "from the picture and none is cleaner, lighter or smoother than another. Every figure "
+    "keeps the child's own drawing: the same rough wax-crayon scribbles with white gaps, "
+    "wobbly outlines, proportions, leg and foot shapes, face, colours and markings. Keep the "
+    "uneven, wobbly look: do not tidy, smooth or neaten it, do not make it cuter, rounder or "
+    "more cartoon-like, do not add fur detail or fine lines the child did not draw. But do "
+    "not trace or copy the picture's strokes: redraw every figure by hand with new strokes, "
+    "as if the same child drew it again from memory, so the strokes fall in new places and "
+    "the outline wobbles a little differently (about 45% of it differs from the picture and "
+    "about 55% stays true to it); a child must believe they drew every figure themselves. "
+    "Fill every body, in every view and pose, with the child's own scribble: the same loose "
+    "criss-cross strokes, the same direction and spacing, the same white gaps between them, "
+    "like the child's colouring of the first picture; never a smooth blend, gradient or soft "
+    "shading, and no shadow on the ground. The picture is already a plain side view, so "
+    "figures 3, 6 and 7 are the ones most likely to come out as a copy of it: do NOT "
+    "reproduce the picture's side view. Draw figures 3, 6 and 7 as a fresh side view of the "
+    "same train, tilted a little (seen from slightly above, front end a touch nearer), with "
+    "every wheel, spoke, window and scribble redrawn in new places, the smoke puffs in new "
+    "shapes, so no part of them can be laid over the picture and match; the colours, parts "
+    "and wobbly look stay the same. Number the figures: a small plain digit in black pencil, "
+    "about one twentieth of a figure's height, written close under the feet of each figure, "
+    "centred below it and clear of it: 1 to 5 under band 1 from left to right, then 6 and 7 "
+    "under band 2 from left to right. Plain pure white background, no other text or labels, "
+    "no borders, no ground line. Make the picture square, 1:1."
+)
+TRAIN_SIDE_WORDS: Final = (
+    "The picture is a toy steam train drawn in crayon, seen from the front-left (three-quarter "
+    "view). Draw its side views on one page as exactly two horizontal bands, one under the "
+    "other, with a wide empty white space between them, nothing cut off. Band 1: one figure, "
+    "centred: the same train in true side view facing left, all wheels on one level, drawn "
+    "fresh. Band 2: two figures in one row: 1) the same side view with a small puff of grey "
+    "smoke rising from the chimney; 2) the same side view with a big round cloud of grey smoke "
+    "rising from the chimney. All three figures have the same size and build and are centred "
+    "in equal cells, never touching. Keep the picture's own crayon drawing: the same colours, "
+    "the same rough wax-crayon criss-cross scribble with white gaps, the same wobbly outlines; "
+    "do not tidy, smooth, shade or add detail. Redraw the side view by hand with new strokes, "
+    "do not copy the picture: it is a different view, so every part falls in a new place. "
+    "Number them: a small plain black pencil digit close under each figure, 1 under band 1, "
+    "then 2 and 3 under band 2. Plain pure white background, no other text, no borders, no "
+    "ground line, no shadow. Make the picture square, 1:1."
+)
+# The two boards of a train, in order: the sheet's name, its fixed words and its aspect.
+TRAIN_STAGES: Final = (
+    ("board", TRAIN_BOARD_WORDS, "1:1"),
+    ("side", TRAIN_SIDE_WORDS, "1:1"),
+)
+
 STATE_NAMES: Final = {
     "animal": ("stand", "ears", "trunk"),
     "person": ("stand", "wave", "smile"),
 }
+# Band 2 of a living character's board: the two poses that are not the plain standing side
+# view (that one is the third figure of band 1 and is added to the states row by code).
+_PAIR_WORDS: Final = {
+    "animal": (
+        "1) both ears flung wide open like two open wings, held out far from the head, each "
+        "ear twice as big as when standing and wider than the head (a small-eared animal: "
+        "ears perked straight up and mouth a little open); 2) trunk raised high, or if it has "
+        "no trunk, head raised high. Both in true side view facing left, the same size and "
+        "build as the side view in band 1: body AND head both in true profile (one eye, one "
+        "ear showing), never a face turned toward the viewer."
+    ),
+    "person": (
+        "1) seen from the front, one hand raised high waving; 2) seen from the front, "
+        "smiling broadly."
+    ),
+}
 _STATE_WORDS: Final = {
     "animal": (
-        "1) standing still; 2) both ears spread wide open, clearly far bigger than when "
-        "standing; 3) trunk raised high, or if it has no "
-        "trunk, head raised. All three in true side view facing left."
+        "1) standing still; 2) both ears flung wide open like two open wings, held out far "
+        "from the head, each ear twice as big as when standing and wider than the head (a "
+        "small-eared animal: ears perked straight up and mouth a little open); "
+        "3) trunk raised high, or if it has no trunk, head raised high. All three in true "
+        "side view facing left, the same size as in 1): body AND head both in true "
+        "profile (one eye, one ear showing), never a face turned toward the viewer."
     ),
     "person": (
         "1) standing still in true side view facing left; 2) seen from the front, one hand "
@@ -245,13 +359,45 @@ _STATE_WORDS: Final = {
 }
 
 
+# Band 3 of a made thing's board: the four frames of its own motion sheet.
+_MADE_STATES: Final = {
+    "vessel": (
+        "1) level; 2) its front tipped up a little; 3) level; 4) its back tipped up a little "
+        "(rocking on a wave). Sails, flags and every part stay the same in all four."
+    ),
+    "aircraft": (
+        "1) level; 2) its nose raised a little, climbing; 3) level; 4) its nose lowered a "
+        "little, coming down (in flight). Wings, windows and every part stay the same in all four."
+    ),
+    "bicycle": board.BICYCLE_STATES,
+}
+# A made thing whose motion is not the vessel's rocking on a wave: the words of its own sheet.
+_KIND_MOTION_WORDS: Final = {
+    "bicycle": (
+        "Draw it riding over a bump: four frames in one row, left to right, in true side "
+        "view facing left: " + board.BICYCLE_STATES + " "
+    ),
+}
+
+
 # What tells a person's eight frames apart. Without it the second step comes back as a copy of
 # the first.
 _WALK_WORDS: Final = {
     "animal": (
-        "No two frames may look alike and the second row is never a copy of the first: in frames "
-        "1 to 4 the near front leg and the far hind leg reach forward; in frames 5 to 8 the far "
-        "front leg and the near hind leg reach forward, so the other legs are in front. "
+        "No two frames may look alike: in frames 1 and 5 the legs are stretched far apart, about "
+        "half a body length between front and back feet; in frames 2 and 6 they are close "
+        "together under the body. Frame by frame: 1) long stride, near front leg and far "
+        "hind leg reach far forward, the other two legs stretched back; 2) body lowest, all four "
+        "feet near the ground, legs bunched under the body; 3) the near front leg lifted and "
+        "bent, the far hind leg planted straight, body highest; 4) near front leg and far hind "
+        "leg stretched forward again, the other two reaching back; 5) long stride with the "
+        "other pair: far front leg and near hind leg reach far forward; 6) body lowest, legs "
+        "bunched, the far front foot lifting; 7) the far front leg lifted and bent, the near "
+        "hind leg planted straight; 8) far front leg and near hind leg stretched forward, tail "
+        "and ears swung the other way. The second row is never a copy of the first: in every "
+        "frame of row two each leg stands where the opposite leg of the same frame in row one "
+        "stood, so frame 5 is the mirror of frame 1 in its leg positions, 6 of 2, 7 of 3, "
+        "8 of 4. The body stays as long as in the picture and the head the same size against it. "
     ),
     "person": (
         "No two frames may look alike. 1) long stride, near leg forward on its heel, near arm "
@@ -295,12 +441,13 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
     """Each sheet after the model, as its name, aspect and fixed words."""
 
     if kind in SUBJECT_MOTION:
-        keep = _KEEP_MADE if kind in _MADE else _MATCH + _KEEP
+        keep = _KEEP_MADE if kind in _MADE else _MATCH + _KEEP_SHEET
         motion = SUBJECT_MOTION[kind]
+        move = _KIND_MOTION_WORDS.get(kind, _SUBJECT_WORDS[motion])
         found = {
             motion: (
                 "16:9" if SHEET_SHAPES[motion][0] > 1 else "21:9",
-                _OF + _SUBJECT_WORDS[motion] + _CELLS + keep + _PAGE,
+                _OF + move + _CELLS + keep + _PAGE,
             ),
         }
         if kind in _MADE:  # its other sides, for the turns of a journey
@@ -310,18 +457,20 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
                 "from the front; three-quarter front; true side view facing left; "
                 "three-quarter rear; straight from behind. " + _CELLS + keep + _PAGE,
             )
+        if kind == "aircraft":
+            found["gear"] = ("21:9", GEAR_WORDS)
         return found
     sheets = {
         "turnaround": (
             "21:9",
             _OF + "Draw its turnaround, five figures in one row, left to right: straight from "
             "the front; three-quarter front; true side view facing left; three-quarter rear; "
-            "straight from behind. " + _GRID + _MATCH + _KEEP + _PAGE,
+            "straight from behind. " + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
         ),
         "states": (
             "21:9",
             _OF + "Draw three figures in one row, left to right: " + _STATE_WORDS[kind] + " "
-            + _GRID + _MATCH + _KEEP + _PAGE,
+            + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
         ),
         "motion": (
             "16:9",
@@ -333,14 +482,18 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
             "same scribble strokes with a rough broken edge and the same foot shapes and fill. No "
             "clean outline round a leg, no toes, no knees. Legs never spread wide or cross each "
             "other: each step is a short natural stride. " + _WALK_WORDS[kind] + _GRID
-            + _MATCH + _KEEP + _PAGE,
+            + _MATCH + _KEEP_SHEET + _PAGE,
         ),
     }
     if kind == "animal":  # the trunk at the mouth, a pose no frame of the others draws
         sheets["drink"] = (
             "1:1",
-            _OF + "Draw it once in true side view facing left, standing, its trunk curled "
-            "down and under with the tip in its mouth, as when drinking. " + _KEEP + _PAGE,
+            _OF + "Draw it once in true side view facing left, standing, drinking. If it has "
+            "a trunk, the trunk is curled down and under with its tip in the mouth. If it has "
+            "no trunk, do NOT give it one: the head is lowered with the nose down close to the "
+            "ground and the mouth a little open, as when lapping water or sniffing the ground. "
+            "Nothing else about the body changes. "
+            + _KEEP_SHEET + _PAGE,
         )
     return sheets
 
@@ -362,24 +515,69 @@ JOINTS: Final = (
 )
 
 
+def _aircraft_model(turnaround: bytes, model: bytes) -> bytes:
+    row = Image.open(io.BytesIO(turnaround))
+    side = board._side_view(board._erase_numbers(row, 5))
+    size = Image.open(io.BytesIO(model)).size
+    clean = Image.open(io.BytesIO(side)).resize(size, Image.Resampling.LANCZOS)
+    out = io.BytesIO()
+    clean.save(out, format="PNG")
+    return out.getvalue()
+
+
 class GeminiDrawingDesigner(Adapter):
+    one_board = False  # True: model + turnaround + states come from one picture, not three
+
     def sheets(
         self, cut_png: bytes, *, kind: str,
         accept: Callable[[str, bytes], bool] = lambda name, found: True,
+        skip: frozenset[str] = frozenset(),
     ) -> dict[str, bytes]:
         """The character sheet of a living subject: the model, then the sheets drawn from it.
-        Empty without a model; any other sheet that fails is left out."""
+        Empty without a model; any other sheet that fails is left out. The sheets named in
+        ``skip`` are never asked for (a subject whose motion is worked out by code)."""
 
         run = "sheet-" + hashlib.sha256(cut_png).hexdigest()[:32]
+        if kind == "train":
+            return self._train_sheets(cut_png, run, accept)
+        if self.one_board and (kind in _STATE_WORDS or kind in _MADE_STATES or kind == "fish"):
+            if kind == "bicycle":
+                whole = self._bicycle_board(cut_png, run, accept)
+            elif kind == "fish":
+                # The owner's fish board is the whole of the paid work: two calls, never more.
+                return self._fish_board(cut_png, run, accept)
+            else:
+                whole = self._board_all(cut_png, kind, run, accept)
+            if "model" in whole:  # one call drew the model, turnaround and states; the rest follow
+                found = {name: data for name, data in whole.items() if name not in skip}
+                for name, (aspect, words) in sheet_instructions(kind).items():
+                    if name in found or name in skip:
+                        continue
+                    picture = self._sheet(found["model"], name, words, aspect, run, accept)
+                    if picture is not None:
+                        found[name] = picture
+                return found
         name, aspect, words = MODEL_SHEET
         model = self._sheet(cut_png, name, words, aspect, run, accept)
         if model is None:
             return {}
         found = {name: model}
+        if self.one_board and kind in _STATE_WORDS:
+            found.update({name: data for name, data in self._board(model, kind, run, accept).items()
+                          if name not in skip})
         for name, (aspect, words) in sheet_instructions(kind).items():
+            if name in found or name in skip:
+                continue
             picture = self._sheet(model, name, words, aspect, run, accept)
             if picture is not None:
                 found[name] = picture
+                if kind == "aircraft" and name == "turnaround":
+                    clean = _aircraft_model(picture, model)
+                    if not accept("model", clean):
+                        return {}
+                    model = found["model"] = clean
+            elif kind == "aircraft" and name == "turnaround":
+                return {}
         return found
 
     def person(
@@ -429,11 +627,158 @@ class GeminiDrawingDesigner(Adapter):
             _LOG.warning("gemini_joints_unavailable")
             return None
 
+    def _train_sheets(
+        self, cut_png: bytes, run: str, accept: Callable[[str, bytes], bool],
+    ) -> dict[str, bytes]:
+        """A train's sheets from two boards. Board 1 (from the child's picture) gives the
+        turnaround; board 2 (from its three-quarter front alone) gives a fresh side view, the
+        ``model``, and the ``smoke`` sheet of its two smoke states. When board 2 fails the side
+        view of board 1 is the model, so the video never shows the child's strokes."""
+
+        (_one, first_words, aspect), (_two, side_words, _aspect) = TRAIN_STAGES
+        first = self._sheet(
+            cut_png, "board", first_words, aspect, run, lambda _name, found: (
+                board.split_all(found) is not None and 2 not in board.traced_figures(
+                    found, cut_png)),
+        )
+        cut = board.split_all(first) if first is not None else None
+        if cut is None:
+            return {}
+        found: dict[str, bytes] = {}
+        if accept("turnaround", cut["turnaround"]):
+            found["turnaround"] = cut["turnaround"]
+        stage_two = board.figure_png(cut["turnaround"], 1, 5)
+        second = self._sheet(
+            stage_two, "side", side_words, aspect, run + "-side", lambda _name, picture: (
+                (side := board.split_side(picture)) is not None
+                and accept("model", side["model"])),
+        )
+        side = board.split_side(second) if second is not None else None
+        if side is not None:
+            found["model"] = side["model"]
+            if accept("smoke", side["smoke"]):
+                found["smoke"] = side["smoke"]
+        else:
+            _LOG.warning("gemini_train_side_fallback")
+            if not accept("model", cut["model"]):
+                return {}
+            found["model"] = cut["model"]
+        return found
+
+    def _bicycle_board(
+        self, cut_png: bytes, run: str, accept: Callable[[str, bytes], bool],
+    ) -> dict[str, bytes]:
+        """A bicycle's model, turnaround and motion sheets from the owner's two-call board:
+        call 1 draws two numbered bands (the turnaround, figures 1 to 5, and four poses,
+        figures 6 to 9), call 2 (an edit) redraws 3 and 6 to 9 as a clearly different bicycle
+        and keeps 1, 2, 4, 5. Two paid calls at most, never more. A call 2 that fails or does
+        not cut into the two bands leaves the board of call 1, which is already a whole board.
+        The model is the side view, figure 3."""
+
+        def cuts(found: bytes) -> bool:
+            return board.split_bicycle(found) is not None
+
+        picture = self._sheet(
+            cut_png, "board", board.BICYCLE_BOARD_WORDS, board.BOARD_ALL_ASPECT, run,
+            lambda _name, found: cuts(found), attempts=1,  # one paid call, never a retry
+        )
+        if picture is None:
+            return {}
+        edited = self._sheet(
+            picture, "board-redraw", board.BICYCLE_REDRAW_WORDS, board.BOARD_ALL_ASPECT,
+            run + "-redraw", lambda _name, found: cuts(found), attempts=1,
+        )
+        if edited is None:
+            _LOG.warning("gemini_bicycle_board_redraw_kept_first_board")
+        else:
+            picture = edited
+        cut = board.split_bicycle(picture)
+        if cut is None:
+            return {}
+        cut[SUBJECT_MOTION["bicycle"]] = cut.pop("states")
+        if not all(accept(name, sheet) for name, sheet in cut.items()):
+            return {}
+        return cut
+
+    def _fish_board(
+        self, cut_png: bytes, run: str, accept: Callable[[str, bytes], bool],
+    ) -> dict[str, bytes]:
+        """A swimmer's model, turnaround and states from the owner's two-call fish board: call 1
+        draws two numbered bands (five views, figures 1 to 5, and two poses, figures 6 and 7),
+        call 2 (an edit) redraws figure 3, the side view that is the model, and keeps the rest.
+        Two paid calls at most. A call 2 that fails or does not cut into the two bands leaves the
+        board of call 1, which is already a whole board (the bicycle board's pattern). Band 1
+        is the turnaround, the side view (figure 3) the model, the states row the side view with
+        the two poses."""
+
+        def cuts(found: bytes) -> bool:
+            return board.split_all(found) is not None
+
+        picture = self._sheet(
+            cut_png, "board", board.FISH_BOARD_WORDS, board.BOARD_ALL_ASPECT, run,
+            lambda _name, found: cuts(found), attempts=1,  # one paid call, never a retry
+        )
+        if picture is None:
+            return {}
+        edited = self._sheet(
+            picture, "board-redraw", board.FISH_REDRAW_WORDS, board.BOARD_ALL_ASPECT,
+            run + "-redraw", lambda _name, found: cuts(found), attempts=1,
+        )
+        if edited is None:
+            _LOG.warning("gemini_fish_board_redraw_kept_first_board")
+        else:
+            picture = edited
+        cut = board.split_all(picture)
+        if cut is None or not all(accept(name, sheet) for name, sheet in cut.items()):
+            return {}
+        return cut
+
+    def _board_all(
+        self, cut_png: bytes, kind: str, run: str, accept: Callable[[str, bytes], bool],
+    ) -> dict[str, bytes]:
+        """The model, turnaround and states sheets cut from ONE picture drawn from the cut-out
+        (one Gemini call instead of three). Empty when the picture has not the bands asked
+        (two for a living character, three for a made thing) or a cut is not accepted: the caller then asks the sheets one by one."""
+
+        made = kind in _MADE_STATES
+        words = board.board_all_words(
+            _MADE_STATES[kind] if made else _PAIR_WORDS[kind], made=made)
+        picture = self._sheet(
+            cut_png, "board", words, board.BOARD_ALL_ASPECT, run, lambda _name, found: (
+                board.split_all(found, made=made) is not None
+                and (made or not board.traced_figures(found, cut_png))),
+        )
+        cut = board.split_all(picture, made=made) if picture is not None else None
+        if cut is not None and kind == "aircraft":
+            cut["model"] = _aircraft_model(cut["turnaround"], cut["model"])
+        if cut is not None and made:  # band 3 is the thing's own motion sheet
+            cut[SUBJECT_MOTION[kind]] = cut.pop("states")
+        if cut is None or not all(accept(name, sheet) for name, sheet in cut.items()):
+            return {}
+        return cut
+
+    def _board(
+        self, model: bytes, kind: str, run: str, accept: Callable[[str, bytes], bool],
+    ) -> dict[str, bytes]:
+        """The turnaround, states and walk sheets cut from ONE picture (one Gemini call instead
+        of three). Empty when the picture has not exactly four bands or a cut is not accepted:
+        the caller then asks for the missing sheets one by one."""
+
+        words = board.board_words(_STATE_WORDS[kind], _WALK_WORDS[kind])
+        picture = self._sheet(
+            model, "board", words, board.BOARD_ASPECT, run, lambda _name, found: (
+                board.split(found) is not None),
+        )
+        cut = board.split(picture) if picture is not None else None
+        if cut is None:
+            return {}
+        return {name: sheet for name, sheet in cut.items() if accept(name, sheet)}
+
     def _sheet(
         self, source: bytes, name: str, words: str, aspect: str, run: str,
-        accept: Callable[[str, bytes], bool],
+        accept: Callable[[str, bytes], bool], attempts: int = ATTEMPTS,
     ) -> bytes | None:
-        for attempt in range(ATTEMPTS):
+        for attempt in range(attempts):
             try:
                 picture = as_png(*self.client.redraw(
                     source, words, run=run, aspect=aspect,
@@ -576,6 +921,7 @@ class GeminiRideScenery(Adapter):
 
 __all__ = [
     "ATTEMPTS", "INSTRUCTION", "LIVING_INSTRUCTION", "LIVING_VIEWS", "SCENERY", "VIEWS",
-    "SHEET_SHAPES", "STATE_NAMES", "SUBJECT_MOTION", "GeminiDrawingDesigner", "GeminiRideScenery",
+    "SHEET_SHAPES", "STATE_NAMES", "SUBJECT_MOTION", "TRAIN_BOARD_WORDS", "TRAIN_SIDE_WORDS",
+    "TRAIN_STAGES", "GeminiDrawingDesigner", "GeminiRideScenery",
     "sheet_instructions",
 ]

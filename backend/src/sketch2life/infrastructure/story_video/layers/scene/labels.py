@@ -320,7 +320,17 @@ def _label_landmark(
             rect[0] < subject[2] and rect[2] > subject[0]
             and rect[1] < subject[3] and rect[3] > subject[1]
         )
-        options.append(((overlaps, below, covered, length), rect, start, (left - x, top - y)))
+        busy = 0
+        shown = self._shown_picture
+        if not tag and shown is not None:
+            # A part's word keeps off dark pencil work in the scene (a pole, a lamp) when it can.
+            patch = shown.crop(tuple(round(v) for v in rect)).convert("L")
+            busy = round(10 * sum(patch.histogram()[:100]) / max(1, patch.width * patch.height))
+        # What is worn is named on the right of the wearer when that is as clear as the left.
+        lean = int(text in _WORN_ON and (rect[0] + rect[2]) / 2 < x)
+        options.append(
+            ((overlaps, below, covered, busy, lean, length), rect, start, (left - x, top - y))
+        )
 
     # A part's word stays in its spot while the drawing there stays clear of it: a rocking vessel
     # must not make it hop from one side to the other.
@@ -457,6 +467,8 @@ def _part_pill(
         on_right = self.size[0] - subject[2] >= subject[0]
         # A worn thing's word stands close by the part that wears it, not out at the box's edge.
         reach = 0.16 * (subject[3] - subject[1])
+        if self.size[0] - (x + reach + pad) >= w:  # the right of the dot is free: use it
+            on_right = True
         side_x = x + reach + pad if on_right else x - reach - pad - w
         free = self._inside_picture((side_x, y - h / 2, side_x + w, y + h / 2))
         spot = 1 if on_right else 2

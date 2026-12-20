@@ -3,12 +3,7 @@
 from __future__ import annotations
 
 import re
-from functools import lru_cache
 
-import numpy as np
-from PIL import Image, ImageDraw
-
-from sketch2life.infrastructure.story_video.layers.core.crayon import stroke
 from sketch2life.infrastructure.story_video.layers.core.render_shared import _ease
 
 _LANDING = re.compile(r"\b(hạ cánh|tiếp đất|đáp (?:xuống|ở)|chạm đường băng|lands?|landing|touches down)\b")
@@ -43,54 +38,7 @@ def altitude(place: str, action: str, ms: float, duration: float) -> float:
     """Flight height as a share of the rise from runway to cruising level."""
     share = ms / max(duration, 1)
     if action == "rise":
-        return _ease((share - .12) / .52)
+        return _ease((share - .3) / .55)
     if action == "descend":
         return 1 - _ease((share - .08) / .69)
     return float(place == "sky")
-
-
-def bare_belly(picture: Image.Image) -> bool:
-    """A narrow, lower extension under the main fuselage is the child's own gear."""
-    ink = np.asarray(picture.getchannel("A")) > 110
-    height, width = ink.shape
-    body = ink[:, round(.22 * width):round(.78 * width)]
-    if not body.size or not body.any():
-        return False
-    coverage = body.mean(axis=1)
-    rows = np.flatnonzero(coverage >= .38)
-    low = np.flatnonzero(coverage >= .025)
-    return bool(rows.size and low[-1] - rows[-1] < max(3, height * .09))
-
-
-@lru_cache(maxsize=8)
-def _gear(size: tuple[int, int]) -> Image.Image:
-    width, height = size
-    reach = max(6, round(height * .15))
-    picture = Image.new("RGBA", (width, reach * 2))
-    for share in (.32, .67):
-        x = round(width * share)
-        stroke(picture, [(x, 1), (x, reach + 2)], (106, 106, 111), max(2, reach / 4))
-        r = max(2, round(reach * .32))
-        draw = ImageDraw.Draw(picture)
-        draw.ellipse((x - r, reach - r, x + r, reach + r), fill=(66, 63, 70))
-        draw.ellipse((x - r / 2, reach - r / 2, x + r / 2, reach + r / 2),
-                     fill=(172, 170, 164))
-    return picture
-
-
-def add_gear(layer: Image.Image) -> Image.Image:
-    """Attach crayon struts at the bottom of the two fuselage columns."""
-    gear = _gear(layer.size)
-    reach = gear.height // 2
-    result = Image.new("RGBA", (layer.width, layer.height + gear.height))
-    ink = layer.getchannel("A").point(lambda alpha: 255 if alpha > 110 else 0)
-    for share in (.32, .67):
-        x = round(layer.width * share)
-        half = max(3, round(reach * .4))
-        lo, hi = max(0, x - half), min(layer.width, x + half + 1)
-        bounds = ink.crop((lo, 0, hi, layer.height)).getbbox()
-        if bounds:
-            sprite = gear.crop((lo, 0, hi, gear.height))
-            result.alpha_composite(sprite, (lo, max(0, bounds[3] - 3)))
-    result.alpha_composite(layer)
-    return result.crop((0, 0, layer.width, max(layer.height, result.getbbox()[3])))

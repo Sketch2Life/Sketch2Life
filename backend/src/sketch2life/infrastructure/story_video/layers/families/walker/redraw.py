@@ -16,6 +16,7 @@ from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 from sketch2life.infrastructure.story_video.layers.core.redraw_match import (
     design_mask,
     fidelity,
+    fidelity_scores,
 )
 
 _GAP: Final = 0.006  # of the longer side: a break this wide in the outline is closed
@@ -71,6 +72,19 @@ def living_fidelity(reference: Image.Image, design: Image.Image, mask: Image.Ima
     return fidelity(cut, _washless(design), mask)
 
 
+def board_fidelity(reference: Image.Image, design: Image.Image, mask: Image.Image) -> float:
+    """How well a character board's model keeps its cut: the mean of outline, proportions and
+    colours. A board model stands in another pose than the child's (a profile for a figure drawn
+    three-quarter, hands empty of what the child held), so one low part is not a reason to
+    refuse it, as it is for a redraw of the same pose.
+    """
+
+    cut = _washless(reference).convert("RGBA")
+    cut.putalpha(reference.convert("RGBA").getchannel("A"))
+    scores = fidelity_scores(cut, _washless(design), mask)
+    return (scores["silhouette"] + scores["proportions"] + scores["colours"]) / 3
+
+
 def carried_masks(
     masks: Sequence[PartMask], old: Image.Image, new: Image.Image,
 ) -> list[PartMask]:
@@ -98,4 +112,4 @@ def carried_masks(
     return [part for part in carried if part.mask.getbbox() is not None]
 
 
-__all__ = ["carried_masks", "living_fidelity", "living_mask"]
+__all__ = ["board_fidelity", "carried_masks", "living_fidelity", "living_mask"]

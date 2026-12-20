@@ -16,8 +16,8 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.bend import BendingRig
-from sketch2life.infrastructure.story_video.layers.core.ride_world import glow, paste
 from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
+from sketch2life.infrastructure.story_video.layers.core.ride_world import glow, paste
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.walker.jointed import (
     build_jointed,
@@ -44,12 +44,21 @@ _SHADOW: Final = (30, 28, 24)
 _IDLE_RATE: Final = 8  # idle frames a second
 _WALKING: Final = 0.3  # how full a step is before the walk frames are played
 _BEAT: Final = 1.2  # times a second a told movement is made
-_FLAP: Final = 2.2  # ear flaps in a second
+_FLAP: Final = 1.8  # ear flaps in a second
 _LOOK: Final = 3.0  # seconds to look round and back
 _FLICK: Final = (2.2, 0.4)  # seconds: how often a standing animal flicks its ears, and how long
 _FACING_US: Final = ("wave", "smile")  # a person's states drawn from the front: turned to, held
-SHEET_WALK_SUBJECTS: Final = frozenset({"elephant", "dog", "cat"})  # walked by the model's own drawn walk
+# Walked by the model's own drawn walk frames.
+SHEET_WALK_SUBJECTS: Final = frozenset({"elephant", "dog", "cat"})
 _SWAY: Final = (1.5, 3.2)  # degrees and seconds: a walker that stands is never quite still
+# An elephant that stands (to the very last frame) keeps its ears moving most of the time, slowly,
+# and sways more: a flick of 0.4 s in 2.2 s left whole seconds of a still picture.
+_ELEPHANT_FLICK: Final = (3.0, 2.2)  # seconds: the period, and how long of it the ears swing
+_ELEPHANT_SWAY: Final = (2.6, 3.6)
+# A cat's drawn walk is played by the ground it covers, not by its rig's leg length (which left the
+# frames almost on one picture): one run of the sheet's frames per this share of its height.
+_CAT_STRIDE: Final = 0.45
+_IDLE_FLAP: Final = 0.9  # ear swings in a second while it only stands
 
 
 @dataclass(frozen=True)
@@ -156,6 +165,18 @@ class WalkerFrames:
         """The key frame to show and the height its sheet was drawn standing at."""
 
         flaps = "ears" in self.states and acts.get("ears", 0.0) > 0.5
+        wide = "ears" in self.states and current_subject() == "elephant"
+        if wide and moving <= _WALKING and not acts.get("call") and (
+                flaps or (acts.get("ears", 0.0) < 0.2
+                          and seconds % _ELEPHANT_FLICK[0] < _ELEPHANT_FLICK[1])):
+            # Its ears swing out and in: the drawn pictures of the standing figure and of the
+            # one with its ears spread, so no ear is cut from one drawing and set on another.
+            rate = _FLAP if flaps else _IDLE_FLAP
+            spread = 0.5 - 0.5 * math.cos(2 * math.pi * rate * seconds) > 0.45
+            return self.states["ears"] if spread else self.states["stand"], _middle(
+                (self.states["stand"],))
+        if wide:
+            flaps = False  # on the move the sheet's own steps are shown, nothing cut on to them
         if acts.get("call") and "trunk" in self.states:  # held up for as long as it calls
             held = self.states["trunk"]
             if flaps:
@@ -164,7 +185,7 @@ class WalkerFrames:
 
         if moving > _WALKING:
             step = self.walk[int(strides * len(self.walk)) % len(self.walk)]
-            if flaps and step.size == self.states["stand"].size:  # it waves its ears as it goes
+            if flaps:  # it waves its ears as it goes
                 step = _flapped(step, self.states["stand"], self.states["ears"], seconds)
             return step, _middle(self.walk)
         stand = self.states["stand"]
@@ -187,7 +208,7 @@ class WalkerFrames:
         if weight > 0.5 and math.sin(2 * math.pi * _BEAT * seconds) > -0.5:
             return self.states[name], _middle((stand,))
         if weight < 0.2 and "ears" in self.states and seconds % _FLICK[0] < _FLICK[1]:
-            return self.states["ears"], _middle((stand,))
+            return _flapped(stand, stand, self.states["ears"], seconds), _middle((stand,))
         if self.idle:
             return self.idle[int(seconds * _IDLE_RATE) % len(self.idle)], _middle((stand,))
         return stand, _middle((stand,))
@@ -223,25 +244,66 @@ def _ear(stand: Image.Image, ears: Image.Image) -> tuple[int, int, int, int] | N
     return 4 * min(columns), 4 * min(rows), 4 * max(columns) + 4, 4 * max(rows) + 4
 
 
+# Where the front ear is in the standing picture of a subject whose spread-ear figure is drawn at
+# another size (so the two drawings differ everywhere): shares of the figure's own box.
+_KNOWN_EARS: Final = {"elephant": (0.25, 0.0, 0.47, 0.5)}
+_EAR_SHARES: dict[int, tuple[Image.Image, tuple[float, float, float, float] | None]] = {}
+
+
+def _ear_share(stand: Image.Image, ears: Image.Image) -> tuple[float, float, float, float] | None:
+    """Where the ear is, as shares of the standing figure's own box (found once)."""
+
+    held = _EAR_SHARES.get(id(stand))
+    if held is not None and held[0] is stand:
+        return held[1]
+    share = _KNOWN_EARS.get(current_subject())
+    box = stand.getbbox()
+    found = _ear(stand, ears) if share is None else None
+    if found is not None and box is not None:
+        wide, high = box[2] - box[0], box[3] - box[1]
+        share = ((found[0] - box[0]) / wide, (found[1] - box[1]) / high,
+                 (found[2] - box[0]) / wide, (found[3] - box[1]) / high)
+    _EAR_SHARES[id(stand)] = (stand, share)
+    return share
+
+
+def _filled(patch: Image.Image) -> Image.Image:
+    """``patch`` with the small holes of its drawing closed in the paper's grey."""
+
+    alpha = patch.getchannel("A")
+    closed = alpha.filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.MinFilter(13))
+    gained = ImageChops.subtract(closed, alpha).point(lambda value: 255 if value > 40 else 0)
+    paper = Image.new("RGBA", patch.size, (230, 230, 228, 255))
+    out = patch.copy()
+    out.paste(paper, mask=gained)
+    return out
+
+
 def _flapped(
     under: Image.Image, stand: Image.Image, ears: Image.Image, seconds: float,
 ) -> Image.Image:
-    """``under`` with the ear of the ``ears`` drawing swung out from its front edge and back."""
+    """``under`` with its own ear swung out from the front edge and back: the ear is the
+    figure's own drawing (any pose), so no other drawing's ear shows."""
 
-    box = _ear(stand, ears)
-    if box is None:
-        return ears if math.sin(2 * math.pi * _FLAP * seconds) > 0 else under
+    share = _ear_share(stand, ears)
+    box = under.getbbox()
+    if share is None or box is None:
+        return under
     open_ = 0.5 - 0.5 * math.cos(2 * math.pi * _FLAP * seconds)
     wide, high = box[2] - box[0], box[3] - box[1]
-    round_ = Image.new("L", (wide, high))
-    ImageDraw.Draw(round_).ellipse((0, 0, wide - 1, high - 1), fill=255)
-    patch = ears.convert("RGBA").crop(box)
-    patch.putalpha(ImageChops.multiply(patch.getchannel("A"), round_))
-    patch = patch.resize((round(wide * (1 + 0.45 * open_)), round(high * (1 + 0.08 * open_))),
-                         Image.Resampling.BICUBIC)
+    left, top = round(box[0] + share[0] * wide), round(box[1] + share[1] * high)
+    right, bottom = round(box[0] + share[2] * wide), round(box[1] + share[3] * high)
+    if right - left < 8 or bottom - top < 8:
+        return under
+    ear = under.convert("RGBA").crop((left, top, right, bottom))
+    ear = _filled(ear)  # no speck of the meadow shows through the swung-out ear
+    round_ = Image.new("L", ear.size)
+    ImageDraw.Draw(round_).ellipse((0, 0, ear.width - 1, ear.height - 1), fill=255)
+    ear.putalpha(ImageChops.multiply(ear.getchannel("A"), round_.filter(ImageFilter.GaussianBlur(2))))
+    ear = ear.resize((round(ear.width * (1 + 0.4 * open_)), round(ear.height * (1 + 0.06 * open_))),
+                     Image.Resampling.BICUBIC)
     flapped = under.convert("RGBA").copy()
-    at = (box[0], box[1] - (patch.height - high) // 2)
-    flapped.alpha_composite(patch, (at[0], max(0, at[1])))
+    flapped.alpha_composite(ear, (left, max(0, top - (ear.height - (bottom - top)) // 2)))
     return flapped
 
 
@@ -262,7 +324,7 @@ def _standing(acts: Mapping[str, float], seconds: float) -> tuple[float, bool, f
         return 3.0 * math.sin(2 * math.pi * 1.6 * seconds), False, 1.0
     if acts.get("nod", 0.0) > 0.5:  # bows forward and comes up again
         return 4.0 * max(0.0, math.sin(2 * math.pi * _BEAT * seconds)), False, 1.0
-    degrees, period = _SWAY
+    degrees, period = _ELEPHANT_SWAY if current_subject() == "elephant" else _SWAY
     return degrees * math.sin(2 * math.pi * seconds / period), False, 1.0
 
 
@@ -288,7 +350,10 @@ class WalkerMover:
         self.renderer = renderer
         self.views = dict(views or {})
         self.subject = renderer._subject
-        self.jointed = build_jointed(self.subject, renderer._rig)
+        # A skeleton read off the subject's own silhouette bends the whole drawing: the cut-out
+        # jointed pieces, whose seams show, are not used for it.
+        self.jointed = (None if rig_motion.skeleton_posed(renderer)
+                        else build_jointed(self.subject, renderer._rig))
         self.height = float(self.subject.height)
         self.width = float(self.subject.width)
         self.base = self.width * _BASE
@@ -322,6 +387,16 @@ class WalkerMover:
         if rig is not None and rig.family == "legs":
             return max(2 * _REACH * rig.leg_length / _DUTY, 1.0)
         return _PERSON_STRIDE * self.height
+
+    def _own_joints(self) -> bool:
+        """Whether the subject has fixed joints of a walking animal kept for it that pose its
+        picture (its skeleton, never the cut-out pieces of the old rig, whose seams show)."""
+
+        if rig_motion.skeleton_posed(self.renderer):
+            return True
+        kept = self.renderer.rig
+        return (bool(kept) and kept.get("class") == "quadruped"
+                and rig_motion._driver(self.renderer) is not None)
 
     def _posed(self, strides: float, amount: float, act: float, seconds: float) -> Image.Image:
         rig = self.renderer._rig
@@ -368,6 +443,16 @@ class WalkerMover:
                 fixed = rig_motion.walker_pose(
                     self, stand, travelled / max(scale * high, 1e-6), seconds,
                 )
+        elif (picture is None and self.frames is None and self.jointed is None
+              and self._own_joints()):
+            # No drawn frames and no cut-out rig: the joints kept for this subject, laid on its
+            # picture, pose it standing (ears, trunk, tail) and walking (legs).
+            stand = self.subject
+            high = self.height / _middle((stand,))
+            fixed = rig_motion.walker_pose(
+                self, stand, travelled / max(scale * high, 1e-6), seconds,
+                gestures if gestures is not None else {"wave": act}, own_rig=True,
+            )
         if fixed is not None:
             posed_stand, sole = fixed
             layer = posed_stand.resize(
@@ -384,6 +469,8 @@ class WalkerMover:
                 # so the feet do not slide over the ground.
                 per = self.height / _middle((self.frames.states["stand"],))
                 strides = travelled / max(scale * per, 1e-6) / cycle
+            if current_subject() == "cat":
+                strides = travelled / max(_CAT_STRIDE * tall, 1.0)
             key, standing = self.frames.picture(strides, moving, seconds, acts)
             high = self.height / standing
             layer = key.resize(
@@ -411,7 +498,7 @@ class WalkerMover:
             # The rig's picture has spare room round the subject, the same above and below.
             sole = self._sole + (layer.height - self.subject.height) / 2
         else:
-            high = self.height
+            high = self.height * (0.95 if current_subject() == "police_officer" else 1.0)
             layer = picture.resize(
                 (max(1, round(picture.width * high / picture.height)), round(high)),
                 Image.Resampling.LANCZOS,

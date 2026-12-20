@@ -56,7 +56,11 @@ def drawing_designer(settings: Settings) -> GeminiDrawingDesigner | None:
     except (PermissionError, GeminiError, OSError, ValueError):
         logging.getLogger(__name__).warning("gemini_redraw_unavailable")
         return None
-    return None if client is None else GeminiDrawingDesigner(client)
+    if client is None:
+        return None
+    designer = GeminiDrawingDesigner(client)
+    designer.one_board = settings.gemini_one_board
+    return designer
 
 
 def ride_scenery(settings: Settings) -> GeminiRideScenery | None:

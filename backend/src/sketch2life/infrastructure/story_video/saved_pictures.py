@@ -23,7 +23,9 @@ from sketch2life.infrastructure.story_video.layers.core.picture_library import (
 
 _LOG: Final = logging.getLogger(__name__)
 _VIEWS: Final = ("front", "three_quarter_front", "rear")
-_SHEETS: Final = ("turnaround", "states", "motion", "drink", "swim", "flap", "rock", "bank")
+_SHEETS: Final = (
+    "turnaround", "states", "motion", "drink", "swim", "flap", "rock", "bank", "gear", "smoke",
+)
 _PLATES: Final = "plates"
 _ROAD: Final = ("road", "bridge", "house", "sunset", "road_to_sun", "tree", "cloud", "obstacle")
 
@@ -56,14 +58,22 @@ class SavedDrawingDesigner:
         self._painter = painter
         self._chosen: dict[str, Path] = {}
 
+    def _subjects(self, own: Path) -> list[Path]:
+        """Where a saved picture of this cut is looked for: its own directory, the one kept under
+        the lesson subject's name, then the ones made beforehand, by any name."""
+
+        subject = current_subject()
+        named = [] if not subject else [self._folder / subject]
+        found = [own, *named]
+        return found + [path for path in sorted(self._folder.glob("*")) if path not in found]
+
     def design(
         self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
         living: bool = False,
     ) -> bytes | None:
         key = hashlib.sha256(cut_png).hexdigest()[:32]
         own = self._folder / key
-        # This cut's own directory first; then the ones made beforehand, by any name.
-        for subject in (own, *sorted(self._folder.glob("*"))):
+        for subject in self._subjects(own):
             found = _read(subject / "side.png")
             if found is not None and accept(found):
                 self._chosen[key] = subject
@@ -102,18 +112,22 @@ class SavedDrawingDesigner:
     def sheets(
         self, cut_png: bytes, *, kind: str,
         accept: Callable[[str, bytes], bool] = lambda name, found: True,
+        skip: frozenset[str] = frozenset(),
     ) -> dict[str, bytes]:
         """The saved character sheet (``model.png`` and the sheets drawn from it) that the
-        engine accepts for a cut, else a new one from ``painter``."""
+        engine accepts for a cut, else a new one from ``painter``; never the sheets in
+        ``skip``."""
 
         key = hashlib.sha256(cut_png).hexdigest()[:32]
         own = self._folder / key
-        for subject in (own, *sorted(self._folder.glob("*"))):
+        for subject in self._subjects(own):
             model = _read(subject / "model.png")
             if model is None or not accept("model", model):
                 continue
             found = {"model": model}
             for name in _SHEETS:
+                if name in skip:
+                    continue
                 picture = _read(subject / f"{name}.png")
                 if picture is not None and accept(name, picture):
                     found[name] = picture
@@ -124,7 +138,8 @@ class SavedDrawingDesigner:
         ask = getattr(self._painter, "sheets", None)
         if ask is None:
             return {}
-        painted: dict[str, bytes] = ask(cut_png, kind=kind, accept=accept)
+        painted: dict[str, bytes] = (ask(cut_png, kind=kind, accept=accept, skip=skip) if skip
+                                     else ask(cut_png, kind=kind, accept=accept))
         self._chosen[key] = own
         for name, data in painted.items():
             _save(own / f"{name}.png", data)

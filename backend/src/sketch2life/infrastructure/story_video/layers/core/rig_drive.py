@@ -357,6 +357,89 @@ def placed(
     return Placed(turned if mirrored else flat, mirrored, (width, height))
 
 
+_REDRAWN: Final = 0.06  # how far (share of the picture) a laid joint may be moved onto ink
+
+
+def _still_ink_box(still: Mapping[str, Any]) -> tuple[float, float, float, float] | None:
+    """The box of the still's marks in still pixels (from its kept silhouette)."""
+
+    grid = _unpacked(still["mask"])
+    size = still.get("size")
+    if grid is None or not (isinstance(size, list) and len(size) == 2):
+        return None
+    rows, columns = np.nonzero(grid)
+    if rows.size == 0:
+        return None
+    cell = float(size[0]) / grid.shape[1]
+    return (float(columns.min()) * cell, float(rows.min()) * cell,
+            float(columns.max() + 1) * cell, float(rows.max() + 1) * cell)
+
+
+def boxed_points(
+    rig: Mapping[str, Any], picture: Image.Image, still: Mapping[str, Any], solid: np.ndarray,
+) -> Placed | None:
+    """The joints of a stored rig laid on a REDRAWN picture of the same subject (a clean sheet
+    figure: the same animal in the same pose, but not the same strokes, so its silhouette does
+    not register). The still's ink box is stretched onto the picture's, each joint is moved
+    onto the nearest ink and each foot onto the ground ink under it. The way round that puts
+    more joints on ink wins; four in five on ink either way, else no rig (the caller's
+    ``sane`` then checks the body it makes)."""
+
+    frame = _still_ink_box(still)
+    rows, columns = np.nonzero(solid)
+    if frame is None or rows.size == 0:
+        return None
+    size = still["size"]
+    to = (float(columns.min()), float(rows.min()), float(columns.max() + 1), float(rows.max() + 1))
+    reach = max(2, round(_REDRAWN * max(picture.size)))
+
+    def lay(mirrored: bool) -> dict[str, tuple[float, float]]:
+        laid_out: dict[str, tuple[float, float]] = {}
+        for name, value in rig.items():
+            if not is_point(value):
+                continue
+            x = float(value[0]) / _SCALE * float(size[0])
+            y = float(value[1]) / _SCALE * float(size[1])
+            u = (x - frame[0]) / max(frame[2] - frame[0], 1e-6)
+            v = (y - frame[1]) / max(frame[3] - frame[1], 1e-6)
+            u = 1 - u if mirrored else u
+            laid_out[name] = (to[0] + u * (to[2] - to[0]), to[1] + v * (to[3] - to[1]))
+        return laid_out
+
+    def onto_ink(points: dict[str, tuple[float, float]]) -> dict[str, tuple[float, float]]:
+        height, width = solid.shape
+        moved: dict[str, tuple[float, float]] = {}
+        for name, (x, y) in points.items():
+            cx, cy = min(max(int(x), 0), width - 1), min(max(int(y), 0), height - 1)
+            top, left = max(0, cy - reach), max(0, cx - reach)
+            window = solid[top:cy + reach + 1, left:cx + reach + 1]
+            if "_foot_" in name and window.any():
+                # A foot stands on the lowest ink in its column.
+                lows = np.nonzero(window.any(axis=1))[0]
+                moved[name] = (x, float(top + lows.max()))
+                continue
+            if window.any():
+                if window[cy - top, cx - left]:
+                    moved[name] = (x, y)
+                    continue
+                ys, xs = np.nonzero(window)
+                at = int(np.argmin((ys + top - cy) ** 2 + (xs + left - cx) ** 2))
+                moved[name] = (float(xs[at] + left), float(ys[at] + top))
+            else:
+                moved[name] = (x, y)
+        return moved
+
+    best: tuple[int, bool, dict[str, tuple[float, float]]] | None = None
+    for mirrored in (False, True):
+        points = onto_ink(lay(mirrored))
+        hits = _hits(solid, list(points.values()))
+        if best is None or hits > best[0]:
+            best = (hits, mirrored, points)
+    if best is None or not best[2] or best[0] < 0.8 * len(best[2]):
+        return None
+    return Placed(best[2], best[1], picture.size)
+
+
 def _registered_points(
     rig: Mapping[str, Any], picture: Image.Image, still: Mapping[str, Any], solid: np.ndarray,
 ) -> Placed | None:
@@ -364,7 +447,7 @@ def _registered_points(
 
     found = register(still, picture)
     if found is None:
-        return None
+        return boxed_points(rig, picture, still, solid)
     still_width, still_height = (float(v) for v in still["size"])
     kept_width = still_width  # the silhouette spans the whole still
 

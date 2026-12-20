@@ -27,9 +27,10 @@ class Ledger:
         self,
         path: Path | None = None,
         price: Decimal = Decimal("0.034"),
-        run_cap: Decimal = Decimal("0.60"),
-        day_cap: Decimal = Decimal("0.80"),
+        run_cap: Decimal | None = None,
+        day_cap: Decimal | None = None,
     ) -> None:
+        # None = no cap (the product). A cap is a testing budget the tester sets on purpose.
         self.path = path or Path(gettempdir()) / "sketch2life/gemini-cost.json"
         self._default_path = path is None
         self.price, self.run_cap, self.day_cap = price, run_cap, day_cap
@@ -71,7 +72,9 @@ class Ledger:
                         daily += amount
                     if entry["run"] == run:
                         per_run += amount
-                if daily + self.price > self.day_cap or per_run + self.price > self.run_cap:
+                if (self.day_cap is not None and daily + self.price > self.day_cap) or (
+                    self.run_cap is not None and per_run + self.price > self.run_cap
+                ):
                     raise CostCap("GEMINI_COST_CAP")
                 ticket = uuid4().hex
                 records[ticket] = dict(

@@ -331,3 +331,22 @@ def test_a_cue_stays_long_enough_to_read_without_passing_the_next_cue() -> None:
     assert lint_cues(cues, duration_ms=10_000, max_cps=14.0) == []
     boxed = extend_short_cues([fast, Cue(1_900, 3_000, "Tiếp theo.", "narration")], duration_ms=10_000, max_cps=14.0)
     assert boxed[0].end_ms <= 1_900 - 40  # never into the next cue
+
+
+def test_the_last_cue_of_a_scene_is_held_until_the_scene_ends() -> None:
+    from sketch2life.application.video_pipeline.caption_plan import Cue, extend_short_cues
+
+    cues = [
+        Cue(0, 2_000, "Gà con nhìn xuống.", "narration"),
+        Cue(2_100, 4_000, "Gà con bước đi.", "narration"),
+        Cue(6_500, 8_000, "Gà con về nhà.", "narration"),
+        Cue(11_000, 11_500, "Hết.", "narration"),
+    ]
+
+    held = extend_short_cues(cues, duration_ms=12_000, scene_ends_ms=[5_000, 10_000, 12_000])
+
+    assert held[0].end_ms == 2_100 - 40  # the next cue of the same scene comes first
+    assert held[1].end_ms == 5_000  # scene 1 ends at 5 s
+    assert held[2].end_ms == 10_000  # held to its own scene's end, not into the next scene
+    plain = extend_short_cues(cues, duration_ms=12_000)
+    assert plain[1].end_ms == 4_000

@@ -1,12 +1,4 @@
-"""The landing gear of a plane drawn without one, drawn in the drawing's own crayon: its outline
-colour, its light fill, its stroke width and its paper grain, with wobbly strokes gone over a few
-times as a child would. A strut runs from the belly at each of the rig's ``landing_gear`` legs to
-a wheel (a thick ring of a tyre, a hub, a few scribbles inside) that stands lowest and turns by the
-way gone; off the ground the strut draws up into the belly and the gear fades out.
-
-The gear belongs to the subject and is made from its drawing, never from another picture. Its
-strokes follow a seed of their own, so they stay still from frame to frame.
-"""
+"""Crayon style and drawing helpers shared by the vehicle and rider renderers."""
 
 from __future__ import annotations
 
@@ -19,13 +11,9 @@ from typing import Final
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-GROW: Final = 1.6  # the rig's wheel radius is the drawn hub's size; the tyre reads this much bigger
 _PASSES: Final = 3  # a line gone over this many times
-_HUB: Final = 0.3  # of the wheel's radius
-_STRUT: Final = 2.0  # the strut's width, in outline strokes
 
 Point = tuple[float, float]
-Leg = tuple[Point, Point, float]  # strut top, wheel centre (canvas pixels), wheel radius
 
 
 _PLAIN: Final = (78, 78, 82)  # a soft pencil grey, for a drawing whose crayon cannot be read
@@ -158,78 +146,4 @@ def _grained(layer: Image.Image, seed: int) -> Image.Image:
     return layer
 
 
-def _wheel(style: GearStyle, radius: float) -> Image.Image:
-    """The part of the wheel that looks the same however it turns (tyre, fill, scribbles, hub),
-    on its own square."""
-
-    key = round(radius)
-    if key in style.wheels:
-        return style.wheels[key]
-    tyre = max(1.5, 1.6 * style.width)
-    side = math.ceil(2 * radius + 2 * tyre) + 2
-    centre = (side / 2, side / 2)
-    box = (centre[0] - radius, centre[1] - radius, centre[0] + radius, centre[1] + radius)
-    layer = Image.new("RGBA", (side, side))
-    chance = random.Random(style.seed * 31 + key)
-    ImageDraw.Draw(layer).ellipse(box, fill=(*style.fill, 235 if style.hatch else 200))
-    scribbles = Image.new("RGBA", layer.size)
-    for _ in range(9 if style.hatch else 0):  # slanted strokes colouring the wheel in
-        y = chance.uniform(-0.8, 0.8) * radius
-        x = math.sqrt(max(radius * radius - y * y, 0.0))
-        _pencil(scribbles, [(centre[0] - x, centre[1] + y + 0.3 * x),
-                            (centre[0] + x, centre[1] + y - 0.3 * x)],
-                style.outline, 0.7 * style.width, chance, passes=1, wobble=style.wobble)
-    disc = Image.new("L", layer.size)
-    ImageDraw.Draw(disc).ellipse(box, fill=170)
-    scribbles.putalpha(ImageChops.multiply(scribbles.getchannel("A"), disc))
-    layer.alpha_composite(scribbles)
-    _pencil(layer, _circle(centre, radius - tyre / 2), style.outline, tyre, chance, closed=True,
-            wobble=style.wobble)
-    _pencil(layer, _circle(centre, _HUB * radius, 18), style.outline, 0.8 * style.width, chance,
-            passes=2, closed=True, wobble=style.wobble)
-    wheel = _grained(layer, style.seed + key)
-    style.wheels[key] = wheel
-    return wheel
-
-
-def drawn(canvas: Image.Image, style: GearStyle, legs: list[Leg], turn: float,
-          down: float) -> Image.Image:
-    """``canvas`` (the posed plane) with the gear under it. ``turn``: how far the wheels have
-    turned (radians); ``down``: 1 with the gear down on the ground, 0 drawn up into the belly."""
-
-    down = max(0.0, min(1.0, down))
-    if down <= 0 or not legs:
-        return canvas
-    under = Image.new("RGBA", canvas.size)
-    for index, (top, centre, wheel_radius) in enumerate(legs):
-        radius = max(wheel_radius, 3.2 * style.width)  # room for the hub inside a thick tyre
-        # Drawn up, the strut shortens into the belly and takes the wheel with it.
-        x = centre[0]
-        y = top[1] + (centre[1] - top[1]) * down
-        strut = Image.new("RGBA", canvas.size)
-        steps = 6
-        _pencil(strut, [(top[0] + (x - top[0]) * i / steps,
-                         top[1] - style.width + (y - top[1] + style.width) * i / steps)
-                        for i in range(steps + 1)],
-                style.outline, _STRUT * style.width, random.Random(style.seed * 7 + index),
-                wobble=style.wobble)
-        under.alpha_composite(_grained(strut, style.seed + 101 + index))
-        wheel = _wheel(style, radius).copy()
-        middle = (wheel.width / 2, wheel.height / 2)
-        reach = radius - 1.6 * style.width
-        for spoke in range(3):  # spokes from the hub that turn with the wheel
-            angle = turn + spoke * math.tau / 3
-            _pencil(wheel, [(middle[0] + _HUB * radius * math.cos(angle),
-                             middle[1] + _HUB * radius * math.sin(angle)),
-                            (middle[0] + reach * math.cos(angle),
-                             middle[1] + reach * math.sin(angle))],
-                    style.outline, 0.7 * style.width, random.Random(style.seed + spoke),
-                    passes=2, wobble=style.wobble)
-        under.alpha_composite(wheel, (round(x - wheel.width / 2), round(y - wheel.height / 2)))
-    if down < 1:
-        under.putalpha(under.getchannel("A").point(lambda v: round(v * down)))
-    under.alpha_composite(canvas)
-    return under
-
-
-__all__ = ["GROW", "GearStyle", "Leg", "drawn", "plain", "style_of"]
+__all__ = ["GearStyle", "plain", "style_of"]

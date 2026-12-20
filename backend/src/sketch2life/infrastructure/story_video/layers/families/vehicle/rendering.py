@@ -5,7 +5,8 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Final
 
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.infrastructure.story_video.layers.core.render_shared import Rect
@@ -15,8 +16,8 @@ if TYPE_CHECKING:
 
 
 
-_BOAT_ROCK: Final = 5.0  # degrees a boat rolls each way on the water
-_BOAT_BOB: Final = 6.0  # pixels (at 720 lines) it rises and sinks with the waves
+_BOAT_ROCK: Final = 7.0  # degrees a boat rolls each way on the water
+_BOAT_BOB: Final = 16.0  # pixels (at 720 lines) it rises and sinks with the waves
 
 _WAKE: Final = (255, 255, 255)
 
@@ -49,7 +50,7 @@ def _wake(
     crossing = (ms < self._entry_end and self._entry is not None) or (
         self._exit is not None and ms > self._exit.start
     )
-    going = 1.0 if crossing else .5
+    going = 1.0 if crossing else .8
     leftward = self._facing == "left" or (
         self._facing is None and self._setting is not None and self._setting.mirrored
     )
@@ -57,7 +58,7 @@ def _wake(
     behind = 1 if leftward else -1
     level = shown[3] - .10 * (shown[3] - shown[1])
     draw = ImageDraw.Draw(picture, "RGBA")
-    wide = max(1, round(2.5 * unit))
+    wide = max(1, round(3.5 * unit))
     for index, (gap, length, drop) in enumerate(((6, 46, 0), (22, 34, 9), (2, 26, 17))):
         beat = .5 + .5 * math.sin(2 * math.pi * clock / 1.3 - 1.9 * index)
         reach = unit * length * going * (.55 + .45 * beat)
@@ -74,6 +75,14 @@ def _wake(
          level + unit * 6),
         fill=(*_WAKE, round(120 * opacity * going)), width=wide,
     )
+    # The bow wave: a V of foam that opens behind the bow along both sides of the hull.
+    spread = unit * (30 + 8 * math.sin(2 * math.pi * clock / 1.1))
+    for side in (-1, 1):
+        draw.line(
+            (bow, level + unit * 7, bow + behind * spread * 1.4,
+             level + unit * 7 + side * spread * .22),
+            fill=(*_WAKE, round(190 * opacity * going)), width=wide,
+        )
 
 
 def _surge(self: LayerRenderer, scene: LayerScene, ms: float, unit: float) -> float:
@@ -89,3 +98,38 @@ def _surge(self: LayerRenderer, scene: LayerScene, ms: float, unit: float) -> fl
     ahead, now, behind = road(ms + step), road(ms), road(ms - step)
     speeding = (ahead - 2 * now + behind) / (step / 1000) ** 2
     return math.tanh(speeding / (_SURGE_REFERENCE * unit))
+
+
+def _in_water(
+    self: LayerRenderer, picture: Image.Image, layer: Image.Image, at: tuple[int, int],
+    ms: float, opacity: float,
+) -> None:
+    """Lay the boat on the picture sitting in the water, not on it: the foot of the hull is
+    hidden below a wavy line that moves, and a thin foam crest runs along it."""
+
+    x, y = at
+    box = layer.getchannel("A").getbbox()
+    if box is None or opacity <= 0:
+        picture.paste(layer, (x, y), layer)
+        return
+    height = box[3] - box[1]
+    unit = self.size[1] / 720
+    clock = ms / 1000 + self._start_seconds
+    level = box[3] - .075 * height
+    columns = np.arange(layer.width)
+    wave = level + unit * 3.0 * np.sin(columns * 0.085 + clock * 3.4) + unit * 1.8 * np.sin(
+        columns * 0.19 - clock * 2.1)
+    rows = np.arange(layer.height)[:, None]
+    above = np.clip((wave[None, :] - rows) / (1.5 * unit) + .5, 0.0, 1.0)
+    alpha = np.asarray(layer.getchannel("A"), dtype=np.float32) * above
+    shown = layer.copy()
+    shown.putalpha(Image.fromarray(np.rint(alpha).astype(np.uint8), "L"))
+    picture.paste(shown, (x, y), shown)
+    crest = Image.new("L", layer.size, 0)
+    ImageDraw.Draw(crest).line([(float(c), float(wave[c])) for c in range(0, layer.width, 3)],
+                               fill=255, width=max(2, round(2.6 * unit)))
+    crest = ImageChops.multiply(crest, layer.getchannel("A").filter(
+        ImageFilter.MaxFilter(3))).point(lambda v: round(v * .8 * opacity))
+    foam = Image.new("RGBA", layer.size, (255, 255, 255, 255))
+    foam.putalpha(crest)
+    picture.paste(foam, (x, y), foam)

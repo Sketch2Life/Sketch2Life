@@ -218,12 +218,16 @@ class Settings(BaseSettings):
     # Send the child's drawing to Gemini for a clean redraw of a vehicle. Not approved for real
     # users: it also needs synthetic data, as every Gemini call does.
     gemini_drawing_redraw: bool = False
+    # One Gemini picture for the turnaround, states and walk sheets instead of three calls.
+    gemini_one_board: bool = True
     # Local/test only: a folder that caches redraws and plates; only a missing one asks Gemini.
     story_video_saved_pictures: Path | None = None
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     gemini_image_price_usd: Decimal = Field(default=Decimal("0.034"), gt=0)
-    gemini_run_cap_usd: Decimal = Field(default=Decimal("0.60"), ge=0)
-    gemini_day_cap_usd: Decimal = Field(default=Decimal("0.80"), ge=0)
+    # No cap by default: a cap is a testing budget, set it in the tester's environment
+    # (SKETCH2LIFE_GEMINI_RUN_CAP_USD / SKETCH2LIFE_GEMINI_DAY_CAP_USD), never in the product.
+    gemini_run_cap_usd: Decimal | None = Field(default=None, ge=0)
+    gemini_day_cap_usd: Decimal | None = Field(default=None, ge=0)
     gemini_ledger_path: Path | None = None
     gemini_image_model: str | None = Field(default=None, validation_alias="GEMINI_IMAGE_MODEL")
     # Checking an adult's own topic with the model (see .env.example); off unless enabled locally.

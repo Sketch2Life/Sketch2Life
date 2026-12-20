@@ -239,7 +239,7 @@ class GeminiClient:
             status not in (429, 500, 503)
             or attempt == 2
             or len(raw) > _LIMIT
-            or re.search(rb"daily|per[ _/-]*day|/day|requests?\s+a\s+day|\brpd\b", raw, re.I)
+            or re.search(rb"daily|monthly|spending\s+cap|per[ _/-]*day|/day|requests?\s+a\s+day|\brpd\b", raw, re.I)
         ):
             raise GeminiError("Gemini HTTP failure")
         self._sleep(2**attempt)

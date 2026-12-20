@@ -35,6 +35,7 @@ from sketch2life.infrastructure.story_video.layers.families.bird.rendering impor
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import stroke
 from sketch2life.infrastructure.story_video.layers.families.plant.sway import STAY_SWAY, bowing
 from sketch2life.infrastructure.story_video.layers.families.swimmer.rendering import STAY_CALM
+from sketch2life.infrastructure.story_video.layers.families.vehicle.gear_overlay import with_gear
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     BIRD_LEANS,
     NOSE_DOWN_DEGREES,
@@ -50,7 +51,7 @@ from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     turned_at,
     turned_round,
 )
-from sketch2life.infrastructure.story_video.layers.scene.route import _STAGE_BOB
+from sketch2life.infrastructure.story_video.layers.scene.route import _STAGE_BOB, plane_tilt
 from sketch2life.infrastructure.story_video.layers.scene.subject_look import (
     _RAMP_MS,
     _held,
@@ -73,6 +74,14 @@ _WITH_PICTURE: Final = ("use", "change", "compare")
 # second), read over this long before and after the frame.
 _STRIDES_AT: Final = 0.03
 _PACE_MS: Final = 60
+
+
+def _plane_sheet(layer: Image.Image, model: Image.Image, figures: tuple[Image.Image, ...],
+                 ground: float, rolled: float = 0.0) -> Image.Image:
+    """Lay the sheet's wheels under the plane's own body: the body is never swapped."""
+    if len(figures) != 3:
+        return layer
+    return with_gear(layer, model, figures[0], ground, rolled)
 
 
 def house_door_height(house: Image.Image) -> float:
@@ -235,16 +244,16 @@ def _pose(
         strength = _SWIM_IDLE
     settling = (planted and stage_action == "stay" and self._family != "static"
                 and (rig is None or rig.family in WALKING_RIGS))
-    # A plane's gear is down on the runway and drawn up as it climbs (the fixed rig draws it);
-    # none while the drawing is lifted off its paper, which is drawn without one.
-    self._ground_now = (
-        (1.0 - self._altitude(scene, ms)) if self.taxis and not scene.reveal else None
-    )
+    # A plane's gear is down on the runway and draws up as it climbs; none while the drawing
+    # is lifted off its paper, which is drawn without one.
+    lifting = scene.reveal and bool(getattr(self.ride, "introducing", lambda _ms: True)(ms))
+    self._ground_now = (1.0 - self._altitude(scene, ms)) if self.taxis and not lifting else None
     # What the words tell the subject to do now, for the fixed joints' drivers: a wag, a flap,
     # a call is shown wide by the part that does it (rig_motion passes it on).
     self._gestures_now = {} if setting is None else {
         name: amount_at(setting.gestures, ms, name)
-        for name in ("wag", "flap", "call", "listen", "peck", "wave")
+        for name in ("wag", "flap", "call", "listen", "peck", "wave", "ears", "trunk", "graze",
+                     "nose_down", "creep", "look", "stir", "write", "hold", "pick", "spray", "has_book", "has_flower", "has_vase")
     }
     if settling and isinstance(rig, BendingRig) and not rig_motion.drives(self) and any(
         piece.kind == "tail" for piece in rig.pieces
@@ -262,7 +271,7 @@ def _pose(
         if settling:
             lean = 9 * unit * (1 - held) * envelope * math.sin(2 * math.pi * seconds / 2.2)
             layer = self._lean(layer, lean, math.ceil(9 * unit))
-        if self._family == "swim":
+        if self._family == "swim" and not rig_motion.skeleton_posed(self):
             tail = any(e.start_ms <= ms < e.end_ms and _landmark(e.label) in ("tail", "đuôi")
                        for e in scene.events)
             swimming = self.fish_swims or stage_action not in ("stay", "wave") or moving is not None
@@ -379,6 +388,9 @@ def _pose(
             # Looking round, it turns to the other side and back: the very cut-out, mirrored.
             turn = turned_at(setting.gestures, ms, until=self._last_ms(scene))
             layer = turned_round(layer, turn * limit * (1 - striding))
+    if self.taxis and self._ground_now is not None and self.gear_figures:
+        layer = _plane_sheet(layer, self._subject, self.gear_figures, self._ground_now,
+                             self._rolled)
     perched = False
     if self._bird and stage_action == "play":
         progress = self._action_time(scene, ms) / max(self._last_ms(scene), 1)
@@ -468,6 +480,7 @@ def _pose(
         else:
             clock = seconds + self._start_seconds
             angle += 3 * limit * math.sin(math.tau * clock / 2.4)
+            angle += limit * plane_tilt(self, scene, ms, stage_action or "stay")
     self._part_angle = angle if self._family in ("person", "swim", "wings", "boat") or self.taxis else 0.0
     wide, height = self._subject.size
     base_y = feet + dy
@@ -504,9 +517,6 @@ def _pose(
         layer = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     x, y = round(centre_x - layer.width / 2), round(centre_y - layer.height / 2)
     box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
-    if plane_ground and self.plane_gear and not rig_motion.draws_gear(self):
-        layer = self._add_plane_gear(layer)
-        box = layer.getchannel("A").getbbox() or box
     if (self._on_ground and not self.taxis) or plane_ground or perched:
         sole = box[3]
         if perched:

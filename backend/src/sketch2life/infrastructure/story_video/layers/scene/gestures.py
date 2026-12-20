@@ -56,6 +56,27 @@ BIRD_GESTURE_WORDS: Final = {
     "nhìn trời": "look_up", "nhìn lên": "look_up", "vươn cổ": "look_up", "looks up": "look_up",
     "ngủ trong": "-",
 }
+# A subject moved by code from its own skeleton (the elephant) shows these with its ears and
+# trunk: a flap of the ears, a greeting (trunk half up and waving, ears flapping), a lift.
+TRUNK_GESTURE_WORDS: Final = {
+    "phe phẩy": "ears", "quạt tai": "ears", "vẫy tai": "ears", "vỗ tai": "ears",
+    "flaps its ears": "ears",
+    "chào": "wave", "vẫy chào": "wave", "waves": "wave", "says hello": "wave",
+    "ăn lá": "graze", "ăn cỏ": "graze", "lá và cỏ": "graze", "eats grass": "graze",
+    "nhấc": "trunk", "giơ vòi": "trunk", "nâng": "trunk", "phun nước": "trunk", "lifts": "trunk",
+}
+# A person who is posed by its own skeleton (a chef, a teacher...) shows what its arm does where it
+# stands: stirs, reaches down to pick, holds a thing up, writes, listens with a tube, greets, sings.
+PERSON_GESTURE_WORDS: Final = {
+    "khuấy": "stir", "đảo": "stir", "quấy": "stir",
+    "hái": "pick", "nhặt": "pick", "cắm": "pick", "chọn": "pick", "bỏ vào": "pick",
+    "giơ lên": "hold", "giơ cao": "hold", "nâng": "hold", "cầm lên": "hold", "nhấc": "hold",
+    "viết": "write", "ghi chép": "write",
+    "nghe tim": "listen", "ống nghe": "listen", "nghe nhịp": "listen",
+    "vẫy tay": "wave", "giơ tay": "wave", "chào": "wave", "tạm biệt": "wave",
+    "hát": "call", "ca hát": "call", "cất tiếng": "call",
+    "phun nước": "spray", "phun": "spray", "dập lửa": "spray", "xịt": "spray",
+}
 # Said just before the phrase, these mean it does not happen now.
 _NOT_NOW: Final = ("không", "chưa", "chẳng", "muốn", "sẽ", "đừng")
 # Somebody or something else does it: a thing named at the head of the clause ("Cành khô nằm chắn
@@ -65,6 +86,7 @@ _THING_HEADS: Final = frozenset({
     "cành", "lá", "gió", "mưa", "mây", "nắng", "hòn", "viên", "quả", "chiếc", "cái", "cây",
     "bông", "khúc", "tảng",
 })
+_MOVED_BY_AIR: Final = frozenset({"gió", "lá", "cây", "cành", "mây"})
 _RELATIVES: Final = frozenset({
     "mẹ", "bố", "ba", "má", "bà", "ông", "cô", "chú", "dì", "chị", "anh", "thầy",
 })
@@ -75,7 +97,10 @@ _FIRST: Final = (
     "wag", "flap",
 )
 # Shown with one part and not with the whole body: a clause may tell several, one after another.
-_PART_GESTURES: Final = ("look", "wag", "flap")
+_PART_GESTURES: Final = (
+    "look", "wag", "flap", "ears", "wave", "trunk", "graze",
+    "stir", "pick", "hold", "write", "listen", "spray",
+)
 # How far the body sinks at its back and its front end, as a share of the legs' length; below
 # zero it rises.
 _DROP: Final = {
@@ -129,12 +154,21 @@ def _by_another(before: Sequence[str]) -> bool:
     return actor[0] in _THING_HEADS or (len(actor) == 1 and actor[0] in _RELATIVES)
 
 
-def _heard(text: str, bird: bool = False) -> dict[str, int]:
+def _heard(
+    text: str, bird: bool = False, trunk: bool = False, person: bool = False,
+) -> dict[str, int]:
     """Every gesture a clause tells of its subject, with where in the clause it is first said.
-    ``bird``: the subject is a bird on two legs, and its own gestures are heard too.
+    ``bird``: the subject is a bird on two legs, and its own gestures are heard too; ``trunk``:
+    the subject shows the ear and trunk gestures of ``TRUNK_GESTURE_WORDS``; ``person``: the
+    subject is a person, who shows only what ``PERSON_GESTURE_WORDS`` tell (and, being called
+    "cô" or "chú", is not another relative).
     """
 
-    words = {**GESTURE_WORDS, **BIRD_GESTURE_WORDS} if bird else GESTURE_WORDS
+    words = {**GESTURE_WORDS, **BIRD_GESTURE_WORDS} if bird else dict(GESTURE_WORDS)
+    if person:
+        words = dict(PERSON_GESTURE_WORDS)
+    if trunk:
+        words |= TRUNK_GESTURE_WORDS
     heard: dict[str, int] = {}
     passed = 0
     for stretch in re.split(r"[,;:.!?…]+", text):
@@ -145,7 +179,14 @@ def _heard(text: str, bird: bool = False) -> dict[str, int]:
                 spoken = spoken[: at + 1] + "·" * len(phrase) + spoken[at + 1 + len(phrase):]
                 if words[phrase] == "-" or (before and before[-1] in _NOT_NOW):
                     continue
-                if not _by_another(before):
+                # An elephant is often called by a name that is also a thing ("Bông"): its own
+                # ear and trunk gestures are only someone else's after the wind or a plant.
+                if person:
+                    other = bool(before) and before[0] in _THING_HEADS
+                else:
+                    other = (_by_another(before) if phrase not in TRUNK_GESTURE_WORDS
+                             else bool(before) and before[0] in _MOVED_BY_AIR)
+                if not other:
                     name = words[phrase]
                     heard[name] = min(heard.get(name, passed + at), passed + at)
         passed += len(spoken)
@@ -161,13 +202,15 @@ def gesture_of(text: str) -> str | None:
     return next((name for name in _FIRST if name in heard), None)
 
 
-def gestures_of(text: str, bird: bool = False) -> tuple[str, ...]:
+def gestures_of(
+    text: str, bird: bool = False, trunk: bool = False, person: bool = False,
+) -> tuple[str, ...]:
     """The gestures a clause tells, in the order they are said: at most one of the whole body
     (the one that changes the picture most), and every one a single part shows ("ngó quanh rồi
     ngoe nguẩy cái đuôi" is a look and then a wag).
     """
 
-    heard = _heard(text, bird)
+    heard = _heard(text, bird, trunk, person)
     body = next((name for name in _FIRST if name in heard and name not in _PART_GESTURES), None)
     told = [name for name in heard if name == body or name in _PART_GESTURES]
     return tuple(sorted(told, key=lambda name: heard[name]))
@@ -175,6 +218,7 @@ def gestures_of(text: str, bird: bool = False) -> tuple[str, ...]:
 
 def gesture_spans(
     beats: Sequence[Beat], duration_ms: int, *, last_scene: bool = False, bird: bool = False,
+    trunk: bool = False, person: bool = False,
 ) -> tuple[Gesture, ...]:
     """When the spoken clauses of a scene tell a gesture, in order. A clause that points at a part
     tells none. Lying down lasts to the end of the scene (the subject does not jump up while the
@@ -183,9 +227,9 @@ def gesture_spans(
 
     spans: list[Gesture] = []
     for beat in sorted(beats, key=lambda item: item.start_ms):
-        if beat.part is not None or beat.kind == "PART":
-            continue
-        names = gestures_of(beat.text, bird)
+        if not person and (beat.part is not None or beat.kind == "PART"):
+            continue  # a person shows what its hands do even while a part is pointed at
+        names = gestures_of(beat.text, bird, trunk, person)
         if not names:
             continue
         first = max(0, beat.start_ms)
@@ -218,6 +262,38 @@ def gesture_spans(
 
 # Calls that are made with an open mouth.
 _SOUNDS: Final = ("g\u00e2u", "meo")
+
+
+# A thing the words put in a person's hand: the book to read from, the flower picked, the vase it
+# is put in. Each is held from the words that say it to the end of the scene.
+_HOLDS_BOOK: Final = re.compile(r" (cầm|bưng|ôm|mang|đọc|mở)\b[^,;.!?]*\b(sách|truyện)\b")
+_PICKS_FLOWER: Final = re.compile(r" (hái|nhặt)\b[^,;.!?]*\b(hoa|bông)\b")
+_HOLDS_FLOWER: Final = re.compile(r" (cầm|ngắm|ôm)\b[^,;.!?]*\b(hoa|bông)\b")
+_VASES_FLOWER: Final = re.compile(r" cắm\b[^,;.!?]*\b(hoa|lọ)\b|\blọ hoa\b")
+_AFTER_REACH_MS: Final = 900  # a picked flower is in the hand this long after the words begin
+
+
+def held_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[Gesture, ...]:
+    """When the spoken clauses of a scene put a book, a flower or a vase in a person's hand."""
+
+    spans: list[Gesture] = []
+    for beat in sorted(beats, key=lambda item: item.start_ms):
+        spoken = " ".join(_normal(beat.text).split())
+        spoken = f" {spoken} "
+        first = max(0, beat.start_ms)
+        kind, start = None, first
+        if _VASES_FLOWER.search(spoken):
+            kind = "has_vase"
+        elif _HOLDS_BOOK.search(spoken):
+            kind = "has_book"
+        elif _PICKS_FLOWER.search(spoken):
+            kind, start = "has_flower", first + _AFTER_REACH_MS
+        elif _HOLDS_FLOWER.search(spoken):
+            kind = "has_flower"
+        if kind is None or duration_ms - start < _SHORTEST_MS:
+            continue
+        spans.append((start, duration_ms, kind))
+    return tuple(spans)
 
 
 def sound_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[tuple[int, int], ...]:
@@ -940,7 +1016,8 @@ def beak_opened(
 
 
 __all__ = [
-    "BIRD_GESTURE_WORDS", "BIRD_LEANS", "GESTURE_WORDS", "NOSE_DOWN_DEGREES", "Gesture",
+    "BIRD_GESTURE_WORDS", "BIRD_LEANS", "GESTURE_WORDS", "NOSE_DOWN_DEGREES",
+    "PERSON_GESTURE_WORDS", "Gesture", "held_spans",
     "amount_at", "beak_opened", "drops_at", "flap_at", "gesture_of", "gesture_spans",
     "gestures_of", "head_lowest", "head_turned", "leaned", "look_at",
     "lying_at", "nod_at", "part_turned", "posed", "said_spans", "strike_at", "strike_spans",

@@ -24,10 +24,10 @@ SCENE_FAMILIES = {
     "crossing.py": {"bird"},
     "crossing_plan.py": {"bird", "poultry", "quadruped"},
     "labels.py": {"vehicle"},
-    "posing.py": {"bird", "plant", "swimmer"},
+    "posing.py": {"bird", "plant", "swimmer", "vehicle"},
     "route.py": {"quadruped"},
     "shared_views.py": {"poultry"},
-    "teaching.py": {"bird", "plant"},
+    "teaching.py": {"bird", "plant", "vehicle"},
 }
 
 

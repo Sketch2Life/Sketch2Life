@@ -916,7 +916,10 @@ class VideoPipeline:
                         effects.append(PlacedChunk(offset, call.wav, 0, 0, min(call.duration_ms, room)))
                     clause_start += slot
         cues = build_cues(placements, speaker_labels=labels, max_cps=profile.caption_max_cps)
-        cues = extend_short_cues(cues, duration_ms=plan.total_ms, max_cps=profile.caption_max_cps)
+        cues = extend_short_cues(
+            cues, duration_ms=plan.total_ms, max_cps=profile.caption_max_cps,
+            scene_ends_ms=[scene.start_ms + scene.duration_ms for scene in plan.scenes],
+        )
         if not cues or not cue_words_match_script(
             [placement.line for placement in placements], cues, speaker_labels=labels
         ):

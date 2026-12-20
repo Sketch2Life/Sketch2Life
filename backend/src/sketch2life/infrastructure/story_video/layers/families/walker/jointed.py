@@ -357,14 +357,14 @@ class Jointed:
                 x, y, (0.48 * wide, 0.45 * high), nod, 1 - _smooth(0.3 * wide, 0.52 * wide, x),
             ))
         trunk = (7.0 + 9.0 * moving) * math.sin(2 * math.pi * seconds / 2.7 + 2 * math.pi * strides)
-        trunk += 38.0 * acts.get("trunk", 0.0) * (0.6 + 0.4 * math.sin(2 * math.pi * seconds))
+        trunk += 70.0 * acts.get("trunk", 0.0) * (0.8 + 0.2 * math.sin(2 * math.pi * seconds))
         fields.append(lambda x, y: _swung(
             x, y, (0.15 * wide, 0.45 * high), trunk,
             _smooth(0.45 * high, 0.75 * high, y) * (1 - _smooth(0.17 * wide, 0.24 * wide, x)),
         ))
         flap = acts.get("ears", 0.0)
-        beat = 0.5 - 0.5 * math.cos(2 * math.pi * seconds * 1.6)
-        opened = flap * 0.55 * beat + (1 - flap) * 0.02 * math.sin(2 * math.pi * seconds / 2.2)
+        beat = 0.5 - 0.5 * math.cos(2 * math.pi * seconds * 2.0)
+        opened = flap * 0.9 * beat + (1 - flap) * 0.02 * math.sin(2 * math.pi * seconds / 2.2)
 
         def ear(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
             centre, root = 0.37 * wide, 0.28 * wide

@@ -15,7 +15,12 @@ from sketch2life.domain.layer_stage import Proposal, SceneWords
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
 from sketch2life.infrastructure.story_video.layers.scene import label_crayon
-from sketch2life.infrastructure.story_video.layers.scene.engine import _swim_leg, setting_of
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
+    _swim_beside,
+    _swim_leg,
+    _swim_told_to_go,
+    setting_of,
+)
 from sketch2life.infrastructure.story_video.layers.scene.route import _NOSE_GAP, _ink
 
 SIZE = (1280, 720)
@@ -120,3 +125,37 @@ def test_a_label_is_a_paper_tag_with_a_wobbly_crayon_edge() -> None:
     assert len(tops) >= 2
     assert label_crayon.tag("đuôi", (120, 48), 4.0)[1].tobytes() == mask.tobytes()  # steady
 
+
+
+def test_a_purpose_clause_that_names_the_thing_sends_a_standing_swimmer_there() -> None:
+    from sketch2life.domain.layer_stage import Stage
+
+    standing = Stage(place="water", things=("white_pebble",), action="stay")
+
+    sent = _swim_told_to_go(standing, "Cá lặn xuống để bơi tới hòn đá trắng.")
+    assert (sent.action, sent.goal) == ("go_to", "white_pebble")
+    assert _swim_told_to_go(standing, "Hòn đá trắng nằm yên.") is standing  # no swim told
+    assert _swim_told_to_go(standing, "Cá bơi quanh.") is standing  # no thing named
+
+
+def test_a_swimmer_stays_beside_the_thing_the_scene_before_sent_it_to() -> None:
+    from sketch2life.domain.layer_stage import Stage
+
+    assets = _assets()
+    words = _told("Cá bơi tới hòn đá trắng.", "Cá nghỉ bên hòn đá trắng.")
+    stages = (
+        Stage(place="water", things=("white_pebble",), action="go_to", goal="white_pebble"),
+        Stage(place="water", things=("white_pebble",), action="stay"),
+    )
+    setting = replace(setting_of(assets, words, 2, SIZE), stage=stages[1])
+
+    assert _swim_beside(stages, words, 2, setting) == "white_pebble"
+    assert _swim_beside(stages, words, 1, setting) is None  # nothing before the first scene
+    sent_again = replace(setting, stage=replace(stages[1], action="go_to"))
+    assert _swim_beside(stages, words, 2, sent_again) is None  # a new swim, not a rest
+    rest = replace(setting, beside="white_pebble")
+    places, _scene = _swum(assets, rest)
+    first = setting_of(assets, words, 1, SIZE)
+    swum, _ = _swum(assets, first)
+    assert places[0] == pytest.approx(swum[-1], abs=.005)  # it rests where the swim ended
+    assert max(places) - min(places) <= .01  # and does not drift away

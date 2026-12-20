@@ -46,6 +46,7 @@ from sketch2life.infrastructure.story_video.ffmpeg_tempo import FfmpegVoiceTempo
 from sketch2life.infrastructure.story_video.fixture_runner import FixtureVideoRunner
 from sketch2life.infrastructure.story_video.layers.core.backdrop import load_reviewed
 from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 from sketch2life.infrastructure.story_video.layers.core.things import load_reviewed_things
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     PAINTED_THINGS,
@@ -88,6 +89,20 @@ def render_processes(asked: int, *, cpus: int | None = None) -> int:
     return max(1, min(MOST_RENDER_PROCESSES, (cpus or os.cpu_count() or 1) - 1))
 
 
+class _NothingToCheck:
+    """The checker of a studio that paints nothing: the library's pictures are already approved."""
+
+    def __getattr__(self, name: str) -> Any:
+        raise RuntimeError(f"no picture is painted in this run, so none is checked: {name}")
+
+
+def library_studio() -> PictureStudio:
+    """A studio that paints nothing and gives each scene the approved library pictures only (the
+    bone a dog finds, the bush it sniffs); what the library lacks is reported missing."""
+
+    return PictureStudio(None, _NothingToCheck(), library=PictureLibrary())
+
+
 def build_modal_pipeline(
     check_mode: str = "off",
     *,
@@ -109,7 +124,7 @@ def build_modal_pipeline(
         cutter=ModalPartCutter(part_route, threshold=part_threshold) if cutting else None,
         pictures=load_reviewed(PICTURES),
         things=load_reviewed_things(PAINTED_THINGS),
-        studio=painted_by if paint else None,
+        studio=painted_by if paint else library_studio(),
         designer=designer,
         scenery=scenery,
     )

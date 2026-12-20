@@ -6,13 +6,8 @@ import io
 
 import pytest
 from PIL import Image, ImageDraw
-from test_layer_narration_alignment import job
-from test_layer_renderer import _scene
-
 from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import (
-    add_gear,
     altitude,
-    bare_belly,
     plane_stage,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import (
@@ -28,6 +23,8 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     ride_of,
 )
+from test_layer_narration_alignment import job
+from test_layer_renderer import _scene
 
 SIZE = (320, 180)
 
@@ -61,16 +58,6 @@ def test_apron_takeoff_and_touchdown_and_the_bare_plane_gear():
     assert altitude("airport", "rise", 0, 2_000) == 0
     assert altitude("airport", "rise", 2_000, 2_000) == 1
     assert altitude("airport", "descend", 2_000, 2_000) == 0
-    body = Image.new("RGBA", (128, 70))
-    draw = ImageDraw.Draw(body)
-    draw.ellipse((4, 19, 120, 43), fill="blue")
-    assert bare_belly(body)
-    equipped = add_gear(body)
-    assert equipped.getbbox()[3] > body.getbbox()[3]
-    draw.rectangle((64, 35, 70, 62), fill="blue")
-    assert not bare_belly(body)
-
-
 def test_boat_kind_and_wind_come_from_the_drawing():
     sailboat = Image.new("RGBA", (144, 120))
     draw = ImageDraw.Draw(sailboat)

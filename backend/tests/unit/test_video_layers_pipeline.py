@@ -438,7 +438,9 @@ def test_scene_pictures_are_painted_only_with_the_story_pipeline_on_the_layers_e
 
     assert painting._preparation.parallel > 1
     assert painting._preparation._studio is studio
-    assert drawing._preparation._studio is None
+    # Not painting still gives the scenes the library's own pictures, and asks no painter.
+    assert drawing._preparation._studio is not studio
+    assert drawing._preparation._studio._painter is None
     assert without_studio._preparation._studio is None
 
 

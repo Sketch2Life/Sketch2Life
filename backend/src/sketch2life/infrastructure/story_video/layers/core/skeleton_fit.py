@@ -12,6 +12,8 @@ from PIL import Image, ImageDraw
 _SCALE: Final = 1000.0
 _NEAR: Final = 0.03  # how far from a joint some ink may be, as a share of the picture
 _OUTLINE_INK: Final = 0.6  # share of a part's outline that must lie on the drawing
+_SNAP: Final = 0.08  # how far a fish's joint may lie off its drawing and be moved onto it
+_SNAPPED_AT_MOST: Final = 2  # of a fish's joints: a drawing that needs more is another fish
 
 
 def image_sha(png: bytes) -> str:
@@ -31,6 +33,45 @@ def _on_ink(solid: np.ndarray, point: Any) -> bool:
         max(0, int(x) - reach):min(width, int(x) + reach + 1),
     ]
     return bool(window.any())
+
+
+def _snapped(solid: np.ndarray, point: Any) -> list[float] | None:
+    """The joint moved to the nearest drawn pixel within ``_SNAP`` of the picture, else ``None``."""
+
+    height, width = solid.shape
+    x, y = float(point[0]) * width / _SCALE, float(point[1]) * height / _SCALE
+    reach = max(2, round(_SNAP * max(width, height)))
+    left, top = max(0, int(x) - reach), max(0, int(y) - reach)
+    window = solid[top:min(height, int(y) + reach + 1), left:min(width, int(x) + reach + 1)]
+    rows, columns = np.nonzero(window)
+    if not len(rows):
+        return None
+    apart = (columns + left - x) ** 2 + (rows + top - y) ** 2
+    nearest = int(np.argmin(apart))
+    if apart[nearest] > reach**2:
+        return None
+    return [float(columns[nearest] + left) * _SCALE / width,
+            float(rows[nearest] + top) * _SCALE / height]
+
+
+def fish_joints_snapped(solid: np.ndarray, joints: dict[str, Any]) -> dict[str, Any] | None:
+    """A fish drawn a little differently from the one its joints were set on (the same fish
+    redrawn on a board, say): a joint that lies just off its drawing, at a fin's tip or the tail's
+    corner, is moved onto the nearest ink. ``None`` when more than ``_SNAPPED_AT_MOST`` joints
+    need it or one is too far off: that is another drawing, and its joints are never used."""
+
+    kept: dict[str, Any] = {}
+    moved = 0
+    for name, value in joints.items():
+        if not (isinstance(value, list) and len(value) == 2) or _on_ink(solid, value):
+            kept[name] = value
+        else:
+            at = _snapped(solid, value)
+            moved += 1
+            if at is None or moved > _SNAPPED_AT_MOST:
+                return None
+            kept[name] = at
+    return kept
 
 
 def _outline_on_ink(solid: np.ndarray, outline: Any) -> bool:
@@ -106,6 +147,14 @@ def load_rig(
         and all(isinstance(n, int | float) for n in value)
     ]
     fits = bool(solid.any()) and bool(points) and all(_on_ink(solid, at) for at in points)
+    if not fits and kept.get("class") == "vehicle_wheeled" and solid.any() and points:
+        # An engine's chimney or cab corner may lie just off a redrawn sheet: four joints in five
+        # on the drawing is the same vehicle (the rig itself lays the joints on the picture).
+        fits = sum(_on_ink(solid, at) for at in points) >= 0.8 * len(points)
+    if not fits and kept.get("class") == "fish" and solid.any():
+        snapped = fish_joints_snapped(solid, joints)
+        if snapped is not None:
+            joints, fits = snapped, True
     log.info("rig_source subject=%s class=%s fit=%s joints=%s", subject, kept.get("class"),
              fits, ",".join(sorted(joints)))
     if not fits:
