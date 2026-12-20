@@ -46,4 +46,58 @@ describe("TemplateGallery", () => {
     fireEvent.click(screen.getByRole("button", { name: "Đóng" }));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("every non-blank template has elements and fresh ids on every element", () => {
+    for (const t of CANVAS_TEMPLATES) {
+      const a = t.build(); const b = t.build();
+      if (t.id !== "blank") expect(a.elements.length).toBeGreaterThan(0);
+      const ids = new Set(a.elements.map((e) => e.id));
+      expect(b.elements.every((e) => !ids.has(e.id))).toBe(true);
+    }
+  });
+
+  it("picking a card does not call onClose; backdrop click closes", () => {
+    const onPick = vi.fn(); const onClose = vi.fn();
+    const { container } = render(<TemplateGallery onPick={onPick} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chọn mẫu Mở đầu" }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("dialog"));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(container.firstElementChild as HTMLElement);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes the Escape listener on unmount and stops Escape reaching the editor", () => {
+    const onClose = vi.fn(); const editor = vi.fn();
+    document.addEventListener("keydown", editor);
+    const view = render(<TemplateGallery onPick={() => {}} onClose={onClose} />);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(editor).not.toHaveBeenCalled();
+    view.unmount();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(editor).toHaveBeenCalledTimes(1);
+    document.removeEventListener("keydown", editor);
+  });
+
+  it("moves focus into the dialog, wraps Tab, and restores focus on close", () => {
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    const view = render(<TemplateGallery onPick={() => {}} onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    expect(document.activeElement).toBe(dialog);
+    const buttons = Array.from(dialog.querySelectorAll("button"));
+    const first = buttons[0]; const last = buttons[buttons.length - 1];
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+    view.unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });
