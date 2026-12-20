@@ -65,6 +65,9 @@ describe("video", () => {
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts allow-same-origin allow-presentation");
     expect(frame.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
     expect(frame.getAttribute("title")).toBeTruthy();
+    // allow="fullscreen" alone: with allowfullscreen as well the browser logs a warning on every video.
+    expect(frame.getAttribute("allow")).toContain("fullscreen");
+    expect(frame.hasAttribute("allowfullscreen")).toBe(false);
   });
 
   it.each(["javascript:alert(1)", "https://evil.example/embed/dQw4w9WgXcQ", "http://youtu.be/dQw4w9WgXcQ", ""])("refuses %s", (url) => {

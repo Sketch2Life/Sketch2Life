@@ -41,7 +41,6 @@ export function WidgetBody({ el, box, interactive, referencePhotoId }: {
         title="Video bài học"
         sandbox="allow-scripts allow-same-origin allow-presentation"
         allow="fullscreen; picture-in-picture"
-        allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
         loading="lazy"
         style={{ width: "100%", height: "100%", border: 0, display: "block", pointerEvents: interactive ? "auto" : "none" }}
