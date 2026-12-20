@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-afterEach(cleanup);
 import { TextOverlay } from "../TextOverlay";
 import { FONT_STACK } from "../canvasFonts";
 import type { CanvasText } from "../canvasTypes";
+
+afterEach(cleanup);
 
 const el: CanvasText = {
   id: "t1", type: "TEXT", x: 100, y: 50, w: 400, h: 100, rotation: 30, text: "Xin chào", font: "SERIF",
@@ -49,21 +49,50 @@ describe("TextOverlay", () => {
     expect(onChange).toHaveBeenCalledWith("Xin chào các bạn");
   });
 
-  it("Escape and blur call onDone", () => {
+  it("Escape and blur call onDone, but only once per edit", () => {
     const { area, onDone } = setup();
     fireEvent.keyDown(area, { key: "Escape" });
-    expect(onDone).toHaveBeenCalledTimes(1);
     fireEvent.blur(area);
-    expect(onDone).toHaveBeenCalledTimes(2);
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("does not finish on Enter, and ignores Escape during IME composition", () => {
+  it("blur alone calls onDone", () => {
+    const { area, onDone } = setup();
+    fireEvent.blur(area);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("blur toward the selection bar keeps editing", () => {
+    const onDone = vi.fn();
+    render(
+      <div>
+        <TextOverlay element={el} scale={1} stageOrigin={{ left: 0, top: 0 }} onChange={vi.fn()} onDone={onDone} />
+        <div role="toolbar"><button type="button">x</button></div>
+        <button type="button">outside</button>
+      </div>,
+    );
+    const area = screen.getByLabelText("Nội dung chữ");
+    fireEvent.blur(area, { relatedTarget: screen.getByText("x") });
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.blur(area, { relatedTarget: screen.getByText("outside") });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("IME: onChange fires during composition with the raw value; Escape is ignored until compositionEnd", () => {
+    const { area, onChange, onDone } = setup();
+    fireEvent.compositionStart(area);
+    fireEvent.change(area, { target: { value: "Xin chàoo" } });
+    expect(onChange).toHaveBeenLastCalledWith("Xin chàoo");
+    fireEvent.keyDown(area, { key: "Escape" });
+    expect(onDone).not.toHaveBeenCalled();
+    fireEvent.compositionEnd(area);
+    fireEvent.keyDown(area, { key: "Escape" });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("Enter never finishes editing", () => {
     const { area, onDone } = setup();
     fireEvent.keyDown(area, { key: "Enter" });
-    fireEvent.keyDown(area, { key: "Enter", isComposing: true });
-    fireEvent.compositionStart(area);
-    fireEvent.keyDown(area, { key: "Escape" });
-    fireEvent.compositionEnd(area);
     expect(onDone).not.toHaveBeenCalled();
   });
 

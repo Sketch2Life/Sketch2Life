@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
-afterEach(cleanup);
 import { SelectionBar } from "../SelectionBar";
 import type { CanvasElement, CanvasShape, CanvasText } from "../canvasTypes";
+
+afterEach(cleanup);
 
 const text: CanvasText = {
   id: "t", type: "TEXT", x: 0, y: 0, w: 200, h: 50, rotation: 0, text: "a", font: "SANS", font_size: 48,
@@ -59,16 +59,63 @@ describe("SelectionBar", () => {
     expect(lo.onPatch).toHaveBeenLastCalledWith({ font_size: 8 });
   });
 
-  it("size input ignores NaN and clamps numbers", () => {
+  it("size input commits on blur, allows multi-digit typing and clamps", () => {
+    const h = setup(text);
+    const input = screen.getByLabelText("Cỡ chữ") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "1" } });
+    fireEvent.change(input, { target: { value: "15" } });
+    expect(h.onPatch).not.toHaveBeenCalled();
+    expect(input.value).toBe("15");
+    fireEvent.blur(input);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 15 });
+    fireEvent.change(input, { target: { value: "100" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 100 });
+    fireEvent.change(input, { target: { value: "999" } });
+    fireEvent.blur(input);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 200 });
+    fireEvent.change(input, { target: { value: "3" } });
+    fireEvent.blur(input);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 8 });
+  });
+
+  it("size input rejects empty and invalid drafts by reverting", () => {
     const h = setup(text);
     const input = screen.getByLabelText("Cỡ chữ") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+    expect(input.value).toBe("48");
     fireEvent.change(input, { target: { value: "abc" } });
+    fireEvent.blur(input);
+    expect(input.value).toBe("48");
     expect(h.onPatch).not.toHaveBeenCalled();
-    fireEvent.change(input, { target: { value: "999" } });
-    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 200 });
-    fireEvent.change(input, { target: { value: "3" } });
-    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 8 });
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.blur(input);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 20 });
+  });
+
+  it("only buttons and swatches keep focus on mousedown; inputs and select do not", () => {
+    setup(text);
+    const prevented = (el: Element) => !fireEvent.mouseDown(el);
+    expect(prevented(screen.getByLabelText("Đậm"))).toBe(true);
+    expect(prevented(screen.getAllByLabelText(/^Màu chữ /)[0])).toBe(true);
+    expect(prevented(screen.getByLabelText("Cỡ chữ"))).toBe(false);
+    expect(prevented(screen.getByLabelText("Chọn phông chữ"))).toBe(false);
+    expect(prevented(screen.getByLabelText("Chọn màu chữ khác"))).toBe(false);
+  });
+
+  it("custom colour passes a merge key so continuous drags coalesce; presets do not", () => {
+    const h = setup(text);
+    fireEvent.change(screen.getByLabelText("Chọn màu chữ khác"), { target: { value: "#123456" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ color: "#123456" }, "style:t");
+    fireEvent.click(screen.getAllByLabelText(/^Màu chữ /)[0]);
+    expect(h.onPatch.mock.calls.at(-1)?.[1]).toBeUndefined();
+  });
+
+  it("bold and italic sit in a labelled group", () => {
+    setup(text);
+    expect(screen.getByRole("group", { name: "Kiểu chữ" })).toBeTruthy();
   });
 
   it("colour swatch patches color; custom colour is uppercase #RRGGBB", () => {
@@ -78,7 +125,7 @@ describe("SelectionBar", () => {
     fireEvent.click(swatches[0]);
     expect(h.onPatch).toHaveBeenLastCalledWith({ color: expect.stringMatching(/^#[0-9A-F]{6}$/) });
     fireEvent.change(screen.getByLabelText("Chọn màu chữ khác"), { target: { value: "#12ab9f" } });
-    expect(h.onPatch).toHaveBeenLastCalledWith({ color: "#12AB9F" });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ color: "#12AB9F" }, "style:t");
   });
 
   it("bold, italic, align and font patch the right fields", () => {
@@ -109,9 +156,11 @@ describe("SelectionBar", () => {
     expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: "none" });
     const w = screen.getByLabelText("Độ dày viền");
     fireEvent.change(w, { target: { value: "99" } });
+    fireEvent.blur(w);
     expect(h.onPatch).toHaveBeenLastCalledWith({ stroke_width: 24 });
     h.onPatch.mockClear();
     fireEvent.change(w, { target: { value: "x" } });
+    fireEvent.blur(w);
     expect(h.onPatch).not.toHaveBeenCalled();
   });
 
