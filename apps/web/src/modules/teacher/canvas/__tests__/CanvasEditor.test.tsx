@@ -67,6 +67,17 @@ describe("CanvasEditor", () => {
     expect(el.w).toBe(200);
   });
 
+  it("drag end puts the dragged node back on the committed (snapped or clamped) centre", () => {
+    // When the committed value equals the old prop, React does not re-apply x/y, so the node must be moved by hand.
+    mount("t1");
+    const snapped = fakeNode({ x: 1280 / 2 + 3 + 100, y: 150 });
+    hit("t1").onDragEnd({ target: snapped });
+    expect(snapped.position).toHaveBeenLastCalledWith({ x: 740, y: 150 });
+    const clamped = fakeNode({ x: 99999, y: -99999 });
+    hit("t1").onDragEnd({ target: clamped });
+    expect(clamped.position).toHaveBeenLastCalledWith({ x: 2660, y: -1230 });
+  });
+
   it("drag end far off stage is clamped", () => {
     const { onChange } = mount("t1");
     hit("t1").onDragEnd({ target: fakeNode({ x: 99999, y: -99999 }) });

@@ -65,6 +65,7 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
   const commit = (id: string, box: { x: number; y: number; w: number; h: number; rotation: number }, key: string) => {
     const clamped = clampBox(box);
     onChange(updateElement(canvas, id, clamped), key);
+    return clamped;
   };
 
   /** Konva node centre -> element top-left (the stage draws groups about their centre). */
@@ -84,7 +85,9 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     const { box } = dragBox(el, e.target);
     setGuides(NO_GUIDES);
     setPreview(null);
-    commit(el.id, box, `move:${el.id}`);
+    const done = commit(el.id, box, `move:${el.id}`);
+    // A snapped or clamped drop can equal the old x/y prop, which React then does not re-apply: move the hit node by hand.
+    e.target.position({ x: done.x + done.w / 2, y: done.y + done.h / 2 });
   };
   /** Scale is folded into size (absolute, so a flip cannot make it negative); the centre is the pivot. */
   const scaledBox = (el: CanvasElement, node: Konva.Node) => {
