@@ -177,4 +177,21 @@ describe("canvasModel", () => {
     const b = clampBox({ x: -Infinity, y: Infinity, w: Infinity, h: -Infinity, rotation: Infinity });
     expect(b).toEqual({ x: -1280, y: 2560, w: 2560, h: 8, rotation: 0 });
   });
+
+  it("non-numeric input never produces NaN", () => {
+    expect(clampBox({ x: 0, y: 0, w: undefined as never, h: null as never, rotation: "a" as never })).toEqual({ x: 0, y: 0, w: 8, h: 8, rotation: 0 });
+    let c = addElement(empty(), { ...newText(), id: "t" });
+    c = updateElement(c, "t", { font_size: undefined, w: undefined, x: undefined } as never);
+    const t = c.elements[0] as ReturnType<typeof newText>;
+    expect(t.font_size).toBeGreaterThanOrEqual(8);
+    expect(t.font_size).toBeLessThanOrEqual(200);
+    for (const v of [t.w, t.x, t.y, t.h]) expect(Number.isFinite(v)).toBe(true);
+    const s = updateElement(addElement(empty(), { ...newShape("RECT"), id: "s" }), "s", { stroke_width: undefined, radius: undefined } as never).elements[0] as ReturnType<typeof newShape>;
+    expect(Number.isFinite(s.stroke_width) && Number.isFinite(s.radius)).toBe(true);
+    for (const c2 of [{ w: Infinity, h: Infinity }, { w: undefined as never, h: 300 }, { w: -5, h: 0 }]) {
+      const f = fitStage(c2);
+      expect(Number.isFinite(f.scale) && f.scale > 0).toBe(true);
+      expect(Number.isFinite(f.offsetX) && Number.isFinite(f.offsetY)).toBe(true);
+    }
+  });
 });

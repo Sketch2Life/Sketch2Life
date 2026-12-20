@@ -21,7 +21,7 @@ export function newId(): string {
 }
 
 /** NaN falls back; +/-Infinity are kept so `between` maps them to the bounds. */
-const num = (value: number, fallback: number) => (Number.isNaN(value) ? fallback : value);
+const num = (value: number, fallback: number) => (typeof value === "number" && !Number.isNaN(value) ? value : fallback);
 const between = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 const pos = (value: number) => between(num(value, 0), POS_MIN, POS_MAX);
 
@@ -160,8 +160,9 @@ export function snapBox(
 }
 
 export function fitStage(container: { w: number; h: number }): { scale: number; offsetX: number; offsetY: number } {
-  const w = Math.max(0, num(container.w, 0));
-  const h = Math.max(0, num(container.h, 0));
+  const size = (v: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
+  const w = size(container?.w);
+  const h = size(container?.h);
   const scale = Math.max(Math.min(w / STAGE_W, h / STAGE_H), 0.01);
   return { scale, offsetX: (w - STAGE_W * scale) / 2, offsetY: (h - STAGE_H * scale) / 2 };
 }
