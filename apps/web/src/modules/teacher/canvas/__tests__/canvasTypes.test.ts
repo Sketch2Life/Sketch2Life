@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasOf, isCanvasBlock, isCanvasElement, MAX_ELEMENTS, STAGE_H, STAGE_W, type CanvasBlock } from "../canvasTypes";
+import { CANVAS_FULL_NOTICE, canvasOf, isCanvasBlock, isCanvasElement, MAX_ELEMENTS, STAGE_H, STAGE_W, type CanvasBlock } from "../canvasTypes";
 import { isSlideBlock, isSlideLayout, LAYOUT_LABELS, ADDABLE_BLOCKS, blockToText, type SlideBlock } from "../../../../shared/slides/slideBlocks";
 import { isPresentationRevision } from "../../../../shared/api/teacherPresentationApi";
 
@@ -84,5 +84,11 @@ describe("canvas types", () => {
   it("API parser accepts a FREE slide and rejects a non-finite element", () => {
     expect(isPresentationRevision(revision([canvas([text, shape, image, video, widget])]))).toBe(true);
     expect(isPresentationRevision(revision([canvas([{ ...text, y: Number.NaN }])]))).toBe(false);
+  });
+});
+
+describe("CANVAS_FULL_NOTICE", () => {
+  it("is one sentence naming the limit", () => {
+    expect(CANVAS_FULL_NOTICE).toBe("Slide đã đủ 60 phần tử. Hãy xóa bớt trước khi thêm.");
   });
 });

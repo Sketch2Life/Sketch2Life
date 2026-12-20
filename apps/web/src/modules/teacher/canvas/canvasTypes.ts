@@ -4,6 +4,8 @@ import type { SlideBlock } from "../../../shared/slides/slideBlocks";
 export const STAGE_W = 1280;
 export const STAGE_H = 720;
 export const MAX_ELEMENTS = 60;
+/** One sentence for every place that refuses a 61st element. */
+export const CANVAS_FULL_NOTICE = `Slide đã đủ ${MAX_ELEMENTS} phần tử. Hãy xóa bớt trước khi thêm.`;
 
 export type CanvasFont = "SANS" | "ROUNDED" | "SERIF";
 export type CanvasAlign = "left" | "center" | "right";

@@ -18,7 +18,7 @@ function TextItem({ el, scale }: { el: CanvasText; scale: number }): React.JSX.E
     <Text
       allowFontScaling={false}
       style={{
-        fontSize, lineHeight: fontSize * 1.2, color: el.color, textAlign: el.align,
+        fontSize, lineHeight: fontSize, color: el.color, textAlign: el.align,
         fontWeight: el.bold ? '700' : '400', fontStyle: el.italic ? 'italic' : 'normal', fontFamily: canvasFontFamily(el.font, Platform.OS),
       }}
     >{el.text}</Text>
@@ -116,8 +116,9 @@ function Item({ el, fit, draw }: { el: CanvasElement; fit: Fit; draw: Drawing })
     case 'VIDEO': body = <VideoItem el={el} tone={draw.tone} />; break;
     default: body = <WidgetItem el={el} scale={fit.scale} draw={draw} />;
   }
-  const shape = el.type === 'SHAPE';
-  return <View testID={`canvas-el-${el.id}`} style={shape ? [style, { overflow: 'visible' as const }] : style}>{body}</View>;
+  // Shapes may stroke past their box and text grows to its lines (web line height is 1); the card still clips.
+  const open = el.type === 'SHAPE' || el.type === 'TEXT';
+  return <View testID={`canvas-el-${el.id}`} style={open ? [style, { overflow: 'visible' as const }] : style}>{body}</View>;
 }
 
 /** The 16:9 card. With no `width` it fills its parent and measures itself; the turned view gives the width. */
