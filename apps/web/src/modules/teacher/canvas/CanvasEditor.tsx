@@ -17,6 +17,8 @@ export interface CanvasEditorProps {
   onEditText: (id: string) => void;
   /** Visible message, e.g. when the 60-element limit refuses a copy. */
   onNotice?: (message: string) => void;
+  /** While the page is busy: no drag, resize or rotate, and a drop that was already under way goes back. */
+  disabled?: boolean;
 }
 
 interface Guides { vertical: number[]; horizontal: number[] }
@@ -38,7 +40,7 @@ const others = (canvas: CanvasBlock, id: string) => canvas.elements.filter((e) =
  * the stage; a scoped style turns their pointer events off while editing so the hit rectangles receive them.
  * While dragging or transforming, a local preview box is drawn by the stage; onChange fires only at the end.
  */
-export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId, onSelect, renderWidget, onEditText, onNotice }: CanvasEditorProps) {
+export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId, onSelect, renderWidget, onEditText, onNotice, disabled = false }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
   const [guides, setGuidesState] = useState<Guides>(NO_GUIDES);
@@ -67,6 +69,11 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     onChange(updateElement(canvas, id, clamped), key);
     return clamped;
   };
+  /** Put the hit node on a box: a committed value equal to the old prop is not re-applied by React. */
+  const place = (node: Konva.Node, box: { x: number; y: number; w: number; h: number; rotation: number }) => {
+    node.position({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+    node.rotation(box.rotation);
+  };
 
   /** Konva node centre -> element top-left (the stage draws groups about their centre). */
   const topLeft = (el: CanvasElement, node: Konva.Node) => ({ x: finite(node.x(), el.x + el.w / 2) - el.w / 2, y: finite(node.y(), el.y + el.h / 2) - el.h / 2 });
@@ -77,17 +84,18 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     return { snap, box: { x: snap.x, y: snap.y, w: el.w, h: el.h, rotation: el.rotation } };
   };
   const dragMove = (el: CanvasElement) => (e: { target: Konva.Node }) => {
+    if (disabled) return;
     const { snap, box } = dragBox(el, e.target);
     setGuides(snap.guides);
     setPreview({ id: el.id, box });
   };
   const dragEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
-    const { box } = dragBox(el, e.target);
     setGuides(NO_GUIDES);
     setPreview(null);
-    const done = commit(el.id, box, `move:${el.id}`);
+    if (disabled) { place(e.target, el); return; }
+    const { box } = dragBox(el, e.target);
     // A snapped or clamped drop can equal the old x/y prop, which React then does not re-apply: move the hit node by hand.
-    e.target.position({ x: done.x + done.w / 2, y: done.y + done.h / 2 });
+    place(e.target, commit(el.id, box, `move:${el.id}`));
   };
   /** Scale is folded into size (absolute, so a flip cannot make it negative); the centre is the pivot. */
   const scaledBox = (el: CanvasElement, node: Konva.Node) => {
@@ -97,13 +105,14 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     const cy = finite(node.y(), el.y + el.h / 2);
     return { x: cx - w / 2, y: cy - h / 2, w, h, rotation: finite(node.rotation(), el.rotation) };
   };
-  const transforming = (el: CanvasElement) => (e: { target: Konva.Node }) => setPreview({ id: el.id, box: scaledBox(el, e.target) });
+  const transforming = (el: CanvasElement) => (e: { target: Konva.Node }) => { if (!disabled) setPreview({ id: el.id, box: scaledBox(el, e.target) }); };
   const transformEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
     const box = scaledBox(el, e.target);
     e.target.scaleX(1);
     e.target.scaleY(1);
     setPreview(null);
-    commit(el.id, box, `resize:${el.id}`);
+    // A clamped size or a normalised rotation can equal the old props: put the node on what was committed.
+    place(e.target, disabled ? el : commit(el.id, box, `resize:${el.id}`));
   };
 
   const duplicate = () => {
@@ -119,7 +128,7 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
   };
 
   const onKeyDown = useCanvasKeys({
-    enabled: selected !== null,
+    enabled: selected !== null && !disabled,
     onDelete: () => { if (selected) { onChange(removeElement(canvas, selected.id)); onSelect(null); } },
     onNudge: (dx, dy) => { if (selected) commit(selected.id, { x: selected.x + dx, y: selected.y + dy, w: selected.w, h: selected.h, rotation: selected.rotation }, `nudge:${selected.id}`); },
     onDuplicate: duplicate,
@@ -153,7 +162,7 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
               height={el.h}
               rotation={el.rotation}
               fill={HIT_FILL}
-              draggable
+              draggable={!disabled}
               onClick={() => onSelect(el.id)}
               onTap={() => onSelect(el.id)}
               onDragStart={() => onSelect(el.id)}
@@ -169,7 +178,8 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
           {guides.horizontal.map((y) => <Line key={`h${y}`} points={[0, y, STAGE_W, y]} stroke="#EC4899" strokeWidth={1 / scale} listening={false} />)}
           <Transformer
             ref={trRef}
-            rotateEnabled
+            rotateEnabled={!disabled}
+            resizeEnabled={!disabled}
             keepRatio={selected ? KEEP_RATIO.has(selected.type) : false}
             ignoreStroke
             flipEnabled={false}

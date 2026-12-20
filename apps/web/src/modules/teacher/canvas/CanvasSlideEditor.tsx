@@ -153,6 +153,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               renderWidget={renderWidget}
               onEditText={(id) => { setSelectedId(id); setEditingId(id); }}
               onNotice={setNotice}
+              disabled={disabled}
             />
           </div>
           {editing && (

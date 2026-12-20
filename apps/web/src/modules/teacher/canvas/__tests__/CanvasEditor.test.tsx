@@ -39,7 +39,7 @@ function mount(selectedId: string | null = null, extra: Record<string, unknown> 
 }
 const hit = (id: string) => registry.props[`hit:${id}`] as Record<string, (e: unknown) => void>;
 const fakeNode = (o: Record<string, number>) => {
-  const n = { ...o, scaleSet: [] as number[], x: () => o.x, y: () => o.y, scaleX: (v?: number) => { if (v !== undefined) n.scaleSet.push(v); return o.scaleX ?? 1; }, scaleY: (v?: number) => { if (v !== undefined) n.scaleSet.push(v); return o.scaleY ?? 1; }, rotation: () => o.rotation ?? 0, position: vi.fn() };
+  const n = { ...o, scaleSet: [] as number[], x: () => o.x, y: () => o.y, scaleX: (v?: number) => { if (v !== undefined) n.scaleSet.push(v); return o.scaleX ?? 1; }, scaleY: (v?: number) => { if (v !== undefined) n.scaleSet.push(v); return o.scaleY ?? 1; }, rotation: (v?: number) => { if (v !== undefined) n.rotationSet.push(v); return o.rotation ?? 0; }, rotationSet: [] as number[], position: vi.fn() };
   return n;
 };
 
@@ -76,6 +76,31 @@ describe("CanvasEditor", () => {
     const clamped = fakeNode({ x: 99999, y: -99999 });
     hit("t1").onDragEnd({ target: clamped });
     expect(clamped.position).toHaveBeenLastCalledWith({ x: 2660, y: -1230 });
+  });
+
+  it("transform end puts the node on the committed (clamped) centre and rotation, even when the box did not change", () => {
+    // Shrunk below the 8-unit minimum: the clamped box differs from the node's own centre and rotation.
+    mount("t1");
+    const node = fakeNode({ x: 200, y: 150, scaleX: 0.01, scaleY: 0.01, rotation: 370 });
+    hit("t1").onTransformEnd({ target: node });
+    expect(node.position).toHaveBeenLastCalledWith({ x: 203, y: 153.5 });
+    expect(node.rotationSet.at(-1)).toBe(10);
+  });
+
+  it("a disabled editor cannot drag or transform, and a late drop goes back to the element's place", () => {
+    const { onChange } = mount("t1", { disabled: true });
+    expect(registry.props["hit:t1"].draggable).toBe(false);
+    expect(registry.transformer.resizeEnabled).toBe(false);
+    expect(registry.transformer.rotateEnabled).toBe(false);
+    const dropped = fakeNode({ x: 900, y: 600 });
+    hit("t1").onDragEnd({ target: dropped });
+    expect(dropped.position).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+    const scaled = fakeNode({ x: 300, y: 250, scaleX: 2, scaleY: 3, rotation: 45 });
+    hit("t1").onTransformEnd({ target: scaled });
+    expect(scaled.position).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+    expect(scaled.rotationSet.at(-1)).toBe(0);
+    expect(scaled.scaleSet).toEqual([1, 1]);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("drag end far off stage is clamped", () => {
