@@ -1,6 +1,8 @@
+import { isCanvasElement, type CanvasBlock } from "../../modules/teacher/canvas/canvasTypes";
+
 /** Lesson slides made of blocks (FEAT-118). The same shapes are used by the Teacher editor and the Parent view. */
 
-export type SlideLayout = "TEXT" | "TITLE" | "PHOTO_TEXT" | "OBSERVE" | "DRAW_STEPS" | "CLIP" | "QUESTIONS" | "VOCAB" | "SAFETY";
+export type SlideLayout = "TEXT" | "TITLE" | "PHOTO_TEXT" | "OBSERVE" | "DRAW_STEPS" | "CLIP" | "QUESTIONS" | "VOCAB" | "SAFETY" | "FREE";
 export type PhotoMark = { x: number; y: number; w: number; h: number; label: string; note?: string; color?: string | null };
 export type SlideBlock =
   | { type: "TEXT"; text: string }
@@ -10,7 +12,8 @@ export type SlideBlock =
   | { type: "DRAW_STEPS"; steps: { text: string; strokes: [number, number][][] }[] }
   | { type: "QUESTIONS"; items: { text: string; answer?: string }[] }
   | { type: "VOCAB"; items: { term: string; plain: string }[] }
-  | { type: "SAFETY"; items: string[] };
+  | { type: "SAFETY"; items: string[] }
+  | CanvasBlock;
 export type SlideBlockType = SlideBlock["type"];
 
 export const MAX_BLOCKS = 8;
@@ -24,6 +27,7 @@ export const LAYOUT_LABELS: Record<SlideLayout, string> = {
   QUESTIONS: "Câu hỏi",
   VOCAB: "Từ mới",
   SAFETY: "An toàn",
+  FREE: "Tự do",
 };
 export const LAYOUTS = Object.keys(LAYOUT_LABELS) as SlideLayout[];
 export const BLOCK_LABELS: Record<SlideBlockType, string> = {
@@ -35,6 +39,7 @@ export const BLOCK_LABELS: Record<SlideBlockType, string> = {
   QUESTIONS: "Câu hỏi",
   VOCAB: "Từ mới",
   SAFETY: "An toàn",
+  CANVAS: "Trang tự do",
 };
 /** The blocks a teacher can add by hand: the ones made of plain text. */
 export const ADDABLE_BLOCKS: SlideBlockType[] = ["TEXT", "BULLETS", "QUESTIONS", "VOCAB", "SAFETY"];
@@ -47,7 +52,11 @@ export function isSlideLayout(value: unknown): value is SlideLayout {
 }
 
 export function isSlideBlock(value: unknown): value is SlideBlock {
-  return record(value) && typeof value.type === "string" && BLOCK_TYPES.has(value.type);
+  if (!record(value) || typeof value.type !== "string" || !BLOCK_TYPES.has(value.type)) return false;
+  if (value.type === "CANVAS") {
+    return typeof value.background === "string" && Array.isArray(value.elements) && value.elements.length <= 60 && value.elements.every(isCanvasElement);
+  }
+  return true;
 }
 
 export function newBlock(type: SlideBlockType): SlideBlock | null {
