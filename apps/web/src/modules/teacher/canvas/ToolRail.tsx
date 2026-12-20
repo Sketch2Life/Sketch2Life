@@ -63,8 +63,8 @@ export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
           ))}
         </div>
       )}
-      {!full && panel === "image" && <ImagePicker occurrenceId={occurrenceId} onPick={(element) => { if (add(element)) setPanel(null); }} />}
-      {!full && panel === "widget" && <WidgetPicker occurrenceId={occurrenceId} onPick={(element) => { if (add(element)) setPanel(null); }} />}
+      {!full && panel === "image" && <ImagePicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
+      {!full && panel === "widget" && <WidgetPicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
       {!full && panel === "video" && (
         <div className="sce-picker">
           <label>Liên kết YouTube hoặc Vimeo

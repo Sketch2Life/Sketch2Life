@@ -3,14 +3,13 @@ import { useEffect, useState } from "react";
 import { teacherPresentationApi, type GuideSlideSubject } from "../../../shared/api/teacherPresentationApi";
 import { BLOCK_LABELS } from "../../../shared/slides/slideBlocks";
 import { newWidget } from "./canvasModel";
-import type { CanvasElement, CanvasWidgetBlock } from "./canvasTypes";
+import { isWidgetBlock, type CanvasElement, type CanvasWidgetBlock } from "./canvasTypes";
 
-const WIDGET_TYPES = new Set(["DRAW_STEPS", "QUESTIONS", "VOCAB", "CLIP", "PHOTO"]);
 const AGES: { value: "3_4" | "5_6"; label: string }[] = [{ value: "3_4", label: "3–4 tuổi" }, { value: "5_6", label: "5–6 tuổi" }];
 
 export interface WidgetPickerProps {
   occurrenceId: string;
-  onPick: (element: CanvasElement) => void;
+  onPick: (element: CanvasElement) => boolean;
 }
 
 interface Option { key: string; slideTitle: string; block: CanvasWidgetBlock }
@@ -35,15 +34,14 @@ export function WidgetPicker({ occurrenceId, onPick }: WidgetPickerProps) {
     Promise.resolve().then(() => teacherPresentationApi.guideSlides(occurrenceId, subjectId, ageGroup)).then((set) => {
       const list: Option[] = [];
       set.slides.forEach((slide, s) => slide.blocks.forEach((block, b) => {
-        if (WIDGET_TYPES.has(block.type)) list.push({ key: `${s}-${b}`, slideTitle: slide.title, block: block as CanvasWidgetBlock });
+        if (isWidgetBlock(block)) list.push({ key: `${s}-${b}`, slideTitle: slide.title, block });
       }));
       setOptions(list);
     }).catch(() => { setOptions([]); setError("Chưa tải được học liệu của chủ đề này."); });
   };
 
   const pick = (option: Option) => {
-    try { onPick(newWidget(option.block)); }
-    catch (cause) { setError(cause instanceof Error && cause.message === "CANVAS_FULL" ? "Slide đã đủ 60 phần tử." : "Chưa thêm được học liệu."); }
+    onPick(newWidget(option.block));
   };
 
   return (
