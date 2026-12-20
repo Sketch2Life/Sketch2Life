@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Pencil, Plus, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
@@ -11,6 +11,8 @@ import { teacherStatusMeta } from "../services/teacherStatus";
 import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, useSvgDraftCooldownUntil, useSvgDraftRequest } from "../services/svgDraftRequests";
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
 import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
+import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
+import { useSlideHistory } from "../components/useSlideHistory";
 import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
@@ -311,7 +313,8 @@ export function TeacherSlidesPage() {
   const [plan, setPlan] = useState<PlanRevision | null>(null);
   const [presentation, setPresentation] = useState<LessonPresentation | null>(null);
   const [readyRevision, setReadyRevision] = useState<PresentationRevision | null>(null);
-  const [slides, setSlides] = useState<PresentationRevision["slides"]>([]);
+  const history = useSlideHistory<PresentationRevision["slides"]>([]);
+  const { value: slides, set: setSlides, reset: resetSlides } = history;
   const [mediaEdits, setMediaEdits] = useState<Record<string, SlideMediaInput | null>>({});
   const [previewMode, setPreviewMode] = useState<PreviewMode>("head");
   const [previewIndex, setPreviewIndex] = useState(0);
@@ -358,6 +361,8 @@ export function TeacherSlidesPage() {
   const isStale = presentation?.source_state === "STALE" || presentation?.head.source_state === "STALE";
   const operations = useMemo(() => presentation ? buildOperations(presentation.head.slides, slides, mediaEdits) : [], [presentation, slides, mediaEdits]);
   const hasUnsavedEdits = operations.length > 0;
+  const canEditOnSlide = previewMode === "head" && slides.length > 0;
+  const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
   const selectedMediaEdit = selectedSlide ? mediaEdits[selectedSlide.slide_id] : undefined;
   const selectedMediaPlacement = selectedMediaEdit?.placement ?? selectedSlide?.media?.placement ?? "FULL";
@@ -483,6 +488,47 @@ export function TeacherSlidesPage() {
     return () => window.removeEventListener("beforeunload", warnBeforeUnload);
   }, [hasUnsavedEdits]);
 
+  // Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y undo and redo slide edits, from the slide itself or from nowhere in particular.
+  useEffect(() => {
+    if (!canEditOnSlide) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && target !== document.body && !target.closest?.(".sce")) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
+      else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canEditOnSlide, undo, redo]);
+
+  // Unsaved slide edits are kept in this browser, so a closed tab or a reload does not lose them.
+  // They are not saved to the server on their own: every server save is a new version, and a lesson keeps at most 50.
+  const draftKey = occurrenceId && presentation ? `s2l.slides-draft.${occurrenceId}` : "";
+  const [restorable, setRestorable] = useState<{ slides: PresentationRevision["slides"]; savedAt: number } | null>(null);
+  const clearLocalDraft = () => { if (draftKey) { try { window.localStorage.removeItem(draftKey); } catch { /* storage unavailable */ } } };
+  useEffect(() => {
+    setRestorable(null);
+    if (!draftKey || !presentation) return;
+    try {
+      const raw = window.localStorage.getItem(draftKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { baseRevision?: number; headRevisionNo?: number; savedAt?: number; slides?: PresentationRevision["slides"] };
+      const same = saved.baseRevision === presentation.revision && saved.headRevisionNo === presentation.head_revision_no && Array.isArray(saved.slides);
+      if (same && buildOperations(presentation.head.slides, saved.slides!, {}).length > 0) setRestorable({ slides: saved.slides!, savedAt: saved.savedAt ?? Date.now() });
+      else window.localStorage.removeItem(draftKey);
+    } catch { /* unreadable draft: ignore */ }
+  }, [draftKey, presentation?.revision, presentation?.head_revision_no]);
+  useEffect(() => {
+    if (!draftKey || !presentation || !hasUnsavedEdits) return undefined;
+    const timer = window.setTimeout(() => {
+      try { window.localStorage.setItem(draftKey, JSON.stringify({ baseRevision: presentation.revision, headRevisionNo: presentation.head_revision_no, savedAt: Date.now(), slides })); } catch { /* storage full or unavailable */ }
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [draftKey, presentation, slides, hasUnsavedEdits]);
+  useEffect(() => { if (hasUnsavedEdits) setRestorable(null); }, [hasUnsavedEdits]);
+
   const keyFor = (signature: string) => {
     const key = actionKeys.current.get(signature) ?? createIdempotencyKey();
     actionKeys.current.set(signature, key);
@@ -511,7 +557,7 @@ export function TeacherSlidesPage() {
           const current = await teacherPresentationApi.get(occurrenceId);
           if (!active) return;
           setPresentation(current);
-          setSlides(current.head.slides);
+          resetSlides(current.head.slides);
           setSelectedSlideId(current.head.slides[0]?.slide_id ?? "");
           if (current.ready_revision_no !== null) {
             const ready = current.ready_revision_no === current.head_revision_no ? current.head : await teacherPresentationApi.getRevision(occurrenceId, current.ready_revision_no);
@@ -519,7 +565,7 @@ export function TeacherSlidesPage() {
           }
         } catch (cause) {
           if (cause instanceof BackendApiError && cause.status === 404) {
-            if (active) { setPresentation(null); setSlides([]); setReadyRevision(null); }
+            if (active) { setPresentation(null); resetSlides([]); setReadyRevision(null); }
           } else throw cause;
         }
       })
@@ -664,7 +710,7 @@ export function TeacherSlidesPage() {
     try {
       const created = await teacherPresentationApi.create(occurrenceId, seed, keyFor(signature));
       actionKeys.current.delete(signature);
-      setPresentation(created); setSlides(created.head.slides); setMediaEdits({});
+      setPresentation(created); resetSlides(created.head.slides); setMediaEdits({});
       setSelectedSlideId(created.head.slides[0]?.slide_id ?? ""); setReadyRevision(null); setPreviewMode("head");
       setNotice("Đã tạo bản nháp trình bày.");
     } catch (cause) {
@@ -686,12 +732,12 @@ export function TeacherSlidesPage() {
       if (markReady && next.head.state === "DRAFT" && !next.stale_reasons.length) {
         next = await teacherPresentationApi.ready(occurrenceId, next.head_revision_no, next.revision, keyFor(JSON.stringify(["ready", occurrenceId, next.revision, next.head_revision_no])));
       }
-      setPresentation(next); setSlides(next.head.slides); setMediaEdits({}); setSelectedSlideId(next.head.slides[0]?.slide_id ?? "");
+      setPresentation(next); resetSlides(next.head.slides); setMediaEdits({}); setSelectedSlideId(next.head.slides[0]?.slide_id ?? "");
       if (next.ready_revision_no !== null) {
         const ready = next.ready_revision_no === next.head_revision_no ? next.head : await teacherPresentationApi.getRevision(occurrenceId, next.ready_revision_no);
         setReadyRevision(ready);
       }
-      setPreviewMode("head"); setRepin(false);
+      setPreviewMode("head"); setRepin(false); clearLocalDraft();
       setNotice(next.ready_revision_no !== null
         ? "Đã tạo bản nháp mới. Bản đã sẵn sàng trước đó vẫn được giữ nguyên."
         : "Đã tạo bản nháp mới.");
@@ -712,7 +758,7 @@ export function TeacherSlidesPage() {
     try {
       const next = await teacherPresentationApi.ready(occurrenceId, presentation.head_revision_no, presentation.revision, keyFor(signature));
       actionKeys.current.delete(signature);
-      setPresentation(next); setSlides(next.head.slides); setMediaEdits({}); setReadyRevision(next.head); setPreviewMode("ready"); setRepin(false);
+      setPresentation(next); resetSlides(next.head.slides); setMediaEdits({}); setReadyRevision(next.head); setPreviewMode("ready"); setRepin(false);
       setNotice("Bản trình bày đã sẵn sàng.");
     } catch (cause) {
       setError(safePresentationError(cause));
@@ -791,32 +837,13 @@ export function TeacherSlidesPage() {
     } finally { setBusy(false); }
   };
 
-  const updateSlide = (slideId: string, field: "title" | "body_text", value: string) => {
-    setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, [field]: value } : slide));
+  const updateContent = (slideId: string, patch: Partial<{ layout: SlideLayout; blocks: SlideBlock[]; notes: string }>, mergeKey?: string) => {
+    setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide), mergeKey ? { merge: mergeKey } : undefined);
   };
 
-  const updateContent = (slideId: string, patch: Partial<{ layout: SlideLayout; blocks: SlideBlock[]; notes: string }>) => {
-    setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide));
-  };
-
-  const editBlock = (slide: PresentationRevision["slides"][number], index: number, text: string) => {
-    const blocks = [...(slide.blocks ?? [])];
-    blocks[index] = textToBlock(blocks[index], text);
-    updateContent(slide.slide_id, { blocks });
-  };
-
-  const moveBlock = (slide: PresentationRevision["slides"][number], index: number, delta: -1 | 1) => {
-    const blocks = [...(slide.blocks ?? [])];
-    const to = index + delta;
-    if (to < 0 || to >= blocks.length) return;
-    [blocks[index], blocks[to]] = [blocks[to], blocks[index]];
-    updateContent(slide.slide_id, { blocks });
-  };
-
-  const addBlock = (slide: PresentationRevision["slides"][number], type: SlideBlockType) => {
-    const block = newBlock(type);
-    if (!block || (slide.blocks ?? []).length >= MAX_BLOCKS) return;
-    updateContent(slide.slide_id, { blocks: [...(slide.blocks ?? []), block] });
+  /** One edit made on the slide itself: text merges into the undo step of the same field. */
+  const editOnSlide = (slideId: string, patch: SlideCanvasPatch, mergeKey?: string) => {
+    setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide), mergeKey ? { merge: mergeKey } : undefined);
   };
 
   const duplicateSlide = (slideId: string) => {
@@ -939,6 +966,13 @@ export function TeacherSlidesPage() {
           </p>
         </section>
 
+        {restorable && <div className="tsl-stale" role="status">
+          <p><strong>Có chỉnh sửa chưa lưu từ {new Date(restorable.savedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</strong> Lần trước bạn rời trang trước khi bấm “Lưu bản nháp mới”.</p>
+          <span className="tp-chip-row">
+            <Button type="button" variant="primary" onClick={() => { setSlides(restorable.slides); setRestorable(null); }}>Khôi phục</Button>
+            <Button type="button" onClick={() => { clearLocalDraft(); setRestorable(null); }}>Bỏ</Button>
+          </span>
+        </div>}
         {guideStale && <div className="tsl-stale" role="status">
           <p><strong>Bộ hướng dẫn trong bài này là bản cũ.</strong> Bản mới có nét vẽ và đáp án mới nhất.</p>
           <Button type="button" variant="primary" loading={guideBusy} disabled={busy || guideBusy} onClick={() => void addGuideSlides(guideStale.subjectId, guideStale.age, true)}>Cập nhật bản mới và lưu</Button>
@@ -966,25 +1000,43 @@ export function TeacherSlidesPage() {
           onPrevious={() => showPreviewSlide(shownIndex - 1)}
           onNext={() => showPreviewSlide(shownIndex + 1)}
         >
-          {({ isPresenting, trigger }) => (
+          {({ isPresenting, trigger }) => { const editingOnSlide = canEditOnSlide && !isPresenting; return (
             <section className={isPresenting ? "s2l-data-card cozy-form-stack tp-slide-presenter-content" : "teacher-panel teacher-slide-preview"} aria-label="Xem trước slide">
               <div className={`s2l-section-heading${isPresenting ? " tp-slide-presenter-heading" : ""}`}>
                 <h2>Xem trước 16:9</h2>
                 <div className="tp-actions" aria-hidden={isPresenting || undefined}>
+                  {previewMode === "head" && <>
+                    <Button type="button" aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác (Ctrl+Z)" disabled={busy || !history.canUndo} onClick={history.undo}><Undo2 size={15} aria-hidden="true" />Hoàn tác</Button>
+                    <Button type="button" aria-label="Làm lại (Ctrl+Shift+Z)" title="Làm lại (Ctrl+Shift+Z)" disabled={busy || !history.canRedo} onClick={history.redo}><Redo2 size={15} aria-hidden="true" />Làm lại</Button>
+                  </>}
                   <Button type="button" variant={previewMode === "ready" ? "primary" : "secondary"} disabled={!readyRevision} aria-pressed={previewMode === "ready"} onClick={() => { setPreviewMode("ready"); setPreviewIndex(0); }}>Bản sẵn sàng</Button>
                   <Button type="button" variant={previewMode === "head" ? "primary" : "secondary"} aria-pressed={previewMode === "head"} onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Bản mới nhất</Button>
                 </div>
                 {trigger}
               </div>
+              {previewMode === "ready" && !isPresenting && <p className="tw-meta tsl-readonly-note">Đang xem bản sẵn sàng, chỉ để xem. <Button type="button" variant="secondary" onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Sửa trên bản nháp</Button></p>}
               {previewSlide ? (
-                <div className={`tp-slide-preview-canvas${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${previewSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
+                <div className={`tp-slide-preview-canvas${editingOnSlide && !isPresenting ? " is-editing" : ""}${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${previewSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
                   <StatusBadge tone={previewStateMeta.tone} size="sm" dot>
                     Slide {shownIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
-                  {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
-                  {previewSlide.blocks?.length
-                    ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} referencePhotoId={referencePhotoId} />
-                    : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
+                  {editingOnSlide && selectedSlide ? (
+                    <SlideCanvasEditor
+                      key={selectedSlide.slide_id}
+                      slide={selectedSlide}
+                      slideKey={selectedSlide.slide_id}
+                      referencePhotoId={referencePhotoId}
+                      disabled={busy}
+                      hasMedia={Boolean(selectedSlide.media) || Boolean(mediaEdits[selectedSlide.slide_id])}
+                      onChange={(patch, mergeKey) => editOnSlide(selectedSlide.slide_id, patch, mergeKey)}
+                      onChangeMedia={() => setTool("media")}
+                    />
+                  ) : <>
+                    {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
+                    {previewSlide.blocks?.length
+                      ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} referencePhotoId={referencePhotoId} />
+                      : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
+                  </>}
                   <MediaPreview
                     occurrenceId={occurrenceId}
                     media={previewSlide.media}
@@ -994,7 +1046,7 @@ export function TeacherSlidesPage() {
                     catalogUnavailable={catalogUnavailable}
                     isPresentation={isPresenting}
                   />
-                  {!previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
+                  {!editingOnSlide && !previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
                     <p className="tw-sub">Slide chưa có nội dung.</p>
                   )}
                 </div>
@@ -1005,7 +1057,7 @@ export function TeacherSlidesPage() {
                 <Button type="button" variant="secondary" disabled={!previewSlide || shownIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(shownIndex + 1)}>Slide sau</Button>
               </div>
             </section>
-          )}
+          ); }}
         </SlidePresenter>
 
         <div className="tsl-tools">
@@ -1029,35 +1081,7 @@ export function TeacherSlidesPage() {
                   <Button type="button" aria-label={`Nhân bản slide ${index + 1}`} disabled={busy || slides.length >= 100} onClick={() => duplicateSlide(slide.slide_id)}><Copy size={15} aria-hidden="true" /></Button>
                   <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></Button>
                 </div></div>
-                <div className="cozy-form-grid">
-                  <FormField className="cozy-span-4" label="Tiêu đề" htmlFor={`slide-title-${index}`}><input id={`slide-title-${index}`} className="cozy-input" maxLength={200} value={slide.title} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "title", event.target.value)} /></FormField>
-                  <FormField className="cozy-span-2" label="Mẫu slide" htmlFor={`slide-layout-${index}`}>
-                    <Select id={`slide-layout-${index}`} value={slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { layout: event.target.value as SlideLayout })}>
-                      {LAYOUTS.map((layout) => <option key={layout} value={layout}>{LAYOUT_LABELS[layout]}</option>)}
-                    </Select>
-                  </FormField>
-                </div>
-                <FormField label="Nội dung" htmlFor={`slide-body-${index}`}><textarea id={`slide-body-${index}`} className="cozy-textarea" maxLength={2000} rows={3} value={slide.body_text} disabled={busy} onChange={(event) => updateSlide(slide.slide_id, "body_text", event.target.value)} /></FormField>
-                {(slide.blocks ?? []).map((block, blockIndex) => {
-                  const text = blockToText(block);
-                  return <div key={blockIndex} className="teacher-slide-block-edit">
-                    <div className="tw-row tw-between"><strong className="tw-meta">{BLOCK_LABELS[block.type]}</strong><span className="tp-chip-row">
-                      <Button type="button" aria-label={`Đưa khối ${blockIndex + 1} của slide ${index + 1} lên`} disabled={busy || blockIndex === 0} onClick={() => moveBlock(slide, blockIndex, -1)}><ArrowUp size={14} aria-hidden="true" /></Button>
-                      <Button type="button" aria-label={`Đưa khối ${blockIndex + 1} của slide ${index + 1} xuống`} disabled={busy || blockIndex === (slide.blocks ?? []).length - 1} onClick={() => moveBlock(slide, blockIndex, 1)}><ArrowDown size={14} aria-hidden="true" /></Button>
-                      <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa khối ${blockIndex + 1} của slide ${index + 1}`} disabled={busy} onClick={() => updateContent(slide.slide_id, { blocks: (slide.blocks ?? []).filter((_, at) => at !== blockIndex) })}><Trash2 size={14} aria-hidden="true" /></Button>
-                    </span></div>
-                    {text !== null
-                      ? <textarea className="cozy-textarea" aria-label={`${BLOCK_LABELS[block.type]} ${blockIndex + 1} của slide ${index + 1}`} rows={Math.min(8, Math.max(2, text.split("\n").length))} value={text} disabled={busy} onChange={(event) => editBlock(slide, blockIndex, event.target.value)} />
-                      : <p className="tw-sub">{block.type === "PHOTO" ? `Ảnh ${block.photo_id}${block.credit ? ` · ${block.credit}` : ""}` : block.type === "CLIP" ? `Clip ${block.label || block.video_id}${block.credit ? ` · ${block.credit}` : ""}` : block.type === "DRAW_STEPS" ? `${block.steps.length} bước vẽ` : ""}</p>}
-                    {(block.type === "QUESTIONS" || block.type === "VOCAB") && <p className="cozy-form-hint">Mỗi dòng một mục, dùng dấu | để tách {block.type === "QUESTIONS" ? "câu hỏi và đáp án" : "từ và nghĩa"}.</p>}
-                  </div>;
-                })}
-                <FormField label="Thêm khối" htmlFor={`slide-add-block-${index}`}>
-                  <Select id={`slide-add-block-${index}`} value="" disabled={busy || (slide.blocks ?? []).length >= MAX_BLOCKS} onChange={(event) => { if (event.target.value) addBlock(slide, event.target.value as SlideBlockType); }}>
-                    <option value="">Chọn khối để thêm</option>
-                    {ADDABLE_BLOCKS.map((type) => <option key={type} value={type}>{BLOCK_LABELS[type]}</option>)}
-                  </Select>
-                </FormField>
+                <p className="cozy-form-hint">Bấm thẳng vào chữ trên slide để sửa. Enter thêm một ý mới, Backspace trên ô trống để xóa ý đó. Ctrl+Z để hoàn tác.</p>
                 <FormField label="Ghi chú cho giáo viên (không hiện khi trình chiếu)" htmlFor={`slide-notes-${index}`}><textarea id={`slide-notes-${index}`} className="cozy-textarea" maxLength={1000} rows={2} value={slide.notes ?? ""} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { notes: event.target.value })} /></FormField>
                 <p className="tw-meta">{mediaEdits[slide.slide_id] === null ? "Hình ảnh sẽ được gỡ khi lưu." : mediaEdits[slide.slide_id] ? "Có hình ảnh mới chờ lưu." : slide.media ? `Hình ảnh hiện tại · ${mediaKindLabel(slide.media.kind)}${slide.media.kind === "VIDEO_EMBED" ? ` · ${slide.media.provider}` : ` · ${slide.media.alt_text}`}` : "Chưa có hình minh họa."}</p>
               </div>;

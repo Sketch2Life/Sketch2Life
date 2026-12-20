@@ -68,7 +68,7 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
 
-    const title = screen.getByLabelText("Tiêu đề");
+    const title = screen.getByLabelText("Tiêu đề slide");
     let warning = beforeUnloadEvent();
     window.dispatchEvent(warning);
     expect(warning.defaultPrevented).toBe(false);
@@ -90,6 +90,50 @@ describe("Teacher slides page", () => {
     warning = beforeUnloadEvent();
     window.dispatchEvent(warning);
     expect(warning.defaultPrevented).toBe(false);
+  });
+
+  it("undoes and redoes an edit made on the slide, with the buttons and with Ctrl+Z", async () => {
+    vi.mocked(teacherPresentationApi.get).mockResolvedValueOnce(presentation);
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    const original = (screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value;
+    const undo = screen.getByRole("button", { name: /Hoàn tác/ }) as HTMLButtonElement;
+    const redo = screen.getByRole("button", { name: /Làm lại/ }) as HTMLButtonElement;
+    expect(undo.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Tiêu đề mới" } });
+    expect(undo.disabled).toBe(false);
+    expect(screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0].hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(undo);
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe(original);
+    expect(screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0].hasAttribute("disabled")).toBe(true);
+    fireEvent.click(redo);
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Tiêu đề mới");
+
+    fireEvent.keyDown(screen.getByLabelText("Tiêu đề slide"), { key: "z", ctrlKey: true });
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe(original);
+    fireEvent.keyDown(screen.getByLabelText("Tiêu đề slide"), { key: "z", ctrlKey: true, shiftKey: true });
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Tiêu đề mới");
+  });
+
+  it("keeps unsaved slide edits in the browser and offers to restore them after a reload", async () => {
+    vi.mocked(teacherPresentationApi.get).mockResolvedValue(presentation);
+    window.localStorage.removeItem("s2l.slides-draft.occ-1");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const first = render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Chưa lưu kịp" } });
+    await act(async () => { vi.advanceTimersByTime(2000); });
+    expect(window.localStorage.getItem("s2l.slides-draft.occ-1")).toContain("Chưa lưu kịp");
+    first.unmount();
+
+    render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+    expect(await screen.findByText(/Có chỉnh sửa chưa lưu/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Khôi phục" }));
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Chưa lưu kịp");
+    expect(screen.queryByText(/Có chỉnh sửa chưa lưu/)).toBeNull();
+    window.localStorage.removeItem("s2l.slides-draft.occ-1");
   });
 
   it("shows an inline class and session picker when no session is selected", () => {
@@ -461,7 +505,8 @@ describe("Teacher slides page", () => {
     const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(next);
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: "Đã sửa nội dung" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sửa trên bản nháp" }));
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Đã sửa nội dung" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0]);
 
     expect(await screen.findByText("Đã tạo bản nháp mới. Bản đã sẵn sàng trước đó vẫn được giữ nguyên.")).toBeTruthy();
@@ -485,7 +530,7 @@ describe("Teacher slides page", () => {
     for (let index = 0; index < slides.length; index += 1) {
       // The editor shows the slide chosen in the list, one at a time.
       fireEvent.click(rail.getAllByRole("listitem")[index].querySelector("button") as HTMLButtonElement);
-      fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: `Updated ${index + 1}` } });
+      fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: `Updated ${index + 1}` } });
     }
     await stageUploadedImage();
 
@@ -569,7 +614,7 @@ describe("Teacher slides page", () => {
     const source = image.getAttribute("src") ?? "";
     expect(source).toMatch(/^data:image\/svg\+xml;charset=utf-8,/);
     expect(decodeURIComponent(source.slice(source.indexOf(",") + 1))).toContain('<path d="M1 2 L3 4" fill="#fff" stroke="#123" stroke-width="1" />');
-    expect(preview.querySelector(".tp-slide-preview-canvas svg")).toBeNull();
+    expect(preview.querySelector(".tp-slide-preview-canvas svg:not([aria-hidden])")).toBeNull();
     expect(listAssets).toHaveBeenCalledWith("org-1", { limit: 100 });
   });
 
@@ -626,7 +671,7 @@ describe("Teacher slides page", () => {
     render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
 
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Tiêu đề"), { target: { value: "Tiêu đề đã sửa" } });
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Tiêu đề đã sửa" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0]);
     expect(await screen.findByText("SVG trong danh mục chưa được duyệt để lưu hoặc trình chiếu.")).toBeTruthy();
   });
