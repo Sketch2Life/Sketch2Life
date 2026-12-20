@@ -15,8 +15,9 @@ import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
 import { SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
 import { useSlideHistory } from "../components/useSlideHistory";
-import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideBlock, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
+import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
 import type { TemplateChoice } from "../canvas/TemplateGallery";
+import { DECK_TOO_LARGE, deckTooLarge as isDeckTooLarge, isDeckTooLargeError, isDraftSlide } from "./slideDraft";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherSvgCatalogApi, type SvgDocumentV1 } from "../../../shared/api/teacherSvgCatalogApi";
@@ -171,32 +172,6 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
 type DeckSlide = PresentationRevision["slides"][number];
 const isFreeSlide = (slide: Pick<DeckSlide, "layout"> | null | undefined) => slide?.layout === "FREE";
 
-/** A slide read back from the browser draft: the fields the page reads, and blocks (free-slide canvases included) that pass the shared guard. */
-function isDraftSlide(value: unknown): value is DeckSlide {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const slide = value as Record<string, unknown>;
-  if (typeof slide.slide_id !== "string" || typeof slide.title !== "string" || typeof slide.body_text !== "string") return false;
-  if (slide.blocks !== undefined && !(Array.isArray(slide.blocks) && slide.blocks.every(isSlideBlock))) return false;
-  if (slide.layout === "FREE" && !(Array.isArray(slide.blocks) && slide.blocks.filter((block: SlideBlock) => block.type === "CANVAS").length === 1)) return false;
-  return true;
-}
-
-/** The server caps a deck at 1 MiB, measured as Python's json.dumps (", " and ": " separators, UTF-8). */
-const MAX_DECK_BYTES = 1_048_576;
-const DECK_TOO_LARGE = "Bộ slide vượt quá giới hạn 1 MiB. Hãy bớt chữ hoặc phần tử trên slide rồi lưu.";
-const utf8Length = (text: string) => new TextEncoder().encode(text).length;
-function serverJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((item) => serverJson(item === undefined ? null : item)).join(", ")}]`;
-  if (value && typeof value === "object") {
-    return `{${Object.entries(value).filter(([, item]) => item !== undefined).map(([key, item]) => `${JSON.stringify(key)}: ${serverJson(item)}`).join(", ")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-function deckBytes(slides: readonly DeckSlide[]): number {
-  const compact = utf8Length(JSON.stringify(slides));
-  // Separators add well under a quarter; only a deck near the cap needs the exact count.
-  return compact * 1.25 < MAX_DECK_BYTES ? compact : utf8Length(serverJson(slides));
-}
 const GUIDE_OPENING = "Hôm nay mình vẽ";
 const GUIDE_CLOSING = "Ôn lại";
 
@@ -398,7 +373,7 @@ export function TeacherSlidesPage() {
   const isStale = presentation?.source_state === "STALE" || presentation?.head.source_state === "STALE";
   const operations = useMemo(() => presentation ? buildOperations(presentation.head.slides, slides, mediaEdits) : [], [presentation, slides, mediaEdits]);
   const hasUnsavedEdits = operations.length > 0;
-  const deckTooLarge = useMemo(() => hasUnsavedEdits && deckBytes(slides) > MAX_DECK_BYTES, [hasUnsavedEdits, slides]);
+  const deckTooLarge = useMemo(() => hasUnsavedEdits && isDeckTooLarge(slides), [hasUnsavedEdits, slides]);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const canEditOnSlide = previewMode === "head" && slides.length > 0;
   const { undo, redo } = history;
@@ -791,7 +766,7 @@ export function TeacherSlidesPage() {
         : "Đã tạo bản nháp mới.");
       return true;
     } catch (cause) {
-      setError(safePresentationError(cause));
+      setError(isDeckTooLargeError(cause) ? DECK_TOO_LARGE : safePresentationError(cause));
       if (cause instanceof BackendApiError && cause.code === "STALE_REVISION") { actionKeys.current.delete(signature); setReload((value) => value + 1); }
       else if (cause instanceof BackendApiError && cause.status < 500 && cause.status !== 0) actionKeys.current.delete(signature);
       return false;
