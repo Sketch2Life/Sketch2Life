@@ -8,6 +8,7 @@ export interface Box { x: number; y: number; w: number; h: number }
 export interface RotatedBox extends Box { rotation: number }
 
 const MIN_SIZE = 8;
+const SIZE_MAX = 2560;
 const POS_MIN = -STAGE_W;
 const POS_MAX = STAGE_W * 2;
 const DUPLICATE_OFFSET = 24;
@@ -19,8 +20,12 @@ export function newId(): string {
   return `${part()}-${part()}-${Date.now().toString(36)}`.slice(0, 36);
 }
 
+const num = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback);
+const between = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
+const pos = (value: number) => between(num(value, 0), POS_MIN, POS_MAX);
+
 const centred = (w: number, h: number, at?: { x: number; y: number }) =>
-  at ? { x: at.x, y: at.y } : { x: Math.round((STAGE_W - w) / 2), y: Math.round((STAGE_H - h) / 2) };
+  at ? { x: pos(at.x), y: pos(at.y) } : { x: pos(Math.round((STAGE_W - w) / 2)), y: pos(Math.round((STAGE_H - h) / 2)) };
 
 export function newText(at?: { x: number; y: number }): CanvasText {
   const w = 480, h = 96;
@@ -66,10 +71,21 @@ export function addElement(canvas: CanvasBlock, element: CanvasElement): CanvasB
   return { ...canvas, elements: [...canvas.elements, element] };
 }
 
+function sanitize(el: CanvasElement): CanvasElement {
+  const box = clampBox(el);
+  const out = { ...el, ...box } as CanvasElement;
+  if (out.type === "TEXT") out.font_size = Math.round(between(num(out.font_size, 48), 8, 200));
+  if (out.type === "SHAPE") {
+    out.stroke_width = between(num(out.stroke_width, 0), 0, 24);
+    out.radius = between(num(out.radius, 0), 0, 200);
+  }
+  return out;
+}
+
 export function updateElement(canvas: CanvasBlock, id: string, patch: Partial<CanvasElement>): CanvasBlock {
   return {
     ...canvas,
-    elements: canvas.elements.map((el) => (el.id === id ? ({ ...el, ...patch, id: el.id } as CanvasElement) : el)),
+    elements: canvas.elements.map((el) => (el.id === id ? sanitize({ ...el, ...patch, id: el.id } as CanvasElement) : el)),
   };
 }
 
@@ -83,8 +99,8 @@ export function duplicateElement(canvas: CanvasBlock, id: string): { canvas: Can
   const copy = {
     ...structuredClone(source),
     id: newId(),
-    x: source.x + DUPLICATE_OFFSET,
-    y: source.y + DUPLICATE_OFFSET,
+    x: pos(source.x + DUPLICATE_OFFSET),
+    y: pos(source.y + DUPLICATE_OFFSET),
   } as CanvasElement;
   return { canvas: addElement(canvas, copy), id: copy.id };
 }
@@ -101,16 +117,13 @@ export function reorder(canvas: CanvasBlock, id: string, to: "FRONT" | "BACK" | 
   return { ...canvas, elements };
 }
 
-const num = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback);
-const between = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
-
 export function clampBox(box: RotatedBox): RotatedBox {
   const rotation = ((((num(box.rotation, 0) + 180) % 360) + 360) % 360) - 180;
   return {
-    x: between(num(box.x, 0), POS_MIN, POS_MAX),
-    y: between(num(box.y, 0), POS_MIN, POS_MAX),
-    w: Math.max(MIN_SIZE, num(box.w, MIN_SIZE)),
-    h: Math.max(MIN_SIZE, num(box.h, MIN_SIZE)),
+    x: pos(box.x),
+    y: pos(box.y),
+    w: between(num(box.w, MIN_SIZE), MIN_SIZE, SIZE_MAX),
+    h: between(num(box.h, MIN_SIZE), MIN_SIZE, SIZE_MAX),
     rotation,
   };
 }
