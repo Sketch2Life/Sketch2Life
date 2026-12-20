@@ -1,0 +1,168 @@
+import "./canvas-editor.css";
+import { useEffect, useRef, useState } from "react";
+import { BackendApiError, createIdempotencyKey } from "../../../shared/api/backendApi";
+import { teacherPresentationApi } from "../../../shared/api/teacherPresentationApi";
+import { guideApi, type LearningStep, type SubjectSummary } from "../../../shared/guides/guideApi";
+import { usePhotoUrls } from "../../../shared/guides/usePhotoUrls";
+import { newImage } from "./canvasModel";
+import type { CanvasElement } from "./canvasTypes";
+
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const DEFAULT_ASPECT = 16 / 9;
+const EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
+const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+export const FILE_ERROR = "Chọn ảnh JPEG, PNG hoặc WebP có kích thước tối đa 20 MiB.";
+
+/** Same limits as the server: JPEG/PNG/WebP, 1 byte to 20 MiB. Returns a Vietnamese message, or null when the file is fine. */
+export function checkImageFile(file: File): string | null {
+  const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (!EXTENSIONS.has(extension) || (file.type && !TYPES.has(file.type.toLowerCase())) || file.size < 1 || file.size > MAX_IMAGE_BYTES) return FILE_ERROR;
+  return null;
+}
+
+export function uploadErrorMessage(cause: unknown): string {
+  if (cause instanceof BackendApiError) {
+    if (cause.status === 413) return "Ảnh vượt quá giới hạn 20 MiB.";
+    if (cause.status === 415) return "Định dạng ảnh chưa được hỗ trợ. Chọn JPEG, PNG hoặc WebP.";
+    if (cause.status === 422) return "Ảnh tải lên chưa qua kiểm tra. Hãy chọn ảnh khác.";
+    if (cause.status === 403 || cause.status === 404) return "Không còn quyền tải ảnh cho buổi dạy này.";
+    if (cause.status === 0) return "Mất kết nối. Hãy kiểm tra mạng rồi thử lại.";
+    if (cause.code === "INVALID_REQUEST" && cause.status === 400) return FILE_ERROR;
+    if (cause.status >= 500) return "Dịch vụ tạm thời chưa sẵn sàng. Hãy thử lại sau.";
+  } else if (cause instanceof TypeError) return "Mất kết nối. Hãy kiểm tra mạng rồi thử lại.";
+  return "Chưa tải được ảnh. Hãy thử lại.";
+}
+
+/** Reads a picture's shape through an object URL that is always released. Resolves null when the browser cannot decode it. */
+export function readAspect(file: File): Promise<number | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    let done = false;
+    const finish = (value: number | null) => { if (done) return; done = true; clearTimeout(timer); URL.revokeObjectURL(url); resolve(value); };
+    const timer = setTimeout(() => finish(null), 5000);
+    image.onload = () => finish(image.naturalWidth > 0 && image.naturalHeight > 0 ? image.naturalWidth / image.naturalHeight : null);
+    image.onerror = () => finish(null);
+    image.src = url;
+  });
+}
+
+export interface ImagePickerProps {
+  occurrenceId: string;
+  onPick: (element: CanvasElement) => void;
+}
+
+type Tab = "upload" | "library";
+interface LibraryPhoto { photoId: string; label: string; aspect: number }
+
+export function ImagePicker({ occurrenceId, onPick }: ImagePickerProps) {
+  const [tab, setTab] = useState<Tab>("upload");
+  const [file, setFile] = useState<File | null>(null);
+  const [alt, setAlt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const keys = useRef<{ signature: string; create: string; complete: string } | null>(null);
+
+  const [subjects, setSubjects] = useState<SubjectSummary[] | null>(null);
+  const [photos, setPhotos] = useState<LibraryPhoto[] | null>(null);
+  const [subjectId, setSubjectId] = useState<string | null>(null);
+  const urls = usePhotoUrls();
+
+  useEffect(() => {
+    if (tab !== "library" || subjects) return undefined;
+    let active = true;
+    Promise.resolve().then(() => guideApi.subjects())
+      .then((items) => { if (active) setSubjects(items); })
+      .catch(() => { if (active) { setSubjects([]); setError("Chưa tải được thư viện ảnh. Hãy thử lại sau."); } });
+    return () => { active = false; };
+  }, [tab, subjects]);
+
+  const openSubject = (id: string) => {
+    setSubjectId(id); setPhotos(null); setError(null);
+    Promise.resolve().then(() => guideApi.system(id)).then((workspace) => {
+      const seen = new Set<string>();
+      const list: LibraryPhoto[] = [];
+      for (const step of workspace.builtin.steps as LearningStep[]) {
+        for (const picture of [step.closeup, step.photo]) {
+          if (!picture || seen.has(picture.photo_id)) continue;
+          seen.add(picture.photo_id);
+          list.push({ photoId: picture.photo_id, label: step.term_vi || "Ảnh minh họa", aspect: picture.aspect && picture.aspect > 0 ? picture.aspect : 1 });
+          urls.want(picture.photo_id);
+        }
+      }
+      setPhotos(list);
+    }).catch(() => { setPhotos([]); setError("Chưa tải được ảnh của chủ đề này."); });
+  };
+
+  const choose = (selected: File | null) => {
+    setError(null);
+    if (!selected) { setFile(null); return; }
+    const problem = checkImageFile(selected);
+    if (problem) { setFile(null); setError(problem); return; }
+    setFile(selected); keys.current = null;
+  };
+
+  const upload = async () => {
+    if (!file || !alt.trim() || busy) return;
+    const signature = JSON.stringify([occurrenceId, file.name, file.size, file.lastModified]);
+    if (!keys.current || keys.current.signature !== signature) keys.current = { signature, create: createIdempotencyKey(), complete: createIdempotencyKey() };
+    setBusy(true); setError(null); setProgress(0);
+    try {
+      const aspect = (await readAspect(file)) ?? DEFAULT_ASPECT;
+      const ref = await teacherPresentationApi.uploadImage(file, occurrenceId, keys.current, (done, total) => setProgress(Math.floor((done / total) * 100)));
+      keys.current = null;
+      onPick(newImage({ asset_ref: ref }, alt.trim(), aspect));
+      setFile(null); setAlt("");
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message === "CANVAS_FULL" ? "Slide đã đủ 60 phần tử." : uploadErrorMessage(cause));
+    } finally { setBusy(false); setProgress(null); }
+  };
+
+  const pickLibrary = (photo: LibraryPhoto) => {
+    try { onPick(newImage({ photo_id: photo.photoId }, photo.label, photo.aspect)); }
+    catch (cause) { setError(cause instanceof Error && cause.message === "CANVAS_FULL" ? "Slide đã đủ 60 phần tử." : "Chưa thêm được ảnh."); }
+  };
+
+  return (
+    <div className="sce-picker" aria-label="Thêm ảnh">
+      <div role="tablist" aria-label="Nguồn ảnh">
+        <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => setTab("upload")}>Tải ảnh lên</button>
+        <button type="button" role="tab" aria-selected={tab === "library"} onClick={() => setTab("library")}>Ảnh trong thư viện hướng dẫn</button>
+      </div>
+      {tab === "upload" && (
+        <div role="tabpanel">
+          <label>Chọn ảnh
+            <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled={busy} onChange={(event) => choose(event.target.files?.[0] ?? null)} />
+          </label>
+          <label>Mô tả ảnh
+            <input type="text" maxLength={300} value={alt} disabled={busy} onChange={(event) => setAlt(event.target.value)} />
+          </label>
+          <button type="button" disabled={!file || !alt.trim() || busy} onClick={() => void upload()}>
+            {busy ? `Đang tải ${progress ?? 0}%…` : "Thêm ảnh"}
+          </button>
+        </div>
+      )}
+      {tab === "library" && (
+        <div role="tabpanel">
+          {!subjects && <p>Đang tải…</p>}
+          {subjects && subjects.length === 0 && !error && <p>Chưa có chủ đề nào.</p>}
+          {subjects && !subjectId && subjects.map((subject) => (
+            <button key={subject.subject_id} type="button" onClick={() => openSubject(subject.subject_id)}>{subject.subject_id}</button>
+          ))}
+          {subjectId && !photos && <p>Đang tải…</p>}
+          {photos && photos.length === 0 && !error && <p>Chủ đề này chưa có ảnh.</p>}
+          {photos && photos.map((photo) => (
+            <button key={photo.photoId} type="button" aria-label={`Thêm ảnh: ${photo.label}`} onClick={() => pickLibrary(photo)}>
+              {urls.urlOf(photo.photoId) ? <img src={urls.urlOf(photo.photoId)} alt="" width={96} /> : null}
+              <span>{photo.label}</span>
+            </button>
+          ))}
+          {subjectId && <button type="button" onClick={() => { setSubjectId(null); setPhotos(null); }}>Chọn chủ đề khác</button>}
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
