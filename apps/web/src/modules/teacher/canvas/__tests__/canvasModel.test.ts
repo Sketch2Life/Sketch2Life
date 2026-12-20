@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { MAX_ELEMENTS, STAGE_H, STAGE_W, type CanvasBlock } from "../canvasTypes";
+import {
+  addElement, clampBox, duplicateElement, fitStage, newId, newImage, newShape, newText, newVideo, newWidget,
+  removeElement, reorder, snapBox, updateElement,
+} from "../canvasModel";
+
+const empty = (): CanvasBlock => ({ type: "CANVAS", background: "#FFFFFF", elements: [] });
+const withShapes = (n: number): CanvasBlock => {
+  let c = empty();
+  for (let i = 0; i < n; i++) c = addElement(c, { ...newShape("RECT"), id: `s${i}` });
+  return c;
+};
+const ids = (c: CanvasBlock) => c.elements.map((e) => e.id);
+
+describe("canvasModel", () => {
+  it("addElement refuses the 61st element", () => {
+    const full = withShapes(MAX_ELEMENTS);
+    expect(full.elements).toHaveLength(60);
+    expect(() => addElement(full, newShape("ELLIPSE"))).toThrow("CANVAS_FULL");
+    expect(full.elements).toHaveLength(60);
+  });
+
+  it("duplicate offsets and appends on top", () => {
+    const c = withShapes(3);
+    const src = c.elements[0];
+    const out = duplicateElement(c, "s0");
+    expect(out.canvas.elements).toHaveLength(4);
+    const copy = out.canvas.elements[3];
+    expect(copy.id).toBe(out.id);
+    expect(copy.id).not.toBe(src.id);
+    expect(copy.x).toBe(src.x + 24);
+    expect(copy.y).toBe(src.y + 24);
+    expect(c.elements).toHaveLength(3);
+    expect(duplicateElement(c, "nope").canvas).toBe(c);
+    expect(() => duplicateElement(withShapes(MAX_ELEMENTS), "s0")).toThrow("CANVAS_FULL");
+  });
+
+  it("reorder FRONT then BACK", () => {
+    const c = withShapes(3);
+    const front = reorder(c, "s0", "FRONT");
+    expect(ids(front)).toEqual(["s1", "s2", "s0"]);
+    expect(ids(reorder(front, "s0", "BACK"))).toEqual(["s0", "s1", "s2"]);
+    expect(ids(reorder(c, "s0", "FORWARD"))).toEqual(["s1", "s0", "s2"]);
+    expect(ids(reorder(c, "s2", "BACKWARD"))).toEqual(["s0", "s2", "s1"]);
+    expect(ids(reorder(c, "s2", "FORWARD"))).toEqual(["s0", "s1", "s2"]);
+    expect(ids(reorder(c, "s0", "BACKWARD"))).toEqual(["s0", "s1", "s2"]);
+    expect(ids(reorder(c, "zzz", "FRONT"))).toEqual(["s0", "s1", "s2"]);
+  });
+
+  it("update and remove leave the input untouched", () => {
+    const c = withShapes(2);
+    const u = updateElement(c, "s1", { x: 5, id: "hack" } as never);
+    expect(u.elements[1].x).toBe(5);
+    expect(u.elements[1].id).toBe("s1");
+    expect(c.elements[1].x).not.toBe(5);
+    expect(ids(removeElement(c, "s0"))).toEqual(["s1"]);
+    expect(removeElement(c, "none").elements).toHaveLength(2);
+  });
+
+  it("clampBox keeps a minimum size and bounds", () => {
+    expect(clampBox({ x: 0, y: 0, w: -50, h: 0, rotation: 0 })).toMatchObject({ w: 8, h: 8 });
+    expect(clampBox({ x: -9999, y: 99999, w: 100, h: 100, rotation: 0 })).toMatchObject({ x: -1280, y: 2560 });
+    expect(clampBox({ x: Number.NaN, y: 3, w: Number.NaN, h: 20, rotation: Number.NaN })).toEqual({ x: 0, y: 3, w: 8, h: 20, rotation: 0 });
+  });
+
+  it("rotation wraps to -180..180", () => {
+    const r = (rotation: number) => clampBox({ x: 0, y: 0, w: 10, h: 10, rotation }).rotation;
+    expect(r(190)).toBe(-170);
+    expect(r(-190)).toBe(170);
+    expect(r(720)).toBe(0);
+    expect(r(370)).toBe(10);
+    expect(r(180)).toBe(-180);
+  });
+
+  it("snapBox snaps to the stage centre within the threshold and not beyond", () => {
+    const near = snapBox({ x: 640 - 50 + 5, y: 100, w: 100, h: 50 }, []);
+    expect(near.x).toBe(590);
+    expect(near.guides.vertical).toContain(640);
+    const far = snapBox({ x: 640 - 50 + 20, y: 100, w: 100, h: 50 }, []);
+    expect(far.x).toBe(610);
+    expect(far.guides.vertical).toEqual([]);
+    const mid = snapBox({ x: 100, y: 360 - 25 - 7, w: 100, h: 50 }, []);
+    expect(mid.y).toBe(335);
+    expect(mid.guides.horizontal).toContain(360);
+  });
+
+  it("snapBox snaps to another element's edge and reports the guide", () => {
+    const other = { x: 400, y: 200, w: 100, h: 100 };
+    const out = snapBox({ x: 503, y: 500, w: 60, h: 40 }, [other]);
+    expect(out.x).toBe(500);
+    expect(out.guides.vertical).toContain(500);
+    const edge = snapBox({ x: 100, y: 205, w: 60, h: 40 }, [other]);
+    expect(edge.y).toBe(200);
+    expect(edge.guides.horizontal).toContain(200);
+  });
+
+  it("fitStage letterboxes a tall container", () => {
+    const f = fitStage({ w: 640, h: 720 });
+    expect(f.scale).toBeCloseTo(0.5);
+    expect(f.offsetX).toBeCloseTo(0);
+    expect(f.offsetY).toBeCloseTo((720 - 360) / 2);
+    expect(fitStage({ w: 0, h: 0 }).scale).toBeGreaterThan(0);
+  });
+
+  it("fitStage fills a 16:9 container", () => {
+    expect(fitStage({ w: 640, h: 360 })).toEqual({ scale: 0.5, offsetX: 0, offsetY: 0 });
+  });
+
+  it("newText has an id and fits the stage", () => {
+    const t = newText();
+    expect(t.id).toMatch(/^[A-Za-z0-9-]{1,36}$/);
+    expect(t).toMatchObject({ type: "TEXT", text: "Gõ nội dung", font_size: 48, color: "#1F2937", font: "SANS", w: 480, h: 96, rotation: 0 });
+    expect(t.x).toBe((STAGE_W - 480) / 2);
+    expect(t.y).toBe((STAGE_H - 96) / 2);
+    expect(t.x + t.w).toBeLessThanOrEqual(STAGE_W);
+    expect(newText({ x: 10, y: 20 })).toMatchObject({ x: 10, y: 20 });
+    expect(newId()).not.toBe(newId());
+  });
+
+  it("creators produce valid element shapes", () => {
+    expect(newShape("LINE")).toMatchObject({ type: "SHAPE", shape: "LINE", fill: "none" });
+    expect(newShape("RECT")).toMatchObject({ fill: "#CCCCCC", rotation: 0 });
+    const img = newImage({ photo_id: "p1" }, "mô tả", 2);
+    expect(img).toMatchObject({ type: "IMAGE", photo_id: "p1", alt_text: "mô tả" });
+    expect(img.w / img.h).toBeCloseTo(2);
+    expect(img.x + img.w).toBeLessThanOrEqual(STAGE_W);
+    expect(newImage({ asset_ref: "upl_1" }, "", 0).h).toBeGreaterThan(0);
+    expect("photo_id" in newImage({ asset_ref: "upl_1" }, "", 1)).toBe(false);
+    expect(newVideo("https://youtu.be/x")).toMatchObject({ type: "VIDEO", url: "https://youtu.be/x" });
+    const w = newWidget({ type: "VOCAB", items: [] } as never);
+    expect(w).toMatchObject({ type: "WIDGET", rotation: 0 });
+  });
+});
