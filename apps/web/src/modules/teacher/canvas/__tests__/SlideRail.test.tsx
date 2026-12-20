@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
@@ -41,9 +41,9 @@ describe("SlideRail", () => {
     expect(p.onSelect).toHaveBeenCalledWith("s2");
   });
 
-  it("draws a canvas thumbnail for FREE slides only", () => {
+  it("draws a canvas thumbnail for FREE slides only (konva loads on demand)", async () => {
     setup();
-    expect(items()[2].querySelector('[data-konva="Stage"]')?.getAttribute("data-width")).toBe("160");
+    await waitFor(() => expect(items()[2].querySelector('[data-konva="Stage"]')?.getAttribute("data-width")).toBe("160"));
     expect(items()[0].querySelector('[data-konva="Stage"]')).toBeNull();
     expect(within(items()[0]).getByText("Tiêu đề 1")).toBeTruthy();
   });

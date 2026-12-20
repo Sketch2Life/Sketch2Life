@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
@@ -14,7 +15,8 @@ import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
 import { SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
 import { useSlideHistory } from "../components/useSlideHistory";
-import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
+import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideBlock, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
+import type { TemplateChoice } from "../canvas/TemplateGallery";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherSvgCatalogApi, type SvgDocumentV1 } from "../../../shared/api/teacherSvgCatalogApi";
@@ -27,6 +29,12 @@ import {
   type PresentationSvgDraft,
   type GuideSlideSubject,
 } from "../../../shared/api/teacherPresentationApi";
+
+// Free-form slides (FEAT-120) draw with konva: these load only when a free slide or the template gallery is shown.
+const CanvasSlideEditor = lazy(() => import("../canvas/CanvasSlideEditor").then((module) => ({ default: module.CanvasSlideEditor })));
+const CanvasSlideView = lazy(() => import("../canvas/CanvasSlideEditor").then((module) => ({ default: module.CanvasSlideView })));
+const TemplateGallery = lazy(() => import("../canvas/TemplateGallery").then((module) => ({ default: module.TemplateGallery })));
+const canvasLoading = <p className="tw-sub" role="status">Đang tải trình soạn slide…</p>;
 
 type SlideMediaPayload = Extract<PresentationOperation, { op: "SET_MEDIA" }>["media"];
 type SlideMediaInput = { media: SlideMediaPayload; placement: "FULL" | "LEFT" | "RIGHT" };
@@ -161,6 +169,34 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
 }
 
 type DeckSlide = PresentationRevision["slides"][number];
+const isFreeSlide = (slide: Pick<DeckSlide, "layout"> | null | undefined) => slide?.layout === "FREE";
+
+/** A slide read back from the browser draft: the fields the page reads, and blocks (free-slide canvases included) that pass the shared guard. */
+function isDraftSlide(value: unknown): value is DeckSlide {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const slide = value as Record<string, unknown>;
+  if (typeof slide.slide_id !== "string" || typeof slide.title !== "string" || typeof slide.body_text !== "string") return false;
+  if (slide.blocks !== undefined && !(Array.isArray(slide.blocks) && slide.blocks.every(isSlideBlock))) return false;
+  if (slide.layout === "FREE" && !(Array.isArray(slide.blocks) && slide.blocks.filter((block: SlideBlock) => block.type === "CANVAS").length === 1)) return false;
+  return true;
+}
+
+/** The server caps a deck at 1 MiB, measured as Python's json.dumps (", " and ": " separators, UTF-8). */
+const MAX_DECK_BYTES = 1_048_576;
+const DECK_TOO_LARGE = "Bộ slide vượt quá giới hạn 1 MiB. Hãy bớt chữ hoặc phần tử trên slide rồi lưu.";
+const utf8Length = (text: string) => new TextEncoder().encode(text).length;
+function serverJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map((item) => serverJson(item === undefined ? null : item)).join(", ")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.entries(value).filter(([, item]) => item !== undefined).map(([key, item]) => `${JSON.stringify(key)}: ${serverJson(item)}`).join(", ")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+function deckBytes(slides: readonly DeckSlide[]): number {
+  const compact = utf8Length(JSON.stringify(slides));
+  // Separators add well under a quarter; only a deck near the cap needs the exact count.
+  return compact * 1.25 < MAX_DECK_BYTES ? compact : utf8Length(serverJson(slides));
+}
 const GUIDE_OPENING = "Hôm nay mình vẽ";
 const GUIDE_CLOSING = "Ôn lại";
 
@@ -362,6 +398,8 @@ export function TeacherSlidesPage() {
   const isStale = presentation?.source_state === "STALE" || presentation?.head.source_state === "STALE";
   const operations = useMemo(() => presentation ? buildOperations(presentation.head.slides, slides, mediaEdits) : [], [presentation, slides, mediaEdits]);
   const hasUnsavedEdits = operations.length > 0;
+  const deckTooLarge = useMemo(() => hasUnsavedEdits && deckBytes(slides) > MAX_DECK_BYTES, [hasUnsavedEdits, slides]);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const canEditOnSlide = previewMode === "head" && slides.length > 0;
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
@@ -377,11 +415,12 @@ export function TeacherSlidesPage() {
   const mediaSaveBlockers = [
     Boolean(isStale) && !repin ? "Hãy chọn “Ghim phiên bản kế hoạch hiện tại khi tạo bản nháp mới” để lưu." : null,
     operations.length > 50 ? "Đã vượt giới hạn 50 thay đổi cho mỗi bản nháp." : null,
+    deckTooLarge ? DECK_TOO_LARGE : null,
   ].filter((reason): reason is string => reason !== null);
   const selectedMediaActionStatus = selectedMediaStatus
     ? [selectedMediaStatus, ...mediaSaveBlockers].join(" ")
     : null;
-  const saveDisabled = busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin);
+  const saveDisabled = busy || operations.length === 0 || operations.length > 50 || deckTooLarge || (Boolean(isStale) && !repin);
   // The draft preview shows the slides as edited right now; the ready preview shows the saved ready version.
   const selectedIndex = Math.max(0, slides.findIndex((slide) => slide.slide_id === selectedSlide?.slide_id));
   const previewSlides = previewMode === "ready" && readyRevision ? readyRevision.slides : slides;
@@ -495,7 +534,10 @@ export function TeacherSlidesPage() {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const target = event.target as HTMLElement | null;
-      if (target && target !== document.body && !target.closest?.(".sce")) return;
+      // A free slide's canvas takes Ctrl+Z too; its text fields (the text overlay, the slide name) keep the browser's own undo.
+      const inField = Boolean(target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable));
+      const onCanvas = Boolean(target?.closest?.(".cvs-shell")) && !inField;
+      if (target && target !== document.body && !target.closest?.(".sce") && !onCanvas) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo(); }
@@ -515,9 +557,14 @@ export function TeacherSlidesPage() {
     try {
       const raw = window.localStorage.getItem(draftKey);
       if (!raw) return;
-      const saved = JSON.parse(raw) as { baseRevision?: number; headRevisionNo?: number; savedAt?: number; slides?: PresentationRevision["slides"] };
+      const saved = JSON.parse(raw) as { baseRevision?: number; headRevisionNo?: number; savedAt?: number; slides?: unknown[] };
       const same = saved.baseRevision === presentation.revision && saved.headRevisionNo === presentation.head_revision_no && Array.isArray(saved.slides);
-      if (same && buildOperations(presentation.head.slides, saved.slides!, {}).length > 0) setRestorable({ slides: saved.slides!, savedAt: saved.savedAt ?? Date.now() });
+      if (same && !saved.slides!.every(isDraftSlide)) {
+        window.localStorage.removeItem(draftKey);
+        setNotice("Bản chỉnh sửa chưa lưu trong trình duyệt bị lỗi nên đã được bỏ.");
+        return;
+      }
+      if (same && buildOperations(presentation.head.slides, saved.slides as DeckSlide[], {}).length > 0) setRestorable({ slides: saved.slides as DeckSlide[], savedAt: saved.savedAt ?? Date.now() });
       else window.localStorage.removeItem(draftKey);
     } catch { /* unreadable draft: ignore */ }
   }, [draftKey, presentation?.revision, presentation?.head_revision_no]);
@@ -904,11 +951,15 @@ export function TeacherSlidesPage() {
     });
   };
 
-  const addSlide = () => {
+  const addSlide = (choice: TemplateChoice = { kind: "BLOCKS" }) => {
+    setGalleryOpen(false);
     if (slides.length >= 100) return;
     const localId = `local-${createIdempotencyKey()}`;
-    const slide = { slide_id: localId, position: slides.length + 1, title: "", body_text: "", media: null, media_state: null } as const;
+    const slide: DeckSlide = choice.kind === "FREE"
+      ? { slide_id: localId, position: slides.length + 1, title: "", body_text: "", media: null, media_state: null, layout: "FREE", blocks: [choice.canvas] }
+      : { slide_id: localId, position: slides.length + 1, title: "", body_text: "", media: null, media_state: null };
     setSlides((current) => [...current, slide]); setSelectedSlideId(localId);
+    if (previewMode === "ready") setPreviewMode("head");
   };
 
   const removeSlide = (slideId: string) => {
@@ -989,8 +1040,14 @@ export function TeacherSlidesPage() {
           <p><strong>Bộ hướng dẫn trong bài này là bản cũ.</strong> Bản mới có nét vẽ và đáp án mới nhất.</p>
           <Button type="button" variant="primary" loading={guideBusy} disabled={busy || guideBusy} onClick={() => void addGuideSlides(guideStale.subjectId, guideStale.age, true)}>Cập nhật bản mới và lưu</Button>
         </div>}
+        {galleryOpen && createPortal(
+          <Suspense fallback={<div className="cvs-gallery-loading" role="status">Đang tải mẫu slide…</div>}>
+            <TemplateGallery onPick={(choice) => addSlide(choice)} onClose={() => setGalleryOpen(false)} />
+          </Suspense>,
+          document.body,
+        )}
         <div className="tsl-deck">
-        <SlideRail slides={slides} selectedId={selectedSlide?.slide_id ?? ""} occurrenceId={occurrenceId} onSelect={chooseSlide} onMove={moveSlideTo} onAdd={addSlide} onDuplicate={duplicateSlide} onDelete={removeSlide} disabled={busy} />
+        <SlideRail slides={slides} selectedId={selectedSlide?.slide_id ?? ""} occurrenceId={occurrenceId} onSelect={chooseSlide} onMove={moveSlideTo} onAdd={() => setGalleryOpen(true)} onDuplicate={duplicateSlide} onDelete={removeSlide} disabled={busy} />
         <div className="tsl-stage">
         <SlidePresenter
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
@@ -1015,11 +1072,26 @@ export function TeacherSlidesPage() {
               </div>
               {previewMode === "ready" && !isPresenting && <p className="tw-meta tsl-readonly-note">Đang xem bản sẵn sàng, chỉ để xem. <Button type="button" variant="secondary" onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Sửa trên bản nháp</Button></p>}
               {previewSlide ? (
-                <div className={`tp-slide-preview-canvas${editingOnSlide && !isPresenting ? " is-editing" : ""}${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${previewSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
+                <div className={`tp-slide-preview-canvas${isFreeSlide(previewSlide) ? " is-free" : ""}${editingOnSlide && !isPresenting ? " is-editing" : ""}${previewSlide.media ? " has-media" : ""}${previewSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${previewSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}${isPresenting ? " tp-slide-presenter-canvas" : ""}`}>
                   <StatusBadge tone={previewStateMeta.tone} size="sm" dot>
                     Slide {shownIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
-                  {editingOnSlide && selectedSlide ? (
+                  {editingOnSlide && selectedSlide && isFreeSlide(selectedSlide) ? (
+                    <Suspense fallback={canvasLoading}>
+                      <CanvasSlideEditor
+                        key={selectedSlide.slide_id}
+                        slide={selectedSlide}
+                        occurrenceId={occurrenceId}
+                        referencePhotoId={referencePhotoId}
+                        disabled={busy}
+                        onChange={(patch, mergeKey) => editOnSlide(selectedSlide.slide_id, patch, mergeKey)}
+                      />
+                    </Suspense>
+                  ) : !editingOnSlide && isFreeSlide(previewSlide) ? (
+                    <Suspense fallback={canvasLoading}>
+                      <CanvasSlideView key={previewSlide.slide_id} slide={previewSlide} occurrenceId={occurrenceId} referencePhotoId={referencePhotoId} />
+                    </Suspense>
+                  ) : editingOnSlide && selectedSlide ? (
                     <SlideCanvasEditor
                       key={selectedSlide.slide_id}
                       slide={selectedSlide}
@@ -1036,7 +1108,7 @@ export function TeacherSlidesPage() {
                       ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} referencePhotoId={referencePhotoId} />
                       : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
                   </>}
-                  <MediaPreview
+                  {!isFreeSlide(previewSlide) && <MediaPreview
                     occurrenceId={occurrenceId}
                     media={previewSlide.media}
                     draft={draft}
@@ -1044,8 +1116,8 @@ export function TeacherSlidesPage() {
                     catalogLoading={catalogLoading}
                     catalogUnavailable={catalogUnavailable}
                     isPresentation={isPresenting}
-                  />
-                  {!editingOnSlide && !previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
+                  />}
+                  {!editingOnSlide && !isFreeSlide(previewSlide) && !previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
                     <p className="tw-sub">Slide chưa có nội dung.</p>
                   )}
                 </div>
@@ -1080,7 +1152,9 @@ export function TeacherSlidesPage() {
                   <Button type="button" aria-label={`Nhân bản slide ${index + 1}`} disabled={busy || slides.length >= 100} onClick={() => duplicateSlide(slide.slide_id)}><Copy size={15} aria-hidden="true" /></Button>
                   <Button type="button" variant="danger" className="tp-quiet-danger" aria-label={`Xóa slide ${index + 1}`} disabled={busy || slides.length <= 1} onClick={() => removeSlide(slide.slide_id)}><Trash2 size={15} aria-hidden="true" /></Button>
                 </div></div>
-                <p className="cozy-form-hint">Bấm thẳng vào chữ trên slide để sửa. Enter thêm một ý mới, Backspace trên ô trống để xóa ý đó. Ctrl+Z để hoàn tác.</p>
+                <p className="cozy-form-hint">{isFreeSlide(slide)
+                  ? "Slide tự do: thêm chữ, ảnh, hình, video và học liệu bằng thanh “Thêm vào slide”. Bấm đúp vào chữ để sửa, Ctrl+Z để hoàn tác."
+                  : "Bấm thẳng vào chữ trên slide để sửa. Enter thêm một ý mới, Backspace trên ô trống để xóa ý đó. Ctrl+Z để hoàn tác."}</p>
                 <FormField label="Ghi chú cho giáo viên (không hiện khi trình chiếu)" htmlFor={`slide-notes-${index}`}><textarea id={`slide-notes-${index}`} className="cozy-textarea" maxLength={1000} rows={2} value={slide.notes ?? ""} disabled={busy} onChange={(event) => updateContent(slide.slide_id, { notes: event.target.value })} /></FormField>
                 <p className="tw-meta">{mediaEdits[slide.slide_id] === null ? "Hình ảnh sẽ được gỡ khi lưu." : mediaEdits[slide.slide_id] ? "Có hình ảnh mới chờ lưu." : slide.media ? `Hình ảnh hiện tại · ${mediaKindLabel(slide.media.kind)}${slide.media.kind === "VIDEO_EMBED" ? ` · ${slide.media.provider}` : ` · ${slide.media.alt_text}`}` : "Chưa có hình minh họa."}</p>
               </div>;
@@ -1122,6 +1196,7 @@ export function TeacherSlidesPage() {
                 </Select>
               </FormField>
             </div>
+            {isFreeSlide(selectedSlide) && <p className="s2l-note">Slide tự do: thêm ảnh hoặc video bằng thanh “Thêm vào slide” ngay trên slide.</p>}
             {mediaKind === "IMAGE" && <div className="cozy-form-stack">
               <div className="teacher-file-field">
                 <span id="presentation-image-label" className="cozy-form-label">Ảnh JPEG, PNG hoặc WebP</span>
@@ -1156,7 +1231,7 @@ export function TeacherSlidesPage() {
             <FormActionBar className="tp-slide-media-actions">
               <Button type="button" variant="secondary" disabled={busy || !selectedSlide || selectedSlide.slide_id.startsWith("local-") || selectedMediaEdit === null || (!selectedSlide.media && !selectedMediaEdit)} onClick={removeSelectedMedia}>Gỡ hình ảnh</Button>
               <Button type="button" variant="secondary" disabled={busy || !selectedSlide || selectedSlide.slide_id.startsWith("local-") || selectedMediaEdit === null || (!selectedSlide.media && !selectedMediaEdit) || selectedMediaPlacement === placement} onClick={repositionCurrentMedia}>Cập nhật vị trí hiện tại</Button>
-              <Button type="button" variant="primary" disabled={busy || uploading || !selectedSlide || selectedSlide.slide_id.startsWith("local-") || (mediaKind !== "VIDEO_EMBED" && !altText.trim()) || (mediaKind === "IMAGE" && !assetRef) || (mediaKind === "SVG_CATALOG" && !catalogId.trim()) || (mediaKind === "SVG_AI" && !draftMediaId) || (mediaKind === "VIDEO_EMBED" && !videoUrl.trim())} onClick={attachMedia}>Đính kèm vào bản nháp</Button>
+              <Button type="button" variant="primary" disabled={busy || uploading || !selectedSlide || isFreeSlide(selectedSlide) || selectedSlide.slide_id.startsWith("local-") || (mediaKind !== "VIDEO_EMBED" && !altText.trim()) || (mediaKind === "IMAGE" && !assetRef) || (mediaKind === "SVG_CATALOG" && !catalogId.trim()) || (mediaKind === "SVG_AI" && !draftMediaId) || (mediaKind === "VIDEO_EMBED" && !videoUrl.trim())} onClick={attachMedia}>Đính kèm vào bản nháp</Button>
               <Button type="button" variant="primary" loading={busy} disabled={saveDisabled} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
               {selectedMediaActionStatus && <p className="tp-slide-media-status" role="status" aria-live="polite">{selectedMediaActionStatus}</p>}
             </FormActionBar>
@@ -1227,9 +1302,9 @@ export function TeacherSlidesPage() {
         </div>
         </div>
         <div className="tsl-savebar">
-          <FormActionBar hint={presentation.head.state !== "DRAFT" ? "Lưu một phiên bản mới trước khi chỉnh sửa bản đã công bố." : undefined}>
+          <FormActionBar hint={deckTooLarge ? <span role="status">{DECK_TOO_LARGE}</span> : presentation.head.state !== "DRAFT" ? "Lưu một phiên bản mới trước khi chỉnh sửa bản đã công bố." : undefined}>
             <Button type="button" variant="secondary" disabled={busy || presentation.head.state !== "DRAFT" || isStale} onClick={() => void readyHead()}>Đánh dấu sẵn sàng</Button>
-            <Button type="button" variant="primary" loading={busy} disabled={busy || operations.length === 0 || operations.length > 50 || (Boolean(isStale) && !repin)} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
+            <Button type="button" variant="primary" loading={busy} disabled={saveDisabled} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
           </FormActionBar>
         </div>
         </div>

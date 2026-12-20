@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../shared/ui";
 import type { PresentationRevision } from "../../../shared/api/teacherPresentationApi";
 import { LAYOUT_LABELS, isSlideLayout } from "../../../shared/slides/slideBlocks";
-import { CanvasStage } from "./CanvasStage";
 import { newId } from "./canvasModel";
 import { canvasOf } from "./canvasTypes";
 
@@ -12,6 +11,8 @@ type Slide = PresentationRevision["slides"][number];
 /** Backend cap on slides in one presentation. */
 export const MAX_SLIDES = 100;
 const THUMB_W = 160;
+/** Loaded on demand so konva is only downloaded for a deck that has a free slide. */
+const CanvasStage = lazy(() => import("./CanvasStage").then((module) => ({ default: module.CanvasStage })));
 
 export interface SlideRailProps {
   slides: PresentationRevision["slides"];
@@ -44,7 +45,7 @@ function Thumb({ slide, occurrenceId }: { slide: Slide; occurrenceId: string }) 
   const canvas = slide.layout === "FREE" ? canvasOf(slide) : null;
   const layout = LAYOUT_LABELS[slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"];
   if (canvas) {
-    return <span className="tsl-rail-thumb" aria-hidden="true"><CanvasStage canvas={canvas} occurrenceId={occurrenceId} width={THUMB_W} /></span>;
+    return <span className="tsl-rail-thumb" aria-hidden="true"><Suspense fallback={<span style={{ display: "block", width: THUMB_W, height: (THUMB_W * 9) / 16, background: canvas.background }} />}><CanvasStage canvas={canvas} occurrenceId={occurrenceId} width={THUMB_W} /></Suspense></span>;
   }
   return <span className="tsl-rail-thumb tsl-rail-thumb-text"><strong>{slide.title || "Chưa có tiêu đề"}</strong><small>{layout}{slide.media ? " · có hình" : ""}</small></span>;
 }
