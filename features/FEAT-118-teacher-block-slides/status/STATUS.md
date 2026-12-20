@@ -34,3 +34,5 @@ vocabulary, safety, clip). Three defects found there were fixed.
 - The Teacher slides page was not opened with real data: the local database has no classroom or lesson occurrence.
 - A teacher's saved presentation is not shown to parents (stated in PLAN §3 C).
 - Clips play without sound in the Parent app, like the guide clips; voice inside slides is out of scope.
+
+- 2026-12-21: Free-form canvas slides (layout FREE) continue in FEAT-120; see `features/FEAT-120-teacher-canvas-slides/status/STATUS.md`.
