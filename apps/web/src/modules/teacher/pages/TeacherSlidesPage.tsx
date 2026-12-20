@@ -11,6 +11,7 @@ import { teacherStatusMeta } from "../services/teacherStatus";
 import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, useSvgDraftCooldownUntil, useSvgDraftRequest } from "../services/svgDraftRequests";
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
 import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
+import { SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
 import { useSlideHistory } from "../components/useSlideHistory";
 import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
@@ -851,7 +852,7 @@ export function TeacherSlidesPage() {
     const from = slides.findIndex((slide) => slide.slide_id === slideId);
     if (from < 0) return;
     const localId = `local-${createIdempotencyKey()}`;
-    const copy = { ...slides[from], slide_id: localId, media: null, media_state: null, title: slides[from].title };
+    const copy = duplicateSlideContent(slides[from], localId);
     setSlides((current) => [...current.slice(0, from + 1), copy, ...current.slice(from + 1)]);
     setSelectedSlideId(localId);
   };
@@ -888,6 +889,17 @@ export function TeacherSlidesPage() {
       if (from < 0 || to < 0 || to >= current.length) return current;
       const next = [...current];
       [next[from], next[to]] = [next[to], next[from]];
+      return next;
+    });
+  };
+
+  const moveSlideTo = (slideId: string, toIndex: number) => {
+    setSlides((current) => {
+      const from = current.findIndex((slide) => slide.slide_id === slideId);
+      if (from < 0 || toIndex < 0 || toIndex >= current.length || toIndex === from) return current;
+      const next = [...current];
+      const [moved] = next.splice(from, 1);
+      next.splice(toIndex, 0, moved);
       return next;
     });
   };
@@ -978,20 +990,7 @@ export function TeacherSlidesPage() {
           <Button type="button" variant="primary" loading={guideBusy} disabled={busy || guideBusy} onClick={() => void addGuideSlides(guideStale.subjectId, guideStale.age, true)}>Cập nhật bản mới và lưu</Button>
         </div>}
         <div className="tsl-deck">
-        <aside className="tsl-rail" aria-label="Danh sách slide">
-          <div className="tsl-rail-head">
-            <h2>Slide <span>{slides.length}</span></h2>
-            <Button type="button" variant="secondary" disabled={busy || slides.length >= 100} onClick={addSlide}><Plus size={15} aria-hidden="true" />Thêm slide</Button>
-          </div>
-          <ol className="tsl-rail-list">
-            {slides.map((slide, position) => <li key={slide.slide_id}>
-              <button type="button" className="tsl-rail-item" aria-current={slide.slide_id === selectedSlide?.slide_id ? "true" : undefined} onClick={() => chooseSlide(slide.slide_id)}>
-                <span className="tsl-rail-no">{position + 1}</span>
-                <span className="tsl-rail-text"><strong>{slide.title || "Chưa có tiêu đề"}</strong><small>{LAYOUT_LABELS[slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"]}{slide.media ? " · có hình" : ""}</small></span>
-              </button>
-            </li>)}
-          </ol>
-        </aside>
+        <SlideRail slides={slides} selectedId={selectedSlide?.slide_id ?? ""} occurrenceId={occurrenceId} onSelect={chooseSlide} onMove={moveSlideTo} onAdd={addSlide} onDuplicate={duplicateSlide} onDelete={removeSlide} disabled={busy} />
         <div className="tsl-stage">
         <SlidePresenter
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
