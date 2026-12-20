@@ -1,0 +1,153 @@
+"""FEAT-120: the CANVAS block and the FREE layout."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from sketch2life.contracts.schemas.lesson_presentations import (
+    CanvasBlockV1,
+    SetSlideContentOperationV1,
+)
+from sketch2life.domain.lesson_occurrences.presentation import (
+    BLOCK_TYPES,
+    SLIDE_LAYOUTS,
+    PresentationRuleError,
+    apply_operations,
+    content_hash,
+    make_slide,
+)
+
+BOX = {"x": 10, "y": 20, "w": 100, "h": 50, "rotation": 0}
+
+
+def text_el(i: int = 0) -> dict:
+    return {"type": "TEXT", "id": f"t{i}", "text": "Xin chào", **BOX}
+
+
+def canvas(*elements: dict) -> dict:
+    return {"type": "CANVAS", "background": "#FFFFFF", "elements": list(elements)}
+
+
+def op(layout: str, blocks: list, slide_id: str = "s1") -> dict:
+    return {"op": "SET_SLIDE_CONTENT", "slide_id": slide_id, "layout": layout, "blocks": blocks, "notes": ""}
+
+
+def schema(blocks: list, layout: str = "FREE") -> SetSlideContentOperationV1:
+    return SetSlideContentOperationV1.model_validate(
+        {"op": "SET_SLIDE_CONTENT", "slide_id": "s1", "layout": layout, "blocks": blocks}
+    )
+
+
+def base() -> list:
+    return [make_slide("A", "t", 1, slide_id="s1")]
+
+
+def test_free_slide_with_one_canvas_is_accepted() -> None:
+    assert "FREE" in SLIDE_LAYOUTS and "CANVAS" in BLOCK_TYPES
+    operation = schema([canvas(text_el())])
+    assert isinstance(operation.blocks[0], CanvasBlockV1)
+    result = apply_operations(base(), [op("FREE", [canvas(text_el())])])
+    assert result[0]["layout"] == "FREE" and len(result[0]["blocks"][0]["elements"]) == 1
+
+
+def test_old_slide_hash_is_unchanged() -> None:
+    plain = make_slide("A", "text", 1, slide_id="s1")
+    assert set(plain) == {"slide_id", "position", "title", "body_text", "media"}
+    text_slide = apply_operations(
+        [plain], [op("TEXT", [{"type": "TEXT", "text": "hello"}])]
+    )
+    assert set(text_slide[0]) == set(plain) | {"layout", "blocks", "notes"}
+    assert content_hash([plain]) == content_hash([make_slide("A", "text", 1, slide_id="s1", layout="TEXT")])
+
+
+def test_canvas_needs_free_layout() -> None:
+    with pytest.raises(PresentationRuleError) as raised:
+        apply_operations(base(), [op("TEXT", [canvas()])])
+    assert raised.value.field == "operations[0].blocks[0].type"
+
+
+@pytest.mark.parametrize("blocks", [[], [canvas(), canvas()], [{"type": "TEXT", "text": "x"}]])
+def test_free_layout_needs_exactly_one_canvas(blocks: list) -> None:
+    with pytest.raises(PresentationRuleError) as raised:
+        apply_operations(base(), [op("FREE", blocks)])
+    assert raised.value.field == "operations[0].blocks"
+
+
+def test_sixty_first_element_is_refused() -> None:
+    sixty = [text_el(i) for i in range(60)]
+    schema([canvas(*sixty)])
+    with pytest.raises(ValidationError):
+        schema([canvas(*sixty, text_el(60))])
+    with pytest.raises(PresentationRuleError) as raised:
+        apply_operations(base(), [op("FREE", [canvas(*sixty, text_el(60))])])
+    assert raised.value.field == "operations[0].blocks[0].elements"
+
+
+def test_image_needs_exactly_one_source() -> None:
+    image = {"type": "IMAGE", "id": "i1", **BOX}
+    schema([canvas({**image, "asset_ref": "upl_abc"})])
+    schema([canvas({**image, "photo_id": "photo-1"})])
+    for bad in ({}, {"asset_ref": "upl_abc", "photo_id": "photo-1"}, {"asset_ref": "abc"}):
+        with pytest.raises(ValidationError):
+            schema([canvas({**image, **bad})])
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"color": "red"},
+        {"color": "#12345"},
+        {"x": 2561},
+        {"y": -1281},
+        {"w": 0},
+        {"h": 2561},
+        {"rotation": 361},
+        {"font_size": 7},
+        {"font": "COMIC"},
+        {"text": "x" * 601},
+    ],
+)
+def test_bad_colour_and_out_of_range_box_are_refused(change: dict) -> None:
+    with pytest.raises(ValidationError):
+        schema([canvas({**text_el(), **change})])
+    with pytest.raises(ValidationError):
+        schema([{**canvas(), "background": "white"}])
+
+
+def test_shape_fill_and_stroke_may_be_none() -> None:
+    shape = {"type": "SHAPE", "id": "s", "shape": "STAR", "fill": "none", "stroke": "#112233", "stroke_width": 24, **BOX}
+    schema([canvas(shape)])
+    with pytest.raises(ValidationError):
+        schema([canvas({**shape, "stroke_width": 25})])
+    with pytest.raises(ValidationError):
+        schema([canvas({**shape, "shape": "HEART"})])
+
+
+def test_widget_wraps_only_the_five_block_types() -> None:
+    def widget(block: dict) -> dict:
+        return {"type": "WIDGET", "id": "w1", "block": block, **BOX}
+
+    for block in (
+        {"type": "VOCAB", "items": []},
+        {"type": "QUESTIONS", "items": []},
+        {"type": "DRAW_STEPS", "steps": [{"text": "a", "strokes": []}]},
+        {"type": "CLIP", "video_id": "v1"},
+        {"type": "PHOTO", "photo_id": "p1"},
+    ):
+        schema([canvas(widget(block))])
+    for block in ({"type": "TEXT", "text": "x"}, {"type": "SAFETY", "items": []}, {"type": "CANVAS"}):
+        with pytest.raises(ValidationError):
+            schema([canvas(widget(block))])
+
+
+def test_video_must_be_youtube_or_vimeo() -> None:
+    video = {"type": "VIDEO", "id": "v1", **BOX}
+    result = apply_operations(
+        base(),
+        [op("FREE", [canvas({**video, "url": "https://youtu.be/dQw4w9WgXcQ"})])],
+    )
+    assert result[0]["blocks"][0]["elements"][0]["url"] == "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"
+    with pytest.raises(PresentationRuleError) as raised:
+        apply_operations(base(), [op("FREE", [canvas({**video, "url": "https://example.com/x"})])])
+    assert raised.value.field == "operations[0].blocks[0].elements[0].url"
