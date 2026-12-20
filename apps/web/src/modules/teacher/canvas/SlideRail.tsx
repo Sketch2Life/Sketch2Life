@@ -1,0 +1,122 @@
+import { useState, type DragEvent, type KeyboardEvent } from "react";
+import { ArrowDown, ArrowUp, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
+import { Button } from "../../../shared/ui";
+import type { PresentationRevision } from "../../../shared/api/teacherPresentationApi";
+import { LAYOUT_LABELS, isSlideLayout } from "../../../shared/slides/slideBlocks";
+import { CanvasStage } from "./CanvasStage";
+import { newId } from "./canvasModel";
+import { canvasOf } from "./canvasTypes";
+
+type Slide = PresentationRevision["slides"][number];
+
+/** Backend cap on slides in one presentation. */
+export const MAX_SLIDES = 100;
+const THUMB_W = 160;
+
+export interface SlideRailProps {
+  slides: PresentationRevision["slides"];
+  selectedId: string;
+  occurrenceId: string;
+  onSelect: (id: string) => void;
+  onMove: (id: string, toIndex: number) => void;
+  onAdd: () => void;
+  onDuplicate: (id: string) => void;
+  onDelete: (id: string) => void;
+  disabled?: boolean;
+}
+
+/**
+ * A copy of a slide for "Nhân bản": deep-copied, no uploaded media link, and every canvas element
+ * gets a fresh id so the two slides never share element ids. Never mutates the original.
+ */
+export function duplicateSlideContent(slide: Slide, slideId: string): Slide {
+  const copy = structuredClone(slide) as Slide;
+  copy.slide_id = slideId;
+  copy.media = null;
+  copy.media_state = null;
+  for (const block of copy.blocks ?? []) {
+    if (block.type === "CANVAS") for (const el of block.elements) el.id = newId();
+  }
+  return copy;
+}
+
+function Thumb({ slide, occurrenceId }: { slide: Slide; occurrenceId: string }) {
+  const canvas = slide.layout === "FREE" ? canvasOf(slide) : null;
+  const layout = LAYOUT_LABELS[slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"];
+  if (canvas) {
+    return <span className="tsl-rail-thumb" aria-hidden="true"><CanvasStage canvas={canvas} occurrenceId={occurrenceId} width={THUMB_W} /></span>;
+  }
+  return <span className="tsl-rail-thumb tsl-rail-thumb-text"><strong>{slide.title || "Chưa có tiêu đề"}</strong><small>{layout}{slide.media ? " · có hình" : ""}</small></span>;
+}
+
+export function SlideRail({ slides, selectedId, occurrenceId, onSelect, onMove, onAdd, onDuplicate, onDelete, disabled }: SlideRailProps) {
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+
+  const endDrag = () => { setDragId(null); setOverId(null); };
+  const last = slides.length - 1;
+
+  const onDrop = (event: DragEvent, targetIndex: number) => {
+    event.preventDefault();
+    const from = dragId === null ? -1 : slides.findIndex((s) => s.slide_id === dragId);
+    const id = dragId;
+    endDrag();
+    if (disabled || id === null || from < 0 || from === targetIndex) return;
+    onMove(id, targetIndex);
+  };
+
+  const onItemKey = (event: KeyboardEvent, id: string, index: number) => {
+    if (disabled || !event.altKey) return;
+    if (event.key === "ArrowUp" && index > 0) { event.preventDefault(); onMove(id, index - 1); }
+    else if (event.key === "ArrowDown" && index < last) { event.preventDefault(); onMove(id, index + 1); }
+  };
+
+  return (
+    <aside className="tsl-rail" aria-label="Danh sách slide">
+      <div className="tsl-rail-head">
+        <h2>Slide <span>{slides.length}</span></h2>
+        <Button type="button" variant="secondary" disabled={disabled || slides.length >= MAX_SLIDES} onClick={onAdd}><Plus size={15} aria-hidden="true" />Thêm slide</Button>
+      </div>
+      <ol className="tsl-rail-list" onKeyDown={(event) => { if (event.key === "Escape") { endDrag(); setMenuId(null); } }}>
+        {slides.map((slide, index) => {
+          const id = slide.slide_id;
+          const open = menuId === id;
+          return (
+            <li
+              key={id}
+              className="tsl-rail-row"
+              draggable={!disabled}
+              data-dragging={dragId === id ? "true" : undefined}
+              data-over={overId === id && dragId !== id ? "true" : undefined}
+              onDragStart={(event) => {
+                if (disabled) return;
+                setDragId(id); setMenuId(null);
+                event.dataTransfer?.setData?.("text/plain", id);
+                if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+              }}
+              onDragOver={(event) => { if (dragId === null) return; event.preventDefault(); if (event.dataTransfer) event.dataTransfer.dropEffect = "move"; setOverId(id); }}
+              onDragLeave={() => setOverId((current) => (current === id ? null : current))}
+              onDrop={(event) => onDrop(event, index)}
+              onDragEnd={endDrag}
+            >
+              <button type="button" className="tsl-rail-item" aria-current={id === selectedId ? "true" : undefined} onClick={() => onSelect(id)} onKeyDown={(event) => onItemKey(event, id, index)}>
+                <span className="tsl-rail-no">{index + 1}</span>
+                <Thumb slide={slide} occurrenceId={occurrenceId} />
+              </button>
+              <button type="button" className="tsl-rail-more" aria-label={`Thao tác slide ${index + 1}`} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setMenuId(open ? null : id)}><MoreVertical size={15} aria-hidden="true" /></button>
+              {open && (
+                <div className="tsl-rail-menu" role="menu" aria-label={`Thao tác slide ${index + 1}`}>
+                  <button type="button" role="menuitem" aria-label={`Đưa slide ${index + 1} lên`} disabled={index === 0} onClick={() => { setMenuId(null); onMove(id, index - 1); }}><ArrowUp size={15} aria-hidden="true" />Đưa lên</button>
+                  <button type="button" role="menuitem" aria-label={`Đưa slide ${index + 1} xuống`} disabled={index === last} onClick={() => { setMenuId(null); onMove(id, index + 1); }}><ArrowDown size={15} aria-hidden="true" />Đưa xuống</button>
+                  <button type="button" role="menuitem" aria-label={`Nhân bản slide ${index + 1}`} disabled={slides.length >= MAX_SLIDES} onClick={() => { setMenuId(null); onDuplicate(id); }}><Copy size={15} aria-hidden="true" />Nhân bản</button>
+                  <button type="button" role="menuitem" aria-label={`Xóa slide ${index + 1}`} disabled={slides.length <= 1} onClick={() => { setMenuId(null); onDelete(id); }}><Trash2 size={15} aria-hidden="true" />Xóa</button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </aside>
+  );
+}
