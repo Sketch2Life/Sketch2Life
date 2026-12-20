@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
@@ -75,16 +75,16 @@ describe("SlideRail", () => {
   it("menu up/down call onMove with the neighbouring index; ends are disabled", () => {
     const p = setup();
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Đưa slide 2 lên" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Đưa lên — slide 2" }));
     expect(p.onMove).toHaveBeenLastCalledWith("s2", 0);
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Đưa slide 2 xuống" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Đưa xuống — slide 2" }));
     expect(p.onMove).toHaveBeenLastCalledWith("s2", 2);
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 1" }));
-    expect((screen.getByRole("menuitem", { name: "Đưa slide 1 lên" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("menuitem", { name: "Đưa lên — slide 1" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 3" }));
-    expect((screen.getByRole("menuitem", { name: "Đưa slide 3 xuống" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("menuitem", { name: "Đưa xuống — slide 3" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("Alt+Arrow on the slide button moves it", () => {
@@ -101,18 +101,18 @@ describe("SlideRail", () => {
   it("menu duplicate and delete call back with the id and close the menu", () => {
     const p = setup();
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Nhân bản slide 2" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Nhân bản — slide 2" }));
     expect(p.onDuplicate).toHaveBeenCalledWith("s2");
     expect(screen.queryByRole("menu")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 3" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Xóa slide 3" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Xóa — slide 3" }));
     expect(p.onDelete).toHaveBeenCalledWith("s3");
   });
 
   it("cannot delete the last slide", () => {
     setup({}, [slide(1)]);
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 1" }));
-    expect((screen.getByRole("menuitem", { name: "Xóa slide 1" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("menuitem", { name: "Xóa — slide 1" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("add button calls onAdd and is disabled at the slide limit or when disabled", () => {
@@ -127,6 +127,87 @@ describe("SlideRail", () => {
     setup({ disabled: true });
     expect((screen.getByRole("button", { name: "Thêm slide" }) as HTMLButtonElement).disabled).toBe(true);
     expect(items()[0].getAttribute("draggable")).not.toBe("true");
+  });
+});
+
+describe("SlideRail menu behaviour", () => {
+  it("opening moves focus into the menu; Escape returns it to the trigger", async () => {
+    setup();
+    const trigger = screen.getByRole("button", { name: "Thao tác slide 2" });
+    fireEvent.click(trigger);
+    expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    await act(async () => { await Promise.resolve(); });
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("an item click returns focus to the trigger", async () => {
+    setup();
+    const trigger = screen.getByRole("button", { name: "Thao tác slide 2" });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Nhân bản — slide 2" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("arrow keys move between enabled menu items", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 1" }));
+    // slide 1: "up" is disabled, so focus starts on "xuống"
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Đưa xuống — slide 1" }));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Nhân bản — slide 1" }));
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Đưa xuống — slide 1" }));
+  });
+
+  it("an outside click closes the menu", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("an open menu closes when the rail becomes disabled, and its items are inert", () => {
+    const props = { slides, selectedId: "s1", occurrenceId: "occ", onSelect: vi.fn(), onMove: vi.fn(), onAdd: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() };
+    const { rerender } = render(<SlideRail {...(props as never)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
+    rerender(<SlideRail {...(props as never)} disabled />);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect((screen.getByRole("button", { name: "Thao tác slide 2" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("menu items are disabled whenever disabled is set", () => {
+    setup({ disabled: false });
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 2" }));
+    for (const item of screen.getAllByRole("menuitem")) expect((item as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a FREE slide button keeps an accessible name; legacy keeps its title", () => {
+    setup();
+    expect(screen.getByRole("button", { name: "Slide 3: Tiêu đề 3" })).toBeTruthy();
+    cleanup();
+    setup({}, [slide(1, { layout: "FREE", title: "", blocks: [canvas] })]);
+    expect(screen.getByRole("button", { name: "Slide 1: Trang tự do" })).toBeTruthy();
+    cleanup();
+    setup();
+    expect(items()[0].querySelector(".tsl-rail-item")?.getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Alt+ArrowDown");
+  });
+
+  it("Escape cancels a drag so a later drop moves nothing", () => {
+    const p = setup();
+    fireEvent.dragStart(items()[2], { dataTransfer: { setData: vi.fn(), effectAllowed: "" } });
+    fireEvent.keyDown(items()[2], { key: "Escape" });
+    expect(items()[2].getAttribute("data-dragging")).toBeNull();
+    fireEvent.drop(items()[0], { dataTransfer: { getData: () => "" } });
+    expect(p.onMove).not.toHaveBeenCalled();
+  });
+
+  it("Alt+Arrow is ignored while disabled", () => {
+    const p = setup({ disabled: true });
+    fireEvent.keyDown(items()[1].querySelector("button") as HTMLElement, { key: "ArrowUp", altKey: true });
+    expect(p.onMove).not.toHaveBeenCalled();
   });
 });
 
