@@ -13,6 +13,7 @@
 ## Global Constraints
 
 - Stage is **1280×720** units; array order is stacking order (last element on top); at most **60** elements per canvas; one `CANVAS` block per FREE slide.
+  - Known deviation (v1, accepted after T13): VIDEO and WIDGET are HTML overlays above the Konva stage, so they always draw above other elements; array order applies among TEXT/SHAPE/IMAGE elements.
 - Colours are `#RRGGBB`; `fill` and `stroke` may also be `"none"`.
 - Text limits: `text` ≤ 600 chars, `font_size` 8..200, `font` ∈ `SANS|ROUNDED|SERIF`, `align` ∈ `left|center|right`.
 - Shapes: `RECT|ELLIPSE|TRIANGLE|STAR|LINE|ARROW`, `stroke_width` 0..24, `radius` 0..200.

@@ -36,6 +36,10 @@ CanvasElement { id, x, y, w, h, rotation }  on a 1280×720 stage; array order = 
 ```
 Colours `#RRGGBB` or `none` for fill/stroke. Slides without `CANVAS` read and save exactly as before.
 
+**Known deviation (v1, accepted 2026-12-21 after the T13 web check):** VIDEO and WIDGET elements are HTML overlays above the
+Konva stage, so they always draw above other elements; array order applies among TEXT, SHAPE and IMAGE elements (and
+among the overlays themselves). The editor's selection bar tells the teacher. Follow-up is an owner question (STATUS.md).
+
 ### 3.2 Web editor (teacher)
 
 Left tool rail (Chữ, Ảnh, Hình, Video, Học liệu), the stage in the middle, a floating bar over the selection
