@@ -37,24 +37,41 @@ export function canvasOf(slide: { blocks?: SlideBlock[] }): CanvasBlock | null {
   return slide.blocks?.find(isCanvasBlock) ?? null;
 }
 
-/** Structural check: known type, string id, finite geometry. Field limits are enforced by the server. */
+const FONTS = new Set(["SANS", "ROUNDED", "SERIF"]);
+const ALIGNS = new Set(["left", "center", "right"]);
+const SHAPES = new Set(["RECT", "ELLIPSE", "TRIANGLE", "STAR", "LINE", "ARROW"]);
+const hex = (value: unknown): value is string => typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value);
+const hexOrNone = (value: unknown): value is string => value === "none" || hex(value);
+
+function isWidgetBlock(block: unknown): boolean {
+  if (!rec(block)) return false;
+  switch (block.type) {
+    case "VOCAB": case "QUESTIONS": return Array.isArray(block.items);
+    case "DRAW_STEPS": return Array.isArray(block.steps);
+    case "PHOTO": return typeof block.photo_id === "string";
+    case "CLIP": return typeof block.video_id === "string";
+    default: return false;
+  }
+}
+
+/** Structural check: known type, string id, finite geometry and rotation, the fields a renderer reads. Field limits are enforced by the server. */
 export function isCanvasElement(value: unknown): value is CanvasElement {
   if (!rec(value) || typeof value.type !== "string" || !ELEMENT_TYPES.has(value.type)) return false;
   if (typeof value.id !== "string" || !value.id) return false;
-  if (!finite(value.x) || !finite(value.y) || !finite(value.w) || !finite(value.h)) return false;
-  if (value.rotation !== undefined && !finite(value.rotation)) return false;
+  if (!finite(value.x) || !finite(value.y) || !finite(value.w) || !finite(value.h) || !finite(value.rotation)) return false;
   switch (value.type) {
     case "TEXT":
-      return typeof value.text === "string" && (value.font_size === undefined || finite(value.font_size));
+      return typeof value.text === "string" && FONTS.has(value.font as string) && ALIGNS.has(value.align as string)
+        && finite(value.font_size) && typeof value.bold === "boolean" && typeof value.italic === "boolean" && hex(value.color);
     case "SHAPE":
-      return typeof value.shape === "string"
-        && (value.stroke_width === undefined || finite(value.stroke_width))
-        && (value.radius === undefined || finite(value.radius));
+      return SHAPES.has(value.shape as string) && hexOrNone(value.fill) && hexOrNone(value.stroke)
+        && finite(value.stroke_width) && finite(value.radius);
     case "IMAGE":
-      return (typeof value.asset_ref === "string") !== (typeof value.photo_id === "string");
+      return (typeof value.asset_ref === "string") !== (typeof value.photo_id === "string")
+        && (value.alt_text === undefined || typeof value.alt_text === "string");
     case "VIDEO":
       return typeof value.url === "string";
     default:
-      return rec(value.block) && typeof value.block.type === "string" && WIDGET_TYPES.has(value.block.type);
+      return isWidgetBlock(value.block);
   }
 }

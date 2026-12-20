@@ -40,6 +40,29 @@ describe("canvas types", () => {
     expect(isCanvasElement(null)).toBe(false);
   });
 
+  it("rejects a widget without its minimum payload", () => {
+    for (const block of [{ type: "VOCAB" }, { type: "QUESTIONS" }, { type: "DRAW_STEPS" }, { type: "PHOTO" }, { type: "CLIP" }]) {
+      expect(isCanvasElement({ ...widget, block })).toBe(false);
+    }
+    expect(isCanvasElement({ ...widget, block: { type: "PHOTO", photo_id: "p1" } })).toBe(true);
+    expect(isCanvasElement({ ...widget, block: { type: "CLIP", video_id: "v1" } })).toBe(true);
+    expect(isCanvasElement({ ...widget, block: { type: "DRAW_STEPS", steps: [] } })).toBe(true);
+    expect(isCanvasElement({ ...widget, block: { type: "QUESTIONS", items: [] } })).toBe(true);
+  });
+
+  it("rejects bad text, shape, video and rotation fields", () => {
+    const { rotation: _r, ...noRotation } = text;
+    for (const bad of [
+      noRotation, { ...text, rotation: Number.NaN },
+      { ...text, font: "COMIC" }, { ...text, align: "justify" }, { ...text, color: "red" }, { ...text, color: undefined },
+      { ...text, bold: "yes" }, { ...text, italic: undefined }, { ...text, font_size: Number.NaN }, { ...text, font_size: undefined },
+      { ...shape, shape: "BLOB" }, { ...shape, fill: undefined }, { ...shape, fill: "blue" }, { ...shape, stroke: "#12" },
+      { ...shape, stroke_width: Number.NaN }, { ...shape, radius: undefined },
+      { ...video, url: undefined }, { ...video, url: 5 },
+    ]) expect(isCanvasElement(bad)).toBe(false);
+    expect(isCanvasElement({ ...shape, fill: "none", stroke: "#AABBCC" })).toBe(true);
+  });
+
   it("canvasOf returns the CANVAS block or null", () => {
     const block = canvas([text]);
     expect(canvasOf({ blocks: [{ type: "TEXT", text: "a" }, block] })).toBe(block);
