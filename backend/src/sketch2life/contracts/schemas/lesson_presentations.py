@@ -25,7 +25,7 @@ class CreatePresentationRequestV1(StrictPresentationModel):
 
 
 SlideLayout = Literal[
-    "TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY"
+    "TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY", "FREE"
 ]
 Unit = Annotated[float, Field(ge=0, le=1)]
 GridNumber = Annotated[float, Field(ge=-1000, le=1000)]
@@ -104,6 +104,82 @@ class SafetyBlockV1(StrictPresentationModel):
     items: list[ShortText] = Field(max_length=8)
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
+FillColor = Annotated[str, Field(pattern=r"^(#[0-9A-Fa-f]{6}|none)$")]
+CanvasCoord = Annotated[float, Field(ge=-1280, le=2560)]
+CanvasSize = Annotated[float, Field(gt=0, le=2560)]
+CanvasRotation = Annotated[float, Field(ge=-360, le=360)]
+MAX_CANVAS_ELEMENTS = 60
+
+
+class CanvasElementBaseV1(StrictPresentationModel):
+    id: SlideRef
+    x: CanvasCoord
+    y: CanvasCoord
+    w: CanvasSize
+    h: CanvasSize
+    rotation: CanvasRotation = 0
+
+
+class CanvasTextV1(CanvasElementBaseV1):
+    type: Literal["TEXT"]
+    text: Annotated[str, Field(max_length=600)]
+    font: Literal["SANS", "ROUNDED", "SERIF"] = "SANS"
+    font_size: float = Field(default=32, ge=8, le=200)
+    bold: bool = False
+    italic: bool = False
+    align: Literal["left", "center", "right"] = "left"
+    color: HexColor = "#000000"
+
+
+class CanvasShapeV1(CanvasElementBaseV1):
+    type: Literal["SHAPE"]
+    shape: Literal["RECT", "ELLIPSE", "TRIANGLE", "STAR", "LINE", "ARROW"]
+    fill: FillColor = "#CCCCCC"
+    stroke: FillColor = "none"
+    stroke_width: float = Field(default=0, ge=0, le=24)
+    radius: float = Field(default=0, ge=0, le=200)
+
+
+class CanvasImageV1(CanvasElementBaseV1):
+    type: Literal["IMAGE"]
+    asset_ref: UploadRef | None = None
+    photo_id: MediaId | None = None
+    alt_text: Annotated[str, Field(max_length=300)] = ""
+
+    @model_validator(mode="after")
+    def exactly_one_source(self) -> CanvasImageV1:
+        if (self.asset_ref is None) == (self.photo_id is None):
+            raise ValueError("exactly one of asset_ref or photo_id is required")
+        return self
+
+
+class CanvasVideoV1(CanvasElementBaseV1):
+    type: Literal["VIDEO"]
+    # Normalised to the privacy-friendly embed URL by the domain rules.
+    url: Annotated[str, Field(min_length=1, max_length=2048)]
+
+
+class CanvasWidgetV1(CanvasElementBaseV1):
+    type: Literal["WIDGET"]
+    block: Annotated[
+        DrawStepsBlockV1 | QuestionsBlockV1 | VocabBlockV1 | ClipBlockV1 | PhotoBlockV1,
+        Field(discriminator="type"),
+    ]
+
+
+CanvasElementV1 = Annotated[
+    CanvasTextV1 | CanvasShapeV1 | CanvasImageV1 | CanvasVideoV1 | CanvasWidgetV1,
+    Field(discriminator="type"),
+]
+
+
+class CanvasBlockV1(StrictPresentationModel):
+    type: Literal["CANVAS"]
+    background: HexColor = "#FFFFFF"
+    elements: list[CanvasElementV1] = Field(default_factory=list, max_length=MAX_CANVAS_ELEMENTS)
+
+
 SlideBlockV1 = Annotated[
     TextBlockV1
     | BulletsBlockV1
@@ -112,7 +188,8 @@ SlideBlockV1 = Annotated[
     | DrawStepsBlockV1
     | QuestionsBlockV1
     | VocabBlockV1
-    | SafetyBlockV1,
+    | SafetyBlockV1
+    | CanvasBlockV1,
     Field(discriminator="type"),
 ]
 SlideBlocks = Annotated[list[SlideBlockV1], Field(max_length=8)]
@@ -332,6 +409,13 @@ class PresentationSvgDraftV1(StrictPresentationModel):
 
 
 __all__ = [
+    "CanvasBlockV1",
+    "CanvasElementV1",
+    "CanvasImageV1",
+    "CanvasShapeV1",
+    "CanvasTextV1",
+    "CanvasVideoV1",
+    "CanvasWidgetV1",
     "AddSlideOperationV1",
     "AiSvgSlideMediaInputV1",
     "AiSvgSlideMediaV1",

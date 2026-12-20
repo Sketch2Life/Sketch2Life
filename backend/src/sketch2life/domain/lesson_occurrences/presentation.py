@@ -20,11 +20,12 @@ MAX_VIDEO_URL_CHARS = 2_048
 MAX_BLOCKS = 8
 MAX_NOTES_CHARS = 1_000
 SLIDE_LAYOUTS = frozenset(
-    {"TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY"}
+    {"TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY", "FREE"}
 )
 BLOCK_TYPES = frozenset(
-    {"TEXT", "BULLETS", "PHOTO", "CLIP", "DRAW_STEPS", "QUESTIONS", "VOCAB", "SAFETY"}
+    {"TEXT", "BULLETS", "PHOTO", "CLIP", "DRAW_STEPS", "QUESTIONS", "VOCAB", "SAFETY", "CANVAS"}
 )
+MAX_CANVAS_ELEMENTS = 60
 YOUTUBE_VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 VIMEO_VIDEO_ID = re.compile(r"^[0-9]{1,12}$")
 
@@ -217,10 +218,32 @@ def checked_content(
     for index, item in enumerate(items):
         if item.get("type") not in BLOCK_TYPES:
             raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks[{index}].type")
+    canvases = [index for index, item in enumerate(items) if item["type"] == "CANVAS"]
+    if chosen == "FREE" and len(canvases) != 1:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks")
+    if chosen != "FREE" and canvases:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks[{canvases[0]}].type")
+    for index in canvases:
+        items[index] = _checked_canvas(items[index], f"{field}.blocks[{index}]")
     text = notes or ""
     if not isinstance(text, str) or len(text) > MAX_NOTES_CHARS:
         raise PresentationRuleError("INVALID_FORMAT", f"{field}.notes")
     return {"layout": chosen, "blocks": items, "notes": text}
+
+
+def _checked_canvas(block: Mapping[str, Any], field: str) -> dict[str, Any]:
+    """Cap the elements and store each video as its normalised embed URL."""
+    elements = block.get("elements") or []
+    if not isinstance(elements, list) or len(elements) > MAX_CANVAS_ELEMENTS:
+        raise PresentationRuleError("OUT_OF_RANGE", f"{field}.elements")
+    checked: list[Any] = []
+    for index, element in enumerate(elements):
+        if isinstance(element, Mapping) and element.get("type") == "VIDEO":
+            where = f"{field}.elements[{index}].url"
+            parsed = parse_video_url(cast("str", element.get("url")), field=where)
+            element = {**element, "url": embed_url(parsed["provider"], parsed["video_id"])}
+        checked.append(element)
+    return {**block, "elements": checked}
 
 
 def _slide_index(slides: list[dict[str, Any]], slide_id: Any, field: str) -> int:
@@ -425,6 +448,7 @@ __all__ = [
     "BLOCK_TYPES",
     "MAX_ALT_TEXT_CHARS",
     "MAX_BLOCKS",
+    "MAX_CANVAS_ELEMENTS",
     "MAX_NOTES_CHARS",
     "SLIDE_LAYOUTS",
     "MAX_BODY_CHARS",
