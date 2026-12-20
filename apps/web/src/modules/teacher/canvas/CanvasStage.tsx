@@ -1,0 +1,121 @@
+import type { ReactNode } from "react";
+import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text } from "react-konva";
+import { FONT_STACK } from "./canvasFonts";
+import { STAGE_H, STAGE_W } from "./canvasTypes";
+import type { CanvasBlock, CanvasElement, CanvasImage, CanvasShape, CanvasText, CanvasVideo, CanvasWidget } from "./canvasTypes";
+import { useCanvasImage } from "./useCanvasImage";
+
+export interface WidgetBox { x: number; y: number; w: number; h: number; scale: number }
+
+export interface CanvasStageProps {
+  canvas: CanvasBlock;
+  occurrenceId: string;
+  width: number;
+  selectedId?: string;
+  children?: ReactNode;
+  renderWidget?: (el: CanvasWidget, box: WidgetBox) => ReactNode;
+}
+
+const fillOf = (value: string) => (value === "none" ? undefined : value);
+
+function ShapeNode({ el }: { el: CanvasShape }) {
+  const stroke = fillOf(el.stroke);
+  const common = { fill: fillOf(el.fill), stroke, strokeWidth: stroke ? el.stroke_width : 0 };
+  const { w, h } = el;
+  switch (el.shape) {
+    case "ELLIPSE": return <Ellipse x={w / 2} y={h / 2} radiusX={w / 2} radiusY={h / 2} {...common} />;
+    case "TRIANGLE": return <Line points={[w / 2, 0, w, h, 0, h]} closed {...common} />;
+    case "STAR": return <Star x={w / 2} y={h / 2} numPoints={5} innerRadius={Math.min(w, h) / 4} outerRadius={Math.min(w, h) / 2} {...common} />;
+    case "LINE": return <Line points={[0, h / 2, w, h / 2]} stroke={stroke ?? fillOf(el.fill)} strokeWidth={el.stroke_width || 2} lineCap="round" />;
+    case "ARROW": return <Arrow points={[0, h / 2, w, h / 2]} stroke={stroke ?? fillOf(el.fill)} fill={stroke ?? fillOf(el.fill)} strokeWidth={el.stroke_width || 2} pointerLength={Math.max(10, el.stroke_width * 3)} pointerWidth={Math.max(10, el.stroke_width * 3)} />;
+    default: return <Rect width={w} height={h} cornerRadius={el.radius} {...common} />;
+  }
+}
+
+function TextNode({ el }: { el: CanvasText }) {
+  const style = `${el.italic ? "italic " : ""}${el.bold ? "bold" : "normal"}`;
+  return <Text text={el.text} width={el.w} height={el.h} fontFamily={FONT_STACK[el.font]} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} wrap="char" />;
+}
+
+function ImageNode({ el, occurrenceId }: { el: CanvasImage; occurrenceId: string }) {
+  const image = useCanvasImage(el, occurrenceId);
+  if (!image) return <Rect width={el.w} height={el.h} fill="#E5E7EB" />;
+  return <KImage image={image} width={el.w} height={el.h} />;
+}
+
+function videoProvider(url: string): string {
+  return /vimeo\./i.test(url) ? "Vimeo" : "YouTube";
+}
+
+function VideoNode({ el }: { el: CanvasVideo }) {
+  const size = Math.min(el.w, el.h) * 0.3;
+  return (
+    <>
+      <Rect width={el.w} height={el.h} fill="#111827" cornerRadius={8} />
+      <RegularPolygon x={el.w / 2} y={el.h / 2} sides={3} radius={size} rotation={90} fill="#FFFFFF" />
+      <Text text={videoProvider(el.url)} x={0} y={el.h - 36} width={el.w} align="center" fontSize={20} fontFamily={FONT_STACK.SANS} fill="#D1D5DB" />
+    </>
+  );
+}
+
+function WidgetPlaceholder({ el }: { el: CanvasWidget }) {
+  return (
+    <>
+      <Rect width={el.w} height={el.h} fill="#F3F4F6" stroke="#9CA3AF" strokeWidth={2} dash={[10, 6]} cornerRadius={8} />
+      <Text text="Công cụ học" width={el.w} y={el.h / 2 - 12} align="center" fontSize={24} fontFamily={FONT_STACK.SANS} fill="#6B7280" />
+    </>
+  );
+}
+
+function Body({ el, occurrenceId }: { el: CanvasElement; occurrenceId: string }) {
+  switch (el.type) {
+    case "TEXT": return <TextNode el={el} />;
+    case "SHAPE": return <ShapeNode el={el} />;
+    case "IMAGE": return <ImageNode el={el} occurrenceId={occurrenceId} />;
+    case "VIDEO": return <VideoNode el={el} />;
+    default: return <WidgetPlaceholder el={el} />;
+  }
+}
+
+/** Read-only drawing of a canvas slide. Rotation turns about the element's centre. */
+export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget }: CanvasStageProps) {
+  const scale = width / STAGE_W;
+  const height = (width * STAGE_H) / STAGE_W;
+  const drawn = renderWidget ? canvas.elements.filter((el) => el.type !== "WIDGET") : canvas.elements;
+  const widgets = renderWidget ? canvas.elements.filter((el): el is CanvasWidget => el.type === "WIDGET") : [];
+  return (
+    <div style={{ position: "relative", width, height, overflow: "hidden" }}>
+      <Stage width={width} height={height} scaleX={scale} scaleY={scale}>
+        <Layer>
+          <Rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={canvas.background} listening={false} />
+          {drawn.map((el) => (
+            <Group
+              key={el.id}
+              id={el.id}
+              name={el.id === selectedId ? "selected" : undefined}
+              x={el.x + el.w / 2}
+              y={el.y + el.h / 2}
+              offsetX={el.w / 2}
+              offsetY={el.h / 2}
+              width={el.w}
+              height={el.h}
+              rotation={el.rotation}
+            >
+              <Body el={el} occurrenceId={occurrenceId} />
+            </Group>
+          ))}
+        </Layer>
+        {children}
+      </Stage>
+      {widgets.map((el) => (
+        <div
+          key={el.id}
+          data-widget={el.id}
+          style={{ position: "absolute", left: el.x * scale, top: el.y * scale, width: el.w * scale, height: el.h * scale, transform: `rotate(${el.rotation}deg)`, overflow: "hidden" }}
+        >
+          {renderWidget?.(el, { x: el.x * scale, y: el.y * scale, w: el.w * scale, h: el.h * scale, scale })}
+        </div>
+      ))}
+    </div>
+  );
+}
