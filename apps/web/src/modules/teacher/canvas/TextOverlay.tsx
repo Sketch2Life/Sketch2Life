@@ -10,6 +10,10 @@ export interface TextOverlayProps {
   scale: number;
   /** Where the stage's top-left corner sits inside the overlay's positioned parent, in px. */
   stageOrigin: { left: number; top: number };
+  /**
+   * Fires on every keystroke (and between IME compositionStart/End) with the raw value. The caller must coalesce
+   * these into one undo step with merge key `text:<id>`.
+   */
   onChange: (text: string) => void;
   onDone: () => void;
 }
@@ -21,6 +25,12 @@ export interface TextOverlayProps {
 export function TextOverlay({ element, scale, stageOrigin, onChange, onDone }: TextOverlayProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
+  const finished = useRef(false);
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onDone();
+  };
   const s = Number.isFinite(scale) && scale > 0 ? scale : 1;
 
   useLayoutEffect(() => {
@@ -73,17 +83,23 @@ export function TextOverlay({ element, scale, stageOrigin, onChange, onDone }: T
       maxLength={600}
       value={element.text}
       style={style}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => { finished.current = false; onChange(event.target.value); }}
+      onFocus={() => { finished.current = false; }}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={() => { composing.current = false; }}
       onKeyDown={(event) => {
         event.stopPropagation();
         if (event.key === "Escape" && !composing.current && !event.nativeEvent.isComposing) {
           event.preventDefault();
-          onDone();
+          finish();
         }
       }}
-      onBlur={onDone}
+      onBlur={(event) => {
+        composing.current = false;
+        const next = event.relatedTarget as Element | null;
+        if (next?.closest?.("[role=toolbar]")) return; // user is using the selection bar: keep editing
+        finish();
+      }}
     />
   );
 }
