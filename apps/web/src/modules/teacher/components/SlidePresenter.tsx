@@ -25,8 +25,14 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
 export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevious, onNext, children }: SlidePresenterProps) {
   const [isPresenting, setIsPresenting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const placeholderRef = useRef<HTMLDivElement>(null);
+  const placeholderRef = useRef<HTMLDivElement | null>(null);
   const [portalHost] = useState(() => { const host = document.createElement("div"); host.style.display = "contents"; return host; });
+  // The placeholder's ref runs before the portal children's layout effects (this component's own layout effect runs
+  // after them), so the host is in the document when the children first measure themselves.
+  const attachPlaceholder = useCallback((node: HTMLDivElement | null) => {
+    placeholderRef.current = node;
+    if (node && !portalHost.isConnected) node.appendChild(portalHost);
+  }, [portalHost]);
 
   useLayoutEffect(() => {
     (isPresenting ? document.body : placeholderRef.current)?.appendChild(portalHost);
@@ -175,5 +181,5 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
       })}
     </div>
   );
-  return <><div ref={placeholderRef} style={{ display: "contents" }} />{createPortal(content, portalHost)}</>;
+  return <><div ref={attachPlaceholder} style={{ display: "contents" }} />{createPortal(content, portalHost)}</>;
 }
