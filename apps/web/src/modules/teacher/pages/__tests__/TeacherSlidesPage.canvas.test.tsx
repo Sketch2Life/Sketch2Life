@@ -119,6 +119,19 @@ describe("Teacher slides page with free-form canvas slides", () => {
     expect(hits()).toHaveLength(2);
   });
 
+  it("while a save is in flight the canvas elements cannot be dragged, resized or rotated", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    let finish: (value: LessonPresentation) => void = () => {};
+    vi.spyOn(teacherPresentationApi, "createRevision").mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect(registry.props["hit:t1"].draggable).toBe(true);
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(registry.props["hit:t1"].draggable).toBe(false));
+    await act(async () => { finish(deck([freeSlide()])); });
+  });
+
   it("saves an edit of a saved free slide as SET_SLIDE_CONTENT with the canvas", async () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
     const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([freeSlide()]));
@@ -210,7 +223,7 @@ describe("Teacher slides page with free-form canvas slides", () => {
     tall.mockRestore();
     const grown = registry.props["hit:t1"].height as number;
     expect(grown).toBeGreaterThan(80);
-    expect(grown).toBeLessThanOrEqual(3840);
+    expect(grown).toBeLessThanOrEqual(2560);
 
     fireEvent.pointerDown(editorRoot());
     fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
