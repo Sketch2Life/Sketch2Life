@@ -377,9 +377,6 @@ html[data-portal="teacher"] .s2l-account-menu-action:focus-visible { outline: 2p
 .tsl-rail-item[aria-current="true"] { border-color: var(--s2l-ui-primary); background: var(--s2l-ui-primary-soft); }
 .tsl-rail-no { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 9px; background: var(--s2l-ui-paper-muted); font-size: 12px; font-weight: 800; }
 .tsl-rail-item[aria-current="true"] .tsl-rail-no { background: var(--s2l-ui-primary); color: var(--s2l-ui-on-primary); }
-.tsl-rail-text { display: grid; min-width: 0; }
-.tsl-rail-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 700; }
-.tsl-rail-text small { color: var(--s2l-ui-ink-soft); font-size: 11px; }
 
 .tsl-stage { display: grid; gap: 14px; min-width: 0; }
 .tsl-tools { border: 1px solid var(--s2l-ui-rule); border-radius: 18px; background: var(--s2l-ui-paper); overflow: hidden; }
