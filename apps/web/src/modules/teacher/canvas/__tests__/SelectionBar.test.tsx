@@ -1,0 +1,129 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(cleanup);
+import { SelectionBar } from "../SelectionBar";
+import type { CanvasElement, CanvasShape, CanvasText } from "../canvasTypes";
+
+const text: CanvasText = {
+  id: "t", type: "TEXT", x: 0, y: 0, w: 200, h: 50, rotation: 0, text: "a", font: "SANS", font_size: 48,
+  bold: false, italic: false, align: "left", color: "#1F2937",
+};
+const shape: CanvasShape = {
+  id: "s", type: "SHAPE", shape: "RECT", x: 0, y: 0, w: 100, h: 100, rotation: 0, fill: "#CCCCCC", stroke: "none", stroke_width: 0, radius: 0,
+};
+
+function setup(element: CanvasElement) {
+  const h = { onPatch: vi.fn(), onReorder: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() };
+  render(<SelectionBar element={element} {...h} />);
+  return h;
+}
+
+describe("SelectionBar", () => {
+  it("shows text controls only for TEXT", () => {
+    setup(text);
+    expect(screen.getByLabelText("Tăng cỡ chữ")).toBeTruthy();
+    expect(screen.getByLabelText("Đậm")).toBeTruthy();
+    expect(screen.getByLabelText("Chọn phông chữ")).toBeTruthy();
+    expect(screen.queryByLabelText("Độ dày viền")).toBeNull();
+  });
+
+  it("shows shape controls and no text controls for SHAPE", () => {
+    setup(shape);
+    expect(screen.getByLabelText("Độ dày viền")).toBeTruthy();
+    expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
+  });
+
+  it("shows only common actions for IMAGE", () => {
+    setup({ id: "i", type: "IMAGE", x: 0, y: 0, w: 10, h: 10, rotation: 0, asset_ref: "upl_1", alt_text: "" });
+    expect(screen.getByLabelText("Xóa")).toBeTruthy();
+    expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
+    expect(screen.queryByLabelText("Độ dày viền")).toBeNull();
+  });
+
+  it("size + adds 2, size - subtracts 2, and never leaves 8..200", () => {
+    const a = setup(text);
+    fireEvent.click(screen.getByLabelText("Tăng cỡ chữ"));
+    expect(a.onPatch).toHaveBeenLastCalledWith({ font_size: 50 });
+    fireEvent.click(screen.getByLabelText("Giảm cỡ chữ"));
+    expect(a.onPatch).toHaveBeenLastCalledWith({ font_size: 46 });
+  });
+
+  it("clamps size at the limits", () => {
+    const hi = setup({ ...text, font_size: 199 });
+    fireEvent.click(screen.getByLabelText("Tăng cỡ chữ"));
+    expect(hi.onPatch).toHaveBeenLastCalledWith({ font_size: 200 });
+    cleanup();
+    const lo = setup({ ...text, font_size: 9 });
+    fireEvent.click(screen.getByLabelText("Giảm cỡ chữ"));
+    expect(lo.onPatch).toHaveBeenLastCalledWith({ font_size: 8 });
+  });
+
+  it("size input ignores NaN and clamps numbers", () => {
+    const h = setup(text);
+    const input = screen.getByLabelText("Cỡ chữ") as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.change(input, { target: { value: "abc" } });
+    expect(h.onPatch).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "999" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 200 });
+    fireEvent.change(input, { target: { value: "3" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 8 });
+  });
+
+  it("colour swatch patches color; custom colour is uppercase #RRGGBB", () => {
+    const h = setup(text);
+    const swatches = screen.getAllByLabelText(/^Màu chữ /);
+    expect(swatches.length).toBe(8);
+    fireEvent.click(swatches[0]);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ color: expect.stringMatching(/^#[0-9A-F]{6}$/) });
+    fireEvent.change(screen.getByLabelText("Chọn màu chữ khác"), { target: { value: "#12ab9f" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ color: "#12AB9F" });
+  });
+
+  it("bold, italic, align and font patch the right fields", () => {
+    const h = setup(text);
+    fireEvent.click(screen.getByLabelText("Đậm"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ bold: true });
+    fireEvent.click(screen.getByLabelText("Nghiêng"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ italic: true });
+    fireEvent.click(screen.getByLabelText("Căn giữa"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "center" });
+    fireEvent.click(screen.getByLabelText("Căn phải"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "right" });
+    fireEvent.click(screen.getByLabelText("Căn trái"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "left" });
+    fireEvent.change(screen.getByLabelText("Chọn phông chữ"), { target: { value: "SERIF" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font: "SERIF" });
+  });
+
+  it("shape fill, stroke and stroke width patch fields; width is clamped, NaN ignored", () => {
+    const h = setup(shape);
+    fireEvent.click(screen.getAllByLabelText(/^Màu nền /)[0]);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ fill: expect.stringMatching(/^#[0-9A-F]{6}$/) });
+    fireEvent.click(screen.getByLabelText("Không có màu nền"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ fill: "none" });
+    fireEvent.click(screen.getAllByLabelText(/^Màu viền /)[0]);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: expect.stringMatching(/^#[0-9A-F]{6}$/) });
+    fireEvent.click(screen.getByLabelText("Không có viền"));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: "none" });
+    const w = screen.getByLabelText("Độ dày viền");
+    fireEvent.change(w, { target: { value: "99" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke_width: 24 });
+    h.onPatch.mockClear();
+    fireEvent.change(w, { target: { value: "x" } });
+    expect(h.onPatch).not.toHaveBeenCalled();
+  });
+
+  it("delete, duplicate and reorder call their handlers", () => {
+    const h = setup(text);
+    fireEvent.click(screen.getByLabelText("Xóa"));
+    fireEvent.click(screen.getByLabelText("Nhân bản"));
+    fireEvent.click(screen.getByLabelText("Lên lớp trên"));
+    expect(h.onDelete).toHaveBeenCalledTimes(1);
+    expect(h.onDuplicate).toHaveBeenCalledTimes(1);
+    expect(h.onReorder).toHaveBeenLastCalledWith("FORWARD");
+    fireEvent.click(screen.getByLabelText("Xuống lớp dưới"));
+    expect(h.onReorder).toHaveBeenLastCalledWith("BACKWARD");
+  });
+});

@@ -1,0 +1,22 @@
+.cvs-text-overlay { z-index: 5; caret-color: #4F46E5; }
+.cvs-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px;
+  background: #fff; border: 1px solid #d1d5db; border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  max-width: 100%; z-index: 10;
+}
+.cvs-bar__group { display: inline-flex; align-items: center; gap: 4px; }
+.cvs-bar__btn {
+  min-width: 32px; height: 32px; padding: 0 6px; border: 1px solid #d1d5db; border-radius: 6px;
+  background: #f9fafb; color: #1f2937; cursor: pointer; font: inherit;
+}
+.cvs-bar__btn:hover { background: #eef2ff; }
+.cvs-bar__btn.is-on { background: #e0e7ff; border-color: #4f46e5; }
+.cvs-bar__btn:focus-visible, .cvs-swatch:focus-visible, .cvs-bar__num:focus-visible, .cvs-bar__select:focus-visible {
+  outline: 2px solid #4f46e5; outline-offset: 1px;
+}
+.cvs-bar__num { width: 56px; height: 32px; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 6px; font: inherit; }
+.cvs-bar__select { height: 32px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; }
+.cvs-bar__color { width: 32px; height: 32px; padding: 0; border: 1px solid #d1d5db; border-radius: 6px; background: none; cursor: pointer; }
+.cvs-swatch { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #9ca3af; cursor: pointer; padding: 0; }
+.cvs-swatch.is-on { box-shadow: 0 0 0 2px #4f46e5; }
+.cvs-swatch--none { background: linear-gradient(135deg, #fff 45%, #dc2626 45%, #dc2626 55%, #fff 55%); }
