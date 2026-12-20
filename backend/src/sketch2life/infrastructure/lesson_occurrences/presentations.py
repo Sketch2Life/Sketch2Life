@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 from uuid import uuid4
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -141,6 +141,27 @@ def _json_safe(value: Any) -> Any:
 
 def _db_unavailable() -> LessonOccurrenceError:
     return LessonOccurrenceError(503, "PROVIDER_UNAVAILABLE")
+
+
+def _canvas_image_refs(operation: Mapping[str, Any]) -> list[str]:
+    """Upload refs of IMAGE elements in the CANVAS blocks of a slide operation.
+
+    Guide-library pictures (`photo_id`) and widget PHOTO blocks are not uploads.
+    """
+    refs: list[str] = []
+    blocks = operation.get("blocks")
+    for block in blocks if isinstance(blocks, Sequence) and not isinstance(blocks, str) else ():
+        if not isinstance(block, Mapping) or block.get("type") != "CANVAS":
+            continue
+        elements = block.get("elements")
+        for element in elements if isinstance(elements, Sequence) else ():
+            if (
+                isinstance(element, Mapping)
+                and element.get("type") == "IMAGE"
+                and element.get("asset_ref")
+            ):
+                refs.append(str(element["asset_ref"]))
+    return refs
 
 
 class LessonPresentationService:
@@ -998,6 +1019,11 @@ class LessonPresentationService:
     ) -> dict[str, CompletedUpload]:
         uploads: dict[str, CompletedUpload] = {}
         for operation in operations:
+            if operation.get("op") in ("ADD_SLIDE", "SET_SLIDE_CONTENT"):
+                for asset_ref in _canvas_image_refs(operation):
+                    upload = self._resolve_presentation_upload(occurrence, asset_ref)
+                    uploads.setdefault(upload.upload_id, upload)
+                continue
             if operation.get("op") != "SET_MEDIA":
                 continue
             media = operation.get("media")
@@ -1261,8 +1287,13 @@ class LessonPresentationService:
                 select(PRESENTATION_REVISIONS.c.presentation_revision_id)
                 .where(
                     PRESENTATION_REVISIONS.c.presentation_id == presentation["presentation_id"],
-                    PRESENTATION_REVISIONS.c.slides.contains(
-                        [{"media": {"kind": "IMAGE", "upload_id": upload_id}}]
+                    or_(
+                        PRESENTATION_REVISIONS.c.slides.contains(
+                            [{"media": {"kind": "IMAGE", "upload_id": upload_id}}]
+                        ),
+                        PRESENTATION_REVISIONS.c.slides.contains(
+                            [{"blocks": [{"elements": [{"asset_ref": asset_ref}]}]}]
+                        ),
                     )
                 )
                 .limit(1)
