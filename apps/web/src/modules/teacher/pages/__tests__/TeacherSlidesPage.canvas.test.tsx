@@ -198,6 +198,26 @@ describe("Teacher slides page with free-form canvas slides", () => {
     expect((screen.getByTitle("Video bài học") as HTMLIFrameElement).style.pointerEvents).toBe("none");
   });
 
+  it("a text that outgrows its box makes the element taller, in the same undo step as the typing", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect(registry.props["hit:t1"].height).toBe(80);
+    act(() => handler("hit:t1", "onDblClick")({}));
+    const area = await screen.findByLabelText("Nội dung chữ");
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(5000);
+    fireEvent.change(area, { target: { value: "a".repeat(600) } });
+    tall.mockRestore();
+    const grown = registry.props["hit:t1"].height as number;
+    expect(grown).toBeGreaterThan(80);
+    expect(grown).toBeLessThanOrEqual(3840);
+
+    fireEvent.pointerDown(editorRoot());
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(registry.props["hit:t1"].height).toBe(80);
+    expect(document.querySelector('[data-konva="Text"][data-text="Chào cả lớp"]')).not.toBeNull();
+  });
+
   it("edits text in the overlay with one undo step, ends editing on a stage pointer-down, and accepts a 600-character word", async () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
     page();

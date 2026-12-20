@@ -16,13 +16,15 @@ export interface TextOverlayProps {
    */
   onChange: (text: string) => void;
   onDone: () => void;
+  /** The text needs this height (stage units) to show every line; the caller grows the element so nothing clips. */
+  onGrow?: (h: number) => void;
 }
 
 /**
  * Plain textarea laid over the Konva text so Vietnamese Telex/IME input works (never contentEditable).
  * Konva rotates about the element centre, so the CSS rotation uses the same centre.
  */
-export function TextOverlay({ element, scale, stageOrigin, onChange, onDone }: TextOverlayProps) {
+export function TextOverlay({ element, scale, stageOrigin, onChange, onDone, onGrow }: TextOverlayProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
   const finished = useRef(false);
@@ -45,7 +47,9 @@ export function TextOverlay({ element, scale, stageOrigin, onChange, onDone }: T
     if (!area) return;
     area.style.height = "auto";
     area.style.height = `${Math.max(element.h * s, area.scrollHeight)}px`;
-  }, [element.text, element.h, element.w, element.font_size, element.font, element.bold, s]);
+    const needed = Math.ceil(area.scrollHeight / s);
+    if (onGrow && needed > element.h + 1) onGrow(needed);
+  }, [element.text, element.h, element.w, element.font_size, element.font, element.bold, s, onGrow]);
 
   const style: CSSProperties = {
     position: "absolute",

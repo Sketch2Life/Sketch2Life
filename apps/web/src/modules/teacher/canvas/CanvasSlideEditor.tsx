@@ -162,6 +162,12 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               scale={scale}
               stageOrigin={{ left: 0, top: 0 }}
               onChange={(text) => setCanvas(updateElement(canvas, editing.id, { text }), `text:${editing.id}`)}
+              // Same merge key as the typing: one undo takes back the text and the growth together.
+              // At the size cap the clamped height stops changing: stop there, or the overlay would ask forever.
+              onGrow={(h) => {
+                const next = updateElement(canvas, editing.id, { h });
+                if (next.elements.find((el) => el.id === editing.id)?.h !== editing.h) setCanvas(next, `text:${editing.id}`);
+              }}
               onDone={() => setEditingId(null)}
             />
           )}
