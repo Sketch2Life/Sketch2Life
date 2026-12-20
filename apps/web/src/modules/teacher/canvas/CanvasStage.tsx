@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text } from "react-konva";
 import { FONT_STACK } from "./canvasFonts";
 import { STAGE_H, STAGE_W } from "./canvasTypes";
@@ -14,6 +14,29 @@ export interface CanvasStageProps {
   selectedId?: string;
   children?: ReactNode;
   renderWidget?: (el: CanvasWidget, box: WidgetBox) => ReactNode;
+}
+
+const num = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
+
+/** Keeps one bad widget from taking the whole stage down. */
+class WidgetBoundary extends Component<{ children?: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { /* shown as a grey tile */ }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return <div role="note" style={{ width: "100%", height: "100%", background: "#E5E7EB", color: "#6B7280", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 14 }}>Không hiển thị được công cụ này</div>;
+  }
+}
+
+/** Calls renderWidget inside the boundary so a throw is caught there. */
+function WidgetSlot({ render, el, box }: { render: NonNullable<CanvasStageProps["renderWidget"]>; el: CanvasWidget; box: WidgetBox }) {
+  return <>{render(el, box)}</>;
+}
+
+/** Keep NaN/undefined geometry away from konva. */
+function safe(el: CanvasElement): CanvasElement {
+  return { ...el, x: num(el.x, 0), y: num(el.y, 0), w: Math.max(1, num(el.w, 1)), h: Math.max(1, num(el.h, 1)), rotation: num(el.rotation, 0) };
 }
 
 const fillOf = (value: string) => (value === "none" ? undefined : value);
@@ -34,7 +57,7 @@ function ShapeNode({ el }: { el: CanvasShape }) {
 
 function TextNode({ el }: { el: CanvasText }) {
   const style = `${el.italic ? "italic " : ""}${el.bold ? "bold" : "normal"}`;
-  return <Text text={el.text} width={el.w} height={el.h} fontFamily={FONT_STACK[el.font]} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} wrap="char" />;
+  return <Text text={el.text} width={el.w} height={el.h} fontFamily={(FONT_STACK[el.font] ?? FONT_STACK.SANS)} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} wrap="char" />;
 }
 
 function ImageNode({ el, occurrenceId }: { el: CanvasImage; occurrenceId: string }) {
@@ -81,8 +104,10 @@ function Body({ el, occurrenceId }: { el: CanvasElement; occurrenceId: string })
 export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget }: CanvasStageProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
-  const drawn = renderWidget ? canvas.elements.filter((el) => el.type !== "WIDGET") : canvas.elements;
-  const widgets = renderWidget ? canvas.elements.filter((el): el is CanvasWidget => el.type === "WIDGET") : [];
+  const all = (canvas.elements ?? []).map(safe);
+  const drawn = renderWidget ? all.filter((el) => el.type !== "WIDGET") : all;
+  // Widget overlays are HTML above the Konva stage, regardless of array order (by design).
+  const widgets = renderWidget ? all.filter((el): el is CanvasWidget => el.type === "WIDGET") : [];
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden" }}>
       <Stage width={width} height={height} scaleX={scale} scaleY={scale}>
@@ -113,7 +138,7 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
           data-widget={el.id}
           style={{ position: "absolute", left: el.x * scale, top: el.y * scale, width: el.w * scale, height: el.h * scale, transform: `rotate(${el.rotation}deg)`, overflow: "hidden" }}
         >
-          {renderWidget?.(el, { x: el.x * scale, y: el.y * scale, w: el.w * scale, h: el.h * scale, scale })}
+          <WidgetBoundary><WidgetSlot render={renderWidget!} el={el} box={{ x: el.x * scale, y: el.y * scale, w: el.w * scale, h: el.h * scale, scale }} /></WidgetBoundary>
         </div>
       ))}
     </div>

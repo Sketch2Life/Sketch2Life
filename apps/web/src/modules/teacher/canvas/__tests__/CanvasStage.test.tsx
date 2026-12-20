@@ -2,7 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
-vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
+const imageHook = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => imageHook.value }));
 
 import { CanvasStage } from "../CanvasStage";
 import type { CanvasBlock } from "../canvasTypes";
@@ -58,5 +59,87 @@ describe("CanvasStage", () => {
   it("shows a placeholder for widgets when no renderWidget is given", () => {
     const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
     expect(container.querySelector('[data-id="w1"]')).not.toBeNull();
+  });
+
+  const only = (el: object, bg = "#FFFFFF"): CanvasBlock => ({ type: "CANVAS", background: bg, elements: [{ ...base, rotation: 0, ...el } as never] });
+  const kinds = (c: HTMLElement, kind: string) => Array.from(c.querySelectorAll(`[data-konva="${kind}"]`));
+
+  it("isolates a throwing widget behind a grey tile and keeps drawing the rest", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} renderWidget={() => { throw new Error("bad"); }} />);
+    expect(screen.getByText("Không hiển thị được công cụ này")).toBeTruthy();
+    expect(groups(container).length).toBe(2);
+    spy.mockRestore();
+  });
+
+  it("draws a grey tile for an image that is not loaded, and the image once it is", () => {
+    imageHook.value = null;
+    const c = only({ id: "i1", type: "IMAGE", asset_ref: "upl_1", alt_text: "x" });
+    const first = render(<CanvasStage canvas={c} occurrenceId="o" width={640} />);
+    expect(kinds(first.container, "Image").length).toBe(0);
+    expect(kinds(first.container, "Rect").some((r) => r.getAttribute("data-fill") === "#E5E7EB")).toBe(true);
+    first.unmount();
+    imageHook.value = { fake: true };
+    const second = render(<CanvasStage canvas={c} occurrenceId="o" width={640} />);
+    expect(kinds(second.container, "Image").length).toBe(1);
+    imageHook.value = null;
+  });
+
+  it("treats fill/stroke none as no paint", () => {
+    const { container } = render(<CanvasStage canvas={only({ id: "s", type: "SHAPE", shape: "RECT", fill: "none", stroke: "#000000", stroke_width: 4, radius: 5 })} occurrenceId="o" width={640} />);
+    const rect = kinds(container, "Rect")[1];
+    expect(rect.hasAttribute("data-fill")).toBe(false);
+    expect(rect.getAttribute("data-stroke")).toBe("#000000");
+    const none = render(<CanvasStage canvas={only({ id: "s", type: "SHAPE", shape: "RECT", fill: "#00FF00", stroke: "none", stroke_width: 4, radius: 0 })} occurrenceId="o" width={640} />);
+    const r2 = kinds(none.container, "Rect")[1];
+    expect(r2.hasAttribute("data-stroke")).toBe(false);
+    expect(r2.getAttribute("data-strokewidth")).toBe("0");
+  });
+
+  it.each([
+    ["ELLIPSE", "Ellipse"], ["TRIANGLE", "Line"], ["STAR", "Star"], ["LINE", "Line"], ["ARROW", "Arrow"],
+  ])("draws %s with a %s node", (shape, kind) => {
+    const { container } = render(<CanvasStage canvas={only({ id: "s", type: "SHAPE", shape, fill: "#FF0000", stroke: "#000000", stroke_width: 3, radius: 0 })} occurrenceId="o" width={640} />);
+    const n = kinds(container, kind)[0];
+    expect(n).toBeTruthy();
+    if (shape === "ELLIPSE") { expect(n.getAttribute("data-radiusx")).toBe("100"); expect(n.getAttribute("data-radiusy")).toBe("50"); }
+    if (shape === "TRIANGLE") { expect(n.getAttribute("data-closed")).toBe("true"); }
+    if (shape === "STAR") { expect(n.getAttribute("data-outerradius")).toBe("50"); expect(n.getAttribute("data-innerradius")).toBe("25"); }
+    if (shape === "LINE" || shape === "ARROW") expect(n.getAttribute("data-stroke")).toBe("#000000");
+  });
+
+  it("falls back to the sans stack for an unknown font", () => {
+    const { container } = render(<CanvasStage canvas={only({ id: "t", type: "TEXT", text: "a", font: "COMIC", font_size: 20, bold: false, italic: true, align: "left", color: "#000000" })} occurrenceId="o" width={640} />);
+    const t = kinds(container, "Text")[0];
+    expect(t.getAttribute("data-fontfamily")).toContain("system-ui");
+    expect(t.getAttribute("data-fontstyle")).toBe("italic normal");
+  });
+
+  it("marks the selected element", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} selectedId="s1" renderWidget={() => null} />);
+    expect(groups(container).map((g) => g.getAttribute("data-name"))).toEqual([null, "selected"]);
+  });
+
+  it("offsets each group so rotation turns about the centre", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} renderWidget={() => null} />);
+    const g = groups(container)[0];
+    expect(g.getAttribute("data-offsetx")).toBe("100");
+    expect(g.getAttribute("data-offsety")).toBe("50");
+  });
+
+  it("shows the widget placeholder text without renderWidget", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
+    const texts = kinds(container, "Text").map((t) => t.getAttribute("data-text"));
+    expect(texts).toContain("Công cụ học");
+  });
+
+  it("never hands NaN to konva and tolerates missing elements", () => {
+    const bad = only({ id: "n", type: "SHAPE", shape: "RECT", fill: "#FF0000", stroke: "none", stroke_width: 0, radius: 0, x: Number.NaN, y: undefined, w: Number.NaN, h: -5, rotation: Number.NaN });
+    const { container } = render(<CanvasStage canvas={bad} occurrenceId="o" width={640} />);
+    const g = groups(container)[0];
+    for (const a of ["data-x", "data-y", "data-width", "data-height", "data-rotation"]) expect(g.getAttribute(a)).not.toBe("NaN");
+    expect(g.getAttribute("data-width")).toBe("1");
+    const none = render(<CanvasStage canvas={{ type: "CANVAS", background: "#FFFFFF" } as never} occurrenceId="o" width={640} />);
+    expect(groups(none.container).length).toBe(0);
   });
 });
