@@ -54,6 +54,13 @@ describe("useCanvasKeys", () => {
     expect(handlers.onDeselect).not.toHaveBeenCalled();
     expect(handlers.onDuplicate).not.toHaveBeenCalled();
   });
+  it("Alt+Arrow does not nudge; reorder keys pass through without onReorder", () => {
+    const { handlers, press } = setup({ onReorder: undefined });
+    press("ArrowLeft", { altKey: true });
+    const e = press("]", { ctrlKey: true });
+    expect(handlers.onNudge).not.toHaveBeenCalled();
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
   it("does nothing when disabled", () => {
     const { handlers, press } = setup({ enabled: false });
     press("Delete");
