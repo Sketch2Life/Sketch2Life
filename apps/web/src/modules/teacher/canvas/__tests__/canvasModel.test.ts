@@ -162,4 +162,19 @@ describe("canvasModel", () => {
     expect(newText({ x: 99999, y: -99999 })).toMatchObject({ x: 2560, y: -1280 });
     expect(newText({ x: Number.NaN, y: 5 }).x).toBe(0);
   });
+
+  it("updateElement pins id and type", () => {
+    const c = addElement(empty(), { ...newText(), id: "t" });
+    const u = updateElement(c, "t", { type: "SHAPE", id: "x" } as never).elements[0] as unknown as Record<string, unknown>;
+    expect(u.type).toBe("TEXT");
+    expect(u.id).toBe("t");
+    expect(u.text).toBe("Gõ nội dung");
+    expect("stroke_width" in u).toBe(false);
+    expect("radius" in u).toBe(false);
+  });
+
+  it("infinite values clamp to the bounds", () => {
+    const b = clampBox({ x: -Infinity, y: Infinity, w: Infinity, h: -Infinity, rotation: Infinity });
+    expect(b).toEqual({ x: -1280, y: 2560, w: 2560, h: 8, rotation: 0 });
+  });
 });
