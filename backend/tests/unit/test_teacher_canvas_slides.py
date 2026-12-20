@@ -155,3 +155,149 @@ def test_video_must_be_youtube_or_vimeo() -> None:
     with pytest.raises(PresentationRuleError) as raised:
         apply_operations(base(), [op("FREE", [canvas({**video, "url": "https://example.com/x"})])])
     assert raised.value.field == "operations[0].blocks[0].elements[0].url"
+
+
+# --- canvas pictures: upload resolution and serving (Task 2) -------------------------------
+from types import SimpleNamespace  # noqa: E402
+
+from sqlalchemy.dialects import postgresql  # noqa: E402
+
+from sketch2life.infrastructure.lesson_occurrences import presentations as pres  # noqa: E402
+from sketch2life.infrastructure.lesson_occurrences.scope import LessonOccurrenceError  # noqa: E402
+from sketch2life.infrastructure.uploads.service import CompletedUpload  # noqa: E402
+
+OCC = {"organization_ref": "org-1", "occurrence_id": "occ-1"}
+
+
+def _upload(upload_id: str = "u1", media_type: str = "image/png", size: int = 1000):
+    return CompletedUpload(
+        upload_id=upload_id, purpose="PRESENTATION_IMAGE", target_ref="occ-1",
+        asset_key=f"k/{upload_id}", media_type=media_type, size_bytes=size,
+        sha256="a" * 64, scanner_name="s", scanner_version="1",
+    )
+
+
+def _service(monkeypatch: pytest.MonkeyPatch, uploads: dict, calls: list | None = None):
+    """A service whose upload lookup is a dict: asset_ref -> CompletedUpload or None."""
+
+    def fake_resolve(_db, asset_ref, **kwargs):
+        if calls is not None:
+            calls.append((asset_ref, kwargs))
+        return uploads.get(asset_ref)
+
+    monkeypatch.setattr(pres, "resolve_completed_upload", fake_resolve)
+    return pres.LessonPresentationService(None, storage=None, svg_drafter=None)  # type: ignore[arg-type]
+
+
+def image_el(**source) -> dict:
+    return {"type": "IMAGE", "id": "i1", "alt_text": "", **BOX, **source}
+
+
+def canvas_ops(*elements: dict, op_name: str = "SET_SLIDE_CONTENT") -> list:
+    block = canvas(*elements)
+    if op_name == "ADD_SLIDE":
+        return [{"op": "ADD_SLIDE", "after_slide_id": None, "layout": "FREE", "blocks": [block]}]
+    return [op("FREE", [block])]
+
+
+@pytest.mark.parametrize("op_name", ["SET_SLIDE_CONTENT", "ADD_SLIDE"])
+def test_canvas_image_with_completed_upload_is_saved_and_served(monkeypatch, op_name) -> None:
+    calls: list = []
+    service = _service(monkeypatch, {"upl_u1": _upload("u1")}, calls)
+    ops = canvas_ops(
+        text_el(), image_el(asset_ref="upl_u1"), image_el(photo_id="photo-1"), op_name=op_name
+    )
+    found = service._collect_image_uploads(occurrence=OCC, operations=ops)
+    assert list(found) == ["u1"]  # guide photo_id is not an upload
+    assert [c[0] for c in calls] == ["upl_u1"]
+    assert calls[0][1]["target_ref"] == "occ-1"
+    assert ops[0] == canvas_ops(
+        text_el(), image_el(asset_ref="upl_u1"), image_el(photo_id="photo-1"), op_name=op_name
+    )[0]  # the asset_ref is left exactly as sent
+
+
+def test_canvas_image_of_another_occurrence_is_refused(monkeypatch) -> None:
+    service = _service(monkeypatch, {})  # lookup is scoped to this occurrence: nothing found
+    with pytest.raises(LessonOccurrenceError) as exc:
+        service._collect_image_uploads(
+            occurrence=OCC, operations=canvas_ops(image_el(asset_ref="upl_other"))
+        )
+    assert (exc.value.status_code, exc.value.code) == (404, "RESOURCE_NOT_FOUND")
+
+
+def test_canvas_image_unfinished_upload_is_refused(monkeypatch) -> None:
+    # an unfinished / unscanned upload resolves to None, exactly like media
+    service = _service(monkeypatch, {"upl_u1": None})
+    with pytest.raises(LessonOccurrenceError) as exc:
+        service._collect_image_uploads(
+            occurrence=OCC, operations=canvas_ops(image_el(asset_ref="upl_u1"))
+        )
+    assert (exc.value.status_code, exc.value.code) == (404, "RESOURCE_NOT_FOUND")
+
+
+def test_canvas_image_not_an_image_is_refused(monkeypatch) -> None:
+    uploads = {
+        "upl_pdf": _upload("pdf", media_type="application/pdf"),
+        "upl_big": _upload("big", size=pres.MAX_IMAGE_BYTES + 1),
+    }
+    service = _service(monkeypatch, uploads)
+    with pytest.raises(LessonOccurrenceError) as exc:
+        service._collect_image_uploads(
+            occurrence=OCC, operations=canvas_ops(image_el(asset_ref="upl_pdf"))
+        )
+    assert (exc.value.status_code, exc.value.code) == (415, "UNSUPPORTED_MEDIA_TYPE")
+    with pytest.raises(LessonOccurrenceError) as exc:
+        service._collect_image_uploads(
+            occurrence=OCC, operations=canvas_ops(image_el(asset_ref="upl_big"))
+        )
+    assert (exc.value.status_code, exc.value.code) == (413, "MEDIA_TOO_LARGE")
+
+
+def test_other_operations_and_widgets_are_not_resolved(monkeypatch) -> None:
+    calls: list = []
+    service = _service(monkeypatch, {}, calls)
+    widget = {"type": "WIDGET", "id": "w1", **BOX, "block": {"type": "PHOTO", "photo_id": "p1"}}
+    ops = canvas_ops(widget, text_el()) + [{"op": "UPDATE_SLIDE", "slide_id": "s1", "title": "x"}]
+    assert service._collect_image_uploads(occurrence=OCC, operations=ops) == {}
+    assert calls == []
+
+
+class _FakeDb:
+    def __init__(self, hit: bool) -> None:
+        self.hit = hit
+        self.statements: list = []
+
+    def execute(self, stmt):
+        self.statements.append(stmt)
+        return SimpleNamespace(first=lambda: ("rev-1",) if self.hit else None)
+
+    def rollback(self) -> None:
+        pass
+
+
+def _image_service(monkeypatch, hit: bool, upload=None):
+    service = _service(monkeypatch, {"upl_u1": upload})
+    service.db = _FakeDb(hit)  # type: ignore[assignment]
+    service.storage = object()  # type: ignore[assignment]
+    service._access = lambda *a, **k: SimpleNamespace(occurrence=OCC)  # type: ignore[method-assign]
+    service._presentation = lambda *a, **k: {"presentation_id": "p1"}  # type: ignore[method-assign]
+    monkeypatch.setattr(pres, "read_verified_original", lambda *a, **k: b"png-bytes")
+    return service
+
+
+def test_unreferenced_upload_is_still_404(monkeypatch) -> None:
+    service = _image_service(monkeypatch, hit=False, upload=_upload())
+    with pytest.raises(LessonOccurrenceError) as exc:
+        service.get_image(principal=None, occurrence_id="occ-1", asset_ref="upl_u1")  # type: ignore[arg-type]
+    assert (exc.value.status_code, exc.value.code) == (404, "RESOURCE_NOT_FOUND")
+
+
+def test_get_image_serves_a_referenced_upload_and_matches_both_shapes(monkeypatch) -> None:
+    service = _image_service(monkeypatch, hit=True, upload=_upload())
+    result = service.get_image(principal=None, occurrence_id="occ-1", asset_ref="upl_u1")  # type: ignore[arg-type]
+    assert result.body == b"png-bytes"
+    compiled = service.db.statements[0].compile(dialect=postgresql.dialect())
+    assert " OR " in str(compiled)
+    values = list(compiled.params.values())
+    assert [{"media": {"kind": "IMAGE", "upload_id": "u1"}}] in values
+    assert [{"blocks": [{"elements": [{"asset_ref": "upl_u1"}]}]}] in values
