@@ -1,0 +1,296 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+
+/** react-konva double: div[data-konva] with data-id/data-text; the props of every node with an id are kept so tests can call its handlers. */
+const registry = vi.hoisted(() => ({ props: {} as Record<string, Record<string, unknown>> }));
+vi.mock("react-konva", () => {
+  const node = (kind: string) => {
+    const Node = ({ children, ...props }: Record<string, unknown> & { children?: ReactNode }) => {
+      if (typeof props.id === "string") registry.props[props.id] = props;
+      return <div data-konva={kind} data-id={props.id as string | undefined} data-text={kind === "Text" ? String(props.text ?? "") : undefined}>{children}</div>;
+    };
+    return Node;
+  };
+  return Object.fromEntries(["Stage", "Layer", "Group", "Rect", "Ellipse", "Line", "Arrow", "Star", "RegularPolygon", "Text", "Image", "Transformer"].map((k) => [k, node(k)]));
+});
+
+import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../../shared/api/teacherOccurrenceApi";
+import { teacherPresentationApi, type LessonPresentation, type PresentationRevision } from "../../../../shared/api/teacherPresentationApi";
+import type { CanvasBlock, CanvasElement, CanvasText } from "../../canvas/canvasTypes";
+import { TeacherSlidesPage } from "../TeacherSlidesPage";
+
+const hash = "a".repeat(64);
+const occurrence: Occurrence = { contract: "LessonOccurrenceV1", occurrence_id: "occ-1", class_id: "class-1", title: "Buổi vẽ", scheduled_date: null, state: "APPROVED", revision: 1, responsible_teacher_ref: "teacher-1", lesson_version_ref: null, lesson_version_no: null, approved_plan: { revision_no: 2, plan_hash: hash, approved_at: "2026-11-25T00:00:00Z" }, sample_video: { slot_state: "AVAILABLE", claimed_at: null, run_ref: null }, created_at: "2026-11-25T00:00:00Z" };
+const plan: PlanRevision = { contract: "LessonPlanRevisionV1", occurrence_id: "occ-1", plan_revision_id: "plan-rev-2", revision_no: 2, state: "APPROVED", content_hash: hash, document_revision_ref: null, objectives: [], teacher_direction: "", safety_notes: null, lesson_version_ref: null, lesson_version_no: null, activities: [], created_at: "2026-11-25T00:00:00Z", approved_at: "2026-11-25T00:00:00Z", supersedes_revision_no: null };
+type Slide = PresentationRevision["slides"][number];
+const blockSlide: Slide = { slide_id: "slide-1", position: 1, title: "Con mèo", body_text: "Cùng quan sát", media: null, media_state: null };
+const text = (id: string, extra: Partial<CanvasText> = {}): CanvasText => ({ id, type: "TEXT", x: 100, y: 100, w: 400, h: 80, rotation: 0, text: "Chào cả lớp", font: "SANS", font_size: 40, bold: false, italic: false, align: "left", color: "#1F2937", ...extra });
+const canvasWith = (elements: CanvasElement[]): CanvasBlock => ({ type: "CANVAS", background: "#FFFFFF", elements });
+const freeSlide = (elements: CanvasElement[] = [text("t1")], extra: Partial<Slide> = {}): Slide => ({ slide_id: "slide-free", position: 2, title: "Trang tự do", body_text: "", media: null, media_state: null, layout: "FREE", blocks: [canvasWith(elements)], notes: "", ...extra });
+const head = (slides: Slide[]): PresentationRevision => ({ contract: "LessonPresentationRevisionV1", revision_no: 1, base_revision_no: null, state: "DRAFT", aspect_ratio: "16:9", source_state: "CURRENT", stale_reasons: [], plan_revision_no: 2, plan_content_hash: hash, content_hash: hash, slides, created_at: "2026-11-25T00:00:00Z", readied_at: null });
+const deck = (slides: Slide[]): LessonPresentation => ({ contract: "LessonPresentationV1", presentation_id: "pres-1", occurrence_id: "occ-1", revision: 2, head_revision_no: 1, ready_revision_no: null, source_state: "CURRENT", stale_reasons: [], presentable: false, head: head(slides) });
+const DRAFT_KEY = "s2l.slides-draft.occ-1";
+
+const page = () => render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
+const hits = () => Array.from(document.querySelectorAll('[data-id^="hit:"]')).map((el) => el.getAttribute("data-id")!.slice(4));
+const handler = (id: string, name: string) => registry.props[id]?.[name] as (event: unknown) => void;
+const saveButton = () => screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0] as HTMLButtonElement;
+const toolRail = () => screen.queryByRole("toolbar", { name: "Thêm vào slide" });
+const chooseRailSlide = (name: RegExp) => fireEvent.click(within(screen.getByRole("complementary", { name: "Danh sách slide" })).getByRole("button", { name }));
+const editorRoot = () => document.querySelector(".cvs") as HTMLElement;
+
+beforeEach(() => {
+  registry.props = {};
+  window.localStorage.removeItem(DRAFT_KEY);
+  window.sketch2lifeConfig = { organizationId: "org-1" };
+  window.sketch2lifeAuth = { getIdToken: vi.fn(async () => "token") } as never;
+  vi.spyOn(teacherOccurrenceApi, "get").mockResolvedValue({ data: occurrence, etag: '"1"', notModified: false });
+  vi.spyOn(teacherOccurrenceApi, "getPlan").mockResolvedValue({ data: plan, etag: '"2"', notModified: false });
+  vi.spyOn(teacherPresentationApi, "guideSlideSubjects").mockResolvedValue([]);
+});
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); window.localStorage.removeItem(DRAFT_KEY); window.sketch2lifeAuth = undefined; window.sketch2lifeConfig = undefined; });
+
+describe("Teacher slides page with free-form canvas slides", () => {
+  it("adds a free slide from a gallery template, enables save, and saves it as ADD_SLIDE with a CANVAS block", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    expect(saveButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Thêm slide" }));
+    const gallery = await screen.findByRole("dialog", { name: "Thêm slide" });
+    fireEvent.click(within(gallery).getByRole("button", { name: "Chọn mẫu Mở đầu" }));
+
+    expect(screen.queryByRole("dialog", { name: "Thêm slide" })).toBeNull();
+    expect(await screen.findByRole("toolbar", { name: "Thêm vào slide" })).toBeTruthy();
+    const added = hits().length;
+    expect(added).toBeGreaterThan(0);
+    expect(screen.queryByLabelText("Tiêu đề slide")).toBeNull();
+    expect(saveButton().disabled).toBe(false);
+
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(createRevision).toHaveBeenCalled());
+    const ops = createRevision.mock.calls[0][2].operations;
+    expect(ops).toHaveLength(1);
+    const add = ops[0];
+    expect(add.op).toBe("ADD_SLIDE");
+    if (add.op !== "ADD_SLIDE") throw new Error("unexpected op");
+    expect(add.after_slide_id).toBe("slide-1");
+    expect(add.layout).toBe("FREE");
+    expect(add.blocks?.[0].type).toBe("CANVAS");
+    expect((add.blocks?.[0] as CanvasBlock).elements.length).toBe(added);
+  });
+
+  it("keeps today's block slide when the gallery's classic choice is picked, and Escape closes the gallery", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm slide" }));
+    await screen.findByRole("dialog", { name: "Thêm slide" });
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Thêm slide" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Slide 1 / 1" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Thêm slide" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Thêm slide" })).getByRole("button", { name: "Chọn mẫu Slide chữ cổ điển" }));
+    expect(screen.getByRole("heading", { name: "Slide 2 / 2" })).toBeTruthy();
+    expect(screen.getByLabelText("Tiêu đề slide")).toBeTruthy();
+    expect(toolRail()).toBeNull();
+  });
+
+  it("adds a text element with the tool rail and Ctrl+Z on the canvas removes it; Ctrl+Shift+Z brings it back", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect(hits()).toEqual(["t1"]);
+
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    expect(hits()).toHaveLength(2);
+    expect(saveButton().disabled).toBe(false);
+
+    fireEvent.keyDown(editorRoot(), { key: "z", ctrlKey: true });
+    expect(hits()).toEqual(["t1"]);
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.keyDown(editorRoot(), { key: "z", ctrlKey: true, shiftKey: true });
+    expect(hits()).toHaveLength(2);
+  });
+
+  it("saves an edit of a saved free slide as SET_SLIDE_CONTENT with the canvas", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(createRevision).toHaveBeenCalled());
+    const [op] = createRevision.mock.calls[0][2].operations;
+    expect(op.op).toBe("SET_SLIDE_CONTENT");
+    if (op.op !== "SET_SLIDE_CONTENT") throw new Error("unexpected op");
+    expect(op.layout).toBe("FREE");
+    expect((op.blocks?.[0] as CanvasBlock).elements.map((el) => el.type)).toEqual(["TEXT", "TEXT"]);
+  });
+
+  it("renames a free slide through its title field (the rail shows it)", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    const title = await screen.findByLabelText("Tên slide");
+    fireEvent.change(title, { target: { value: "Bức tranh mùa thu" } });
+    expect(screen.getByRole("button", { name: "Slide 1: Bức tranh mùa thu" })).toBeTruthy();
+  });
+
+  it("shows the right editor for a block slide and a free slide in one deck, through reorder, undo and delete", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide()]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    expect(screen.getByLabelText("Tiêu đề slide")).toBeTruthy();
+    expect(toolRail()).toBeNull();
+
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    expect(await screen.findByRole("toolbar", { name: "Thêm vào slide" })).toBeTruthy();
+    expect(screen.queryByLabelText("Tiêu đề slide")).toBeNull();
+
+    // Move the free slide up with Alt+ArrowUp, then undo the move.
+    fireEvent.keyDown(screen.getByRole("button", { name: /Slide 2: Trang tự do/ }), { key: "ArrowUp", altKey: true });
+    expect(screen.getByRole("button", { name: /Slide 1: Trang tự do/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(screen.getByRole("button", { name: /Slide 2: Trang tự do/ })).toBeTruthy();
+
+    // Delete the block slide; the free slide stays and its editor is shown.
+    fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 1" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Xóa — slide 1" }));
+    expect(await screen.findByRole("toolbar", { name: "Thêm vào slide" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Slide 1 / 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(screen.getByRole("heading", { name: /^Slide \d \/ 2$/ })).toBeTruthy();
+  });
+
+  it("renders the ready revision and the presenter read-only for a free slide: stage, no tool rail", async () => {
+    const ready: LessonPresentation = { ...deck([freeSlide()]), ready_revision_no: 1, presentable: true, head: { ...head([freeSlide()]), state: "READY" } };
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(ready);
+    page();
+    const preview = await screen.findByRole("region", { name: "Xem trước slide" });
+    await waitFor(() => expect(preview.querySelector('[data-konva="Stage"]')).not.toBeNull());
+    expect(toolRail()).toBeNull();
+    expect(hits()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Trình chiếu" }));
+    const presenter = await screen.findByRole("dialog", { name: "Trình chiếu · Bản sẵn sàng" });
+    await waitFor(() => expect(presenter.querySelector('[data-konva="Stage"]')).not.toBeNull());
+    expect(toolRail()).toBeNull();
+    expect(hits()).toEqual([]);
+  });
+
+  it("plays a video element in the read-only preview and keeps it inert in the editor", async () => {
+    const video: CanvasElement = { id: "v1", type: "VIDEO", x: 0, y: 0, w: 640, h: 360, rotation: 0, url: "https://youtu.be/dQw4w9WgXcQ" };
+    const ready: LessonPresentation = { ...deck([freeSlide([video])]), ready_revision_no: 1, presentable: true, head: { ...head([freeSlide([video])]), state: "READY" } };
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(ready);
+    page();
+    const frame = await screen.findByTitle("Video bài học");
+    expect(frame.getAttribute("src")).toBe("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
+    expect((frame as HTMLIFrameElement).style.pointerEvents).toBe("auto");
+
+    fireEvent.click(screen.getByRole("button", { name: "Sửa trên bản nháp" }));
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect((screen.getByTitle("Video bài học") as HTMLIFrameElement).style.pointerEvents).toBe("none");
+  });
+
+  it("edits text in the overlay with one undo step, ends editing on a stage pointer-down, and accepts a 600-character word", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    act(() => handler("hit:t1", "onDblClick")({}));
+    const area = await screen.findByLabelText("Nội dung chữ");
+    fireEvent.change(area, { target: { value: "C" } });
+    fireEvent.change(area, { target: { value: "Ch" } });
+    const word = "a".repeat(600);
+    fireEvent.change(area, { target: { value: word } });
+    // Ctrl+Z inside the textarea is left to the browser: the page history does not jump.
+    fireEvent.keyDown(area, { key: "z", ctrlKey: true });
+    expect((screen.getByLabelText("Nội dung chữ") as HTMLTextAreaElement).value).toBe(word);
+
+    fireEvent.pointerDown(editorRoot());
+    expect(screen.queryByLabelText("Nội dung chữ")).toBeNull();
+    expect(document.querySelector(`[data-konva="Text"][data-text="${word}"]`)).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(document.querySelector('[data-konva="Text"][data-text="Chào cả lớp"]')).not.toBeNull();
+  });
+
+  it("accepts empty and space-only text without crashing", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide([text("t1", { text: "" }), text("t2", { text: "   " })])]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    act(() => handler("hit:t1", "onDblClick")({}));
+    fireEvent.change(await screen.findByLabelText("Nội dung chữ"), { target: { value: " " } });
+    fireEvent.keyDown(screen.getByLabelText("Nội dung chữ"), { key: "Escape" });
+    expect(screen.queryByLabelText("Nội dung chữ")).toBeNull();
+    expect(hits()).toEqual(["t1", "t2"]);
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(createRevision).toHaveBeenCalled());
+  });
+
+  it("refuses the 61st element with a visible message and loses nothing", async () => {
+    const sixty = Array.from({ length: 60 }, (_, index) => text(`e${index}`, { x: index * 4 }));
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide(sixty)]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect((within(toolRail()!).getByRole("button", { name: "Chữ" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toMatch(/đủ 60 phần tử/);
+
+    act(() => handler("hit:e3", "onClick")({}));
+    fireEvent.click(await screen.findByRole("button", { name: "Nhân bản" }));
+    expect(hits()).toHaveLength(60);
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toMatch(/60 phần tử/);
+  });
+
+  it("restores an unsaved free slide from the local draft across block and free slides", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide]));
+    const draftSlides = [{ ...blockSlide, title: "Mèo con" }, freeSlide([text("t1"), text("t2", { text: "Thêm" })], { slide_id: "local-abc" })];
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ baseRevision: 2, headRevisionNo: 1, savedAt: Date.now(), slides: draftSlides }));
+    page();
+    expect(await screen.findByText(/Có chỉnh sửa chưa lưu/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Khôi phục" }));
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Mèo con");
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect(hits()).toEqual(["t1", "t2"]);
+  });
+
+  it("keeps a free slide made in this tab in the local draft", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide]));
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.click(screen.getByRole("button", { name: "Thêm slide" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Thêm slide" })).getByRole("button", { name: "Chọn mẫu Trống" }));
+    await act(async () => { vi.advanceTimersByTime(2000); });
+    const saved = JSON.parse(window.localStorage.getItem(DRAFT_KEY) ?? "{}") as { slides?: Slide[] };
+    expect(saved.slides?.[1]?.layout).toBe("FREE");
+    expect(saved.slides?.[1]?.blocks?.[0]?.type).toBe("CANVAS");
+  });
+
+  it("discards a local draft whose free slide is broken, with a message, instead of crashing", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide]));
+    const broken = { ...freeSlide(), slide_id: "local-x", blocks: [{ type: "CANVAS", background: "#FFFFFF", elements: [{ id: "bad", type: "TEXT", x: 0 }] }] };
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ baseRevision: 2, headRevisionNo: 1, savedAt: Date.now(), slides: [blockSlide, broken] }));
+    page();
+    expect(await screen.findByText(/bị lỗi nên đã được bỏ/)).toBeTruthy();
+    expect(screen.queryByText(/Có chỉnh sửa chưa lưu/)).toBeNull();
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
+  });
+
+  it("blocks saving with a message when the deck would pass the 1 MiB limit", async () => {
+    const heavy = (index: number) => freeSlide(Array.from({ length: 50 }, (_, at) => text(`s${index}e${at}`, { text: "x".repeat(600) })), { slide_id: `slide-${index}`, position: index + 1, title: `Trang ${index + 1}` });
+    const slides = Array.from({ length: 36 }, (_, index) => heavy(index));
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck(slides));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    expect(await screen.findByText(/vượt quá giới hạn 1 MiB/)).toBeTruthy();
+    expect(saveButton().disabled).toBe(true);
+  });
+});

@@ -10,6 +10,8 @@ import { TeacherSlidesPage } from "../TeacherSlidesPage";
 import { clearSvgDraftRequests } from "../../services/svgDraftRequests";
 import { getAiTaskMark, svgTaskStatusKey } from "../../services/aiTaskStatus";
 
+vi.mock("react-konva", () => import("../../canvas/__mocks__/react-konva"));
+
 const hash = "a".repeat(64);
 const occurrence: Occurrence = { contract: "LessonOccurrenceV1", occurrence_id: "occ-1", class_id: "class-1", title: "Buổi vẽ", scheduled_date: null, state: "APPROVED", revision: 1, responsible_teacher_ref: "teacher-1", lesson_version_ref: null, lesson_version_no: null, approved_plan: { revision_no: 2, plan_hash: hash, approved_at: "2026-11-25T00:00:00Z" }, sample_video: { slot_state: "AVAILABLE", claimed_at: null, run_ref: null }, created_at: "2026-11-25T00:00:00Z" };
 const plan: PlanRevision = { contract: "LessonPlanRevisionV1", occurrence_id: "occ-1", plan_revision_id: "plan-rev-2", revision_no: 2, state: "APPROVED", content_hash: hash, document_revision_ref: null, objectives: [], teacher_direction: "", safety_notes: null, lesson_version_ref: null, lesson_version_no: null, activities: [{ plan_activity_id: "activity-1", order: 1, kind: "CUSTOM", lesson_activity_id: null, title: "Con mèo", description: null, snapshot_hash: null, checklist_required: false, checklist_version: null, confirmed: true }], created_at: "2026-11-25T00:00:00Z", approved_at: "2026-11-25T00:00:00Z", supersedes_revision_no: null };
@@ -169,8 +171,10 @@ describe("Teacher slides page", () => {
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
     expect(screen.queryByText(/\d+ \/ 50 thao tác/)).toBeNull();
 
+    // "Thêm slide" opens the template gallery (FEAT-120); the classic choice adds today's block slide.
     for (let index = 0; index < 40; index += 1) {
       fireEvent.click(screen.getByRole("button", { name: "Thêm slide" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Chọn mẫu Slide chữ cổ điển" }));
     }
 
     expect(screen.getByText("40 / 50 thao tác")).toBeTruthy();
