@@ -51,14 +51,18 @@ def test_free_slide_with_one_canvas_is_accepted() -> None:
     assert result[0]["layout"] == "FREE" and len(result[0]["blocks"][0]["elements"]) == 1
 
 
+# Captured from presentation.py at base commit fac2782e, before the CANVAS change.
+PLAIN_SLIDE_HASH = "6115a12351a68d534e97ed28e6d96b7263bc42fcadf554f89b7d9fd9c57f3a20"
+
+
 def test_old_slide_hash_is_unchanged() -> None:
     plain = make_slide("A", "text", 1, slide_id="s1")
     assert set(plain) == {"slide_id", "position", "title", "body_text", "media"}
-    text_slide = apply_operations(
-        [plain], [op("TEXT", [{"type": "TEXT", "text": "hello"}])]
-    )
-    assert set(text_slide[0]) == set(plain) | {"layout", "blocks", "notes"}
-    assert content_hash([plain]) == content_hash([make_slide("A", "text", 1, slide_id="s1", layout="TEXT")])
+    assert content_hash([plain]) == PLAIN_SLIDE_HASH
+    explicit = make_slide("A", "text", 1, slide_id="s1", layout="TEXT", blocks=[], notes="")
+    assert content_hash([explicit]) == PLAIN_SLIDE_HASH
+    saved = apply_operations([plain], [op("TEXT", [], "s1")])
+    assert content_hash(saved) == PLAIN_SLIDE_HASH
 
 
 def test_canvas_needs_free_layout() -> None:
