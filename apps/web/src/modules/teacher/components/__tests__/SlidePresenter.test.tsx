@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SlidePresenter } from "../SlidePresenter";
 
 const fullscreenRequest = vi.fn<() => Promise<void>>();
@@ -42,7 +42,24 @@ afterEach(() => {
   else Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
 });
 
+function ConnectedProbe({ seen }: { seen: boolean[] }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useLayoutEffect(() => { seen.push(ref.current?.isConnected ?? false); }, [seen]);
+  return <p ref={ref}>probe</p>;
+}
+
 describe("SlidePresenter", () => {
+  it("children are already in the document when their layout effects run (auto-growing fields can measure)", () => {
+    const seen: boolean[] = [];
+    render(
+      <SlidePresenter revisionLabel="Bản nháp" slideIndex={0} slideCount={1} onPrevious={() => {}} onNext={() => {}}>
+        {() => <ConnectedProbe seen={seen} />}
+      </SlidePresenter>,
+    );
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Boolean)).toBe(true);
+  });
+
   it("requests browser fullscreen when available and presents with keyboard and button navigation", async () => {
     render(<PresenterFixture />);
     const trigger = screen.getByRole("button", { name: "Trình chiếu" });
