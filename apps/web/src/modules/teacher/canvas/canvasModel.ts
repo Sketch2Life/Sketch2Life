@@ -20,7 +20,8 @@ export function newId(): string {
   return `${part()}-${part()}-${Date.now().toString(36)}`.slice(0, 36);
 }
 
-const num = (value: number, fallback: number) => (Number.isFinite(value) ? value : fallback);
+/** NaN falls back; +/-Infinity are kept so `between` maps them to the bounds. */
+const num = (value: number, fallback: number) => (Number.isNaN(value) ? fallback : value);
 const between = (value: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, value));
 const pos = (value: number) => between(num(value, 0), POS_MIN, POS_MAX);
 
@@ -85,7 +86,7 @@ function sanitize(el: CanvasElement): CanvasElement {
 export function updateElement(canvas: CanvasBlock, id: string, patch: Partial<CanvasElement>): CanvasBlock {
   return {
     ...canvas,
-    elements: canvas.elements.map((el) => (el.id === id ? sanitize({ ...el, ...patch, id: el.id } as CanvasElement) : el)),
+    elements: canvas.elements.map((el) => (el.id === id ? sanitize({ ...el, ...patch, id: el.id, type: el.type } as CanvasElement) : el)),
   };
 }
 
@@ -118,7 +119,7 @@ export function reorder(canvas: CanvasBlock, id: string, to: "FRONT" | "BACK" | 
 }
 
 export function clampBox(box: RotatedBox): RotatedBox {
-  const rotation = ((((num(box.rotation, 0) + 180) % 360) + 360) % 360) - 180;
+  const rotation = ((((Number.isFinite(box.rotation) ? box.rotation : 0) + 180) % 360) + 360) % 360 - 180;
   return {
     x: pos(box.x),
     y: pos(box.y),
