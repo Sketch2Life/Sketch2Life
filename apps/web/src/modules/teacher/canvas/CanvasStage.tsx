@@ -13,8 +13,12 @@ export interface CanvasStageProps {
   width: number;
   selectedId?: string;
   children?: ReactNode;
-  renderWidget?: (el: CanvasWidget, box: WidgetBox) => ReactNode;
+  /** Draws WIDGET and VIDEO elements as HTML above the stage (a video plays in an iframe). Without it both get a Konva tile. */
+  renderWidget?: (el: CanvasWidget | CanvasVideo, box: WidgetBox) => ReactNode;
 }
+
+type Overlay = CanvasWidget | CanvasVideo;
+const isOverlay = (el: CanvasElement): el is Overlay => el.type === "WIDGET" || el.type === "VIDEO";
 
 const num = (value: unknown, fallback: number) => (typeof value === "number" && Number.isFinite(value) ? value : fallback);
 
@@ -30,7 +34,7 @@ class WidgetBoundary extends Component<{ children?: ReactNode }, { failed: boole
 }
 
 /** Calls renderWidget inside the boundary so a throw is caught there. */
-function WidgetSlot({ render, el, box }: { render: NonNullable<CanvasStageProps["renderWidget"]>; el: CanvasWidget; box: WidgetBox }) {
+function WidgetSlot({ render, el, box }: { render: NonNullable<CanvasStageProps["renderWidget"]>; el: Overlay; box: WidgetBox }) {
   return <>{render(el, box)}</>;
 }
 
@@ -105,9 +109,9 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
   const all = (canvas.elements ?? []).map(safe);
-  const drawn = renderWidget ? all.filter((el) => el.type !== "WIDGET") : all;
-  // Widget overlays are HTML above the Konva stage, regardless of array order (by design).
-  const widgets = renderWidget ? all.filter((el): el is CanvasWidget => el.type === "WIDGET") : [];
+  const drawn = renderWidget ? all.filter((el) => !isOverlay(el)) : all;
+  // Widget and video overlays are HTML above the Konva stage, regardless of array order (by design).
+  const widgets = renderWidget ? all.filter(isOverlay) : [];
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden" }}>
       <Stage width={width} height={height} scaleX={scale} scaleY={scale}>
