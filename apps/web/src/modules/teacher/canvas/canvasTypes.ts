@@ -43,7 +43,7 @@ const SHAPES = new Set(["RECT", "ELLIPSE", "TRIANGLE", "STAR", "LINE", "ARROW"])
 const hex = (value: unknown): value is string => typeof value === "string" && /^#[0-9A-Fa-f]{6}$/.test(value);
 const hexOrNone = (value: unknown): value is string => value === "none" || hex(value);
 
-function isWidgetBlock(block: unknown): boolean {
+export function isWidgetBlock(block: unknown): block is CanvasWidgetBlock {
   if (!rec(block)) return false;
   switch (block.type) {
     case "VOCAB": case "QUESTIONS": return Array.isArray(block.items);

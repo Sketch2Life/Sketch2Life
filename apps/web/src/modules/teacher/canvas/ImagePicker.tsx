@@ -1,8 +1,8 @@
 import "./canvas-editor.css";
 import { useEffect, useRef, useState } from "react";
 import { BackendApiError, createIdempotencyKey } from "../../../shared/api/backendApi";
-import { teacherPresentationApi } from "../../../shared/api/teacherPresentationApi";
-import { guideApi, type LearningStep, type SubjectSummary } from "../../../shared/guides/guideApi";
+import { teacherPresentationApi, type GuideSlideSubject } from "../../../shared/api/teacherPresentationApi";
+import { guideApi, type LearningStep } from "../../../shared/guides/guideApi";
 import { usePhotoUrls } from "../../../shared/guides/usePhotoUrls";
 import { newImage } from "./canvasModel";
 import type { CanvasElement } from "./canvasTypes";
@@ -50,7 +50,8 @@ export function readAspect(file: File): Promise<number | null> {
 
 export interface ImagePickerProps {
   occurrenceId: string;
-  onPick: (element: CanvasElement) => void;
+  /** Returns true when the element was added; false when the slide refused it (full). */
+  onPick: (element: CanvasElement) => boolean;
 }
 
 type Tab = "upload" | "library";
@@ -65,23 +66,26 @@ export function ImagePicker({ occurrenceId, onPick }: ImagePickerProps) {
   const [error, setError] = useState<string | null>(null);
   const keys = useRef<{ signature: string; create: string; complete: string } | null>(null);
 
-  const [subjects, setSubjects] = useState<SubjectSummary[] | null>(null);
+  const [subjects, setSubjects] = useState<GuideSlideSubject[] | null>(null);
   const [photos, setPhotos] = useState<LibraryPhoto[] | null>(null);
   const [subjectId, setSubjectId] = useState<string | null>(null);
   const urls = usePhotoUrls();
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   useEffect(() => {
     if (tab !== "library" || subjects) return undefined;
     let active = true;
-    Promise.resolve().then(() => guideApi.subjects())
+    Promise.resolve().then(() => teacherPresentationApi.guideSlideSubjects(occurrenceId))
       .then((items) => { if (active) setSubjects(items); })
       .catch(() => { if (active) { setSubjects([]); setError("Chưa tải được thư viện ảnh. Hãy thử lại sau."); } });
     return () => { active = false; };
-  }, [tab, subjects]);
+  }, [tab, subjects, occurrenceId]);
 
   const openSubject = (id: string) => {
     setSubjectId(id); setPhotos(null); setError(null);
     Promise.resolve().then(() => guideApi.system(id)).then((workspace) => {
+      if (!mounted.current) return;
       const seen = new Set<string>();
       const list: LibraryPhoto[] = [];
       for (const step of workspace.builtin.steps as LearningStep[]) {
@@ -112,24 +116,24 @@ export function ImagePicker({ occurrenceId, onPick }: ImagePickerProps) {
     try {
       const aspect = (await readAspect(file)) ?? DEFAULT_ASPECT;
       const ref = await teacherPresentationApi.uploadImage(file, occurrenceId, keys.current, (done, total) => setProgress(Math.floor((done / total) * 100)));
+      if (!mounted.current) return;
       keys.current = null;
-      onPick(newImage({ asset_ref: ref }, alt.trim(), aspect));
-      setFile(null); setAlt("");
+      // The form is kept when the slide refuses the picture (full), so nothing the teacher typed is lost.
+      if (onPick(newImage({ asset_ref: ref }, alt.trim(), aspect))) { setFile(null); setAlt(""); }
     } catch (cause) {
-      setError(cause instanceof Error && cause.message === "CANVAS_FULL" ? "Slide đã đủ 60 phần tử." : uploadErrorMessage(cause));
-    } finally { setBusy(false); setProgress(null); }
+      if (mounted.current) setError(uploadErrorMessage(cause));
+    } finally { if (mounted.current) { setBusy(false); setProgress(null); } }
   };
 
   const pickLibrary = (photo: LibraryPhoto) => {
-    try { onPick(newImage({ photo_id: photo.photoId }, photo.label, photo.aspect)); }
-    catch (cause) { setError(cause instanceof Error && cause.message === "CANVAS_FULL" ? "Slide đã đủ 60 phần tử." : "Chưa thêm được ảnh."); }
+    onPick(newImage({ photo_id: photo.photoId }, photo.label, photo.aspect));
   };
 
   return (
     <div className="sce-picker" aria-label="Thêm ảnh">
       <div role="tablist" aria-label="Nguồn ảnh">
-        <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => setTab("upload")}>Tải ảnh lên</button>
-        <button type="button" role="tab" aria-selected={tab === "library"} onClick={() => setTab("library")}>Ảnh trong thư viện hướng dẫn</button>
+        <button type="button" role="tab" aria-selected={tab === "upload"} onClick={() => { setTab("upload"); setError(null); }}>Tải ảnh lên</button>
+        <button type="button" role="tab" aria-selected={tab === "library"} onClick={() => { setTab("library"); setError(null); }}>Ảnh trong thư viện hướng dẫn</button>
       </div>
       {tab === "upload" && (
         <div role="tabpanel">
@@ -149,7 +153,7 @@ export function ImagePicker({ occurrenceId, onPick }: ImagePickerProps) {
           {!subjects && <p>Đang tải…</p>}
           {subjects && subjects.length === 0 && !error && <p>Chưa có chủ đề nào.</p>}
           {subjects && !subjectId && subjects.map((subject) => (
-            <button key={subject.subject_id} type="button" onClick={() => openSubject(subject.subject_id)}>{subject.subject_id}</button>
+            <button key={subject.subject_id} type="button" onClick={() => openSubject(subject.subject_id)}>{subject.name_vi}</button>
           ))}
           {subjectId && !photos && <p>Đang tải…</p>}
           {photos && photos.length === 0 && !error && <p>Chủ đề này chưa có ảnh.</p>}
