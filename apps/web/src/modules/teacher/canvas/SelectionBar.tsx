@@ -149,6 +149,8 @@ export function SelectionBar({ element, onPatch, onReorder, onDuplicate, onDelet
           </label>
         </>
       ) : null}
+      {/* Known v1 deviation: widgets and video are HTML over the canvas, so stacking order cannot put anything above them. */}
+      {element.type === "VIDEO" || element.type === "WIDGET" ? <span className="cvs-bar__hint">Học liệu và video luôn nằm trên cùng.</span> : null}
       <div className="cvs-bar__group">
         <Btn label="Lên lớp trên" onClick={() => onReorder("FORWARD")}>↑</Btn>
         <Btn label="Xuống lớp dưới" onClick={() => onReorder("BACKWARD")}>↓</Btn>

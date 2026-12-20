@@ -20,6 +20,18 @@ function setup(element: CanvasElement) {
 }
 
 describe("SelectionBar", () => {
+  it("tells the teacher that video and learning material always stay on top (and says nothing for other kinds)", () => {
+    const hint = "Học liệu và video luôn nằm trên cùng.";
+    setup({ id: "v", type: "VIDEO", x: 0, y: 0, w: 480, h: 270, rotation: 0, url: "https://youtu.be/dQw4w9WgXcQ" } as CanvasElement);
+    expect(screen.getByText(hint)).toBeTruthy();
+    cleanup();
+    setup({ id: "w", type: "WIDGET", x: 0, y: 0, w: 400, h: 300, rotation: 0, block: { type: "QUESTIONS", items: [{ text: "a" }] } } as CanvasElement);
+    expect(screen.getByText(hint)).toBeTruthy();
+    cleanup();
+    setup(shape);
+    expect(screen.queryByText(hint)).toBeNull();
+  });
+
   it("shows text controls only for TEXT", () => {
     setup(text);
     expect(screen.getByLabelText("Tăng cỡ chữ")).toBeTruthy();
