@@ -65,9 +65,10 @@ emulated at 1280x800. Screenshots are in `web/` (names below).
 | # | Defect | Fix commit |
 |---|---|---|
 | D1 | After a drag that snapped (or clamped) back to the element's old x/y, the hit rectangle and the Transformer stayed where the mouse left them, a few units away from the drawn element (React did not re-apply an unchanged prop). Seen as hit 644.1 vs drawing 640. | `abdbcf52` |
-| D2 | A block slide's title and text were invisible after the page loaded (textareas `height: 0px`). `SlidePresenter` attached its portal host in its own layout effect, after the children's, so the on-slide editor's auto-growing fields measured while detached. Older than FEAT-120 (FEAT-119 + SlidePresenter), but it hits the deck with block and free slides. | `c4b38dc1` |
+| D2 | A block slide's title and text were invisible after the page loaded (textareas `height: 0px`). `SlidePresenter` attached its portal host in its own layout effect, after the children's, so the on-slide editor's auto-growing fields measured while detached. Older than FEAT-120 (FEAT-119 + SlidePresenter), but it hits the deck with block and free slides. Screenshot 20 (before), 23 (after). | `c4b38dc1` |
 | D3 | The video iframe had both `allow="fullscreen"` and `allowfullscreen`; the browser warned on every video. | `5b30a272` |
-| D4 | Text longer than its box was clipped after editing ended: the overlay grew while typing but the element height stayed, so Konva drew only the lines that fit (against the plan: "text never clips in the editor"). The overlay now reports the height it needs and the element grows under the same `text:<id>` undo step, stopping at the size cap. | `0647faf4` |
+| D4 | Text longer than its box was clipped after editing ended: the overlay grew while typing but the element height stayed, so Konva drew only the lines that fit (against the plan: "text never clips in the editor"). The overlay now reports the height it needs and the element grows under the same `text:<id>` undo step, stopping at the size cap. Screenshot 30 (before), 31 (after). | `0647faf4` |
+| D5 | Review follow-up. Transform end had D1's problem: a size clamped to the 8-unit minimum or a normalised rotation can equal the old props, leaving the node off the committed box. Also the editor's busy state (save in flight) did not reach the stage: elements stayed draggable and a drop then desynced from the unchanged model. Fixed with unit and page tests, not re-checked in the browser (the check server had been stopped; :5173 cannot render). | `558a86e1` |
 
 Each fix: failing test first (RED recorded), then the code; `npx vitest run src/modules/teacher src/shared` and
 `npx tsc --noEmit -p .` green; re-checked in the browser.
@@ -77,7 +78,9 @@ Each fix: failing test first (RED recorded), then the code; `npx vitest run src/
 - **HTML widgets always paint above Konva elements.** Video and learning-material widgets are HTML laid over the
   canvas, so a text, shape or picture placed "above" a video in the stacking order is still hidden under it, and
   the Transformer's handles inside a video box sit under the frame (they still work because the frame ignores the
-  pointer). Seen with the 50 rectangles hidden under the video (22). Design limit, not changed here.
+  pointer). Seen with the 50 rectangles hidden under the video (22). **Known deviation, accepted for v1**: recorded in
+  `plan/PLAN.md` 3.1 and the plan's Global Constraints; the selection bar now says "Học liệu và video luôn nằm trên
+  cùng." (`7f498bc2`); the follow-up is an open owner question in `status/STATUS.md`.
 - **Telex / a real input method**: not driven (see above). Composition events were simulated.
 - **Real browser full screen**: refused in the browser pane; the presenter's fallback was checked instead.
 - **Video playback**: the embed loaded and is clickable in present/preview mode; play was not pressed.
