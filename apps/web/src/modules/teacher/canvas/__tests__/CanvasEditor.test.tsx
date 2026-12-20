@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -105,11 +105,48 @@ describe("CanvasEditor", () => {
     expect(onEditText).toHaveBeenCalledTimes(1);
   });
 
-  it("widgets get a clickable frame that selects them", () => {
-    const { container, onSelect } = mount();
-    const frame = container.querySelector('[data-widget-frame="w1"]') as HTMLElement;
-    fireEvent.click(frame);
+  it("widgets are selected and dragged through their hit rect; HTML widget overlays do not eat pointer events", () => {
+    const { container, onSelect, onChange } = mount();
+    expect(container.querySelector("style")?.textContent).toContain("[data-widget]{pointer-events:none}");
+    expect(container.querySelector("[data-widget-frame]")).toBeNull();
+    hit("w1").onClick({});
     expect(onSelect).toHaveBeenCalledWith("w1");
+    hit("w1").onDragEnd({ target: fakeNode({ x: 900, y: 200 }) });
+    expect(onChange.mock.calls[0][1]).toBe("move:w1");
+    expect(onChange.mock.calls[0][0].elements[2].x).toBe(750);
+  });
+
+  it("keeps ratio for WIDGET and VIDEO too", () => {
+    mount("w1");
+    expect(registry.transformer.keepRatio).toBe(true);
+  });
+
+  it("disables flipping and never produces a negative size", () => {
+    const { onChange } = mount("t1");
+    expect(registry.transformer.flipEnabled).toBe(false);
+    hit("t1").onTransformEnd({ target: fakeNode({ x: 300, y: 250, scaleX: -2, scaleY: 0.0001 }) });
+    const el = onChange.mock.calls[0][0].elements[0];
+    expect(el.w).toBe(400);
+    expect(el.h).toBe(8);
+  });
+
+  it("previews while dragging or transforming without touching history", () => {
+    const { onChange } = mount("t1");
+    act(() => hit("t1").onDragMove({ target: fakeNode({ x: 500, y: 400 }) }));
+    expect(registry.props.t1.x).toBe(500);
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => hit("t1").onTransform({ target: fakeNode({ x: 300, y: 250, scaleX: 2, scaleY: 1 }) }));
+    expect(registry.props.t1.width).toBe(400);
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 500, y: 400 }) }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(registry.props.t1.x).toBe(200); // preview cleared: committed canvas (x 100 + w/2)
+  });
+
+  it("Delete and arrows call preventDefault", () => {
+    const { container } = mount("t1");
+    expect(fireEvent.keyDown(container.firstChild as HTMLElement, { key: "Delete" })).toBe(false);
+    expect(fireEvent.keyDown(container.firstChild as HTMLElement, { key: "ArrowUp" })).toBe(false);
   });
 
   it("keys: Delete removes the selected element", () => {
@@ -156,5 +193,19 @@ describe("CanvasEditor", () => {
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "d", ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("60"));
+  });
+
+  it("does not report other errors as a full canvas", () => {
+    const onNotice = vi.fn();
+    const { container } = mount("t1", { onNotice });
+    const seen: string[] = [];
+    const listener = (e: ErrorEvent) => { seen.push(e.message); e.preventDefault(); };
+    window.addEventListener("error", listener);
+    const spy = vi.spyOn(Array.prototype, "find").mockImplementationOnce(() => { throw new Error("boom"); });
+    fireEvent.keyDown(container.firstChild as HTMLElement, { key: "d", ctrlKey: true });
+    spy.mockRestore();
+    window.removeEventListener("error", listener);
+    expect(onNotice).not.toHaveBeenCalled();
+    expect(seen.some((m) => m.includes("boom"))).toBe(true);
   });
 });

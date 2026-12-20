@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import { Layer, Line, Rect, Transformer } from "react-konva";
 import type Konva from "konva";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
@@ -26,21 +25,31 @@ const KEEP_RATIO = new Set<CanvasElement["type"]>(["IMAGE", "WIDGET", "VIDEO"]);
 const HIT_FILL = "rgba(0,0,0,0.005)";
 const FULL_MESSAGE = `Bài đã đủ ${MAX_ELEMENTS} phần tử, hãy xoá bớt trước khi thêm.`;
 
+const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
+const EDIT_CSS = ".cvs [data-widget]{pointer-events:none}";
+type Preview = { id: string; box: { x: number; y: number; w: number; h: number; rotation: number } };
 const finite = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
 const others = (canvas: CanvasBlock, id: string) => canvas.elements.filter((e) => e.id !== id).map(({ x, y, w, h }) => ({ x, y, w, h }));
 
 /**
  * Selection, drag, resize, rotate and snap for a canvas slide.
- * Each element has an invisible Konva hit rectangle (centre-positioned like the drawn group) that carries the
- * pointer handlers and the Transformer. Widgets are HTML above the stage, so they also get a transparent HTML
- * frame that selects them on click and drags them with the pointer; their resize/rotate handles come from the
- * hit rectangle's Transformer.
+ * Each element (widgets too) has an invisible Konva hit rectangle, centre-positioned like the drawn group, that
+ * carries the pointer handlers and the Transformer, so click order follows array order. Widgets are HTML above
+ * the stage; a scoped style turns their pointer events off while editing so the hit rectangles receive them.
+ * While dragging or transforming, a local preview box is drawn by the stage; onChange fires only at the end.
  */
 export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId, onSelect, renderWidget, onEditText, onNotice }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
-  const [guides, setGuides] = useState<Guides>(NO_GUIDES);
+  const [guides, setGuidesState] = useState<Guides>(NO_GUIDES);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const setGuides = (next: Guides) => setGuidesState((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
   const rootRef = useRef<HTMLDivElement>(null);
+  const shown = useMemo<CanvasBlock>(() => {
+    if (!preview) return canvas;
+    const box = clampBox(preview.box);
+    return { ...canvas, elements: canvas.elements.map((e) => (e.id === preview.id ? ({ ...e, ...box } as CanvasElement) : e)) };
+  }, [canvas, preview]);
   const trRef = useRef<Konva.Transformer>(null);
   const hitRefs = useRef<Record<string, Konva.Rect | null>>({});
   const selected = useMemo(() => canvas.elements.find((e) => e.id === selectedId) ?? null, [canvas, selectedId]);
@@ -61,26 +70,37 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
   /** Konva node centre -> element top-left (the stage draws groups about their centre). */
   const topLeft = (el: CanvasElement, node: Konva.Node) => ({ x: finite(node.x(), el.x + el.w / 2) - el.w / 2, y: finite(node.y(), el.y + el.h / 2) - el.h / 2 });
 
-  const dragMove = (el: CanvasElement) => (e: { target: Konva.Node }) => {
-    const p = topLeft(el, e.target);
+  const dragBox = (el: CanvasElement, node: Konva.Node) => {
+    const p = topLeft(el, node);
     const snap = snapBox({ ...p, w: el.w, h: el.h }, others(canvas, el.id));
+    return { snap, box: { x: snap.x, y: snap.y, w: el.w, h: el.h, rotation: el.rotation } };
+  };
+  const dragMove = (el: CanvasElement) => (e: { target: Konva.Node }) => {
+    const { snap, box } = dragBox(el, e.target);
     setGuides(snap.guides);
+    setPreview({ id: el.id, box });
   };
   const dragEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
-    const p = topLeft(el, e.target);
-    const snap = snapBox({ ...p, w: el.w, h: el.h }, others(canvas, el.id));
+    const { box } = dragBox(el, e.target);
     setGuides(NO_GUIDES);
-    commit(el.id, { x: snap.x, y: snap.y, w: el.w, h: el.h, rotation: el.rotation }, `move:${el.id}`);
+    setPreview(null);
+    commit(el.id, box, `move:${el.id}`);
   };
-  const transformEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
-    const node = e.target;
-    const w = el.w * finite(node.scaleX(), 1);
-    const h = el.h * finite(node.scaleY(), 1);
-    node.scaleX(1);
-    node.scaleY(1);
+  /** Scale is folded into size (absolute, so a flip cannot make it negative); the centre is the pivot. */
+  const scaledBox = (el: CanvasElement, node: Konva.Node) => {
+    const w = el.w * Math.abs(finite(node.scaleX(), 1));
+    const h = el.h * Math.abs(finite(node.scaleY(), 1));
     const cx = finite(node.x(), el.x + el.w / 2);
     const cy = finite(node.y(), el.y + el.h / 2);
-    commit(el.id, { x: cx - w / 2, y: cy - h / 2, w, h, rotation: finite(node.rotation(), el.rotation) }, `resize:${el.id}`);
+    return { x: cx - w / 2, y: cy - h / 2, w, h, rotation: finite(node.rotation(), el.rotation) };
+  };
+  const transforming = (el: CanvasElement) => (e: { target: Konva.Node }) => setPreview({ id: el.id, box: scaledBox(el, e.target) });
+  const transformEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
+    const box = scaledBox(el, e.target);
+    e.target.scaleX(1);
+    e.target.scaleY(1);
+    setPreview(null);
+    commit(el.id, box, `resize:${el.id}`);
   };
 
   const duplicate = () => {
@@ -89,7 +109,8 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
       const result = duplicateElement(canvas, selected.id);
       onChange(result.canvas);
       onSelect(result.id);
-    } catch {
+    } catch (error) {
+      if (!isFull(error)) throw error;
       onNotice?.(FULL_MESSAGE);
     }
   };
@@ -103,33 +124,6 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     onReorder: (to) => { if (selected) onChange(reorder(canvas, selected.id, to)); },
   });
 
-  /** Pointer drag for HTML widget frames. */
-  const startWidgetDrag = (el: CanvasElement) => (event: ReactPointerEvent<HTMLDivElement>) => {
-    onSelect(el.id);
-    rootRef.current?.focus();
-    const startX = event.clientX, startY = event.clientY;
-    let moved = false;
-    const move = (e: PointerEvent) => {
-      const dx = (e.clientX - startX) / scale, dy = (e.clientY - startY) / scale;
-      if (!moved && Math.hypot(dx, dy) < 3) return;
-      moved = true;
-      const snap = snapBox({ x: el.x + dx, y: el.y + dy, w: el.w, h: el.h }, others(canvas, el.id));
-      setGuides(snap.guides);
-    };
-    const up = (e: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      setGuides(NO_GUIDES);
-      if (!moved) return;
-      const snap = snapBox({ x: el.x + (e.clientX - startX) / scale, y: el.y + (e.clientY - startY) / scale, w: el.w, h: el.h }, others(canvas, el.id));
-      commit(el.id, { x: snap.x, y: snap.y, w: el.w, h: el.h, rotation: el.rotation }, `move:${el.id}`);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
-
-  const widgetFrames = renderWidget ? canvas.elements.filter((e) => e.type === "WIDGET") : [];
-
   return (
     <div
       ref={rootRef}
@@ -139,7 +133,8 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
       onPointerDown={(e) => { const t = e.target as HTMLElement; if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) rootRef.current?.focus({ preventScroll: true }); }}
       style={{ position: "relative", width, height, outline: "none" }}
     >
-      <CanvasStage canvas={canvas} occurrenceId={occurrenceId} width={width} selectedId={selected?.id} renderWidget={renderWidget}>
+      <style>{EDIT_CSS}</style>
+      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={selected?.id} renderWidget={renderWidget}>
         <Layer>
           <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onClick={() => onSelect(null)} onTap={() => onSelect(null)} />
           {canvas.elements.map((el) => (
@@ -161,6 +156,7 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
               onDragStart={() => onSelect(el.id)}
               onDragMove={dragMove(el)}
               onDragEnd={dragEnd(el)}
+              onTransform={transforming(el)}
               onTransformEnd={transformEnd(el)}
               onDblClick={() => { if (el.type === "TEXT") onEditText(el.id); }}
               onDblTap={() => { if (el.type === "TEXT") onEditText(el.id); }}
@@ -173,19 +169,11 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
             rotateEnabled
             keepRatio={selected ? KEEP_RATIO.has(selected.type) : false}
             ignoreStroke
+            flipEnabled={false}
             boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 8 * scale || Math.abs(newBox.height) < 8 * scale ? oldBox : newBox)}
           />
         </Layer>
       </CanvasStage>
-      {widgetFrames.map((el) => (
-        <div
-          key={el.id}
-          data-widget-frame={el.id}
-          onClick={() => onSelect(el.id)}
-          onPointerDown={startWidgetDrag(el)}
-          style={{ position: "absolute", left: el.x * scale, top: el.y * scale, width: el.w * scale, height: el.h * scale, transform: `rotate(${el.rotation}deg)`, cursor: "move", background: "transparent", touchAction: "none" }}
-        />
-      ))}
     </div>
   );
 }
