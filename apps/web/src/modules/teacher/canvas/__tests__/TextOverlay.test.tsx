@@ -19,6 +19,18 @@ function setup(over: Partial<CanvasText> = {}) {
 }
 
 describe("TextOverlay", () => {
+  it("asks for a taller element when the text needs more room than the box (in stage units), never shorter", () => {
+    const onGrow = vi.fn();
+    const tall = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+    const { rerender } = render(<TextOverlay element={el} scale={0.5} stageOrigin={{ left: 0, top: 0 }} onChange={vi.fn()} onDone={vi.fn()} onGrow={onGrow} />);
+    expect(onGrow).toHaveBeenLastCalledWith(240);
+    onGrow.mockClear();
+    tall.mockReturnValue(40);
+    rerender(<TextOverlay element={{ ...el, text: "Ngắn" }} scale={0.5} stageOrigin={{ left: 0, top: 0 }} onChange={vi.fn()} onDone={vi.fn()} onGrow={onGrow} />);
+    expect(onGrow).not.toHaveBeenCalled();
+    tall.mockRestore();
+  });
+
   it("is a plain textarea showing element.text, and follows updates", () => {
     const { area, rerender } = setup();
     expect(area.tagName).toBe("TEXTAREA");
