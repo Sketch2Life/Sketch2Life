@@ -3,7 +3,7 @@ import { Layer, Line, Rect, Transformer } from "react-konva";
 import type Konva from "konva";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
 import { clampBox, duplicateElement, removeElement, reorder, snapBox, updateElement } from "./canvasModel";
-import { MAX_ELEMENTS, STAGE_H, STAGE_W, type CanvasBlock, type CanvasElement } from "./canvasTypes";
+import { CANVAS_FULL_NOTICE, STAGE_H, STAGE_W, type CanvasBlock, type CanvasElement } from "./canvasTypes";
 import { useCanvasKeys } from "./useCanvasKeys";
 
 export interface CanvasEditorProps {
@@ -25,7 +25,6 @@ interface Guides { vertical: number[]; horizontal: number[] }
 const NO_GUIDES: Guides = { vertical: [], horizontal: [] };
 const KEEP_RATIO = new Set<CanvasElement["type"]>(["IMAGE", "WIDGET", "VIDEO"]);
 const HIT_FILL = "rgba(0,0,0,0.005)";
-const FULL_MESSAGE = `Bài đã đủ ${MAX_ELEMENTS} phần tử, hãy xoá bớt trước khi thêm.`;
 
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
 const EDIT_CSS = ".cvs [data-widget]{pointer-events:none}";
@@ -123,7 +122,7 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
       onSelect(result.id);
     } catch (error) {
       if (!isFull(error)) throw error;
-      onNotice?.(FULL_MESSAGE);
+      onNotice?.(CANVAS_FULL_NOTICE);
     }
   };
 

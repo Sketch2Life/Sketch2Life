@@ -76,6 +76,14 @@ describe('CanvasSlide', () => {
     expect(flat(label.props.style)).toMatchObject({ fontSize: 20, color: '#112233', fontWeight: '700', textAlign: 'center', fontFamily: 'sans-serif-medium' });
   });
 
+  it('sets the line height to the font size and lets text overflow its own box', () => {
+    const { host } = mount(block(TEXT));
+    const label = host.nodes().find((n) => n.type === 'Text' && host.textOf(n.children) === 'Con mèo')!;
+    expect(flat(label.props.style)).toMatchObject({ fontSize: 20, lineHeight: 20 });
+    expect(flat(byId(host, 'a').props.style).overflow).toBe('visible');
+    expect(flat(host.nodes().find((n) => n.props.testID === 'canvas-card')!.props.style).overflow).toBe('hidden');
+  });
+
   it('turns a rotated element about its own centre with the rotate transform', () => {
     const { host } = mount(block(SHAPE));
     expect(flat(byId(host, 'b').props.style).transform).toEqual([{ rotate: '30deg' }]);

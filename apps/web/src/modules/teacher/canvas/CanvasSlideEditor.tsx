@@ -4,7 +4,7 @@ import type { SlideBlock } from "../../../shared/slides/slideBlocks";
 import { CanvasEditor } from "./CanvasEditor";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
 import { addElement, duplicateElement, removeElement, reorder, updateElement } from "./canvasModel";
-import { MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasText } from "./canvasTypes";
+import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasText } from "./canvasTypes";
 import { SelectionBar } from "./SelectionBar";
 import { TextOverlay } from "./TextOverlay";
 import { ToolRail } from "./ToolRail";
@@ -19,7 +19,6 @@ export interface CanvasSlide { slide_id: string; title: string; blocks?: SlideBl
 export type CanvasSlidePatch = { title?: string; blocks?: SlideBlock[] };
 
 const EMPTY: CanvasBlock = { type: "CANVAS", background: "#FFFFFF", elements: [] };
-export const CANVAS_FULL_NOTICE = `Slide đã đủ ${MAX_ELEMENTS} phần tử. Hãy xóa bớt trước khi thêm.`;
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
 
 /** Measures a box; 0 until laid out (and always in jsdom). */
