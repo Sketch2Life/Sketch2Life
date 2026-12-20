@@ -142,4 +142,20 @@ describe("CanvasStage", () => {
     const none = render(<CanvasStage canvas={{ type: "CANVAS", background: "#FFFFFF" } as never} occurrenceId="o" width={640} />);
     expect(groups(none.container).length).toBe(0);
   });
+  it("routes VIDEO through renderWidget when given, and draws a dark Konva tile without it", () => {
+    const video: CanvasBlock = { type: "CANVAS", background: "#FFFFFF", elements: [
+      { id: "v1", type: "VIDEO", x: 0, y: 0, w: 640, h: 360, rotation: 0, url: "https://youtu.be/dQw4w9WgXcQ" },
+      { id: "s1", type: "SHAPE", shape: "RECT", x: 0, y: 0, w: 10, h: 10, rotation: 0, fill: "#000000", stroke: "none", stroke_width: 0, radius: 0 },
+    ] };
+    const renderWidget = vi.fn(() => <span>video-body</span>);
+    const routed = render(<CanvasStage canvas={video} occurrenceId="o" width={640} renderWidget={renderWidget} />);
+    expect(renderWidget).toHaveBeenCalledTimes(1);
+    expect((renderWidget.mock.calls[0] as unknown[])[0]).toMatchObject({ id: "v1", type: "VIDEO" });
+    expect(routed.container.querySelector('[data-widget="v1"]')).not.toBeNull();
+    expect(groups(routed.container).map((g) => g.getAttribute("data-id"))).toEqual(["s1"]);
+    routed.unmount();
+    const plain = render(<CanvasStage canvas={video} occurrenceId="o" width={640} />);
+    expect(groups(plain.container).map((g) => g.getAttribute("data-id"))).toEqual(["v1", "s1"]);
+    expect(plain.container.querySelector('[data-widget]')).toBeNull();
+  });
 });
