@@ -131,4 +131,35 @@ describe("canvasModel", () => {
     const w = newWidget({ type: "VOCAB", items: [] } as never);
     expect(w).toMatchObject({ type: "WIDGET", rotation: 0 });
   });
+
+  it("clampBox caps width and height", () => {
+    const b = clampBox({ x: 0, y: 0, w: 9999, h: 9999, rotation: 0 });
+    expect(b.w).toBe(2560);
+    expect(b.h).toBe(2560);
+  });
+
+  it("updateElement clamps every field it can corrupt", () => {
+    let c = addElement(addElement(empty(), { ...newText(), id: "t" }), { ...newShape("RECT"), id: "s" });
+    const other = c.elements[0];
+    c = updateElement(c, "s", { stroke_width: 99, radius: 999, w: 0, h: 99999, x: 99999, y: -99999, rotation: 720 } as never);
+    const s = c.elements[1] as ReturnType<typeof newShape>;
+    expect(s).toMatchObject({ stroke_width: 24, radius: 200, w: 8, h: 2560, x: 2560, y: -1280 });
+    expect(s.rotation).toBeGreaterThanOrEqual(-180);
+    expect(s.rotation).toBeLessThanOrEqual(180);
+    expect(c.elements[0]).toBe(other);
+    c = updateElement(c, "t", { font_size: 500 } as never);
+    expect((c.elements[0] as ReturnType<typeof newText>).font_size).toBe(200);
+    c = updateElement(c, "t", { font_size: 1 } as never);
+    expect((c.elements[0] as ReturnType<typeof newText>).font_size).toBe(8);
+    expect(c.elements[1].id).toBe("s");
+  });
+
+  it("duplicate and factories never emit out-of-range positions", () => {
+    let c = addElement(empty(), { ...newShape("RECT"), id: "edge", x: 2560, y: 2560 });
+    const d = duplicateElement(c, "edge").canvas.elements[1];
+    expect(d.x).toBe(2560);
+    expect(d.y).toBe(2560);
+    expect(newText({ x: 99999, y: -99999 })).toMatchObject({ x: 2560, y: -1280 });
+    expect(newText({ x: Number.NaN, y: 5 }).x).toBe(0);
+  });
 });
