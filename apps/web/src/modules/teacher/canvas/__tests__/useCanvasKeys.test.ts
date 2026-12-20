@@ -1,0 +1,62 @@
+import { renderHook } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { useCanvasKeys } from "../useCanvasKeys";
+
+function setup(over: Partial<Parameters<typeof useCanvasKeys>[0]> = {}) {
+  const handlers = { onDelete: vi.fn(), onNudge: vi.fn(), onDuplicate: vi.fn(), onDeselect: vi.fn(), onReorder: vi.fn(), ...over };
+  const { result } = renderHook(() => useCanvasKeys(handlers));
+  const press = (key: string, init: Record<string, unknown> = {}, target: unknown = document.createElement("div")) => {
+    const e = { key, ctrlKey: false, metaKey: false, shiftKey: false, target, preventDefault: vi.fn(), ...init };
+    result.current(e as never);
+    return e;
+  };
+  return { handlers, press };
+}
+
+describe("useCanvasKeys", () => {
+  it("Delete and Backspace remove", () => {
+    const { handlers, press } = setup();
+    press("Delete"); press("Backspace");
+    expect(handlers.onDelete).toHaveBeenCalledTimes(2);
+  });
+  it("arrows nudge 1, Shift nudges 10", () => {
+    const { handlers, press } = setup();
+    press("ArrowLeft"); press("ArrowDown", { shiftKey: true });
+    expect(handlers.onNudge).toHaveBeenNthCalledWith(1, -1, 0);
+    expect(handlers.onNudge).toHaveBeenNthCalledWith(2, 0, 10);
+  });
+  it("Ctrl+D duplicates and prevents the browser bookmark", () => {
+    const { handlers, press } = setup();
+    const e = press("d", { ctrlKey: true });
+    expect(handlers.onDuplicate).toHaveBeenCalled();
+    expect(e.preventDefault).toHaveBeenCalled();
+  });
+  it("Ctrl+] and Ctrl+[ reorder", () => {
+    const { handlers, press } = setup();
+    press("]", { ctrlKey: true }); press("[", { ctrlKey: true });
+    expect(handlers.onReorder).toHaveBeenNthCalledWith(1, "FORWARD");
+    expect(handlers.onReorder).toHaveBeenNthCalledWith(2, "BACKWARD");
+  });
+  it("Escape deselects", () => {
+    const { handlers, press } = setup();
+    press("Escape");
+    expect(handlers.onDeselect).toHaveBeenCalled();
+  });
+  it("ignores keys while typing in textarea, input or contentEditable", () => {
+    const { handlers, press } = setup();
+    const ce = document.createElement("div");
+    Object.defineProperty(ce, "isContentEditable", { value: true });
+    for (const target of [document.createElement("textarea"), document.createElement("input"), ce]) {
+      press("Delete", {}, target); press("ArrowLeft", {}, target); press("Escape", {}, target); press("d", { ctrlKey: true }, target);
+    }
+    expect(handlers.onDelete).not.toHaveBeenCalled();
+    expect(handlers.onNudge).not.toHaveBeenCalled();
+    expect(handlers.onDeselect).not.toHaveBeenCalled();
+    expect(handlers.onDuplicate).not.toHaveBeenCalled();
+  });
+  it("does nothing when disabled", () => {
+    const { handlers, press } = setup({ enabled: false });
+    press("Delete");
+    expect(handlers.onDelete).not.toHaveBeenCalled();
+  });
+});
