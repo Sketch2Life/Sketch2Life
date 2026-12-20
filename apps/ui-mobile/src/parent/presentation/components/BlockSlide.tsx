@@ -8,7 +8,8 @@ const AnimatedPolyline = Animated.createAnimatedComponent(Polyline);
 const REPLAY_MS = 15000;
 const STROKE_MS = 1400;
 const STROKE_GAP_MS = 450;
-import type { LessonBlockSlide, LessonSlideBlock, LessonSlideLayout } from '../../domain/lessonBlocks';
+import { isCanvasBlock, type LessonBlockSlide, type LessonSlideBlock, type LessonSlideLayout } from '../../domain/lessonBlocks';
+import { CanvasSlide } from './CanvasSlide';
 import { AnnotatedPhoto, PartChips } from './AnnotatedPhoto';
 import { SecondaryButton, palette, radius, textSize } from './ui';
 
@@ -27,6 +28,7 @@ const TONES: Record<LessonSlideLayout, Tone> = {
   QUESTIONS: { accent: '#A8387A', tint: '#FAE8F2' },
   VOCAB: { accent: '#2F7A3C', tint: '#E8F4EA' },
   SAFETY: { accent: '#8F6200', tint: '#FFF3D6' },
+  FREE: { accent: '#7435D5', tint: '#F4ECFD' },
 };
 
 function PhotoBlock({ block, photoSource }: { block: Extract<LessonSlideBlock, { type: 'PHOTO' }>; photoSource: Sources['photoSource'] }): React.JSX.Element {
@@ -217,6 +219,14 @@ function QuestionCard({ number, text, answer, tone }: { number: number; text: st
 
 function Block({ block, sources, tone, layout, referencePhotoId }: { block: LessonSlideBlock; sources: Sources; tone: Tone; layout: LessonSlideLayout; referencePhotoId?: string }): React.JSX.Element | null {
   switch (block.type) {
+    case 'CANVAS': return (
+      <CanvasSlide
+        block={block}
+        photoSource={sources.photoSource}
+        tone={tone}
+        renderWidget={(widget) => <Block block={widget} sources={sources} tone={tone} layout={layout} referencePhotoId={referencePhotoId} />}
+      />
+    );
     case 'TEXT': return <Text style={layout === 'TITLE' ? styles.lead : styles.bodyLarge}>{block.text}</Text>;
     case 'BULLETS': return (
       <View style={styles.gapSmall}>{block.items.map((item, i) => (
