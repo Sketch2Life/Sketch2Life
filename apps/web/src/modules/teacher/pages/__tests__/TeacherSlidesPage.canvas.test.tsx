@@ -16,6 +16,7 @@ vi.mock("react-konva", () => {
   return Object.fromEntries(["Stage", "Layer", "Group", "Rect", "Ellipse", "Line", "Arrow", "Star", "RegularPolygon", "Text", "Image", "Transformer"].map((k) => [k, node(k)]));
 });
 
+import { BackendApiError } from "../../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../../shared/api/teacherOccurrenceApi";
 import { teacherPresentationApi, type LessonPresentation, type PresentationRevision } from "../../../../shared/api/teacherPresentationApi";
 import type { CanvasBlock, CanvasElement, CanvasText } from "../../canvas/canvasTypes";
@@ -292,5 +293,57 @@ describe("Teacher slides page with free-form canvas slides", () => {
     fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
     expect(await screen.findByText(/vượt quá giới hạn 1 MiB/)).toBeTruthy();
     expect(saveButton().disabled).toBe(true);
+  });
+  it.each([
+    ["the domain cap", new BackendApiError("x", "INVALID_REQUEST", 400, undefined, [{ field: "operations", code: "OUT_OF_RANGE" }])],
+    ["the request-body cap", new BackendApiError("x", "MEDIA_TOO_LARGE", 413)],
+  ])("shows the deck-too-large message when the server refuses a save for size (%s)", async (_name, refusal) => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    vi.spyOn(teacherPresentationApi, "createRevision").mockRejectedValue(refusal);
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    fireEvent.click(saveButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/vượt quá giới hạn 1 MiB/);
+    expect(alert.textContent).not.toMatch(/Ảnh/);
+  });
+
+  it("undoes interleaved canvas and block-slide edits in order", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide()]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Mèo mướp" } });
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    expect(hits()).toHaveLength(2);
+
+    const undo = screen.getByRole("button", { name: /Hoàn tác/ });
+    fireEvent.click(undo);
+    expect(hits()).toEqual(["t1"]);
+    fireEvent.click(document.querySelectorAll<HTMLElement>(".tsl-rail-item")[0]);
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Mèo mướp");
+    fireEvent.click(undo);
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
+    fireEvent.click(screen.getByRole("button", { name: /Làm lại/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Làm lại/ }));
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    expect(hits()).toHaveLength(2);
+  });
+
+  it("leaves Ctrl+Z in the slide-name field to the browser, and Ctrl+Z on the canvas undoes the rename", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    const name = await screen.findByLabelText("Tên slide");
+    fireEvent.change(name, { target: { value: "Mùa thu" } });
+    const event = new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true });
+    name.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect((screen.getByLabelText("Tên slide") as HTMLInputElement).value).toBe("Mùa thu");
+
+    fireEvent.keyDown(editorRoot(), { key: "z", ctrlKey: true });
+    expect((screen.getByLabelText("Tên slide") as HTMLInputElement).value).toBe("Trang tự do");
   });
 });
