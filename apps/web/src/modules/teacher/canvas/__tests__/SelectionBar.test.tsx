@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar } from "../SelectionBar";
+import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar, barDensity } from "../SelectionBar";
 import type { CanvasElement, CanvasShape, CanvasText } from "../canvasTypes";
 
 afterEach(cleanup);
@@ -285,18 +285,20 @@ describe("Contextual bar (Task 21)", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Màu chữ" }));
   });
 
-  it("nothing selected: slide background colour and the apply-to-every-slide checkbox", () => {
+  it("nothing selected: slide background colour and one explicit apply-to-every-slide button (no checkbox)", () => {
     const onPick = vi.fn();
     const onApplyAll = vi.fn();
-    render(<BackgroundBar color="#FFFFFF" applyAll={false} onApplyAll={onApplyAll} onPick={onPick} />);
+    render(<BackgroundBar color="#FFFFFF" onApplyAll={onApplyAll} onPick={onPick} />);
     const bar = screen.getByRole("toolbar", { name: "Chỉnh nền slide" });
+    expect(screen.queryByRole("checkbox")).toBeNull();
     openColours("Màu nền slide");
     fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
     expect(onPick).toHaveBeenLastCalledWith("#FACC15");
     fireEvent.change(screen.getByLabelText("Chọn màu nền slide khác"), { target: { value: "#abcdef" } });
     expect(onPick).toHaveBeenLastCalledWith("#ABCDEF", "bg");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
-    expect(onApplyAll).toHaveBeenCalledWith(true);
+    expect(onApplyAll).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
+    expect(onApplyAll).toHaveBeenCalledTimes(1);
     expectNamedTargets(bar);
   });
 
@@ -316,5 +318,66 @@ describe("Contextual bar (Task 21)", () => {
     cleanup();
     render(<MiniBar locked {...h} />);
     expect(screen.getByRole("button", { name: "Mở khóa" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("Contextual bar density (Task 21 fix)", () => {
+  it("barDensity: full when wide or unmeasured, compact in the middle, tight below 660", () => {
+    expect(barDensity(0)).toBe("full");
+    expect(barDensity(900)).toBe("full");
+    expect(barDensity(700)).toBe("compact");
+    expect(barDensity(568)).toBe("tight");
+  });
+
+  it("tight TEXT bar: text alignment and layers move into Vị trí, which still offers align to the page", () => {
+    const h = { onPatch: vi.fn(), onReorder: vi.fn(), onAlign: vi.fn() };
+    render(<SelectionBar element={text} density="tight" {...h} />);
+    const bar = screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" });
+    expect(bar.className).toContain("cvs-bar--tight");
+    expect(screen.queryByLabelText("Căn giữa")).toBeNull();
+    expect(screen.queryByLabelText("Lên lớp trên")).toBeNull();
+    for (const name of ["Chọn phông chữ", "Tăng cỡ chữ", "Màu chữ", "Đậm", "Nghiêng"]) expect(screen.getByLabelText(name)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Vị trí trên trang" }));
+    fireEvent.click(screen.getByRole("button", { name: "Căn giữa" }));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "center" });
+    fireEvent.click(screen.getByRole("button", { name: "Xuống lớp dưới" }));
+    expect(h.onReorder).toHaveBeenLastCalledWith("BACKWARD");
+    fireEvent.click(screen.getByRole("button", { name: "Căn mép phải" }));
+    expect(h.onAlign).toHaveBeenLastCalledWith("right");
+  });
+
+  it("tight bar of a locked element keeps layers reachable but offers no align to the page", () => {
+    render(<SelectionBar element={shape} density="tight" onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} locked />);
+    fireEvent.click(screen.getByRole("button", { name: "Vị trí trên trang" }));
+    expect(screen.getByRole("button", { name: "Lên lớp trên" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Căn theo trang" })).toBeNull();
+  });
+
+  it("tight multi bar keeps alignment inline and puts the four layer moves behind Thứ tự lớp", () => {
+    const h = { onAlign: vi.fn(), onDistribute: vi.fn(), onArrange: vi.fn() };
+    render(<MultiSelectionBar count={3} density="tight" {...h} />);
+    expect(screen.getByRole("button", { name: "Căn mép trái" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Lên trên cùng" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Thứ tự lớp" }));
+    fireEvent.click(screen.getByRole("button", { name: "Lên trên cùng" }));
+    expect(h.onArrange).toHaveBeenCalledWith("front");
+  });
+
+  it("compact bar keeps every control inline and only marks the bar so labels can hide", () => {
+    render(<SelectionBar element={text} density="compact" onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} />);
+    expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" }).className).toContain("cvs-bar--compact");
+    expect(screen.getByLabelText("Căn giữa")).toBeTruthy();
+    expect(screen.getByLabelText("Lên lớp trên")).toBeTruthy();
+  });
+
+  it("Escape on the document closes an open panel and does not reach anything else", () => {
+    const onKey = vi.fn();
+    document.addEventListener("keydown", onKey);
+    setup(text);
+    openColours("Màu chữ");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Màu chữ" })).toBeNull();
+    expect(onKey).not.toHaveBeenCalled();
+    document.removeEventListener("keydown", onKey);
   });
 });

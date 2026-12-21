@@ -182,18 +182,18 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
 type DeckSlide = PresentationRevision["slides"][number];
 const isFreeSlide = (slide: Pick<DeckSlide, "layout"> | null | undefined) => slide?.layout === "FREE";
 
-/** Every FREE slide with this canvas background. The same array when nothing changes, so history records no step. */
-function withFreeBackground(slides: DeckSlide[], color: string): DeckSlide[] {
-  let changed = false;
+/** Every FREE slide with this canvas background, and how many changed (0: the same array, so no history step). */
+function withFreeBackground(slides: DeckSlide[], color: string): { slides: DeckSlide[]; changed: number } {
+  let changed = 0;
   const next = slides.map((slide) => {
     if (!isFreeSlide(slide)) return slide;
     const blocks = slide.blocks ?? [];
     const has = blocks.some(isCanvasBlock);
     if (has && blocks.every((block) => !isCanvasBlock(block) || block.background === color)) return slide;
-    changed = true;
+    changed += 1;
     return { ...slide, blocks: has ? blocks.map((block) => (isCanvasBlock(block) ? { ...block, background: color } : block)) : [{ type: "CANVAS", background: color, elements: [] } as CanvasBlock] };
   });
-  return changed ? next : slides;
+  return { slides: changed ? next : slides, changed };
 }
 
 const GUIDE_OPENING = "Hôm nay mình vẽ";
@@ -902,9 +902,11 @@ export function TeacherSlidesPage() {
     setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide), mergeKey ? { merge: mergeKey } : undefined);
   };
 
-  /** "Áp dụng cho mọi slide" (Task 21): one background on every FREE slide, as ONE history step; block slides stay. */
-  const setFreeBackgrounds = (color: string, mergeKey?: string) => {
-    setSlides((current) => withFreeBackground(current, color), mergeKey ? { merge: `free-background:${mergeKey}` } : undefined);
+  /** "Áp dụng màu này cho mọi slide" (Task 21): one background on every FREE slide, ONE history step; block slides stay. */
+  const setFreeBackgrounds = (color: string): number => {
+    const { slides: next, changed } = withFreeBackground(slides, color);
+    if (changed > 0) setSlides(next);
+    return changed;
   };
 
   const duplicateSlide = (slideId: string) => {

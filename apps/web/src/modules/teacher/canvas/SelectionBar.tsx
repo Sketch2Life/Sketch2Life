@@ -12,6 +12,20 @@ import { ImagePicker } from "./ImagePicker";
  * and delete live in the floating MiniBar next to the selection, not here.
  */
 
+/**
+ * How much room the bar has (Task 21 fix): "full"; "compact" hides text labels and narrows the font list; "tight" also
+ * moves text alignment and layer order into the "Vị trí" panel, so every control stays reachable at a 640px editor.
+ */
+export type BarDensity = "full" | "compact" | "tight";
+
+/** The density for the editor's main column width (0 = not measured yet, e.g. jsdom: full). */
+export function barDensity(width: number): BarDensity {
+  if (width <= 0 || width >= 780) return "full";
+  return width >= 660 ? "compact" : "tight";
+}
+
+const barClass = (density: BarDensity) => `cvs-bar cvs-bar--${density}`;
+
 export interface SelectionBarProps {
   element: CanvasElement;
   /**
@@ -28,6 +42,7 @@ export interface SelectionBarProps {
   /** Picture replacement: the editor keeps the id and the box (Task 21). */
   occurrenceId?: string;
   onReplaceImage?: (picked: CanvasImage) => boolean;
+  density?: BarDensity;
 }
 
 const PRESETS: { name: string; value: string }[] = [
@@ -149,11 +164,19 @@ function Pop({ label, trigger, wide, children }: { label: string; trigger: React
   useEffect(() => {
     if (!open) return undefined;
     const outside = (event: Event) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
-    // Swatches keep focus where it was (the text being edited), so Escape is heard on the document too.
-    const escape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    // Swatches keep focus where it was (the canvas, or the text being edited), so Escape is caught on the document in
+    // the capture phase: it closes this panel only, and never also deselects the element or closes the text overlay.
+    const escape = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      event.preventDefault();
+      const active = document.activeElement;
+      setOpen(false);
+      if (!active || active === document.body || rootRef.current?.contains(active)) btnRef.current?.focus({ preventScroll: true });
+    };
     document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("keydown", escape);
-    return () => { document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", escape); };
+    document.addEventListener("keydown", escape, true);
+    return () => { document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", escape, true); };
   }, [open]);
   const close = () => { setOpen(false); btnRef.current?.focus({ preventScroll: true }); };
   return (
@@ -173,7 +196,7 @@ function Pop({ label, trigger, wide, children }: { label: string; trigger: React
         <Icon name="chevron" size={14} />
       </button>
       {open ? (
-        <div className={`cvs-pop__panel${wide ? " cvs-pop__panel--wide" : ""}`} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}>
+        <div className={`cvs-pop__panel${wide ? " cvs-pop__panel--wide" : ""}`}>
           {typeof children === "function" ? children(close) : children}
         </div>
       ) : null}
@@ -203,10 +226,14 @@ function AlignGroup({ label, onAlign }: { label: string; onAlign: (mode: AlignMo
   );
 }
 
-function PositionPop({ onAlign }: { onAlign: (mode: AlignMode) => void }) {
+/** "Vị trí": align to the page; in a tight bar it also holds what no longer fits (text alignment, layer order). */
+function PositionPop({ onAlign, children }: { onAlign?: (mode: AlignMode) => void; children?: ReactNode }) {
   return (
     <Pop label="Vị trí trên trang" trigger={<><Icon name="position" /><span className="cvs-bar__txt">Vị trí</span></>}>
-      <AlignGroup label="Căn theo trang" onAlign={onAlign} />
+      <div className="cvs-pop__stack">
+        {children}
+        {onAlign ? <AlignGroup label="Căn theo trang" onAlign={onAlign} /> : null}
+      </div>
     </Pop>
   );
 }
@@ -221,17 +248,31 @@ function Arrange({ onReorder }: { onReorder: SelectionBarProps["onReorder"] }) {
 }
 
 /** One selected element. Every edit goes through onPatch, so the model keeps values in range. */
-export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = false, occurrenceId = "", onReplaceImage }: SelectionBarProps) {
+export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = false, occurrenceId = "", onReplaceImage, density = "full" }: SelectionBarProps) {
   const patch = (p: Partial<CanvasElement>, mergeKey?: string) => (mergeKey ? onPatch(p, mergeKey) : onPatch(p));
-  const tail = (
+  const tight = density === "tight";
+  const pageAlign = onAlign && !locked ? onAlign : undefined;
+  const textAlign = element.type === "TEXT" ? (
+    <div className="cvs-bar__group" role="group" aria-label="Căn lề">
+      {ALIGNS.map((a) => (
+        <Btn key={a.value} label={a.label} icon={a.icon} on={element.align === a.value} onClick={() => patch({ align: a.value })} />
+      ))}
+    </div>
+  ) : null;
+  const tail = tight ? (
+    <>
+      <Sep />
+      <PositionPop onAlign={pageAlign}>{textAlign}<Arrange onReorder={onReorder} /></PositionPop>
+    </>
+  ) : (
     <>
       <Sep />
       <Arrange onReorder={onReorder} />
-      {onAlign && !locked ? <PositionPop onAlign={onAlign} /> : null}
+      {pageAlign ? <PositionPop onAlign={pageAlign} /> : null}
     </>
   );
   return (
-    <div className="cvs-bar" role="toolbar" aria-label="Chỉnh phần tử đang chọn">
+    <div className={barClass(density)} role="toolbar" aria-label="Chỉnh phần tử đang chọn">
       {element.type === "TEXT" ? (
         <>
           <select className="cvs-bar__select" aria-label="Chọn phông chữ" title="Phông chữ" value={element.font} onChange={(event) => patch({ font: event.target.value as CanvasFont })}>
@@ -248,11 +289,7 @@ export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = fa
             <Btn label="Đậm" on={element.bold} onClick={() => patch({ bold: !element.bold })}><b>B</b></Btn>
             <Btn label="Nghiêng" on={element.italic} onClick={() => patch({ italic: !element.italic })}><i>I</i></Btn>
           </div>
-          <div className="cvs-bar__group" role="group" aria-label="Căn lề">
-            {ALIGNS.map((a) => (
-              <Btn key={a.value} label={a.label} icon={a.icon} on={element.align === a.value} onClick={() => patch({ align: a.value })} />
-            ))}
-          </div>
+          {tight ? null : textAlign}
           {tail}
         </>
       ) : null}
@@ -287,7 +324,7 @@ export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = fa
       {element.type === "VIDEO" || element.type === "WIDGET" ? (
         <>
           <span className="cvs-bar__hint">Học liệu và video luôn nằm trên cùng.</span>
-          {onAlign && !locked ? <><Sep /><PositionPop onAlign={onAlign} /></> : null}
+          {pageAlign ? <><Sep /><PositionPop onAlign={pageAlign} /></> : null}
         </>
       ) : null}
     </div>
@@ -299,12 +336,21 @@ export interface MultiSelectionBarProps {
   onAlign: (mode: AlignMode) => void;
   onDistribute: (axis: "x" | "y") => void;
   onArrange: (move: ArrangeMove) => void;
+  density?: BarDensity;
 }
 
 /** Two or more selected elements: align to the selection, distribute (three or more), stacking. */
-export function MultiSelectionBar({ count, onAlign, onDistribute, onArrange }: MultiSelectionBarProps) {
+export function MultiSelectionBar({ count, onAlign, onDistribute, onArrange, density = "full" }: MultiSelectionBarProps) {
+  const layers = (
+    <div className="cvs-bar__group" role="group" aria-label="Lớp">
+      <Btn label="Lên trên cùng" icon="top" onClick={() => onArrange("front")} />
+      <Btn label="Lên lớp trên" icon="up" onClick={() => onArrange("forward")} />
+      <Btn label="Xuống lớp dưới" icon="down" onClick={() => onArrange("backward")} />
+      <Btn label="Xuống dưới cùng" icon="bottom" onClick={() => onArrange("back")} />
+    </div>
+  );
   return (
-    <div className="cvs-bar" role="toolbar" aria-label={`Chỉnh ${count} phần tử đang chọn`}>
+    <div className={barClass(density)} role="toolbar" aria-label={`Chỉnh ${count} phần tử đang chọn`}>
       <span className="cvs-bar__hint">Đã chọn {count}</span>
       <Sep />
       <AlignGroup label="Căn theo vùng chọn" onAlign={onAlign} />
@@ -318,34 +364,33 @@ export function MultiSelectionBar({ count, onAlign, onDistribute, onArrange }: M
         </>
       ) : null}
       <Sep />
-      <div className="cvs-bar__group" role="group" aria-label="Lớp">
-        <Btn label="Lên trên cùng" icon="top" onClick={() => onArrange("front")} />
-        <Btn label="Lên lớp trên" icon="up" onClick={() => onArrange("forward")} />
-        <Btn label="Xuống lớp dưới" icon="down" onClick={() => onArrange("backward")} />
-        <Btn label="Xuống dưới cùng" icon="bottom" onClick={() => onArrange("back")} />
-      </div>
+      {density === "tight" ? (
+        <Pop label="Thứ tự lớp" trigger={<><Icon name="up" /><span className="cvs-bar__txt">Lớp</span></>}>{layers}</Pop>
+      ) : layers}
     </div>
   );
 }
 
 export interface BackgroundBarProps {
   color: string;
-  applyAll: boolean;
-  onApplyAll: (on: boolean) => void;
+  /** "Áp dụng màu này cho mọi slide": one explicit action, never a mode (Task 21 fix). */
+  onApplyAll?: () => void;
   /** A continuous custom-colour drag passes the merge key "bg". */
   onPick: (color: string, mergeKey?: string) => void;
+  density?: BarDensity;
 }
 
-/** Nothing selected: the slide's background colour, and whether it goes to every free slide. */
-export function BackgroundBar({ color, applyAll, onApplyAll, onPick }: BackgroundBarProps) {
+/** Nothing selected: this slide's background colour, and a button that copies it to every free slide. */
+export function BackgroundBar({ color, onApplyAll, onPick, density = "full" }: BackgroundBarProps) {
   return (
-    <div className="cvs-bar" role="toolbar" aria-label="Chỉnh nền slide">
+    <div className={barClass(density)} role="toolbar" aria-label="Chỉnh nền slide">
       <span className="cvs-bar__lbl">Nền slide</span>
       <ColourPop label="Màu nền slide" current={color} mergeKey="bg" onPick={onPick} />
-      <label className="cvs-check">
-        <input type="checkbox" checked={applyAll} onChange={(event) => onApplyAll(event.target.checked)} />
-        <span>Áp dụng cho mọi slide</span>
-      </label>
+      {onApplyAll ? (
+        <button type="button" className="cvs-bar__btn cvs-bar__btn--text" title="Đặt màu nền này cho mọi slide tự do (một bước hoàn tác)" onMouseDown={keepFocus} onClick={onApplyAll}>
+          Áp dụng màu này cho mọi slide
+        </button>
+      ) : null}
       <span className="cvs-bar__hint cvs-bar__push">Bấm vào một phần tử để chỉnh</span>
     </div>
   );

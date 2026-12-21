@@ -8,7 +8,7 @@ import { lockedIds, setLocked } from "./canvasEditorMemory";
 import { Icon } from "./canvasIcons";
 import { addElement, canPasteInto, pruneSelection, reorder, selectionBounds, updateElement } from "./canvasModel";
 import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasImage, type CanvasText } from "./canvasTypes";
-import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar } from "./SelectionBar";
+import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar, barDensity } from "./SelectionBar";
 import { TextOverlay } from "./TextOverlay";
 import { ToolRail } from "./ToolRail";
 import { WidgetBody } from "./WidgetLayer";
@@ -83,6 +83,15 @@ export function CanvasSlideView({ slide, occurrenceId, referencePhotoId }: { sli
   );
 }
 
+/** Swaps the picture of an image: same id, width and centre; the height follows the new picture; exactly one source. */
+export function replacedImage(selected: CanvasImage, picked: CanvasImage): CanvasImage {
+  const { asset_ref: _oldRef, photo_id: _oldPhoto, ...rest } = selected;
+  const ratio = picked.w > 0 && picked.h > 0 ? picked.w / picked.h : selected.w / selected.h;
+  const h = Math.max(8, Math.round(selected.w / ratio));
+  const source = picked.asset_ref ? { asset_ref: picked.asset_ref } : { photo_id: picked.photo_id };
+  return { ...rest, ...source, alt_text: picked.alt_text, h, y: Math.round(selected.y + (selected.h - h) / 2) };
+}
+
 export interface CanvasSlideEditorProps {
   slide: CanvasSlide;
   occurrenceId: string;
@@ -92,10 +101,10 @@ export interface CanvasSlideEditorProps {
   /** One edit. A merge key (already scoped to this slide) folds a run of edits into one undo step. */
   onChange: (patch: CanvasSlidePatch, mergeKey?: string) => void;
   /**
-   * "Áp dụng cho mọi slide": the page sets this background on every FREE slide as ONE history step. A continuous
-   * custom-colour drag passes the merge key "bg" so the page can fold it.
+   * "Áp dụng màu này cho mọi slide": the page sets this background on every FREE slide as ONE history step (block
+   * slides untouched) and returns how many slides changed.
    */
-  onBackgroundAll?: (color: string, mergeKey?: string) => void;
+  onBackgroundAll?: (color: string) => number;
   /** The rail's "Bài có sẵn": the page opens its lesson-deck dialog. */
   onOpenDecks?: () => void;
 }
@@ -110,7 +119,6 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [, setLockVersion] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
-  const [applyAll, setApplyAll] = useState(false);
   /** Percent, or null for "fit". */
   const [zoom, setZoom] = useState<number | null>(null);
   /** A pointer is down on the slide (dragging, resizing): the mini bar steps aside. */
@@ -140,6 +148,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const height = (width * STAGE_H) / STAGE_W;
   const scale = width / STAGE_W;
   const pct = Math.round(scale * 100);
+  const density = barDensity(size.w);
   const pctRef = useRef(pct);
   pctRef.current = pct;
 
@@ -215,29 +224,19 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   /* ---------- Background (this slide, or every free slide) ---------- */
 
   const pickBackground = (color: string, mergeKey?: string) => {
-    if (disabled) return;
-    if (applyAll && onBackgroundAll) {
-      if (mergeKey) onBackgroundAll(color, mergeKey); else onBackgroundAll(color);
-      return;
-    }
-    if (color !== canvas.background) setCanvas({ ...canvas, background: color }, mergeKey);
+    if (disabled || color === canvas.background) return;
+    setCanvas({ ...canvas, background: color }, mergeKey);
   };
-  const toggleApplyAll = (on: boolean) => {
-    if (disabled) return;
-    setApplyAll(on);
-    // Ticking it applies this slide's colour everywhere at once (one step; none when nothing changes).
-    if (on) onBackgroundAll?.(canvas.background);
+  /** One explicit action (never a mode): this slide's colour on every free slide, announced in the notice area. */
+  const applyBackgroundToAll = () => {
+    if (disabled || !onBackgroundAll) return;
+    const changed = onBackgroundAll(canvas.background);
+    setNotice(changed > 0 ? `Đã áp dụng cho ${changed} slide. Hoàn tác để quay lại.` : "Mọi slide tự do đã có màu nền này.");
   };
 
-  /** Swaps the picture of the selected image: same id, same width and centre; the height follows the new picture. */
   const replaceImage = (picked: CanvasImage): boolean => {
     if (disabled || !selected || selected.type !== "IMAGE") return false;
-    const { asset_ref: _oldRef, photo_id: _oldPhoto, ...rest } = selected;
-    const ratio = picked.w > 0 && picked.h > 0 ? picked.w / picked.h : selected.w / selected.h;
-    const h = Math.max(8, Math.round(selected.w / ratio));
-    const source = picked.asset_ref ? { asset_ref: picked.asset_ref } : { photo_id: picked.photo_id };
-    const next: CanvasImage = { ...rest, ...source, alt_text: picked.alt_text, h, y: Math.round(selected.y + (selected.h - h) / 2) };
-    setCanvas(updateElement({ ...canvas, elements: canvas.elements.map((el) => (el.id === selected.id ? next : el)) }, selected.id, {}));
+    setCanvas(updateElement({ ...canvas, elements: canvas.elements.map((el) => (el.id === selected.id ? replacedImage(selected, picked) : el)) }, selected.id, {}));
     return true;
   };
 
@@ -283,11 +282,12 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               locked={locked.has(selected.id)}
               occurrenceId={occurrenceId}
               onReplaceImage={replaceImage}
+              density={density}
             />
           ) : selection.length > 1 ? (
-            <MultiSelectionBar count={selection.length} onAlign={commands.align} onDistribute={commands.distribute} onArrange={commands.arrange} />
+            <MultiSelectionBar count={selection.length} onAlign={commands.align} onDistribute={commands.distribute} onArrange={commands.arrange} density={density} />
           ) : (
-            <BackgroundBar color={canvas.background} applyAll={applyAll} onApplyAll={toggleApplyAll} onPick={pickBackground} />
+            <BackgroundBar color={canvas.background} onApplyAll={onBackgroundAll ? applyBackgroundToAll : undefined} onPick={pickBackground} density={density} />
           )}
         </div>
         <div className="cvs-workwrap">
@@ -338,13 +338,14 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               )}
             </div>
           </div>
-          <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
         </div>
         <div className="cvs-foot">
           <label className="cvs-shell__title">
             <span>Tên slide</span>
             <input type="text" maxLength={200} value={slide.title} placeholder="Đặt tên để dễ tìm trong danh sách" disabled={disabled} onChange={(event) => onChange({ title: event.target.value }, `${slide.slide_id}:title`)} />
           </label>
+          {/* Below the slide, never over it: a message must not hide content or catch clicks. */}
+          <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
           <div className="cvs-hintrow">
             <button ref={keysBtnRef} type="button" className="cvs-keys-btn" aria-label="Phím tắt" title="Phím tắt" onKeyDown={(event) => { if (event.key === "Escape" && showKeys) { event.stopPropagation(); closeKeys(); } }} aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>
               <Icon name="keyboard" size={18} /><span aria-hidden="true">Phím tắt</span>
