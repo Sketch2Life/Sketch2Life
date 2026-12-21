@@ -2,10 +2,12 @@ import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
+import { Transformer } from "react-konva";
 const imageHook = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => imageHook.value }));
 
-import { CanvasStage } from "../CanvasStage";
+import { CanvasStage, redrawStage } from "../CanvasStage";
+import { resetFontsLoadedForTests } from "../useFontsReady";
 import type { CanvasBlock } from "../canvasTypes";
 
 const base = { x: 100, y: 50, w: 200, h: 100, rotation: 30 };
@@ -166,15 +168,29 @@ describe("CanvasStage fonts", () => {
     expect(container.querySelector('[data-konva="Text"]')!.getAttribute("data-lineheight")).toBe("1.25");
   });
 
-  it("canvas redraws once after fonts are ready", async () => {
+  it("canvas redraws once after fonts are ready: same Stage node, Transformer child kept", async () => {
+    resetFontsLoadedForTests();
     const resolvers: Array<() => void> = [];
     const load = vi.fn((_font: string, _text?: string) => new Promise<unknown[]>((r) => { resolvers.push(() => r([])); }));
     Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
-    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
-    const before = container.querySelector('[data-konva="Stage"]');
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} selectedId="t1"><Transformer /></CanvasStage>);
+    const stage = container.querySelector('[data-konva="Stage"]');
+    const transformer = container.querySelector('[data-konva="Transformer"]');
+    expect(transformer).not.toBeNull();
     await act(async () => { resolvers.forEach((r) => r()); });
-    const after = container.querySelector('[data-konva="Stage"]');
-    expect(after).not.toBe(before);
+    expect(container.querySelector('[data-konva="Stage"]')).toBe(stage);
+    expect(container.querySelector('[data-konva="Transformer"]')).toBe(transformer);
+    expect(container.querySelectorAll('[data-konva="Stage"]')).toHaveLength(1);
+    resetFontsLoadedForTests();
     Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
+  });
+
+  it("redrawStage re-measures text and batch-draws once", () => {
+    const setTextData = vi.fn();
+    const batchDraw = vi.fn();
+    redrawStage({ find: () => [{ _setTextData: setTextData }, { _setTextData: setTextData }], batchDraw });
+    expect(setTextData).toHaveBeenCalledTimes(2);
+    expect(batchDraw).toHaveBeenCalledTimes(1);
+    expect(() => redrawStage(null)).not.toThrow();
   });
 });

@@ -1,6 +1,6 @@
-import { Component, type ReactNode } from "react";
+import type Konva from "konva";
+import { Component, useEffect, useRef, type ReactNode } from "react";
 import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text } from "react-konva";
-import "./canvasFontFaces";
 import { CANVAS_LINE_HEIGHT, FONT_STACK } from "./canvasFonts";
 import { useFontsReady } from "./useFontsReady";
 import { STAGE_H, STAGE_W } from "./canvasTypes";
@@ -106,9 +106,23 @@ function Body({ el, occurrenceId }: { el: CanvasElement; occurrenceId: string })
   }
 }
 
+export interface RedrawableStage {
+  find?: (selector: string) => ArrayLike<{ _setTextData?: () => void }>;
+  batchDraw: () => void;
+}
+
+/** Re-measures text (wrapping used the fallback face) and repaints, without touching the node tree. */
+export function redrawStage(stage: RedrawableStage | null | undefined): void {
+  if (!stage) return;
+  try { Array.from(stage.find?.("Text") ?? []).forEach((node) => node._setTextData?.()); } catch { /* repaint anyway */ }
+  stage.batchDraw();
+}
+
 /** Read-only drawing of a canvas slide. Rotation turns about the element's centre. */
 export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget }: CanvasStageProps) {
   const fontsReady = useFontsReady();
+  const stageRef = useRef<Konva.Stage | null>(null);
+  useEffect(() => { if (fontsReady > 0) redrawStage(stageRef.current as unknown as RedrawableStage | null); }, [fontsReady]);
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
   const all = (canvas.elements ?? []).map(safe);
@@ -117,7 +131,7 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
   const widgets = renderWidget ? all.filter(isOverlay) : [];
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden" }}>
-      <Stage key={`fonts-${fontsReady}`} width={width} height={height} scaleX={scale} scaleY={scale}>
+      <Stage ref={stageRef} width={width} height={height} scaleX={scale} scaleY={scale}>
         <Layer>
           <Rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={canvas.background} listening={false} />
           {drawn.map((el) => (
