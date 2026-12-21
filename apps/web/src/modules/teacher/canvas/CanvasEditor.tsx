@@ -85,7 +85,9 @@ export function CanvasEditor({
     return { ...canvas, elements: canvas.elements.map((e) => (preview[e.id] ? ({ ...e, ...clampBox(preview[e.id]) } as CanvasElement) : e)) };
   }, [canvas, preview]);
 
-  const commands = canvasCommands({ canvas, selectedIds, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock, slideKey });
+  // One context for every command path (keys, context menu): the same slide key keeps one clipboard offset run.
+  const commandContext = { canvas, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock, slideKey };
+  const commands = canvasCommands({ ...commandContext, selectedIds });
   const { selection, movable } = commands;
   const multi = movable.length > 1;
   const single = selection.length === 1 ? canvas.elements.find((e) => e.id === selection[0]) ?? null : null;
@@ -335,7 +337,7 @@ export function CanvasEditor({
     rootRef.current?.focus({ preventScroll: true });
   };
   useEffect(() => { if (menu) menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [menu]);
-  const menuCommands = menu ? canvasCommands({ canvas, selectedIds: menu.ids, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock }) : null;
+  const menuCommands = menu ? canvasCommands({ ...commandContext, selectedIds: menu.ids }) : null;
   const menuItems = menuCommands ? [
     { label: "Sao chép", run: menuCommands.copy, off: menu!.ids.length === 0 },
     { label: "Dán", run: menuCommands.paste, off: !hasClipboard() },

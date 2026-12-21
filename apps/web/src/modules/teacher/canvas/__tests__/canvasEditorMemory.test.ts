@@ -53,13 +53,17 @@ describe("canvasEditorMemory", () => {
     expect(readClipboard("s2")!.offset).toBe(16);
     notePasted("s2");
     expect(readClipboard("s2")!.offset).toBe(32);
+    // Back on s1 the run goes on from its own count, so it never lands on an earlier s1 paste.
+    expect(readClipboard("s1")!.offset).toBe(48);
   });
 
   it("wraps back before repeated copies would leave the 1280×720 stage", () => {
     copyToClipboard([{ ...rect("a"), x: 1000, w: 200, y: 0, h: 10 }], { source: "s1" });
     const offsets: number[] = [];
     for (let i = 0; i < 8; i++) { offsets.push(readClipboard("s1")!.offset); notePasted("s1"); }
-    expect(offsets).toEqual([16, 32, 48, 64, 80, 16, 32, 48]);
+    // Four steps fit (room is kept for the wrap shift); each wrap shifts the run by 4, so no offset repeats.
+    expect(offsets).toEqual([16, 32, 48, 64, 20, 36, 52, 68]);
+    expect(new Set(offsets).size).toBe(offsets.length);
     for (const o of offsets) expect(1000 + 200 + o).toBeLessThanOrEqual(1280);
   });
 });
