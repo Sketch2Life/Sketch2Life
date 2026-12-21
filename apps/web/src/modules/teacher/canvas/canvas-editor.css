@@ -98,6 +98,15 @@
   background: #fff; color: var(--cvs-text); font: inherit; font-size: 13px; cursor: pointer;
 }
 .cvs-bar__size { margin-left: 4px; }
+.cvs-bar__btn--text { padding: 0 12px; font-size: 13px; font-weight: 500; white-space: nowrap; }
+/* Narrower editors (Task 21 fix): labels go first, then the font list narrows; "tight" also moves controls into panels. */
+.cvs-bar--compact .cvs-bar__txt, .cvs-bar--tight .cvs-bar__txt,
+.cvs-bar--compact .cvs-bar__lbl, .cvs-bar--tight .cvs-bar__lbl { display: none; }
+.cvs-bar--compact .cvs-bar__select, .cvs-bar--tight .cvs-bar__select { min-width: 0; width: 104px; }
+.cvs-bar--tight .cvs-bar__sep { margin: 0 2px; }
+.cvs-pop__stack { display: grid; gap: 8px; justify-items: start; }
+/* The last panel of a bar opens leftwards, so it stays inside the editor. */
+.cvs-bar > .cvs-pop:last-child > .cvs-pop__panel { left: auto; right: 0; }
 .cvs-chip { display: inline-block; width: 20px; height: 20px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .2); }
 .cvs-chip--none, .cvs-swatch--none { background: linear-gradient(135deg, #fff 44%, #DC2626 44%, #DC2626 56%, #fff 56%); }
 .cvs-pop { position: relative; display: inline-flex; flex: none; }
@@ -112,9 +121,6 @@
 .cvs-swatch.is-on { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .2), 0 0 0 2px #fff, 0 0 0 4px var(--cvs-accent); }
 .cvs-swatches__custom { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-height: 36px; font-size: 13px; color: var(--cvs-muted); cursor: pointer; }
 .cvs-bar__color { width: 36px; height: 36px; padding: 2px; box-sizing: border-box; border: 1px solid var(--cvs-line); border-radius: 8px; background: #fff; cursor: pointer; }
-.cvs-check { display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 36px; margin-left: 4px; padding: 0 10px; border-radius: 8px; font-size: 13px; color: var(--cvs-text); white-space: nowrap; cursor: pointer; }
-.cvs-check:hover { background: var(--cvs-work); }
-.cvs-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--cvs-accent); cursor: pointer; }
 
 /* Workspace: the slide centred on grey, with a soft shadow; zoomed in, it scrolls. */
 .cvs-workwrap { position: relative; min-width: 0; }
@@ -124,12 +130,12 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .10);
 }
 .cvs-stagebox .cvs:focus-visible { outline: 2px solid var(--cvs-accent); outline-offset: 2px; }
+/* The notice sits in the bottom row, below the slide: it never hides content or catches clicks. */
 .cvs-notice {
-  position: absolute; z-index: 15; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 48px); margin: 0;
-  padding: 8px 14px; border: 1px solid #FED7AA; border-radius: 999px; background: #FFF7ED; color: #9A3412;
-  font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); pointer-events: none;
+  flex: 1 1 200px; min-width: 0; margin: 0; padding: 6px 12px; border: 1px solid #FED7AA; border-radius: 8px;
+  background: #FFF7ED; color: #9A3412; font-size: 13px; line-height: 18px;
 }
-.cvs-notice:empty { padding: 0; border: 0; box-shadow: none; }
+.cvs-notice:empty { flex: 0 0 0; padding: 0; border: 0; background: transparent; }
 .cvs-hint { margin: 0; font-size: 12px; color: var(--cvs-muted); }
 
 /* Floating mini bar near the selection. */
@@ -203,7 +209,6 @@ html[data-portal] .cvs-bar__hint,
 html[data-portal] .cvs-bar__lbl,
 html[data-portal] .cvs-shell__title,
 html[data-portal] .cvs-swatches__custom { color: #6B7280; }
-html[data-portal] .cvs-check { color: #1F2937; }
 html[data-portal] .cvs-bar__num,
 html[data-portal] .cvs-bar__select,
 html[data-portal] .cvs-shell__title input,

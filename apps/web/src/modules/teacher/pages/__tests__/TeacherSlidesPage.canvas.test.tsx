@@ -476,7 +476,7 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog", { name: "Phím tắt" })).toBeNull();
   });
-  it("Áp dụng cho mọi slide sets the background of every free slide in one undo step; block slides stay as they are (Task 21)", async () => {
+  it("Áp dụng màu này cho mọi slide sets every free slide's background in one undo step; block slides stay (Task 21)", async () => {
     const second = freeSlide([text("u1")], { slide_id: "slide-free-2", position: 3, title: "Trang hai" });
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide(), second]));
     const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide, freeSlide(), second]));
@@ -485,29 +485,48 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     chooseRailSlide(/Slide 2: Trang tự do/);
     await screen.findByRole("toolbar", { name: "Thêm vào slide" });
 
-    // Without the checkbox, only the current slide changes.
-    fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
-    fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
-    fireEvent.keyDown(screen.getByRole("group", { name: "Màu nền slide" }), { key: "Escape" });
-    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
-    expect(saveButton().disabled).toBe(true);
-
-    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
+    // A pick changes only the current slide (one step).
     fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
     fireEvent.click(screen.getByLabelText("Màu nền slide tím"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    // The explicit button copies it to the other free slide: ONE more step.
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toBe("Đã áp dụng cho 1 slide. Hoàn tác để quay lại.");
     fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
-    // Ticking applied white (already white: no step); the purple pick was ONE step for both free slides.
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(createRevision).toHaveBeenCalledTimes(1));
+    const ops = createRevision.mock.calls[0][2].operations;
+    expect(ops.map((op: { slide_id?: string }) => op.slide_id)).toEqual(["slide-free"]);
+  });
+
+  it("one Hoàn tác takes back a whole apply-to-all; Làm lại brings it back for every free slide (Task 21)", async () => {
+    const second = freeSlide([text("u1")], { slide_id: "slide-free-2", position: 3, title: "Trang hai" });
+    const third = freeSlide([text("v1")], { slide_id: "slide-free-3", position: 4, title: "Trang ba" });
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide(), second, third]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide, freeSlide(), second, third]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
+    fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toBe("Đã áp dụng cho 2 slide. Hoàn tác để quay lại.");
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ })); // the apply-to-all
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ })); // the pick
     expect(saveButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Làm lại/ }));
     fireEvent.click(screen.getByRole("button", { name: /Làm lại/ }));
     fireEvent.click(saveButton());
     await waitFor(() => expect(createRevision).toHaveBeenCalled());
     const ops = createRevision.mock.calls[0][2].operations;
-    expect(ops).toHaveLength(2);
+    expect(ops).toHaveLength(3);
     for (const op of ops) {
       if (op.op !== "SET_SLIDE_CONTENT") throw new Error(`unexpected ${op.op}`);
-      expect((op.blocks?.[0] as CanvasBlock).background).toBe("#7C3AED");
+      expect((op.blocks?.[0] as CanvasBlock).background).toBe("#FACC15");
     }
-    expect(ops.map((op: { slide_id?: string }) => op.slide_id).sort()).toEqual(["slide-free", "slide-free-2"]);
+    expect(ops.map((op: { slide_id?: string }) => op.slide_id).sort()).toEqual(["slide-free", "slide-free-2", "slide-free-3"]);
   });
 
   it("the editor rail's Bài có sẵn opens the lesson-deck dialog (Task 21)", async () => {

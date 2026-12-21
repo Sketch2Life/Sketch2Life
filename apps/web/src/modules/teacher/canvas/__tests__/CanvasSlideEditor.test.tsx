@@ -16,9 +16,9 @@ vi.mock("react-konva", () => {
 });
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
 
-import { CanvasSlideEditor, type CanvasSlide } from "../CanvasSlideEditor";
+import { CanvasSlideEditor, replacedImage, type CanvasSlide } from "../CanvasSlideEditor";
 import { clearEditorMemory } from "../canvasEditorMemory";
-import type { CanvasBlock, CanvasElement } from "../canvasTypes";
+import type { CanvasBlock, CanvasElement, CanvasImage } from "../canvasTypes";
 
 const text = (id: string, x = 100): CanvasElement => ({ id, type: "TEXT", x, y: 100, w: 200, h: 80, rotation: 0, text: "Chào", font: "SANS", font_size: 40, bold: false, italic: false, align: "left", color: "#1F2937" });
 const shape: CanvasElement = { id: "s1", type: "SHAPE", shape: "RECT", x: 700, y: 400, w: 100, h: 100, rotation: 0, fill: "#CCCCCC", stroke: "none", stroke_width: 0, radius: 0 };
@@ -26,7 +26,7 @@ const slideWith = (elements: CanvasElement[], background = "#FFFFFF"): CanvasSli
 
 function mount(slide = slideWith([text("t1"), text("t2", 600), shape]), extra: Record<string, unknown> = {}) {
   const onChange = vi.fn();
-  const onBackgroundAll = vi.fn();
+  const onBackgroundAll = vi.fn((_color: string) => 2);
   const onOpenDecks = vi.fn();
   const utils = render(<CanvasSlideEditor slide={slide} occurrenceId="o" onChange={onChange} onBackgroundAll={onBackgroundAll} onOpenDecks={onOpenDecks} {...extra} />);
   return { ...utils, onChange, onBackgroundAll, onOpenDecks };
@@ -90,25 +90,70 @@ describe("CanvasSlideEditor: slide background (Task 21)", () => {
     expect(patch.blocks[0].elements).toHaveLength(3);
   });
 
-  it("with Áp dụng cho mọi slide ticked, ticking applies the current colour and a new colour goes to every free slide", () => {
+  it("Áp dụng màu này cho mọi slide is one explicit action that says how many slides changed", () => {
     const { onChange, onBackgroundAll } = mount(slideWith([text("t1")], "#EEE8FD"));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
-    expect(onBackgroundAll).toHaveBeenLastCalledWith("#EEE8FD");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    // Picking a colour never spreads it: only this slide.
     fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
     fireEvent.click(screen.getByLabelText("Màu nền slide xanh dương"));
-    expect(onBackgroundAll).toHaveBeenLastCalledWith("#2563EB");
-    fireEvent.change(screen.getByLabelText("Chọn màu nền slide khác"), { target: { value: "#123456" } });
-    expect(onBackgroundAll).toHaveBeenLastCalledWith("#123456", "bg");
-    expect(onChange).not.toHaveBeenCalled();
+    expect(onBackgroundAll).not.toHaveBeenCalled();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
+    expect(onBackgroundAll).toHaveBeenCalledWith("#EEE8FD");
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toBe("Đã áp dụng cho 2 slide. Hoàn tác để quay lại.");
+    onBackgroundAll.mockReturnValueOnce(0);
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
+    expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toBe("Mọi slide tự do đã có màu nền này.");
   });
 
   it("a busy editor changes no background", () => {
     const { onChange, onBackgroundAll } = mount(undefined, { disabled: true });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Áp dụng màu này cho mọi slide" }));
     fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
     fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
     expect(onChange).not.toHaveBeenCalled();
     expect(onBackgroundAll).not.toHaveBeenCalled();
+  });
+
+  it("the notice sits in the bottom row, outside the slide box", () => {
+    mount();
+    const status = screen.getByRole("status", { name: "Thông báo trang tự do" });
+    expect(status.closest(".cvs-foot")).toBeTruthy();
+    expect(status.closest(".cvs-stagebox")).toBeNull();
+  });
+
+  it("Escape with a colour panel open closes the panel and keeps the element selected", () => {
+    mount();
+    click("t1");
+    fireEvent.click(screen.getByRole("button", { name: "Màu chữ" }));
+    expect(screen.getByRole("group", { name: "Màu chữ" })).toBeTruthy();
+    fireEvent.keyDown(document.querySelector(".cvs") as HTMLElement, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Màu chữ" })).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" })).toBeTruthy();
+    // A second Escape, with no panel open, deselects as before.
+    fireEvent.keyDown(document.querySelector(".cvs") as HTMLElement, { key: "Escape" });
+    expect(screen.getByRole("toolbar", { name: "Chỉnh nền slide" })).toBeTruthy();
+  });
+});
+
+describe("replacedImage (Task 21)", () => {
+  const old: CanvasImage = { id: "i1", type: "IMAGE", x: 100, y: 100, w: 400, h: 200, rotation: 15, asset_ref: "upl_old", alt_text: "Cũ" };
+  const picked = (source: Partial<CanvasImage>, w = 300, h = 300): CanvasImage => ({ id: "new", type: "IMAGE", x: 0, y: 0, w, h, rotation: 0, alt_text: "Mới", ...source });
+
+  it("keeps id, x, width, rotation and centre; the height follows the new picture", () => {
+    const next = replacedImage(old, picked({ asset_ref: "upl_new" }));
+    expect(next).toMatchObject({ id: "i1", x: 100, w: 400, h: 400, rotation: 15, asset_ref: "upl_new", alt_text: "Mới" });
+    expect(next.y + next.h / 2).toBe(old.y + old.h / 2);
+  });
+
+  it("sets exactly one of asset_ref or photo_id", () => {
+    const photo = replacedImage(old, picked({ photo_id: "ill_cat" }, 400, 100));
+    expect(photo.photo_id).toBe("ill_cat");
+    expect("asset_ref" in photo).toBe(false);
+    expect(photo.h).toBe(100);
+    const upload = replacedImage({ ...photo }, picked({ asset_ref: "upl_2" }));
+    expect(upload.asset_ref).toBe("upl_2");
+    expect("photo_id" in upload).toBe(false);
   });
 });
 
@@ -155,7 +200,34 @@ describe("CanvasSlideEditor: zoom (Task 21)", () => {
   });
 });
 
+describe("CanvasSlideEditor: zoom keys (Task 21)", () => {
+  it("Ctrl+= zooms in, Ctrl+- zooms out, Ctrl+0 fits; not while typing in a field", () => {
+    mount();
+    const root = document.querySelector(".cvs") as HTMLElement;
+    fireEvent.keyDown(root, { key: "=", ctrlKey: true });
+    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    fireEvent.keyDown(root, { key: "=", ctrlKey: true });
+    expect(lastStage().scaleX).toBeCloseTo(0.7);
+    fireEvent.keyDown(root, { key: "-", ctrlKey: true });
+    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    fireEvent.keyDown(root, { key: "0", ctrlKey: true });
+    expect(lastStage().scaleX).toBeCloseTo(0.5625);
+    fireEvent.keyDown(screen.getByLabelText("Tên slide"), { key: "=", ctrlKey: true });
+    expect(lastStage().scaleX).toBeCloseTo(0.5625);
+  });
+});
+
 describe("CanvasSlideEditor: floating mini bar (Task 21)", () => {
+  it("follows the zoom: at 100% it sits above the selection's centre, clear of the rotate handle", () => {
+    mount();
+    for (let i = 0; i < 5; i += 1) fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
+    expect(lastStage().scaleX).toBeCloseTo(1);
+    click("s1"); // x 700..800, y 400
+    const mini = screen.getByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement;
+    expect(parseFloat(mini.style.left)).toBe(750);
+    expect(parseFloat(mini.style.top)).toBe(400 - 56 - 46 - 10);
+  });
+
   it("shows Nhân đôi, Khóa and Xóa above a selection and acts on it", () => {
     const { onChange } = mount();
     expect(screen.queryByRole("toolbar", { name: "Thao tác nhanh" })).toBeNull();
