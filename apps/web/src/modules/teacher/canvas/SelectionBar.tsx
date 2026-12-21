@@ -1,25 +1,33 @@
 import "./canvas-editor.css";
-import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Icon, type IconName } from "./canvasIcons";
 import type { AlignMode, ArrangeMove, reorder } from "./canvasModel";
-import { LOCK_HINT, type CanvasAlign, type CanvasElement, type CanvasFont } from "./canvasTypes";
+import { LOCK_HINT, type CanvasAlign, type CanvasElement, type CanvasFont, type CanvasImage } from "./canvasTypes";
+import { ImagePicker } from "./ImagePicker";
+
+/*
+ * FEAT-120 Task 21: the contextual top bar. The editor keeps ONE bar of fixed height; what is inside swaps with the
+ * selection (nothing: slide background; one text / shape / picture / video or material; several). Duplicate, lock
+ * and delete live in the floating MiniBar next to the selection, not here.
+ */
 
 export interface SelectionBarProps {
   element: CanvasElement;
   /**
    * Called once per discrete edit. `mergeKey` is set only for edits that fire continuously (the custom colour
-   * picker while dragging): the caller (Task 12) should coalesce undo steps sharing a key, e.g. `style:<id>`.
+   * picker while dragging): the caller should coalesce undo steps sharing a key, e.g. `style:<id>`.
    * Number fields commit once, on blur or Enter, so they pass no key.
    */
   onPatch: (patch: Partial<CanvasElement>, mergeKey?: string) => void;
   onReorder: (to: Parameters<typeof reorder>[2]) => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
   /** Lines the element up with the page (Task 20). */
   onAlign?: (mode: AlignMode) => void;
-  /** Editor-only lock for this editing session; there is no server field. */
+  /** Editor-only lock: a locked element is not moved by align. */
   locked?: boolean;
-  onToggleLock?: () => void;
+  /** Picture replacement: the editor keeps the id and the box (Task 21). */
+  occurrenceId?: string;
+  onReplaceImage?: (picked: CanvasImage) => boolean;
 }
 
 const PRESETS: { name: string; value: string }[] = [
@@ -39,11 +47,27 @@ const FONTS: { value: CanvasFont; label: string }[] = [
   { value: "SERIF", label: "Có chân" },
 ];
 
-const ALIGNS: { value: CanvasAlign; label: string; glyph: string }[] = [
-  { value: "left", label: "Căn trái", glyph: "⇤" },
-  { value: "center", label: "Căn giữa", glyph: "↔" },
-  { value: "right", label: "Căn phải", glyph: "⇥" },
+const ALIGNS: { value: CanvasAlign; label: string; icon: IconName }[] = [
+  { value: "left", label: "Căn trái", icon: "alignLeft" },
+  { value: "center", label: "Căn giữa", icon: "alignCenter" },
+  { value: "right", label: "Căn phải", icon: "alignRight" },
 ];
+
+const LAYOUT: { mode: AlignMode; label: string; icon: IconName }[] = [
+  { mode: "left", label: "Căn mép trái", icon: "edgeLeft" },
+  { mode: "centerX", label: "Căn giữa ngang", icon: "centerX" },
+  { mode: "right", label: "Căn mép phải", icon: "edgeRight" },
+  { mode: "top", label: "Căn mép trên", icon: "edgeTop" },
+  { mode: "centerY", label: "Căn giữa dọc", icon: "centerY" },
+  { mode: "bottom", label: "Căn mép dưới", icon: "edgeBottom" },
+];
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+/** Buttons must not take focus from the text being edited; inputs and the select must. */
+const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
+/** Native colour inputs give lowercase #rrggbb; the model stores #RRGGBB. */
+const upper = (value: string) => value.toUpperCase();
+const asHex = (value: string, fallback: string) => (/^#[0-9A-Fa-f]{6}$/.test(value) ? upper(value) : fallback);
 
 /** Number field with a local draft: typing is free, the clamped value commits on blur or Enter; empty or invalid reverts. */
 function NumField({ label, value, min, max, onCommit }: { label: string; value: number; min: number; max: number; onCommit: (n: number) => void }) {
@@ -61,6 +85,7 @@ function NumField({ label, value, min, max, onCommit }: { label: string; value: 
       type="number"
       className="cvs-bar__num"
       aria-label={label}
+      title={label}
       min={min}
       max={max}
       value={draft}
@@ -71,20 +96,13 @@ function NumField({ label, value, min, max, onCommit }: { label: string; value: 
   );
 }
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
-/** Native colour inputs give lowercase #rrggbb; the model stores #RRGGBB. */
-/** Buttons must not take focus from the text being edited; inputs and the select must. */
-const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
-const upper = (value: string) => value.toUpperCase();
-const asHex = (value: string, fallback: string) => (/^#[0-9A-Fa-f]{6}$/.test(value) ? upper(value) : fallback);
-
 function Swatches({ kind, current, allowNone, noneLabel, onPick, mergeKey }: {
   kind: string; current: string; allowNone?: boolean; noneLabel?: string; onPick: (value: string, mergeKey?: string) => void; mergeKey?: string;
 }) {
   return (
-    <div className="cvs-bar__group" role="group" aria-label={kind}>
+    <div className="cvs-swatches" role="group" aria-label={kind}>
       {allowNone ? (
-        <button type="button" className={`cvs-swatch cvs-swatch--none${current === "none" ? " is-on" : ""}`} aria-label={noneLabel} aria-pressed={current === "none"} onMouseDown={keepFocus} onClick={() => onPick("none")} />
+        <button type="button" className={`cvs-swatch cvs-swatch--none${current === "none" ? " is-on" : ""}`} aria-label={noneLabel} title={noneLabel} aria-pressed={current === "none"} onMouseDown={keepFocus} onClick={() => onPick("none")} />
       ) : null}
       {PRESETS.map((p) => (
         <button
@@ -93,141 +111,264 @@ function Swatches({ kind, current, allowNone, noneLabel, onPick, mergeKey }: {
           className={`cvs-swatch${current.toUpperCase() === p.value ? " is-on" : ""}`}
           style={{ background: p.value }}
           aria-label={`${kind} ${p.name}`}
+          title={`${kind} ${p.name}`}
           aria-pressed={current.toUpperCase() === p.value}
           onMouseDown={keepFocus}
           onClick={() => onPick(p.value)}
         />
       ))}
-      <input
-        type="color"
-        className="cvs-bar__color"
-        aria-label={`Chọn ${kind.toLowerCase()} khác`}
-        value={current === "none" ? "#000000" : asHex(current, "#000000").toLowerCase()}
-        onChange={(event) => onPick(upper(event.target.value), mergeKey)}
-      />
+      <label className="cvs-swatches__custom">
+        <input
+          type="color"
+          className="cvs-bar__color"
+          aria-label={`Chọn ${kind.toLowerCase()} khác`}
+          value={current === "none" ? "#000000" : asHex(current, "#000000").toLowerCase()}
+          onChange={(event) => onPick(upper(event.target.value), mergeKey)}
+        />
+        <span aria-hidden="true">Màu khác</span>
+      </label>
     </div>
   );
 }
 
-function Btn({ label, on, onClick, children }: { label: string; on?: boolean; onClick: () => void; children: ReactNode }) {
+function Btn({ label, on, icon, onClick, children }: { label: string; on?: boolean; icon?: IconName; onClick: () => void; children?: ReactNode }) {
   return (
     <button type="button" className={`cvs-bar__btn${on ? " is-on" : ""}`} aria-label={label} title={label} aria-pressed={on === undefined ? undefined : on} onMouseDown={keepFocus} onClick={onClick}>
-      {children}
+      {icon ? <Icon name={icon} /> : children}
     </button>
   );
 }
 
-const LAYOUT: { mode: AlignMode; label: string; glyph: string }[] = [
-  { mode: "left", label: "Căn mép trái", glyph: "⫷" },
-  { mode: "centerX", label: "Căn giữa ngang", glyph: "⇹" },
-  { mode: "right", label: "Căn mép phải", glyph: "⫸" },
-  { mode: "top", label: "Căn mép trên", glyph: "⊤" },
-  { mode: "centerY", label: "Căn giữa dọc", glyph: "⇳" },
-  { mode: "bottom", label: "Căn mép dưới", glyph: "⊥" },
-];
+const Sep = () => <span className="cvs-bar__sep" aria-hidden="true" />;
+
+/** A bar button with a small panel under it. Escape or a pointerdown outside closes it; focus goes back to the button. */
+function Pop({ label, trigger, wide, children }: { label: string; trigger: ReactNode; wide?: boolean; children: ReactNode | ((close: () => void) => ReactNode) }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLSpanElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event: Event) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    // Swatches keep focus where it was (the text being edited), so Escape is heard on the document too.
+    const escape = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside, true); document.removeEventListener("keydown", escape); };
+  }, [open]);
+  const close = () => { setOpen(false); btnRef.current?.focus({ preventScroll: true }); };
+  return (
+    <span ref={rootRef} className="cvs-pop">
+      <button
+        ref={btnRef}
+        type="button"
+        className={`cvs-bar__btn cvs-bar__btn--pop${open ? " is-on" : ""}`}
+        aria-label={label}
+        title={label}
+        aria-haspopup="true"
+        aria-expanded={open}
+        onMouseDown={keepFocus}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {trigger}
+        <Icon name="chevron" size={14} />
+      </button>
+      {open ? (
+        <div className={`cvs-pop__panel${wide ? " cvs-pop__panel--wide" : ""}`} onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}>
+          {typeof children === "function" ? children(close) : children}
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
+const Chip = ({ color }: { color: string }) => (
+  <span className={`cvs-chip${color === "none" ? " cvs-chip--none" : ""}`} style={color === "none" ? undefined : { background: color }} aria-hidden="true" />
+);
+
+function ColourPop({ label, current, allowNone, noneLabel, mergeKey, onPick }: {
+  label: string; current: string; allowNone?: boolean; noneLabel?: string; mergeKey?: string; onPick: (value: string, mergeKey?: string) => void;
+}) {
+  return (
+    <Pop label={label} trigger={<Chip color={current} />}>
+      <Swatches kind={label} current={current} allowNone={allowNone} noneLabel={noneLabel} mergeKey={mergeKey} onPick={onPick} />
+    </Pop>
+  );
+}
 
 function AlignGroup({ label, onAlign }: { label: string; onAlign: (mode: AlignMode) => void }) {
   return (
     <div className="cvs-bar__group" role="group" aria-label={label}>
-      {LAYOUT.map((a) => <Btn key={a.mode} label={a.label} onClick={() => onAlign(a.mode)}>{a.glyph}</Btn>)}
+      {LAYOUT.map((a) => <Btn key={a.mode} label={a.label} icon={a.icon} onClick={() => onAlign(a.mode)} />)}
     </div>
   );
 }
 
-function LockBtn({ locked, onToggle }: { locked: boolean; onToggle: () => void }) {
+function PositionPop({ onAlign }: { onAlign: (mode: AlignMode) => void }) {
   return (
-    <button type="button" className={`cvs-bar__btn${locked ? " is-on" : ""}`} aria-label={locked ? "Mở khóa" : "Khóa"} title={LOCK_HINT} aria-pressed={locked} onMouseDown={keepFocus} onClick={onToggle}>
-      {locked ? "🔒" : "🔓"}
-    </button>
+    <Pop label="Vị trí trên trang" trigger={<><Icon name="position" /><span className="cvs-bar__txt">Vị trí</span></>}>
+      <AlignGroup label="Căn theo trang" onAlign={onAlign} />
+    </Pop>
   );
 }
 
-/** Floating toolbar for the selected canvas element. Every edit goes through onPatch, so the model keeps values in range. */
-export function SelectionBar({ element, onPatch, onReorder, onDuplicate, onDelete, onAlign, locked = false, onToggleLock }: SelectionBarProps) {
+function Arrange({ onReorder }: { onReorder: SelectionBarProps["onReorder"] }) {
+  return (
+    <div className="cvs-bar__group" role="group" aria-label="Lớp">
+      <Btn label="Lên lớp trên" icon="up" onClick={() => onReorder("FORWARD")} />
+      <Btn label="Xuống lớp dưới" icon="down" onClick={() => onReorder("BACKWARD")} />
+    </div>
+  );
+}
+
+/** One selected element. Every edit goes through onPatch, so the model keeps values in range. */
+export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = false, occurrenceId = "", onReplaceImage }: SelectionBarProps) {
   const patch = (p: Partial<CanvasElement>, mergeKey?: string) => (mergeKey ? onPatch(p, mergeKey) : onPatch(p));
+  const tail = (
+    <>
+      <Sep />
+      <Arrange onReorder={onReorder} />
+      {onAlign && !locked ? <PositionPop onAlign={onAlign} /> : null}
+    </>
+  );
   return (
     <div className="cvs-bar" role="toolbar" aria-label="Chỉnh phần tử đang chọn">
       {element.type === "TEXT" ? (
         <>
-          <div className="cvs-bar__group" role="group" aria-label="Chỉnh cỡ chữ">
-            <Btn label="Giảm cỡ chữ" onClick={() => patch({ font_size: clamp(element.font_size - 2, 8, 200) })}>−</Btn>
+          <select className="cvs-bar__select" aria-label="Chọn phông chữ" title="Phông chữ" value={element.font} onChange={(event) => patch({ font: event.target.value as CanvasFont })}>
+            {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
+          </select>
+          <div className="cvs-bar__group cvs-bar__size" role="group" aria-label="Chỉnh cỡ chữ">
+            <Btn label="Giảm cỡ chữ" icon="minus" onClick={() => patch({ font_size: clamp(element.font_size - 2, 8, 200) })} />
             <NumField label="Cỡ chữ" value={element.font_size} min={8} max={200} onCommit={(font_size) => patch({ font_size })} />
-            <Btn label="Tăng cỡ chữ" onClick={() => patch({ font_size: clamp(element.font_size + 2, 8, 200) })}>+</Btn>
+            <Btn label="Tăng cỡ chữ" icon="plus" onClick={() => patch({ font_size: clamp(element.font_size + 2, 8, 200) })} />
           </div>
-          <Swatches kind="Màu chữ" current={element.color} mergeKey={`style:${element.id}`} onPick={(color, key) => patch({ color }, key)} />
+          <ColourPop label="Màu chữ" current={element.color} mergeKey={`style:${element.id}`} onPick={(color, key) => patch({ color }, key)} />
+          <Sep />
           <div className="cvs-bar__group" role="group" aria-label="Kiểu chữ">
             <Btn label="Đậm" on={element.bold} onClick={() => patch({ bold: !element.bold })}><b>B</b></Btn>
             <Btn label="Nghiêng" on={element.italic} onClick={() => patch({ italic: !element.italic })}><i>I</i></Btn>
           </div>
           <div className="cvs-bar__group" role="group" aria-label="Căn lề">
             {ALIGNS.map((a) => (
-              <Btn key={a.value} label={a.label} on={element.align === a.value} onClick={() => patch({ align: a.value })}>{a.glyph}</Btn>
+              <Btn key={a.value} label={a.label} icon={a.icon} on={element.align === a.value} onClick={() => patch({ align: a.value })} />
             ))}
           </div>
-          <select className="cvs-bar__select" aria-label="Chọn phông chữ" value={element.font} onChange={(event) => patch({ font: event.target.value as CanvasFont })}>
-            {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-          </select>
+          {tail}
         </>
       ) : null}
       {element.type === "SHAPE" ? (
         <>
-          <Swatches kind="Màu nền" current={element.fill} allowNone noneLabel="Không có màu nền" mergeKey={`style:${element.id}`} onPick={(fill, key) => patch({ fill }, key)} />
-          <Swatches kind="Màu viền" current={element.stroke} allowNone noneLabel="Không có viền" mergeKey={`style:${element.id}`} onPick={(stroke, key) => patch({ stroke }, key)} />
-          <label className="cvs-bar__group">
-            <span>Viền</span>
+          <ColourPop label="Màu nền" current={element.fill} allowNone noneLabel="Không có màu nền" mergeKey={`style:${element.id}`} onPick={(fill, key) => patch({ fill }, key)} />
+          <ColourPop label="Màu viền" current={element.stroke} allowNone noneLabel="Không có viền" mergeKey={`style:${element.id}`} onPick={(stroke, key) => patch({ stroke }, key)} />
+          <span className="cvs-bar__field">
+            <span className="cvs-bar__lbl" aria-hidden="true">Viền</span>
             <NumField label="Độ dày viền" value={element.stroke_width} min={0} max={24} onCommit={(stroke_width) => patch({ stroke_width })} />
-          </label>
+          </span>
+          {element.shape === "RECT" ? (
+            <span className="cvs-bar__field">
+              <span className="cvs-bar__lbl" aria-hidden="true">Bo góc</span>
+              <NumField label="Bo góc" value={element.radius} min={0} max={200} onCommit={(radius) => patch({ radius })} />
+            </span>
+          ) : null}
+          {tail}
+        </>
+      ) : null}
+      {element.type === "IMAGE" ? (
+        <>
+          {onReplaceImage ? (
+            <Pop label="Thay ảnh" wide trigger={<><Icon name="replace" /><span className="cvs-bar__txt">Thay ảnh</span></>}>
+              {(close) => <ImagePicker occurrenceId={occurrenceId} onPick={(picked) => { const ok = picked.type === "IMAGE" && onReplaceImage(picked); if (ok) close(); return ok; }} />}
+            </Pop>
+          ) : null}
+          {tail}
         </>
       ) : null}
       {/* Known v1 deviation: widgets and video are HTML over the canvas, so stacking order cannot put anything above them. */}
-      {element.type === "VIDEO" || element.type === "WIDGET" ? <span className="cvs-bar__hint">Học liệu và video luôn nằm trên cùng.</span> : null}
-      {onAlign && !locked ? <AlignGroup label="Căn theo trang" onAlign={onAlign} /> : null}
-      <div className="cvs-bar__group">
-        <Btn label="Lên lớp trên" onClick={() => onReorder("FORWARD")}>↑</Btn>
-        <Btn label="Xuống lớp dưới" onClick={() => onReorder("BACKWARD")}>↓</Btn>
-        <Btn label="Nhân bản" onClick={onDuplicate}>⧉</Btn>
-        <Btn label="Xóa" onClick={onDelete}>🗑</Btn>
-        {onToggleLock ? <LockBtn locked={locked} onToggle={onToggleLock} /> : null}
-      </div>
+      {element.type === "VIDEO" || element.type === "WIDGET" ? (
+        <>
+          <span className="cvs-bar__hint">Học liệu và video luôn nằm trên cùng.</span>
+          {onAlign && !locked ? <><Sep /><PositionPop onAlign={onAlign} /></> : null}
+        </>
+      ) : null}
     </div>
   );
 }
 
 export interface MultiSelectionBarProps {
   count: number;
-  /** Every selected element is locked. */
-  locked: boolean;
   onAlign: (mode: AlignMode) => void;
   onDistribute: (axis: "x" | "y") => void;
   onArrange: (move: ArrangeMove) => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onToggleLock: () => void;
 }
 
-/** Toolbar for two or more selected elements: align to the selection, distribute (three or more), stacking, copy, delete, lock. */
-export function MultiSelectionBar({ count, locked, onAlign, onDistribute, onArrange, onDuplicate, onDelete, onToggleLock }: MultiSelectionBarProps) {
+/** Two or more selected elements: align to the selection, distribute (three or more), stacking. */
+export function MultiSelectionBar({ count, onAlign, onDistribute, onArrange }: MultiSelectionBarProps) {
   return (
     <div className="cvs-bar" role="toolbar" aria-label={`Chỉnh ${count} phần tử đang chọn`}>
-      <span className="cvs-bar__hint">Đã chọn {count} phần tử</span>
+      <span className="cvs-bar__hint">Đã chọn {count}</span>
+      <Sep />
       <AlignGroup label="Căn theo vùng chọn" onAlign={onAlign} />
       {count >= 3 ? (
-        <div className="cvs-bar__group" role="group" aria-label="Giãn đều">
-          <Btn label="Giãn đều ngang" onClick={() => onDistribute("x")}>⇔</Btn>
-          <Btn label="Giãn đều dọc" onClick={() => onDistribute("y")}>⇕</Btn>
-        </div>
+        <>
+          <Sep />
+          <div className="cvs-bar__group" role="group" aria-label="Giãn đều">
+            <Btn label="Giãn đều ngang" icon="spreadX" onClick={() => onDistribute("x")} />
+            <Btn label="Giãn đều dọc" icon="spreadY" onClick={() => onDistribute("y")} />
+          </div>
+        </>
       ) : null}
+      <Sep />
       <div className="cvs-bar__group" role="group" aria-label="Lớp">
-        <Btn label="Lên trên cùng" onClick={() => onArrange("front")}>⤒</Btn>
-        <Btn label="Lên lớp trên" onClick={() => onArrange("forward")}>↑</Btn>
-        <Btn label="Xuống lớp dưới" onClick={() => onArrange("backward")}>↓</Btn>
-        <Btn label="Xuống dưới cùng" onClick={() => onArrange("back")}>⤓</Btn>
+        <Btn label="Lên trên cùng" icon="top" onClick={() => onArrange("front")} />
+        <Btn label="Lên lớp trên" icon="up" onClick={() => onArrange("forward")} />
+        <Btn label="Xuống lớp dưới" icon="down" onClick={() => onArrange("backward")} />
+        <Btn label="Xuống dưới cùng" icon="bottom" onClick={() => onArrange("back")} />
       </div>
-      <div className="cvs-bar__group">
-        <Btn label="Nhân bản" onClick={onDuplicate}>⧉</Btn>
-        <Btn label="Xóa" onClick={onDelete}>🗑</Btn>
-        <LockBtn locked={locked} onToggle={onToggleLock} />
-      </div>
+    </div>
+  );
+}
+
+export interface BackgroundBarProps {
+  color: string;
+  applyAll: boolean;
+  onApplyAll: (on: boolean) => void;
+  /** A continuous custom-colour drag passes the merge key "bg". */
+  onPick: (color: string, mergeKey?: string) => void;
+}
+
+/** Nothing selected: the slide's background colour, and whether it goes to every free slide. */
+export function BackgroundBar({ color, applyAll, onApplyAll, onPick }: BackgroundBarProps) {
+  return (
+    <div className="cvs-bar" role="toolbar" aria-label="Chỉnh nền slide">
+      <span className="cvs-bar__lbl">Nền slide</span>
+      <ColourPop label="Màu nền slide" current={color} mergeKey="bg" onPick={onPick} />
+      <label className="cvs-check">
+        <input type="checkbox" checked={applyAll} onChange={(event) => onApplyAll(event.target.checked)} />
+        <span>Áp dụng cho mọi slide</span>
+      </label>
+      <span className="cvs-bar__hint cvs-bar__push">Bấm vào một phần tử để chỉnh</span>
+    </div>
+  );
+}
+
+export interface MiniBarProps {
+  /** Every selected element is locked. */
+  locked: boolean;
+  onDuplicate: () => void;
+  onToggleLock: () => void;
+  onDelete: () => void;
+  style?: CSSProperties;
+}
+
+/** The small floating bar next to the selection: duplicate, lock, delete. */
+export function MiniBar({ locked, onDuplicate, onToggleLock, onDelete, style }: MiniBarProps) {
+  return (
+    <div className="cvs-mini" role="toolbar" aria-label="Thao tác nhanh" style={style}>
+      <Btn label="Nhân đôi" icon="copy" onClick={onDuplicate} />
+      <button type="button" className={`cvs-bar__btn${locked ? " is-on" : ""}`} aria-label={locked ? "Mở khóa" : "Khóa"} title={LOCK_HINT} aria-pressed={locked} onMouseDown={keepFocus} onClick={onToggleLock}>
+        <Icon name={locked ? "lock" : "unlock"} />
+      </button>
+      <Btn label="Xóa" icon="trash" onClick={onDelete} />
     </div>
   );
 }

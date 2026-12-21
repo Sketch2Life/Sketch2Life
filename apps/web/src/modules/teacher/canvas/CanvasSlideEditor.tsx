@@ -1,13 +1,14 @@
 import "./canvas-editor.css";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import type { SlideBlock } from "../../../shared/slides/slideBlocks";
 import { CanvasEditor } from "./CanvasEditor";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
 import { canvasCommands } from "./canvasCommands";
 import { lockedIds, setLocked } from "./canvasEditorMemory";
-import { addElement, canPasteInto, pruneSelection, reorder, updateElement } from "./canvasModel";
-import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasText } from "./canvasTypes";
-import { MultiSelectionBar, SelectionBar } from "./SelectionBar";
+import { Icon } from "./canvasIcons";
+import { addElement, canPasteInto, pruneSelection, reorder, selectionBounds, updateElement } from "./canvasModel";
+import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasImage, type CanvasText } from "./canvasTypes";
+import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar } from "./SelectionBar";
 import { TextOverlay } from "./TextOverlay";
 import { ToolRail } from "./ToolRail";
 import { WidgetBody } from "./WidgetLayer";
@@ -21,6 +22,22 @@ export interface CanvasSlide { slide_id: string; title: string; layout?: string 
 export type CanvasSlidePatch = { title?: string; blocks?: SlideBlock[] };
 
 const EMPTY: CanvasBlock = { type: "CANVAS", background: "#FFFFFF", elements: [] };
+
+/* Zoom (Task 21): "fit" by default; buttons, Ctrl+wheel and Ctrl+= / Ctrl+- / Ctrl+0 move in 10% steps, 50% to 200%. */
+const ZOOM_MIN = 50;
+const ZOOM_MAX = 200;
+const ZOOM_STEP = 10;
+/** Grey workspace padding around the slide, in screen px. */
+const WORK_PAD = 24;
+/** Floating mini bar: three 36px buttons, 4px padding and gaps. */
+const MINI_W = 3 * 36 + 2 * 4 + 2 * 2 + 2;
+const MINI_H = 46;
+const MINI_GAP = 10;
+/** Konva's rotate handle sits 50px above the Transformer box: the bar goes above it, never on it. */
+const ROTATE_HANDLE = 50 + 6;
+const zoomInFrom = (pct: number) => Math.min(ZOOM_MAX, Math.floor(pct / ZOOM_STEP) * ZOOM_STEP + ZOOM_STEP);
+const zoomOutFrom = (pct: number) => Math.max(ZOOM_MIN, Math.ceil(pct / ZOOM_STEP) * ZOOM_STEP - ZOOM_STEP);
+const isField = (el: EventTarget | null) => el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
 /** At most ten rows (Task 20). */
 const SHORTCUTS: [string, string][] = [
@@ -74,14 +91,30 @@ export interface CanvasSlideEditorProps {
   disabled?: boolean;
   /** One edit. A merge key (already scoped to this slide) folds a run of edits into one undo step. */
   onChange: (patch: CanvasSlidePatch, mergeKey?: string) => void;
+  /**
+   * "Áp dụng cho mọi slide": the page sets this background on every FREE slide as ONE history step. A continuous
+   * custom-colour drag passes the merge key "bg" so the page can fold it.
+   */
+  onBackgroundAll?: (color: string, mergeKey?: string) => void;
+  /** The rail's "Bài có sẵn": the page opens its lesson-deck dialog. */
+  onOpenDecks?: () => void;
 }
 
-/** Tool rail + canvas + text overlay + selection bar for one free slide. Every edit goes through the page history. */
-export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disabled, onChange }: CanvasSlideEditorProps) {
+/**
+ * One free slide, laid out like a minimal Canva: a narrow tool rail on the left, ONE contextual bar on top, the slide
+ * centred on a grey workspace (zoomable), a floating mini bar near the selection, and slide name, shortcuts and zoom
+ * along the bottom. Every edit goes through the page history.
+ */
+export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disabled, onChange, onBackgroundAll, onOpenDecks }: CanvasSlideEditorProps) {
   const canvas = canvasOf(slide) ?? EMPTY;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [, setLockVersion] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
+  const [applyAll, setApplyAll] = useState(false);
+  /** Percent, or null for "fit". */
+  const [zoom, setZoom] = useState<number | null>(null);
+  /** A pointer is down on the slide (dragging, resizing): the mini bar steps aside. */
+  const [pointing, setPointing] = useState(false);
   const keysRef = useRef<HTMLDivElement>(null);
   const keysBtnRef = useRef<HTMLButtonElement>(null);
   // The shortcut list takes focus when it opens; Escape or any pointerdown outside it closes it.
@@ -98,11 +131,38 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const closeKeys = () => { setShowKeys(false); keysBtnRef.current?.focus({ preventScroll: true }); };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+  const workRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const size = useBoxSize(wrapRef);
-  const width = Math.max(240, Math.floor(size.w || 720));
+  const size = useBoxSize(mainRef);
+  const fitWidth = Math.max(240, Math.floor(size.w ? size.w - 2 * WORK_PAD : 720));
+  const width = zoom === null ? fitWidth : Math.round((STAGE_W * zoom) / 100);
+  const height = (width * STAGE_H) / STAGE_W;
   const scale = width / STAGE_W;
+  const pct = Math.round(scale * 100);
+  const pctRef = useRef(pct);
+  pctRef.current = pct;
+
+  // Ctrl+wheel zooms the slide, not the page: React's wheel listener is passive, so this one is added by hand.
+  useEffect(() => {
+    const el = workRef.current;
+    if (!el) return undefined;
+    const wheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      if (event.deltaY === 0) return;
+      setZoom(event.deltaY < 0 ? zoomInFrom(pctRef.current) : zoomOutFrom(pctRef.current));
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => el.removeEventListener("wheel", wheel);
+  }, []);
+  useEffect(() => {
+    if (!pointing) return undefined;
+    const up = () => setPointing(false);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  }, [pointing]);
 
   const full = canvas.elements.length >= MAX_ELEMENTS;
   // Ids of elements that vanished (undo, delete) drop out of the selection.
@@ -152,103 +212,169 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   });
   const remove = () => { setEditingId(null); commands.remove(); };
 
+  /* ---------- Background (this slide, or every free slide) ---------- */
+
+  const pickBackground = (color: string, mergeKey?: string) => {
+    if (disabled) return;
+    if (applyAll && onBackgroundAll) {
+      if (mergeKey) onBackgroundAll(color, mergeKey); else onBackgroundAll(color);
+      return;
+    }
+    if (color !== canvas.background) setCanvas({ ...canvas, background: color }, mergeKey);
+  };
+  const toggleApplyAll = (on: boolean) => {
+    if (disabled) return;
+    setApplyAll(on);
+    // Ticking it applies this slide's colour everywhere at once (one step; none when nothing changes).
+    if (on) onBackgroundAll?.(canvas.background);
+  };
+
+  /** Swaps the picture of the selected image: same id, same width and centre; the height follows the new picture. */
+  const replaceImage = (picked: CanvasImage): boolean => {
+    if (disabled || !selected || selected.type !== "IMAGE") return false;
+    const { asset_ref: _oldRef, photo_id: _oldPhoto, ...rest } = selected;
+    const ratio = picked.w > 0 && picked.h > 0 ? picked.w / picked.h : selected.w / selected.h;
+    const h = Math.max(8, Math.round(selected.w / ratio));
+    const source = picked.asset_ref ? { asset_ref: picked.asset_ref } : { photo_id: picked.photo_id };
+    const next: CanvasImage = { ...rest, ...source, alt_text: picked.alt_text, h, y: Math.round(selected.y + (selected.h - h) / 2) };
+    setCanvas(updateElement({ ...canvas, elements: canvas.elements.map((el) => (el.id === selected.id ? next : el)) }, selected.id, {}));
+    return true;
+  };
+
+  /* ---------- Zoom ---------- */
+
+  const zoomIn = () => setZoom(zoomInFrom(pct));
+  const zoomOut = () => setZoom(zoomOutFrom(pct));
+  const onShellKeys = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || isField(event.target)) return;
+    if (event.key === "=" || event.key === "+") { event.preventDefault(); zoomIn(); }
+    else if (event.key === "-") { event.preventDefault(); zoomOut(); }
+    else if (event.key === "0") { event.preventDefault(); setZoom(null); }
+  };
+
+  /* ---------- Floating mini bar ---------- */
+
+  const bounds = selection.length ? selectionBounds(canvas.elements, selection) : null;
+  let mini: { left: number; top: number } | null = null;
+  if (bounds && !disabled && !editing && !pointing) {
+    let top = bounds.y * scale - ROTATE_HANDLE - MINI_H - MINI_GAP;
+    if (top < 0) top = (bounds.y + bounds.h) * scale + MINI_GAP;
+    if (top + MINI_H > height) top = Math.max(0, bounds.y * scale + MINI_GAP);
+    const centre = (bounds.x + bounds.w / 2) * scale;
+    mini = { left: Math.min(Math.max(centre, MINI_W / 2), Math.max(MINI_W / 2, width - MINI_W / 2)), top };
+  }
+
   const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive={false} referencePhotoId={referencePhotoId} />;
   const message = notice ?? (full ? CANVAS_FULL_NOTICE : "");
 
   return (
-    <div className="cvs-shell" aria-busy={disabled || undefined} data-disabled={disabled || undefined}>
-      <div className="cvs-shell__head">
-        <label className="cvs-shell__title">
-          <span>Tên slide</span>
-          <input type="text" maxLength={200} value={slide.title} placeholder="Đặt tên để dễ tìm trong danh sách" disabled={disabled} onChange={(event) => onChange({ title: event.target.value }, `${slide.slide_id}:title`)} />
-        </label>
-        <ToolRail onAdd={add} occurrenceId={occurrenceId} full={full} />
-      </div>
-      <div ref={wrapRef} className="cvs-stagewrap">
-        <div ref={stageRef} className="cvs-stagebox" style={{ width, height: (width * STAGE_H) / STAGE_W }}>
-          <div onPointerDownCapture={() => { if (editingId !== null) setEditingId(null); }}>
-            <CanvasEditor
-              canvas={shown}
+    <div className="cvs-shell" aria-busy={disabled || undefined} data-disabled={disabled || undefined} onKeyDown={onShellKeys}>
+      <ToolRail onAdd={add} occurrenceId={occurrenceId} full={full} onDecks={onOpenDecks} />
+      <div ref={mainRef} className="cvs-main">
+        <div className="cvs-ctx" data-kind={selection.length > 1 ? "multi" : selected ? selected.type.toLowerCase() : "none"}>
+          {selected ? (
+            <SelectionBar
+              key={selected.id}
+              element={selected}
+              // Continuous edits (the colour picker) merge per field, so a fill drag and a stroke drag stay two steps.
+              onPatch={(patch, mergeKey) => setCanvas(updateElement(canvas, selected.id, patch), mergeKey ? `${mergeKey}:${Object.keys(patch).sort().join(",")}` : undefined)}
+              onReorder={(to) => setCanvas(reorder(canvas, selected.id, to))}
+              onAlign={commands.align}
+              locked={locked.has(selected.id)}
               occurrenceId={occurrenceId}
-              width={width}
-              onChange={fromEditor}
-              selectedIds={selection}
-              onSelect={(ids) => { setSelectedIds(ids); if (ids.length !== 1 || ids[0] !== editingId) setEditingId(null); }}
-              renderWidget={renderWidget}
-              onEditText={(id) => { setSelectedId(id); setEditingId(id); }}
-              onNotice={setNotice}
-              disabled={disabled}
-              locked={locked}
-              onLock={lock}
-              canPaste={canPasteInto(slide)}
-              slideKey={slide.slide_id}
+              onReplaceImage={replaceImage}
             />
-          </div>
-          {editing && (
-            <TextOverlay
-              key={editing.id}
-              element={editing}
-              scale={scale}
-              stageOrigin={{ left: 0, top: 0 }}
-              onChange={(text) => setCanvas(updateElement(canvas, editing.id, { text }), `text:${editing.id}`)}
-              // Same merge key as the typing: one undo takes back the text and the growth together.
-              // At the size cap the clamped height stops changing: stop there, or the overlay would ask forever.
-              onGrow={(h) => {
-                const next = updateElement(canvas, editing.id, { h });
-                if (next.elements.find((el) => el.id === editing.id)?.h !== editing.h) setCanvas(next, `text:${editing.id}`);
-              }}
-              onDone={() => setEditingId(null)}
-            />
+          ) : selection.length > 1 ? (
+            <MultiSelectionBar count={selection.length} onAlign={commands.align} onDistribute={commands.distribute} onArrange={commands.arrange} />
+          ) : (
+            <BackgroundBar color={canvas.background} applyAll={applyAll} onApplyAll={toggleApplyAll} onPick={pickBackground} />
           )}
         </div>
-      </div>
-      {selected && (
-        <SelectionBar
-          key={selected.id}
-          element={selected}
-          // Continuous edits (the colour picker) merge per field, so a fill drag and a stroke drag stay two steps.
-          onPatch={(patch, mergeKey) => setCanvas(updateElement(canvas, selected.id, patch), mergeKey ? `${mergeKey}:${Object.keys(patch).sort().join(",")}` : undefined)}
-          onReorder={(to) => setCanvas(reorder(canvas, selected.id, to))}
-          onDuplicate={commands.duplicate}
-          onDelete={remove}
-          onAlign={commands.align}
-          locked={locked.has(selected.id)}
-          onToggleLock={commands.toggleLock}
-        />
-      )}
-      {selection.length > 1 && (
-        <MultiSelectionBar
-          count={selection.length}
-          locked={commands.allLocked}
-          onAlign={commands.align}
-          onDistribute={commands.distribute}
-          onArrange={commands.arrange}
-          onDuplicate={commands.duplicate}
-          onDelete={remove}
-          onToggleLock={commands.toggleLock}
-        />
-      )}
-      <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
-      <div className="cvs-hintrow">
-        <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Shift+bấm hoặc kéo trên nền để chọn nhiều.</p>
-        <button ref={keysBtnRef} type="button" className="cvs-keys-btn" onKeyDown={(event) => { if (event.key === "Escape" && showKeys) { event.stopPropagation(); closeKeys(); } }} aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>Phím tắt</button>
-        {showKeys && (
-          <div
-            id={`cvs-keys-${slide.slide_id}`}
-            ref={keysRef}
-            tabIndex={-1}
-            className="cvs-keys"
-            role="dialog"
-            aria-label="Phím tắt"
-            onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeKeys(); } }}
-          >
-            <table>
-              <tbody>
-                {SHORTCUTS.map(([keys, what]) => <tr key={keys}><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>)}
-              </tbody>
-            </table>
+        <div className="cvs-workwrap">
+          <div ref={workRef} className="cvs-work" style={{ height: (fitWidth * STAGE_H) / STAGE_W + 2 * WORK_PAD }}>
+            <div ref={stageRef} className="cvs-stagebox" style={{ width, height }}>
+              <div onPointerDownCapture={() => { setPointing(true); if (editingId !== null) setEditingId(null); }}>
+                <CanvasEditor
+                  canvas={shown}
+                  occurrenceId={occurrenceId}
+                  width={width}
+                  onChange={fromEditor}
+                  selectedIds={selection}
+                  onSelect={(ids) => { setSelectedIds(ids); if (ids.length !== 1 || ids[0] !== editingId) setEditingId(null); }}
+                  renderWidget={renderWidget}
+                  onEditText={(id) => { setSelectedId(id); setEditingId(id); }}
+                  onNotice={setNotice}
+                  disabled={disabled}
+                  locked={locked}
+                  onLock={lock}
+                  canPaste={canPasteInto(slide)}
+                  slideKey={slide.slide_id}
+                />
+              </div>
+              {editing && (
+                <TextOverlay
+                  key={editing.id}
+                  element={editing}
+                  scale={scale}
+                  stageOrigin={{ left: 0, top: 0 }}
+                  onChange={(text) => setCanvas(updateElement(canvas, editing.id, { text }), `text:${editing.id}`)}
+                  // Same merge key as the typing: one undo takes back the text and the growth together.
+                  // At the size cap the clamped height stops changing: stop there, or the overlay would ask forever.
+                  onGrow={(h) => {
+                    const next = updateElement(canvas, editing.id, { h });
+                    if (next.elements.find((el) => el.id === editing.id)?.h !== editing.h) setCanvas(next, `text:${editing.id}`);
+                  }}
+                  onDone={() => setEditingId(null)}
+                />
+              )}
+              {mini && (
+                <MiniBar
+                  locked={commands.allLocked}
+                  onDuplicate={commands.duplicate}
+                  onToggleLock={commands.toggleLock}
+                  onDelete={remove}
+                  style={{ left: mini.left, top: mini.top }}
+                />
+              )}
+            </div>
           </div>
-        )}
+          <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
+        </div>
+        <div className="cvs-foot">
+          <label className="cvs-shell__title">
+            <span>Tên slide</span>
+            <input type="text" maxLength={200} value={slide.title} placeholder="Đặt tên để dễ tìm trong danh sách" disabled={disabled} onChange={(event) => onChange({ title: event.target.value }, `${slide.slide_id}:title`)} />
+          </label>
+          <div className="cvs-hintrow">
+            <button ref={keysBtnRef} type="button" className="cvs-keys-btn" aria-label="Phím tắt" title="Phím tắt" onKeyDown={(event) => { if (event.key === "Escape" && showKeys) { event.stopPropagation(); closeKeys(); } }} aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>
+              <Icon name="keyboard" size={18} /><span aria-hidden="true">Phím tắt</span>
+            </button>
+            {showKeys && (
+              <div
+                id={`cvs-keys-${slide.slide_id}`}
+                ref={keysRef}
+                tabIndex={-1}
+                className="cvs-keys"
+                role="dialog"
+                aria-label="Phím tắt"
+                onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeKeys(); } }}
+              >
+                <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Ctrl+cuộn chuột để thu phóng.</p>
+                <table>
+                  <tbody>
+                    {SHORTCUTS.map(([keys, what]) => <tr key={keys}><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>)}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          <div className="cvs-zoom" role="group" aria-label="Thu phóng">
+            <button type="button" className="cvs-zoom__btn" aria-label="Thu nhỏ" title="Thu nhỏ (Ctrl+-)" disabled={pct <= ZOOM_MIN} onClick={zoomOut}><Icon name="minus" size={18} /></button>
+            <span className="cvs-zoom__pct" aria-label="Mức thu phóng" aria-live="polite">{pct}%</span>
+            <button type="button" className="cvs-zoom__btn" aria-label="Phóng to" title="Phóng to (Ctrl+=)" disabled={pct >= ZOOM_MAX} onClick={zoomIn}><Icon name="plus" size={18} /></button>
+            <button type="button" className={`cvs-zoom__fit${zoom === null ? " is-on" : ""}`} aria-label="Vừa khung" title="Vừa khung (Ctrl+0)" aria-pressed={zoom === null} onClick={() => setZoom(null)}><Icon name="fit" size={18} /><span aria-hidden="true">Vừa khung</span></button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import "./canvas-editor.css";
 import { useState } from "react";
 import { parseVideoUrl } from "../../../shared/slides/videoUrl";
+import { Icon, type IconName } from "./canvasIcons";
 import type { TextPreset } from "./canvasFonts";
 import { newShape, newText, newVideo } from "./canvasModel";
 import type { CanvasElement, CanvasShapeKind } from "./canvasTypes";
@@ -11,6 +12,8 @@ export interface ToolRailProps {
   onAdd: (element: CanvasElement) => void;
   occurrenceId: string;
   full: boolean;
+  /** Opens the ready-made lesson decks (Task 21). Hidden when absent. */
+  onDecks?: () => void;
 }
 
 const FULL_TITLE = "Slide đã đủ 60 phần tử";
@@ -32,10 +35,22 @@ const PRESETS: { key: TextPreset; label: string }[] = [
   { key: "body", label: "Nội dung" },
 ];
 
-type Panel = "text" | "shape" | "image" | "video" | "widget" | null;
+type Panel = "text" | "shape" | "image" | "video" | "widget";
 
-export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
-  const [panel, setPanel] = useState<Panel>(null);
+const TOOLS: { panel: Panel; label: string; icon: IconName; title: string }[] = [
+  { panel: "text", label: "Chữ", icon: "text", title: "Thêm chữ" },
+  { panel: "image", label: "Ảnh", icon: "image", title: "Thêm ảnh" },
+  { panel: "shape", label: "Hình", icon: "shapes", title: "Thêm hình" },
+  { panel: "video", label: "Video", icon: "video", title: "Thêm video" },
+  { panel: "widget", label: "Học liệu", icon: "widget", title: "Thêm học liệu" },
+];
+
+/**
+ * The narrow left rail of the slide editor: ready-made lessons first, then the element tools. One 280px panel opens
+ * next to the rail at a time and closes after an insert, so the canvas stays calm.
+ */
+export function ToolRail({ onAdd, occurrenceId, full, onDecks }: ToolRailProps) {
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [link, setLink] = useState("");
   const [message, setMessage] = useState<string | null>(null);
 
@@ -46,7 +61,12 @@ export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
       return false;
     }
   };
-  const toggle = (next: Exclude<Panel, null>) => { setMessage(null); setPanel((current) => (current === next ? null : next)); };
+  const open = (next: Panel) => {
+    setMessage(null);
+    // "Chữ" puts a text on the slide at once (every click) and offers the three text styles.
+    if (next === "text") { if (add(newText())) setPanel("text"); return; }
+    setPanel((cur) => (cur === next ? null : next));
+  };
   const title = full ? FULL_TITLE : undefined;
 
   const addVideo = () => {
@@ -54,40 +74,69 @@ export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
     if (!parseVideoUrl(url)) { setMessage(VIDEO_ERROR); return; }
     if (add(newVideo(url))) { setLink(""); setPanel(null); }
   };
+  const current = full ? undefined : TOOLS.find((t) => t.panel === panel);
 
   return (
-    <div className="sce-toolrail" role="toolbar" aria-label="Thêm vào slide">
-      <button type="button" disabled={full} title={title} aria-expanded={panel === "text"} onClick={() => { setMessage(null); if (add(newText())) setPanel("text"); }}>Chữ</button>
-      <button type="button" disabled={full} title={title} aria-expanded={panel === "image"} onClick={() => toggle("image")}>Ảnh</button>
-      <button type="button" disabled={full} title={title} aria-haspopup="menu" aria-expanded={panel === "shape"} onClick={() => toggle("shape")}>Hình</button>
-      <button type="button" disabled={full} title={title} aria-expanded={panel === "video"} onClick={() => toggle("video")}>Video</button>
-      <button type="button" disabled={full} title={title} aria-expanded={panel === "widget"} onClick={() => toggle("widget")}>Học liệu</button>
+    <div className="sce-rail" role="toolbar" aria-orientation="vertical" aria-label="Thêm vào slide">
+      {onDecks ? (
+        <button type="button" className="sce-rail__btn sce-rail__btn--decks" aria-label="Bài có sẵn" title="Bài học có sẵn: cả bộ slide theo chủ đề" onClick={() => { setPanel(null); onDecks(); }}>
+          <Icon name="decks" />
+          <span className="sce-rail__label" aria-hidden="true">Bài có sẵn</span>
+        </button>
+      ) : null}
+      {TOOLS.map((tool) => (
+        <button
+          key={tool.panel}
+          type="button"
+          className="sce-rail__btn"
+          aria-label={tool.label}
+          disabled={full}
+          title={title ?? tool.title}
+          aria-haspopup={tool.panel === "shape" ? "menu" : undefined}
+          aria-expanded={panel === tool.panel}
+          onClick={() => open(tool.panel)}
+        >
+          <Icon name={tool.icon} />
+          <span className="sce-rail__label" aria-hidden="true">{tool.label}</span>
+        </button>
+      ))}
 
-      {!full && panel === "text" && (
-        <div className="sce-picker" role="group" aria-label="Kiểu chữ">
-          {PRESETS.map((preset) => (
-            <button key={preset.key} type="button" onClick={() => { if (add(newText(undefined, preset.key))) setPanel(null); }}>{preset.label}</button>
-          ))}
+      {current && (
+        <div className="sce-panel" role="group" aria-label={current.title}>
+          <div className="sce-panel__head">
+            <h3 className="sce-panel__title">{current.title}</h3>
+            <button type="button" className="sce-panel__close" aria-label="Đóng bảng" title="Đóng" onClick={() => { setPanel(null); setMessage(null); }}>
+              <Icon name="close" size={18} />
+            </button>
+          </div>
+          {panel === "text" && (
+            <div className="sce-picker" role="group" aria-label="Kiểu chữ">
+              {PRESETS.map((preset) => (
+                <button key={preset.key} type="button" className={`sce-preset sce-preset--${preset.key}`} onClick={() => { if (add(newText(undefined, preset.key))) setPanel(null); }}>{preset.label}</button>
+              ))}
+            </div>
+          )}
+          {panel === "shape" && (
+            <div role="menu" aria-label="Chọn hình" className="sce-shapes">
+              {SHAPES.map((shape) => (
+                <button key={shape.kind} type="button" role="menuitem" onClick={() => { if (add(newShape(shape.kind))) setPanel(null); }}>{shape.label}</button>
+              ))}
+            </div>
+          )}
+          {panel === "image" && <ImagePicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
+          {panel === "widget" && <WidgetPicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
+          {panel === "video" && (
+            <div className="sce-picker">
+              <label>Liên kết YouTube hoặc Vimeo
+                <input type="url" maxLength={2048} value={link} onChange={(event) => { setLink(event.target.value); setMessage(null); }} />
+              </label>
+              <button type="button" onClick={addVideo}>Thêm video</button>
+            </div>
+          )}
+          {message && <p role="alert">{message}</p>}
         </div>
       )}
-      {!full && panel === "shape" && (
-        <div role="menu" aria-label="Chọn hình">
-          {SHAPES.map((shape) => (
-            <button key={shape.kind} type="button" role="menuitem" onClick={() => { if (add(newShape(shape.kind))) setPanel(null); }}>{shape.label}</button>
-          ))}
-        </div>
-      )}
-      {!full && panel === "image" && <ImagePicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
-      {!full && panel === "widget" && <WidgetPicker occurrenceId={occurrenceId} onPick={(element) => { const ok = add(element); if (ok) setPanel(null); return ok; }} />}
-      {!full && panel === "video" && (
-        <div className="sce-picker">
-          <label>Liên kết YouTube hoặc Vimeo
-            <input type="url" maxLength={2048} value={link} onChange={(event) => { setLink(event.target.value); setMessage(null); }} />
-          </label>
-          <button type="button" onClick={addVideo}>Thêm video</button>
-        </div>
-      )}
-      {message && <p role="alert">{message}</p>}
+      {message && !current && <p role="alert" className="sce-rail__alert">{message}</p>}
     </div>
   );
 }

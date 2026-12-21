@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MultiSelectionBar, SelectionBar } from "../SelectionBar";
+import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar } from "../SelectionBar";
 import type { CanvasElement, CanvasShape, CanvasText } from "../canvasTypes";
 
 afterEach(cleanup);
@@ -14,10 +14,12 @@ const shape: CanvasShape = {
 };
 
 function setup(element: CanvasElement) {
-  const h = { onPatch: vi.fn(), onReorder: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() };
-  render(<SelectionBar element={element} {...h} />);
+  const h = { onPatch: vi.fn(), onReorder: vi.fn(), onReplaceImage: vi.fn(() => true) };
+  render(<SelectionBar element={element} occurrenceId="o" {...h} />);
   return h;
 }
+/** Colours sit in a small panel behind one button per field (Task 21). */
+const openColours = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 describe("SelectionBar", () => {
   it("tells the teacher that video and learning material always stay on top (and says nothing for other kinds)", () => {
@@ -46,9 +48,10 @@ describe("SelectionBar", () => {
     expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
   });
 
-  it("shows only common actions for IMAGE", () => {
+  it("shows replace and arrange for IMAGE, without text or shape controls", () => {
     setup({ id: "i", type: "IMAGE", x: 0, y: 0, w: 10, h: 10, rotation: 0, asset_ref: "upl_1", alt_text: "" });
-    expect(screen.getByLabelText("Xóa")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Thay ảnh" })).toBeTruthy();
+    expect(screen.getByLabelText("Lên lớp trên")).toBeTruthy();
     expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
     expect(screen.queryByLabelText("Độ dày viền")).toBeNull();
   });
@@ -109,6 +112,7 @@ describe("SelectionBar", () => {
 
   it("only buttons and swatches keep focus on mousedown; inputs and select do not", () => {
     setup(text);
+    openColours("Màu chữ");
     const prevented = (el: Element) => !fireEvent.mouseDown(el);
     expect(prevented(screen.getByLabelText("Đậm"))).toBe(true);
     expect(prevented(screen.getAllByLabelText(/^Màu chữ /)[0])).toBe(true);
@@ -119,6 +123,7 @@ describe("SelectionBar", () => {
 
   it("custom colour passes a merge key so continuous drags coalesce; presets do not", () => {
     const h = setup(text);
+    openColours("Màu chữ");
     fireEvent.change(screen.getByLabelText("Chọn màu chữ khác"), { target: { value: "#123456" } });
     expect(h.onPatch).toHaveBeenLastCalledWith({ color: "#123456" }, "style:t");
     fireEvent.click(screen.getAllByLabelText(/^Màu chữ /)[0]);
@@ -132,6 +137,7 @@ describe("SelectionBar", () => {
 
   it("colour swatch patches color; custom colour is uppercase #RRGGBB", () => {
     const h = setup(text);
+    openColours("Màu chữ");
     const swatches = screen.getAllByLabelText(/^Màu chữ /);
     expect(swatches.length).toBe(8);
     fireEvent.click(swatches[0]);
@@ -158,10 +164,12 @@ describe("SelectionBar", () => {
 
   it("shape fill, stroke and stroke width patch fields; width is clamped, NaN ignored", () => {
     const h = setup(shape);
+    openColours("Màu nền");
     fireEvent.click(screen.getAllByLabelText(/^Màu nền /)[0]);
     expect(h.onPatch).toHaveBeenLastCalledWith({ fill: expect.stringMatching(/^#[0-9A-F]{6}$/) });
     fireEvent.click(screen.getByLabelText("Không có màu nền"));
     expect(h.onPatch).toHaveBeenLastCalledWith({ fill: "none" });
+    openColours("Màu viền");
     fireEvent.click(screen.getAllByLabelText(/^Màu viền /)[0]);
     expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: expect.stringMatching(/^#[0-9A-F]{6}$/) });
     fireEvent.click(screen.getByLabelText("Không có viền"));
@@ -176,14 +184,11 @@ describe("SelectionBar", () => {
     expect(h.onPatch).not.toHaveBeenCalled();
   });
 
-  it("delete, duplicate and reorder call their handlers", () => {
+  it("reorder calls its handler; duplicate, lock and delete live in the floating mini bar, not here", () => {
     const h = setup(text);
-    fireEvent.click(screen.getByLabelText("Xóa"));
-    fireEvent.click(screen.getByLabelText("Nhân bản"));
     fireEvent.click(screen.getByLabelText("Lên lớp trên"));
-    expect(h.onDelete).toHaveBeenCalledTimes(1);
-    expect(h.onDuplicate).toHaveBeenCalledTimes(1);
     expect(h.onReorder).toHaveBeenLastCalledWith("FORWARD");
+    expect(screen.queryByRole("button", { name: /^(Xóa|Nhân bản|Nhân đôi|Khóa)$/ })).toBeNull();
     fireEvent.click(screen.getByLabelText("Xuống lớp dưới"));
     expect(h.onReorder).toHaveBeenLastCalledWith("BACKWARD");
   });
@@ -192,29 +197,25 @@ describe("SelectionBar", () => {
 const ALIGN_LABELS = ["Căn mép trái", "Căn giữa ngang", "Căn mép phải", "Căn mép trên", "Căn giữa dọc", "Căn mép dưới"];
 
 describe("SelectionBar: align to the page and lock (Task 20)", () => {
-  it("one element aligns to the page with six buttons and locks for this session", () => {
+  it("one element aligns to the page with six buttons (behind Vị trí) and has no opacity control", () => {
     const onAlign = vi.fn();
-    const onToggleLock = vi.fn();
-    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} onAlign={onAlign} onToggleLock={onToggleLock} />);
+    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onAlign={onAlign} />);
+    fireEvent.click(screen.getByRole("button", { name: "Vị trí trên trang" }));
     const group = screen.getByRole("group", { name: "Căn theo trang" });
     expect(Array.from(group.querySelectorAll("button")).map((b) => b.getAttribute("aria-label"))).toEqual(ALIGN_LABELS);
     fireEvent.click(screen.getByRole("button", { name: "Căn giữa dọc" }));
     expect(onAlign).toHaveBeenCalledWith("centerY");
-    const lock = screen.getByRole("button", { name: "Khóa" });
-    expect(lock.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
-    fireEvent.click(lock);
-    expect(onToggleLock).toHaveBeenCalled();
     expect(screen.queryByLabelText(/Độ mờ|Opacity/i)).toBeNull();
   });
 
-  it("a locked element shows Mở khóa, pressed", () => {
-    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} onAlign={vi.fn()} onToggleLock={vi.fn()} locked />);
-    expect(screen.getByRole("button", { name: "Mở khóa" }).getAttribute("aria-pressed")).toBe("true");
+  it("a locked element cannot be aligned", () => {
+    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} locked />);
+    expect(screen.queryByRole("button", { name: "Vị trí trên trang" })).toBeNull();
   });
 });
 
 describe("MultiSelectionBar", () => {
-  const handlers = () => ({ onAlign: vi.fn(), onDistribute: vi.fn(), onArrange: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn(), onToggleLock: vi.fn() });
+  const handlers = () => ({ onAlign: vi.fn(), onDistribute: vi.fn(), onArrange: vi.fn() });
 
   it("two elements: count, align to the selection, no distribute", () => {
     const h = handlers();
@@ -229,12 +230,7 @@ describe("MultiSelectionBar", () => {
     expect(h.onArrange).toHaveBeenCalledWith("front");
     fireEvent.click(screen.getByRole("button", { name: "Xuống lớp dưới" }));
     expect(h.onArrange).toHaveBeenLastCalledWith("backward");
-    fireEvent.click(screen.getByRole("button", { name: "Nhân bản" }));
-    fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
-    fireEvent.click(screen.getByRole("button", { name: "Khóa" }));
-    expect(h.onDuplicate).toHaveBeenCalled();
-    expect(h.onDelete).toHaveBeenCalled();
-    expect(h.onToggleLock).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^(Xóa|Nhân đôi|Khóa)$/ })).toBeNull();
   });
 
   it("three or more elements can be distributed", () => {
@@ -244,6 +240,81 @@ describe("MultiSelectionBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Giãn đều dọc" }));
     expect(h.onDistribute).toHaveBeenNthCalledWith(1, "x");
     expect(h.onDistribute).toHaveBeenNthCalledWith(2, "y");
-    expect(screen.getByRole("button", { name: "Mở khóa" })).toBeTruthy();
+  });
+});
+
+/** Every button in a bar has a Vietnamese name, and the touch target is the shared >= 36px class. */
+function expectNamedTargets(root: HTMLElement) {
+  for (const b of Array.from(root.querySelectorAll("button"))) {
+    const name = b.getAttribute("aria-label") ?? b.textContent ?? "";
+    expect(name.trim(), b.outerHTML).not.toBe("");
+  }
+}
+
+describe("Contextual bar (Task 21)", () => {
+  it("TEXT: font, size, colour, B I, align and arrange only", () => {
+    setup(text);
+    const bar = screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" });
+    for (const name of ["Chọn phông chữ", "Giảm cỡ chữ", "Cỡ chữ", "Tăng cỡ chữ", "Màu chữ", "Đậm", "Nghiêng", "Căn trái", "Căn giữa", "Căn phải", "Lên lớp trên", "Xuống lớp dưới"]) {
+      expect(screen.getByLabelText(name)).toBeTruthy();
+    }
+    expect(screen.queryByRole("button", { name: "Màu nền" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Thay ảnh" })).toBeNull();
+    expectNamedTargets(bar);
+  });
+
+  it("SHAPE: fill, border, border width, corner radius for a rectangle, and arrange", () => {
+    const h = setup(shape);
+    for (const name of ["Màu nền", "Màu viền", "Độ dày viền", "Bo góc", "Lên lớp trên"]) expect(screen.getByLabelText(name)).toBeTruthy();
+    const r = screen.getByLabelText("Bo góc");
+    fireEvent.change(r, { target: { value: "24" } });
+    fireEvent.blur(r);
+    expect(h.onPatch).toHaveBeenLastCalledWith({ radius: 24 });
+    expect(screen.queryByLabelText("Chọn phông chữ")).toBeNull();
+    cleanup();
+    setup({ ...shape, shape: "ELLIPSE" });
+    expect(screen.queryByLabelText("Bo góc")).toBeNull();
+  });
+
+  it("a colour panel closes on Escape and gives focus back to its button", () => {
+    setup(text);
+    openColours("Màu chữ");
+    const panel = screen.getByRole("group", { name: "Màu chữ" });
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "Màu chữ" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Màu chữ" }));
+  });
+
+  it("nothing selected: slide background colour and the apply-to-every-slide checkbox", () => {
+    const onPick = vi.fn();
+    const onApplyAll = vi.fn();
+    render(<BackgroundBar color="#FFFFFF" applyAll={false} onApplyAll={onApplyAll} onPick={onPick} />);
+    const bar = screen.getByRole("toolbar", { name: "Chỉnh nền slide" });
+    openColours("Màu nền slide");
+    fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
+    expect(onPick).toHaveBeenLastCalledWith("#FACC15");
+    fireEvent.change(screen.getByLabelText("Chọn màu nền slide khác"), { target: { value: "#abcdef" } });
+    expect(onPick).toHaveBeenLastCalledWith("#ABCDEF", "bg");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
+    expect(onApplyAll).toHaveBeenCalledWith(true);
+    expectNamedTargets(bar);
+  });
+
+  it("the floating mini bar: Nhân đôi, Khóa (or Mở khóa), Xóa", () => {
+    const h = { onDuplicate: vi.fn(), onToggleLock: vi.fn(), onDelete: vi.fn() };
+    render(<MiniBar locked={false} {...h} />);
+    const bar = screen.getByRole("toolbar", { name: "Thao tác nhanh" });
+    fireEvent.click(screen.getByRole("button", { name: "Nhân đôi" }));
+    const lock = screen.getByRole("button", { name: "Khóa" });
+    expect(lock.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
+    fireEvent.click(lock);
+    fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
+    expect(h.onDuplicate).toHaveBeenCalledTimes(1);
+    expect(h.onToggleLock).toHaveBeenCalledTimes(1);
+    expect(h.onDelete).toHaveBeenCalledTimes(1);
+    expect(bar.querySelectorAll("svg").length).toBe(3);
+    cleanup();
+    render(<MiniBar locked {...h} />);
+    expect(screen.getByRole("button", { name: "Mở khóa" }).getAttribute("aria-pressed")).toBe("true");
   });
 });

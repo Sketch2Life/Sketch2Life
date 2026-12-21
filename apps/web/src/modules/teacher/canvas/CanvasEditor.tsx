@@ -42,6 +42,8 @@ const KEEP_RATIO = new Set<CanvasElement["type"]>(["IMAGE", "WIDGET", "VIDEO"]);
 const HIT_FILL = "rgba(0,0,0,0.005)";
 const SELECTION = "#00A1FF";
 const MARQUEE_MIN = 3;
+/** Snap distance on screen, whatever the zoom. */
+const SNAP_PX = 5;
 const MENU_W = 184;
 const MENU_H = 8 * 36 + 12;
 /** Several nodes scale as one zoom: corners only, so every member keeps its shape (no skew) and its font grows evenly. */
@@ -134,7 +136,8 @@ export function CanvasEditor({
     const bounds = selectionBounds(canvas.elements, ids) ?? { x: el.x, y: el.y, w: el.w, h: el.h };
     const box = { ...bounds, x: bounds.x + dx, y: bounds.y + dy };
     const rest = canvas.elements.filter((e) => !ids.includes(e.id)).map(({ x, y, w, h }) => ({ x, y, w, h }));
-    const snap = snapBox(box, rest);
+    // Snap within 5 screen pixels at any zoom (Task 21): 5 / scale stage units.
+    const snap = snapBox(box, rest, SNAP_PX / scale);
     dx += snap.x - box.x;
     dy += snap.y - box.y;
     return { guides: snap.guides, dx, dy, elements: moveElementsBy(canvas.elements, ids, dx, dy) };

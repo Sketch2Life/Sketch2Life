@@ -35,6 +35,41 @@ describe("ToolRail", () => {
     api.subjects.mockResolvedValue([]); api.guideSlideSubjects.mockResolvedValue([]);
   });
 
+  it("is a vertical toolbar of named icon buttons with 11px labels; Bài có sẵn opens the lesson decks (Task 21)", () => {
+    const onDecks = vi.fn();
+    render(<ToolRail onAdd={vi.fn()} occurrenceId="o" full onDecks={onDecks} />);
+    const rail = screen.getByRole("toolbar", { name: "Thêm vào slide" });
+    expect(rail.getAttribute("aria-orientation")).toBe("vertical");
+    const names = Array.from(rail.querySelectorAll(":scope > .sce-rail__btn")).map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual(["Bài có sẵn", "Chữ", "Ảnh", "Hình", "Video", "Học liệu"]);
+    for (const b of Array.from(rail.querySelectorAll(":scope > .sce-rail__btn"))) {
+      expect(b.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+      expect(b.querySelector(".sce-rail__label")?.textContent).toBe(b.getAttribute("aria-label"));
+    }
+    // A full slide cannot take another element, but a ready-made lesson adds slides, not elements.
+    const decks = screen.getByRole("button", { name: "Bài có sẵn" }) as HTMLButtonElement;
+    expect(decks.disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Chữ" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(decks);
+    expect(onDecks).toHaveBeenCalledTimes(1);
+  });
+
+  it("a tool opens one 280px panel at a time, with a close button, and it closes after an insert", () => {
+    const { onAdd } = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Hình" }));
+    const panel = document.querySelector(".sce-panel") as HTMLElement;
+    expect(panel).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Hình" }).getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Video" }));
+    expect(document.querySelectorAll(".sce-panel")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Đóng bảng" }));
+    expect(document.querySelector(".sce-panel")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hình" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Hình elip/ }));
+    expect(onAdd).toHaveBeenCalled();
+    expect(document.querySelector(".sce-panel")).toBeNull();
+  });
+
   it("Chữ adds a TEXT element", () => {
     const { onAdd } = mount();
     fireEvent.click(screen.getByRole("button", { name: "Chữ" }));

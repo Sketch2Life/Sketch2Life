@@ -278,7 +278,7 @@ describe("Teacher slides page with free-form canvas slides", () => {
     expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toMatch(/đủ 60 phần tử/);
 
     act(() => handler("hit:e3", "onClick")({}));
-    fireEvent.click(await screen.findByRole("button", { name: "Nhân bản" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Nhân đôi" }));
     expect(hits()).toHaveLength(60);
     expect(screen.getByRole("status", { name: "Thông báo trang tự do" }).textContent).toMatch(/60 phần tử/);
   });
@@ -475,5 +475,46 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     fireEvent.click(screen.getByRole("button", { name: "Phím tắt" }));
     fireEvent.pointerDown(document.body);
     expect(screen.queryByRole("dialog", { name: "Phím tắt" })).toBeNull();
+  });
+  it("Áp dụng cho mọi slide sets the background of every free slide in one undo step; block slides stay as they are (Task 21)", async () => {
+    const second = freeSlide([text("u1")], { slide_id: "slide-free-2", position: 3, title: "Trang hai" });
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide(), second]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide, freeSlide(), second]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    chooseRailSlide(/Slide 2: Trang tự do/);
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+
+    // Without the checkbox, only the current slide changes.
+    fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
+    fireEvent.click(screen.getByLabelText("Màu nền slide vàng"));
+    fireEvent.keyDown(screen.getByRole("group", { name: "Màu nền slide" }), { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(saveButton().disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Áp dụng cho mọi slide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Màu nền slide" }));
+    fireEvent.click(screen.getByLabelText("Màu nền slide tím"));
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    // Ticking applied white (already white: no step); the purple pick was ONE step for both free slides.
+    expect(saveButton().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /Làm lại/ }));
+    fireEvent.click(saveButton());
+    await waitFor(() => expect(createRevision).toHaveBeenCalled());
+    const ops = createRevision.mock.calls[0][2].operations;
+    expect(ops).toHaveLength(2);
+    for (const op of ops) {
+      if (op.op !== "SET_SLIDE_CONTENT") throw new Error(`unexpected ${op.op}`);
+      expect((op.blocks?.[0] as CanvasBlock).background).toBe("#7C3AED");
+    }
+    expect(ops.map((op: { slide_id?: string }) => op.slide_id).sort()).toEqual(["slide-free", "slide-free-2"]);
+  });
+
+  it("the editor rail's Bài có sẵn opens the lesson-deck dialog (Task 21)", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Bài có sẵn" }));
+    expect(await screen.findByRole("dialog", { name: "Bài học có sẵn" })).toBeTruthy();
   });
 });
