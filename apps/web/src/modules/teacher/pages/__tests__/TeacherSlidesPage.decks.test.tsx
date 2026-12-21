@@ -114,28 +114,59 @@ describe("Teacher slides page: ready-made lesson decks", () => {
     expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
   });
 
-  it("refuses to append to a 95-slide deck with the notice, and nothing changes", async () => {
+  it("refuses to append to a 95-slide deck inside the open dialog, keeping the topic, and nothing changes", async () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck(many(95)));
     page();
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
     const dialog = await openDecks();
+    fireEvent.change(within(dialog).getByLabelText("Tên bài vẽ"), { target: { value: "con mèo" } });
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-    expect((await screen.findByRole("alert")).textContent).toBe(FULL);
+    expect(within(dialog).getByRole("alert").textContent).toBe(FULL);
+    expect(screen.getByRole("dialog", { name: "Bài học có sẵn" })).toBe(dialog);
+    expect((within(dialog).getByLabelText("Tên bài vẽ") as HTMLInputElement).value).toBe("con mèo");
     expect(railCount()).toBe(95);
     expect(saveButton().disabled).toBe(true);
     expect(screen.queryByText("Đã thêm 8 slide")).toBeNull();
   });
 
-  it("refuses an insertion whose save would pass 50 operations, with the existing message", async () => {
+  it("offers no replace over too many saved slides, with the replace note", async () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck(many(45)));
     page();
     await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
     const dialog = await openDecks();
+    expect((within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }) as HTMLInputElement).disabled).toBe(true);
+    expect(within(dialog).getByText("Bài có quá nhiều slide đã lưu để thay thế một lần. Hãy xóa bớt slide cũ và lưu, hoặc chọn “Cuối bài”.")).toBeTruthy();
+    expect(railCount()).toBe(45);
+  });
+
+  it("refuses an append whose save would pass 50 operations inside the dialog, with the existing message", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide()]));
+    const local = Array.from({ length: 43 }, (_, index) => ({ ...blockSlide(index + 1), slide_id: `local-${index}` }));
+    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ baseRevision: 2, headRevisionNo: 1, savedAt: Date.now(), slides: [blockSlide(), ...local] }));
+    page();
+    fireEvent.click(await screen.findByRole("button", { name: "Khôi phục" }));
+    expect(railCount()).toBe(44);
+    const dialog = await openDecks();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
+    expect(within(dialog).getByRole("alert").textContent).toMatch(/tối đa 50 thao tác/);
+    expect(railCount()).toBe(44);
+  });
+
+  it("replace over unsaved changes is one undo step back to the edited slides", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide(0), blockSlide(1)]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Mèo mướp" } });
+    const dialog = await openDecks();
     fireEvent.click(within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/tối đa 50 thao tác/);
-    expect(railCount()).toBe(45);
-    expect(screen.getByRole("heading", { name: "Slide 1 / 45" })).toBeTruthy();
+    expect(railCount()).toBe(8);
+    ctrlZ();
+    expect(railCount()).toBe(2);
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Mèo mướp");
+    expect(saveButton().disabled).toBe(false);
+    ctrlZ();
+    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
   });
 
   it("an empty topic builds “bài vẽ”", async () => {

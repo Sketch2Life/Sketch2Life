@@ -53,6 +53,7 @@ type PlacementChoice = {
 type PreviewMode = "head" | "ready";
 const OPS_LIMIT = "Một lần lưu tối đa 50 thao tác. Hãy lưu thay đổi theo từng phần.";
 const DECK_FULL = "Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.";
+const REPLACE_TOO_BIG = "Bài có quá nhiều slide đã lưu để thay thế một lần. Hãy xóa bớt slide cũ và lưu, hoặc chọn “Cuối bài”.";
 const NEUTRAL_NOT_FOUND = "Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập.";
 const subjectPattern = /^[\p{L}\p{N} -]{1,80}$/u;
 const occurrenceStateLabel: Record<Occurrence["state"], string> = {
@@ -937,32 +938,38 @@ export function TeacherSlidesPage() {
 
   /**
    * Puts a whole lesson deck in as ONE undo step: appended after the last slide, or in place of every slide.
-   * Refused, with nothing changed, when it would pass 100 slides, 50 operations in the next save, or 1 MiB.
+   * Refused, with nothing changed, when it would pass 100 slides, 50 operations in the next save, or 1 MiB: the
+   * reason is returned so the dialog shows it inline and stays open with the teacher's topic and theme.
    */
-  const insertDeck = (pick: DeckPick) => {
-    setDeckDialog(null);
-    setGalleryOpen(false);
-    if (!presentation || pick.slides.length === 0) return;
+  const insertDeck = (pick: DeckPick): string | null => {
+    if (!presentation || pick.slides.length === 0) return null;
     const replace = pick.mode === "replace" && slides.length > 0;
     const base = replace ? [] : slides;
-    if (base.length + pick.slides.length > MAX_SLIDES) { setNotice(null); setError(DECK_FULL); return; }
+    if (base.length + pick.slides.length > MAX_SLIDES) return DECK_FULL;
     const added: DeckSlide[] = pick.slides.map((canvas, index) => ({
       slide_id: `local-${createIdempotencyKey()}`, position: base.length + index + 1, title: deckSlideName(canvas), body_text: "",
       media: null, media_state: null, layout: "FREE", blocks: [freshCanvas(canvas)],
     }));
     const next = [...base, ...added];
-    if (buildOperations(presentation.head.slides, next, mediaEdits).length > 50) { setNotice(null); setError(OPS_LIMIT); return; }
-    if (isDeckTooLarge(next)) { setNotice(null); setError(DECK_TOO_LARGE); return; }
+    if (buildOperations(presentation.head.slides, next, mediaEdits).length > 50) return replace ? REPLACE_TOO_BIG : OPS_LIMIT;
+    if (isDeckTooLarge(next)) return DECK_TOO_LARGE;
+    setDeckDialog(null);
+    setGalleryOpen(false);
     setSlides(next);
     setPlacementChoice(null);
     setSelectedSlideId(added[0].slide_id);
     if (previewMode === "ready") setPreviewMode("head");
     setError(null);
     setNotice(replace ? `Đã thay thế bài bằng ${added.length} slide. Bấm “Hoàn tác” để lấy lại các slide cũ.` : `Đã thêm ${added.length} slide`);
+    return null;
   };
 
   const addSlide = (choice: TemplateChoice = { kind: "BLOCKS" }) => {
-    if (choice.kind === "DECK") { insertDeck(choice.pick); return; }
+    if (choice.kind === "DECK") {
+      const refusal = insertDeck(choice.pick);
+      if (refusal) { setNotice(null); setError(refusal); }
+      return;
+    }
     setGalleryOpen(false);
     if (slides.length >= 100) return;
     const localId = `local-${createIdempotencyKey()}`;
@@ -1063,7 +1070,8 @@ export function TeacherSlidesPage() {
               initialDeckId={deckDialog.initialDeckId}
               canReplace={slides.length > 0}
               slideCount={slides.length}
-              onPick={(pick) => addSlide({ kind: "DECK", pick })}
+              savedSlideCount={presentation.head.slides.length}
+              onPick={insertDeck}
               onClose={() => setDeckDialog(null)}
             />
           </Suspense>,

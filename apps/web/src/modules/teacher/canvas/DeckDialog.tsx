@@ -8,12 +8,18 @@ import { deckSlideName } from "./deckInsert";
 export interface DeckPick { deckId: string; slides: CanvasBlock[]; mode: "append" | "replace" }
 
 export interface DeckDialogProps {
-  onPick: (pick: DeckPick) => void;
+  /** Inserts the deck; returns null on success (the page closes the dialog) or the reason it was refused. */
+  onPick: (pick: DeckPick) => string | null | void;
   onClose: () => void;
   /** The deck already has slides that a replace would swap out. */
   canReplace: boolean;
   /** Slides in the deck now: an append past 100 is warned about here and refused by the page. */
   slideCount: number;
+  /**
+   * Slides saved on the server. A replace saves as one delete per saved slide plus one add per new slide,
+   * so it is offered only while that stays within 50 operations. Defaults to 0.
+   */
+  savedSlideCount?: number;
   /** The deck card chosen before the dialog opened (the empty-deck cards). */
   initialDeckId?: string;
 }
@@ -22,10 +28,12 @@ const MAX_SLIDES = 100;
 const PREVIEW_W = 200;
 const PREVIEW_COUNT = 3;
 const DEBOUNCE_MS = 250;
+const MAX_OPERATIONS = 50;
 const FULL_NOTICE = "Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.";
+const REPLACE_NOTICE = "Bài có quá nhiều slide đã lưu để thay thế một lần. Hãy xóa bớt slide cũ và lưu, hoặc chọn “Cuối bài”.";
 const FOCUSABLE = "button:not([disabled]), input:not([disabled])";
 
-export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDeckId }: DeckDialogProps) {
+export function DeckDialog({ onPick, onClose, canReplace, slideCount, savedSlideCount = 0, initialDeckId }: DeckDialogProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const topicRef = useRef<HTMLInputElement>(null);
   const [deckId, setDeckId] = useState(() => LESSON_DECKS.find((d) => d.id === initialDeckId)?.id ?? LESSON_DECKS[0].id);
@@ -34,7 +42,10 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDec
   const [themeId, setThemeId] = useState<DeckThemeId>("sun");
   const [mode, setMode] = useState<DeckPick["mode"]>("append");
   const deck = LESSON_DECKS.find((d) => d.id === deckId) ?? LESSON_DECKS[0];
-  const effectiveMode = canReplace ? mode : "append";
+  const replaceTooBig = savedSlideCount + deck.slideCount > MAX_OPERATIONS;
+  const effectiveMode = canReplace && !replaceTooBig ? mode : "append";
+  const [refusal, setRefusal] = useState<string | null>(null);
+  useEffect(() => setRefusal(null), [deckId, effectiveMode]);
 
   useEffect(() => {
     // Capture phase so the editor's own Escape (deselect) does not also fire.
@@ -79,7 +90,7 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDec
   );
   const preview = strips.find((s) => s.deck.id === deck.id)?.slides ?? [];
 
-  const submit = () => onPick({ deckId: deck.id, slides: deck.build({ topic, themeId }), mode: effectiveMode });
+  const submit = () => setRefusal(onPick({ deckId: deck.id, slides: deck.build({ topic, themeId }), mode: effectiveMode }) || null);
   const onSubmit = (event: FormEvent) => { event.preventDefault(); submit(); };
   const overflow = effectiveMode === "append" && slideCount + deck.slideCount > MAX_SLIDES;
 
@@ -119,7 +130,12 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDec
                 aria-describedby="dkd-topic-hint"
                 autoComplete="off"
                 onChange={(event) => setTopic(event.target.value)}
-                onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+                onKeyDown={(event) => {
+                  // Enter that confirms an IME composition (Vietnamese Telex/VNI) is not a submit.
+                  if (event.key !== "Enter" || event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  event.preventDefault();
+                  submit();
+                }}
               />
               <span className="dkd-hint" id="dkd-topic-hint">Tối đa 40 ký tự. Để trống sẽ dùng “bài vẽ”.</span>
             </div>
@@ -138,9 +154,10 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDec
               <legend className="dkd-label">Thêm vào</legend>
               <div className="dkd-modes">
                 <label className="dkd-mode"><input type="radio" name="dkd-mode" value="append" checked={effectiveMode === "append"} onChange={() => setMode("append")} />Cuối bài</label>
-                {canReplace && <label className="dkd-mode"><input type="radio" name="dkd-mode" value="replace" checked={effectiveMode === "replace"} onChange={() => setMode("replace")} />Thay thế bài hiện tại</label>}
+                {canReplace && <label className="dkd-mode" data-disabled={replaceTooBig || undefined}><input type="radio" name="dkd-mode" value="replace" disabled={replaceTooBig} aria-describedby={replaceTooBig ? "dkd-replace-note" : undefined} checked={effectiveMode === "replace"} onChange={() => setMode("replace")} />Thay thế bài hiện tại</label>}
               </div>
               {effectiveMode === "replace" && <p className="dkd-warn" role="note">Các slide hiện có sẽ bị thay thế. Bạn có thể hoàn tác.</p>}
+              {canReplace && replaceTooBig && <p className="dkd-warn" id="dkd-replace-note" role="note">{REPLACE_NOTICE}</p>}
               {overflow && <p className="dkd-warn" role="note">{FULL_NOTICE}</p>}
             </fieldset>
             <section className="dkd-preview" aria-label="Xem trước bộ slide">
@@ -154,6 +171,7 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, initialDec
               </div>
               <span className="dkd-hint">{`${Math.min(PREVIEW_COUNT, deck.slideCount)} slide đầu trong ${deck.slideCount} slide của bài.`}</span>
             </section>
+            {refusal && <p className="dkd-refusal" role="alert">{refusal}</p>}
             <div className="dkd__actions">
               <button type="button" className="dkd-btn" onClick={onClose}>Đóng</button>
               <button type="submit" className="dkd-btn dkd-btn--primary">{`Thêm ${deck.slideCount} slide`}</button>
