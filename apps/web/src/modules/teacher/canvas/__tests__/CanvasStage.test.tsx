@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
-import { Transformer } from "react-konva";
+import { Layer, Transformer } from "react-konva";
 const imageHook = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => imageHook.value }));
 
@@ -193,4 +193,39 @@ describe("CanvasStage fonts", () => {
     expect(batchDraw).toHaveBeenCalledTimes(1);
     expect(() => redrawStage(null)).not.toThrow();
   });
+});
+
+describe("CanvasStage performance (Task 22)", () => {
+  const layers = (c: HTMLElement) => Array.from(c.querySelectorAll('[data-konva="Layer"]'));
+
+  it("a read-only stage draws in one layer that does not listen", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
+    expect(layers(container)).toHaveLength(1);
+    expect(layers(container)[0].getAttribute("data-listening")).toBe("false");
+  });
+
+  it("with an editor overlay: static background layer, content layer (both not listening), then the overlay: 3 layers", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640}><Layer><Transformer /></Layer></CanvasStage>);
+    const all = layers(container);
+    expect(all).toHaveLength(3);
+    expect(all[0].getAttribute("data-listening")).toBe("false");
+    expect(all[0].querySelectorAll('[data-konva="Rect"]')).toHaveLength(1);
+    expect(all[0].querySelector('[data-konva="Group"]')).toBeNull();
+    expect(all[1].getAttribute("data-listening")).toBe("false");
+    expect(all[1].querySelectorAll('[data-konva="Group"]').length).toBeGreaterThan(0);
+    expect(all[2].querySelector('[data-konva="Transformer"]')).not.toBeNull();
+  });
+
+  it.each([["RECT", "Rect"], ["ELLIPSE", "Ellipse"], ["TRIANGLE", "Line"], ["STAR", "Star"]])("%s with fill and stroke skips the perfect-draw pass", (shape, kind) => {
+    const { container } = render(<CanvasStage canvas={{ type: "CANVAS", background: "#FFFFFF", elements: [{ ...base, id: "s", type: "SHAPE", shape, fill: "#FF0000", stroke: "#000000", stroke_width: 3, radius: 0 } as never] }} occurrenceId="o" width={640} />);
+    const shapeNode = Array.from(container.querySelectorAll(`[data-konva="${kind}"]`)).find((n) => n.getAttribute("data-stroke") === "#000000")!;
+    expect(shapeNode.getAttribute("data-perfectdrawenabled")).toBe("false");
+  });
+
+  it("the widget placeholder tile skips the perfect-draw pass", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
+    const tile = Array.from(container.querySelectorAll('[data-konva="Rect"]')).find((n) => n.getAttribute("data-stroke") === "#9CA3AF")!;
+    expect(tile.getAttribute("data-perfectdrawenabled")).toBe("false");
+  });
+
 });

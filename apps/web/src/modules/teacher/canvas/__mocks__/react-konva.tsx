@@ -1,5 +1,5 @@
 /** Test double for react-konva: every node becomes div[data-konva] with its scalar props as data-* attributes. */
-import type { ReactNode } from "react";
+import { useImperativeHandle, useLayoutEffect, type ReactNode, type Ref } from "react";
 
 function node(kind: string) {
   const Node = ({ children, ...props }: Record<string, unknown> & { children?: ReactNode }) => {
@@ -13,7 +13,30 @@ function node(kind: string) {
   return Node;
 }
 
-export const Stage = node("Stage");
+/** Live and peak Stage counts and Stage renders, so tests can count how many stages are mounted at once. */
+export const stageStats = {
+  live: 0,
+  max: 0,
+  renders: 0,
+  reset() { this.live = 0; this.max = 0; this.renders = 0; },
+};
+
+const StageNode = node("Stage");
+/** A Stage whose ref offers the few stage methods the app calls (toBlob for snapshots, batchDraw, find). */
+export const Stage = ({ ref, ...props }: Record<string, unknown> & { ref?: Ref<unknown>; children?: ReactNode }) => {
+  stageStats.renders += 1;
+  useLayoutEffect(() => {
+    stageStats.live += 1;
+    stageStats.max = Math.max(stageStats.max, stageStats.live);
+    return () => { stageStats.live -= 1; };
+  }, []);
+  useImperativeHandle(ref, () => ({
+    toBlob: async () => new Blob(["jpeg"], { type: "image/jpeg" }),
+    batchDraw: () => {},
+    find: () => [],
+  }), []);
+  return <StageNode {...props} />;
+};
 export const Layer = node("Layer");
 export const Group = node("Group");
 export const Rect = node("Rect");

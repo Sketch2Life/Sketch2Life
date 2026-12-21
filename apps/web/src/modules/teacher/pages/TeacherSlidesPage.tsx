@@ -16,6 +16,7 @@ import { MAX_SLIDES, SlideRail, duplicateSlideContent } from "../canvas/SlideRai
 import { LESSON_DECKS } from "../canvas/canvasDecks";
 import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
 import { hasClipboard } from "../canvas/canvasEditorMemory";
+import { clearCanvasImageCache } from "../canvas/useCanvasImage";
 import { PASTE_NEEDS_FREE_NOTICE, isCanvasBlock, type CanvasBlock } from "../canvas/canvasTypes";
 import type { DeckPick } from "../canvas/DeckDialog";
 import "../canvas/canvas-editor.css";
@@ -345,6 +346,8 @@ function MediaPreview({ occurrenceId, media, draft, catalogEntries, catalogLoadi
 export function TeacherSlidesPage() {
   const [searchParams] = useSearchParams();
   const occurrenceId = searchParams.get("occurrence") ?? "";
+  // The canvas picture cache (editor, snapshots, views) lives as long as this page.
+  useEffect(() => () => clearCanvasImageCache(), []);
   const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
   const [plan, setPlan] = useState<PlanRevision | null>(null);
   const [presentation, setPresentation] = useState<LessonPresentation | null>(null);

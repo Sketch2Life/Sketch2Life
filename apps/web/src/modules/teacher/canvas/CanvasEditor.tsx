@@ -68,17 +68,19 @@ export function CanvasEditor({
 }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
-  const [guides, setGuidesState] = useState<Guides>(NO_GUIDES);
   const [preview, setPreview] = useState<Record<string, RotatedBox> | null>(null);
   const [marquee, setMarquee] = useState<Marquee | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const setGuides = (next: Guides) => setGuidesState((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<Marquee | null>(null);
   const dragRef = useRef<GroupDrag | null>(null);
   const trRef = useRef<Konva.Transformer>(null);
   const hitRefs = useRef<Record<string, Konva.Rect | null>>({});
+  /** The drawn element groups (content layer), moved by hand during a drag. */
+  const groupRefs = useRef<Record<string, Konva.Group | null>>({});
+  const guideV = useRef<Konva.Line | null>(null);
+  const guideH = useRef<Konva.Line | null>(null);
 
   const shown = useMemo<CanvasBlock>(() => {
     if (!preview) return canvas;
@@ -120,6 +122,42 @@ export function CanvasEditor({
 
   /* ---------- Drag (one element or the whole selection) ---------- */
 
+  /**
+   * Drag preview without React: puts the drawn groups and the widget overlays of `ids` on the boxes in `elements`
+   * and repaints the content layer once. Nothing is committed and the editor does not re-render.
+   */
+  const paint = (ids: readonly string[], elements: readonly CanvasElement[]) => {
+    const layers = new Set<{ batchDraw: () => unknown }>();
+    for (const id of ids) {
+      const el = elements.find((x) => x.id === id);
+      if (!el) continue;
+      const box = clampBox(el);
+      const group = groupRefs.current[id];
+      if (group) {
+        group.position(centreOf(box));
+        const layer = group.getLayer();
+        if (layer) layers.add(layer);
+      }
+      const overlay = rootRef.current?.querySelector<HTMLElement>(`[data-widget="${CSS.escape(id)}"]`);
+      if (overlay) {
+        overlay.style.left = `${box.x * scale}px`;
+        overlay.style.top = `${box.y * scale}px`;
+      }
+    }
+    layers.forEach((layer) => layer.batchDraw());
+  };
+  /** Snap guides on the overlay layer, set by hand (at most one vertical and one horizontal). */
+  const showGuides = (next: Guides) => {
+    const set = (line: Konva.Line | null, at: number | undefined, points: (v: number) => number[]) => {
+      if (!line) return;
+      line.visible(at !== undefined);
+      if (at !== undefined) line.points(points(at));
+    };
+    set(guideV.current, next.vertical[0], (x) => [x, 0, x, STAGE_H]);
+    set(guideH.current, next.horizontal[0], (y) => [0, y, STAGE_W, y]);
+    (guideV.current ?? guideH.current)?.getLayer()?.batchDraw();
+  };
+
   /** What a drag that starts on `el` moves: the unlocked selection if el is in it, else el alone. */
   const groupFor = (el: CanvasElement, shift = false) => {
     if (locked.has(el.id)) return [];
@@ -154,9 +192,10 @@ export function CanvasEditor({
     if (disabled || isFollower(el.id)) return;
     const ids = dragRef.current?.leader === el.id ? dragRef.current.ids : groupFor(el);
     if (ids.length === 0) return;
+    // No React state here (Task 22): guides and drawn nodes move by hand; dragend commits.
     const result = moved(el, e.target, ids);
-    setGuides(result.guides);
-    setPreview(Object.fromEntries(result.elements.filter((x) => ids.includes(x.id)).map((x) => [x.id, { x: x.x, y: x.y, w: x.w, h: x.h, rotation: x.rotation }])));
+    showGuides(result.guides);
+    paint(ids, result.elements);
   };
   const dragEnd = (el: CanvasElement) => (e: KonvaEvent) => {
     if (isFollower(el.id, true)) return; // the leader's drop commits the whole group
@@ -166,8 +205,10 @@ export function CanvasEditor({
       g.ended = true;
       setTimeout(() => { if (dragRef.current === g) dragRef.current = null; }, 0);
     }
-    setGuides(NO_GUIDES);
-    setPreview(null);
+    showGuides(NO_GUIDES);
+    setPreview(null); // no-op unless a transform preview was left behind
+    // Drawn nodes go back on the committed boxes; a commit below then moves them through their props.
+    paint(ids, canvas.elements);
     if (disabled || ids.length === 0) { place(e.target, el); placeAll(ids, canvas.elements, e.target); return; }
     const result = moved(el, e.target, ids);
     if (e.evt?.altKey) {
@@ -386,7 +427,7 @@ export function CanvasEditor({
       style={{ position: "relative", width, height, outline: "none" }}
     >
       <style>{EDIT_CSS}</style>
-      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget}>
+      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget} nodeRefs={groupRefs}>
         <Layer>
           <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onMouseDown={startMarquee} onClick={clickBackground} onTap={() => onSelect([])} onContextMenu={openMenu(null)} />
           {canvas.elements.map((el) => (
@@ -419,8 +460,8 @@ export function CanvasEditor({
           {shown.elements.filter((el) => locked.has(el.id) && selection.includes(el.id)).map((el) => (
             <Rect key={`lock:${el.id}`} x={el.x + el.w / 2} y={el.y + el.h / 2} offsetX={el.w / 2} offsetY={el.h / 2} width={el.w} height={el.h} rotation={el.rotation} stroke={SELECTION} strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />
           ))}
-          {guides.vertical.map((x) => <Line key={`v${x}`} points={[x, 0, x, STAGE_H]} stroke="#EC4899" strokeWidth={1 / scale} listening={false} />)}
-          {guides.horizontal.map((y) => <Line key={`h${y}`} points={[0, y, STAGE_W, y]} stroke="#EC4899" strokeWidth={1 / scale} listening={false} />)}
+          <Line id="guide-v" ref={guideV} points={[0, 0, 0, STAGE_H]} visible={false} stroke="#EC4899" strokeWidth={1 / scale} listening={false} perfectDrawEnabled={false} />
+          <Line id="guide-h" ref={guideH} points={[0, 0, STAGE_W, 0]} visible={false} stroke="#EC4899" strokeWidth={1 / scale} listening={false} perfectDrawEnabled={false} />
           <Transformer
             ref={trRef}
             rotateEnabled={!disabled}
