@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useState, type ComponentProps } from "react";
+import { StrictMode, useState, type ComponentProps } from "react";
 import { EditorShell } from "../EditorShell";
 
 type Props = ComponentProps<typeof EditorShell>;
@@ -189,5 +189,97 @@ describe("EditorShell", () => {
     unmount();
     expect(document.activeElement).toBe(opener);
     opener.remove();
+  });
+  it("an unmount that did not go through close drops the editor's history entry; a StrictMode remount keeps it", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    try {
+      const { unmount } = render(<StrictMode><EditorShell title="Bài" onClose={vi.fn()} saving={false} dirty={false} onSave={() => true} onPresent={vi.fn()} filmstrip={null}>work</EditorShell></StrictMode>);
+      await act(async () => { await Promise.resolve(); });
+      // The dev remount ran the cleanup once: the entry is kept.
+      expect(back).not.toHaveBeenCalled();
+      expect((window.history.state as Record<string, unknown>).s2lSlideEditor).toBe(true);
+      // The page closes the editor by itself (media path, lost presentation, navigation): the entry goes.
+      unmount();
+      await act(async () => { await Promise.resolve(); });
+      expect(back).toHaveBeenCalledTimes(1);
+    } finally { back.mockRestore(); }
+  });
+
+  it("an unmount after closing does not go back twice, nor when the entry is already gone", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => {});
+    try {
+      const { unmount } = setup();
+      fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+      expect(back).toHaveBeenCalledTimes(1);
+      unmount();
+      await act(async () => { await Promise.resolve(); });
+      expect(back).toHaveBeenCalledTimes(1);
+      cleanup();
+      const other = setup();
+      window.history.replaceState({ idx: 3 }, "");
+      other.unmount();
+      await act(async () => { await Promise.resolve(); });
+      expect(back).toHaveBeenCalledTimes(1);
+    } finally { back.mockRestore(); }
+  });
+
+  it("Back while presenting neither closes nor asks under the presenter; the entry is put back", () => {
+    const push = vi.spyOn(window.history, "pushState");
+    const { props } = setup({ dirty: true, hidden: true });
+    expect(push).toHaveBeenCalledTimes(1);
+    window.history.replaceState({ idx: 3 }, "");
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate", { state: { idx: 3 } })); });
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(push).toHaveBeenCalledTimes(2);
+    expect((window.history.state as Record<string, unknown>).s2lSlideEditor).toBe(true);
+  });
+
+  it("while saving, ✕ and Escape cannot close (the ✕ says Đang lưu…)", () => {
+    const { props } = setup({ dirty: true, saving: true });
+    const close = within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }) as HTMLButtonElement;
+    expect(close.disabled).toBe(true);
+    expect(close.title).toBe("Đang lưu…");
+    fireEvent.click(close);
+    fireEvent.keyDown(shell(), { key: "Escape" });
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("the page tools menu leaves full screen (asking when dirty) and then opens the picked tool", () => {
+    const tools = [{ id: "content", label: "Ghi chú" }, { id: "media", label: "Hình ảnh" }];
+    const onTool = vi.fn();
+    const clean = setup({ tools, onTool });
+    const button = within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Ghi chú" }));
+    // Escape closes the menu only.
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Ghi chú" }), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(clean.props.onClose).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(button);
+    // Focus leaving closes it too.
+    fireEvent.click(button);
+    fireEvent.blur(screen.getByRole("menuitem", { name: "Ghi chú" }), { relatedTarget: document.body });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(button);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Hình ảnh" }));
+    expect(clean.props.onClose).toHaveBeenCalledTimes(1);
+    expect(onTool).toHaveBeenCalledWith("media");
+    cleanup();
+
+    const dirty = setup({ tools, onTool: vi.fn(), dirty: true });
+    fireEvent.click(within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ghi chú" }));
+    expect(dirty.props.onTool).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Ở lại" }));
+    expect(dirty.props.onClose).not.toHaveBeenCalled();
+    expect(dirty.props.onTool).not.toHaveBeenCalled();
+    fireEvent.click(within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Ghi chú" }));
+    fireEvent.click(screen.getByRole("button", { name: "Đóng, chưa lưu" }));
+    expect(dirty.props.onClose).toHaveBeenCalledTimes(1);
+    expect(dirty.props.onTool).toHaveBeenCalledWith("content");
   });
 });

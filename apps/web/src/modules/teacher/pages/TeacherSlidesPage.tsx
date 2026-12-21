@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Maximize2, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Maximize2, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload, X } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
@@ -235,6 +235,13 @@ type ToolTab = "content" | "media" | "guide" | "svg";
 const TOOL_TABS: { id: ToolTab; label: string }[] = [
   { id: "content", label: "Nội dung" }, { id: "media", label: "Hình ảnh" }, { id: "guide", label: "Hướng dẫn vẽ" }, { id: "svg", label: "SVG AI" },
 ];
+/** The same tabs as offered from the full-screen editor (they open on the page). */
+const SHELL_TOOLS: { id: ToolTab; label: string }[] = [
+  { id: "content", label: "Ghi chú và thứ tự slide" }, { id: "media", label: "Hình ảnh của slide" }, { id: "guide", label: "Dựng từ hướng dẫn vẽ" }, { id: "svg", label: "SVG minh họa AI" },
+];
+const isToolTab = (id: string): id is ToolTab => TOOL_TABS.some((tab) => tab.id === id);
+/** A success notice in the full-screen editor goes away on its own after this long; warnings and errors stay. */
+const NOTICE_MS = 4000;
 
 function mediaInput(media: PresentationMedia): SlideMediaPayload {
   if (media.kind === "IMAGE") return { kind: "IMAGE", asset_ref: media.asset_ref, alt_text: media.alt_text };
@@ -420,17 +427,30 @@ export function TeacherSlidesPage() {
    */
   const [shellMode, setShellMode] = useState<"auto" | "open" | "closed">("auto");
   const reopenRef = useRef<HTMLButtonElement>(null);
+  /** A page tool picked from full screen: its tab gets focus (and comes into view) once the page is back. */
+  const toolFocus = useRef<ToolTab | null>(null);
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
   const selectedIsFree = isFreeSlide(selectedSlide);
   const shellOpen = canEditOnSlide && (shellMode === "open" || (shellMode === "auto" && selectedIsFree));
   useEffect(() => { if (shellOpen && shellMode === "auto") setShellMode("open"); }, [shellOpen, shellMode]);
+  // In full screen a success notice goes away after a moment (warnings and errors stay until dismissed).
+  useEffect(() => {
+    if (!shellOpen || !notice) return undefined;
+    const timer = setTimeout(() => setNotice((current) => (current === notice ? null : current)), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [shellOpen, notice]);
   // Leaving full screen puts focus on the control that brings it back.
   const wasShellOpen = useRef(shellOpen);
   useEffect(() => {
     if (wasShellOpen.current && !shellOpen) {
-      const active = document.activeElement;
-      if (!active || active === document.body) reopenRef.current?.focus({ preventScroll: true });
+      const tab = toolFocus.current ? document.getElementById(`tsl-tab-${toolFocus.current}`) : null;
+      toolFocus.current = null;
+      if (tab) { tab.focus({ preventScroll: true }); tab.scrollIntoView?.({ block: "nearest" }); }
+      else {
+        const active = document.activeElement;
+        if (!active || active === document.body) reopenRef.current?.focus({ preventScroll: true });
+      }
     }
     wasShellOpen.current = shellOpen;
   }, [shellOpen]);
@@ -1081,15 +1101,16 @@ export function TeacherSlidesPage() {
       disabled={busy}
       hasMedia={Boolean(slide.media) || Boolean(mediaEdits[slide.slide_id])}
       onChange={(patch, mergeKey) => editOnSlide(slide.slide_id, patch, mergeKey)}
-      onChangeMedia={() => { setTool("media"); if (fill) setShellMode("closed"); }}
+      onChangeMedia={() => { setTool("media"); if (fill) { toolFocus.current = "media"; setShellMode("closed"); } }}
     />
   );
   const openGallery = (afterId: string | null) => { setAddAfterId(afterId); setGalleryOpen(true); };
   // The page's messages, shown in the full-screen editor while it covers the page.
+  const dismiss = (clear: () => void) => <button type="button" className="esh-msg__close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={clear}><X size={16} aria-hidden="true" /></button>;
   const shellMessages = shellOpen && (error || warning || notice || restorable || operations.length > 50 || deckTooLarge || (isStale && !repin)) ? <>
-    {error && <p className="esh-msg esh-msg--danger" role="alert">{error}</p>}
-    {warning && <p className="esh-msg esh-msg--warning" role="status">{warning}</p>}
-    {notice && <p className="esh-msg esh-msg--success" role="status">{notice}</p>}
+    {error && <div className="esh-msg esh-msg--danger" role="alert"><span className="esh-msg__text">{error}</span>{dismiss(() => setError(null))}</div>}
+    {warning && <div className="esh-msg esh-msg--warning" role="status"><span className="esh-msg__text">{warning}</span>{dismiss(() => setWarning(null))}</div>}
+    {notice && <div className="esh-msg esh-msg--success" role="status"><span className="esh-msg__text">{notice}</span>{dismiss(() => setNotice(null))}</div>}
     {restorable && <div className="esh-msg esh-msg--info" role="status">
       <span><strong>Có chỉnh sửa chưa lưu từ {new Date(restorable.savedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</strong> Lần trước bạn rời trang trước khi lưu.</span>
       <button type="button" className="esh-btn esh-btn--primary" onClick={() => { setSlides(restorable.slides); setRestorable(null); }}>Khôi phục</button>
@@ -1282,6 +1303,8 @@ export function TeacherSlidesPage() {
                 onSave={saveRevision}
                 onPresent={(button) => open(button)}
                 presentDisabled={slides.length === 0}
+                tools={SHELL_TOOLS}
+                onTool={(id) => { if (isToolTab(id)) { setTool(id); toolFocus.current = id; } }}
                 onUndo={history.undo}
                 onRedo={history.redo}
                 canUndo={history.canUndo}

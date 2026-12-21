@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
@@ -89,15 +89,81 @@ describe("Filmstrip", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
-  it("drag reorder calls onMove with the target index and arrow keys move selection", () => {
-    const { props, rerender } = setup();
+  /** Tiles laid out 128px wide with 12px gaps, so the pointer half of a tile can be computed. */
+  const layOut = () => within(strip()).getAllByRole("listitem").forEach((li, index) => {
+    li.getBoundingClientRect = () => ({ left: index * 140, width: 128, top: 0, height: 72, right: index * 140 + 128, bottom: 72, x: index * 140, y: 0, toJSON: () => ({}) }) as DOMRect;
+  });
+  /** jsdom has no DragEvent: the pointer position is put on the event by hand. */
+  const at = (kind: "dragOver" | "drop", el: Element, clientX: number) => {
+    const event = createEvent[kind](el);
+    Object.defineProperty(event, "clientX", { value: clientX });
+    fireEvent(el, event);
+  };
+  const drag = (from: number, over: number, side: "left" | "right") => {
     const items = within(strip()).getAllByRole("listitem");
-    fireEvent.dragStart(items[0]);
-    fireEvent.dragOver(items[2]);
-    expect(items[2].getAttribute("data-over")).toBe("true");
-    fireEvent.drop(items[2]);
-    expect(props.onMove).toHaveBeenCalledWith("s1", 2);
+    const clientX = over * 140 + (side === "left" ? 20 : 110);
+    fireEvent.dragStart(items[from]);
+    at("dragOver", items[over], clientX);
+    return { items, drop: () => at("drop", items[over], clientX) };
+  };
 
+  it("drag forward onto the right half of a tile lands after it, with the bar on that side", () => {
+    const { props } = setup();
+    layOut();
+    const { items, drop } = drag(0, 2, "right");
+    expect(items[2].getAttribute("data-drop")).toBe("after");
+    // A forward move: s1 goes after s3, which is index 2 once s1 has left index 0.
+    drop();
+    expect(props.onMove).toHaveBeenCalledWith("s1", 2);
+    expect(items[2].hasAttribute("data-drop")).toBe(false);
+  });
+
+  it("drag forward onto the left half lands before the tile (one less once the slide leaves its place)", () => {
+    const { props } = setup();
+    layOut();
+    const { items, drop } = drag(0, 2, "left");
+    expect(items[2].getAttribute("data-drop")).toBe("before");
+    drop();
+    expect(props.onMove).toHaveBeenCalledWith("s1", 1);
+  });
+
+  it("drag backward onto the left half of the first tile moves the slide to the start", () => {
+    const { props } = setup();
+    layOut();
+    const { items, drop } = drag(3, 0, "left");
+    expect(items[0].getAttribute("data-drop")).toBe("before");
+    drop();
+    expect(props.onMove).toHaveBeenCalledWith("s4", 0);
+  });
+
+  it("drag can drop after the last tile (its right half, or the + tile)", () => {
+    const { props } = setup();
+    layOut();
+    const { items, drop } = drag(0, 3, "right");
+    expect(items[3].getAttribute("data-drop")).toBe("after");
+    drop();
+    expect(props.onMove).toHaveBeenLastCalledWith("s1", 3);
+    fireEvent.dragStart(items[1]);
+    fireEvent.dragOver(items[4]);
+    expect(items[4].getAttribute("data-drop")).toBe("before");
+    fireEvent.drop(items[4]);
+    expect(props.onMove).toHaveBeenLastCalledWith("s2", 3);
+  });
+
+  it("dropping a slide next to itself does nothing and shows no bar", () => {
+    const { props } = setup();
+    layOut();
+    const { items, drop } = drag(1, 1, "right");
+    expect(items[1].hasAttribute("data-drop")).toBe(false);
+    expect(items[2].hasAttribute("data-drop")).toBe(false);
+    drop();
+    expect(props.onMove).not.toHaveBeenCalled();
+  });
+
+  it("arrow keys move the selection; Alt+arrow moves the slide and keeps it in view and focused", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    const { props, rerender } = setup();
     fireEvent.keyDown(tiles()[1], { key: "ArrowRight" });
     expect(props.onSelect).toHaveBeenLastCalledWith("s3");
     rerender(<Filmstrip {...(props as never)} selectedId="s3" />);
@@ -108,19 +174,46 @@ describe("Filmstrip", () => {
     expect(props.onSelect).toHaveBeenLastCalledWith("s4");
     fireEvent.keyDown(tiles()[2], { key: "Home" });
     expect(props.onSelect).toHaveBeenLastCalledWith("s1");
-    // Alt+arrow moves the slide itself.
+    // Alt+arrow moves the slide itself; the moved tile is scrolled into view and keeps focus.
     fireEvent.keyDown(tiles()[2], { key: "ArrowLeft", altKey: true });
     expect(props.onMove).toHaveBeenLastCalledWith("s3", 1);
+    scroll.mockClear();
+    const moved = [deck[0], deck[2], deck[1], deck[3]];
+    rerender(<Filmstrip {...(props as never)} slides={moved} selectedId="s3" />);
+    expect(scroll.mock.contexts.at(-1)).toBe(tiles()[1].closest("li"));
+    expect(document.activeElement).toBe(tiles()[1]);
+    // Nothing left pending: an unrelated re-render does not pull focus back.
+    (document.activeElement as HTMLElement).blur();
+    rerender(<Filmstrip {...(props as never)} slides={moved} selectedId="s3" disabled={false} />);
+    expect(document.activeElement).toBe(document.body);
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
-  it("a save in progress makes the strip inert", () => {
+  it("a save in progress makes the strip fully inert: no select, no keys, no menu, no add, no drag", () => {
     const { props } = setup({ disabled: true });
     expect((within(strip()).getByRole("button", { name: "Thêm slide" }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(strip()).getByRole("button", { name: "Thao tác slide 1" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(tiles()[3]);
+    fireEvent.keyDown(tiles()[1], { key: "ArrowRight" });
+    fireEvent.keyDown(tiles()[1], { key: "ArrowRight", altKey: true });
+    fireEvent.contextMenu(tiles()[1]);
+    expect(screen.queryByRole("menu")).toBeNull();
     const items = within(strip()).getAllByRole("listitem");
     fireEvent.dragStart(items[0]);
+    fireEvent.dragOver(items[2]);
     fireEvent.drop(items[2]);
+    expect(props.onSelect).not.toHaveBeenCalled();
     expect(props.onMove).not.toHaveBeenCalled();
+  });
+
+  it("the ⋯ menu closes when focus leaves it (Tab out)", () => {
+    setup();
+    fireEvent.click(within(strip()).getByRole("button", { name: "Thao tác slide 2" }));
+    const first = screen.getAllByRole("menuitem")[0];
+    fireEvent.blur(first, { relatedTarget: screen.getAllByRole("menuitem")[1] });
+    expect(screen.getByRole("menu")).toBeTruthy();
+    fireEvent.blur(first, { relatedTarget: tiles()[0] });
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("can be collapsed to a thin bar and shown again", () => {
@@ -151,6 +244,38 @@ describe("Filmstrip", () => {
     expect(strip().querySelector('[data-konva="Stage"]')).toBeNull();
     expect(stageStats.max).toBeLessThanOrEqual(1);
     expect(stageStats.live).toBe(0);
+  });
+
+  it("thumbnails render again after collapse and expand (the observer follows the new list)", async () => {
+    const observers: { root: Element | null; observed: Element[]; callback: (entries: Partial<IntersectionObserverEntry>[]) => void }[] = [];
+    class FakeObserver {
+      record: (typeof observers)[number];
+      constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void, options?: IntersectionObserverInit) {
+        this.record = { root: (options?.root as Element) ?? null, observed: [], callback };
+        observers.push(this.record);
+      }
+      observe(el: Element) { this.record.observed.push(el); }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+    try {
+      setup({}, Array.from({ length: 6 }, (_, i) => free(i + 1)));
+      const firstList = strip().querySelector("ol");
+      expect(observers.at(-1)!.root).toBe(firstList);
+      fireEvent.click(within(strip()).getByRole("button", { name: "Ẩn danh sách slide" }));
+      fireEvent.click(within(strip()).getByRole("button", { name: "Hiện danh sách slide" }));
+      const list = strip().querySelector("ol")!;
+      expect(list).not.toBe(firstList);
+      const live = observers.at(-1)!;
+      // The observer in use is rooted on the list that is in the document, and watches the new tiles.
+      expect(live.root).toBe(list);
+      expect(live.root!.isConnected).toBe(true);
+      expect(live.observed.filter((el) => el.isConnected)).toHaveLength(6);
+      expect(strip().querySelectorAll(".fst-thumb-wait")).toHaveLength(6);
+      live.callback(live.observed.filter((el) => el.isConnected).map((target) => ({ target, isIntersecting: true })));
+      await waitFor(() => expect(strip().querySelectorAll("img.fst-snap")).toHaveLength(6));
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it("renders thumbnails only for tiles near the visible part of the strip", () => {

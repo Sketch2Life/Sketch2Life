@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
+import "./editor-shell.css";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import { ChevronDown, ChevronUp, Copy, MoreHorizontal, Plus, SquarePlus, Trash2 } from "lucide-react";
 import type { PresentationRevision } from "../../../shared/api/teacherPresentationApi";
 import { LAYOUT_LABELS, isSlideLayout } from "../../../shared/slides/slideBlocks";
@@ -18,7 +19,7 @@ export interface FilmstripProps {
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onMove: (id: string, toIndex: number) => void;
-  /** A save in progress: the strip is inert. */
+  /** A save in progress: the strip is inert (no selection, no commands, no drag). */
   disabled?: boolean;
 }
 
@@ -30,16 +31,25 @@ const NEAR = "0px 600px";
 export const slideName = (slide: Slide) => slide.title || (slide.layout === "FREE" ? "Trang tự do" : "Chưa có tiêu đề");
 
 /**
- * "Seen" tracking for the strip's tiles: one IntersectionObserver for the scroller. A tile renders its snapshot once it
- * has come near the visible part and keeps it. Without IntersectionObserver (old browsers, tests) every tile is seen.
+ * Where a dragged slide lands: `insertBefore` is a gap index (0..length) in the list as it is now. onMove takes the
+ * index the slide has after the move, so a forward move counts one less (the slide left its old place).
+ */
+export function dropIndex(from: number, insertBefore: number): number {
+  return insertBefore - (from < insertBefore ? 1 : 0);
+}
+
+/**
+ * "Seen" tracking for the strip's tiles: one IntersectionObserver rooted on the current list element (a new one when
+ * the list remounts, e.g. after collapse and expand). A tile renders its snapshot once it has come near the visible
+ * part and keeps it. Without IntersectionObserver (old browsers, tests) every tile is seen.
  */
 type Watch = (el: Element, onSeen: () => void) => () => void;
 const WatchContext = createContext<Watch | null>(null);
 
-function useWatcher(rootRef: RefObject<HTMLElement | null>): Watch | null {
+function useWatcher(root: HTMLElement | null): Watch | null {
   const [watch, setWatch] = useState<Watch | null>(null);
   useLayoutEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return undefined;
+    if (typeof IntersectionObserver === "undefined" || !root) { setWatch(null); return undefined; }
     const waiting = new Map<Element, () => void>();
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -49,14 +59,14 @@ function useWatcher(rootRef: RefObject<HTMLElement | null>): Watch | null {
         observer.unobserve(entry.target);
         seen?.();
       }
-    }, { root: rootRef.current, rootMargin: NEAR });
+    }, { root, rootMargin: NEAR });
     setWatch(() => (el: Element, onSeen: () => void) => {
       waiting.set(el, onSeen);
       observer.observe(el);
       return () => { waiting.delete(el); observer.unobserve(el); };
     });
     return () => observer.disconnect();
-  }, [rootRef]);
+  }, [root]);
   return watch;
 }
 
@@ -98,39 +108,49 @@ function Thumb({ slide, occurrenceId, active }: { slide: Slide; occurrenceId: st
 /**
  * The slide filmstrip along the bottom of the full-screen editor (like Canva): every slide (block and free) as a 16:9
  * snapshot with its number, the current one outlined in the accent colour, a "+" tile at the end, a ⋯ / right-click
- * menu (Nhân đôi, Thêm slide sau, Xóa), drag to reorder, arrow keys to move between slides (Alt+arrow moves the slide),
- * and a collapse toggle that leaves a thin bar.
+ * menu (Nhân đôi, Thêm slide sau, Xóa), drag to reorder (the bar shows the gap the slide goes into), arrow keys to move
+ * between slides (Alt+arrow moves the slide), and a collapse toggle that leaves a thin bar.
  */
 export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, onDuplicate, onDelete, onMove, disabled }: FilmstripProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const [overId, setOverId] = useState<string | null>(null);
+  /** The tile under the pointer and its half: the drop gap is before or after it. */
+  const [over, setOver] = useState<{ index: number; side: "before" | "after" } | null>(null);
+  const gap = over === null ? null : over.side === "before" ? over.index : over.index + 1;
   const [menu, setMenu] = useState<{ id: string; left: number } | null>(null);
   const rootRef = useRef<HTMLElement>(null);
-  const listRef = useRef<HTMLOListElement>(null);
+  const listRef = useRef<HTMLOListElement | null>(null);
+  const [listEl, setListEl] = useState<HTMLOListElement | null>(null);
+  const attachList = useCallback((el: HTMLOListElement | null) => { listRef.current = el; setListEl(el); }, []);
   const menuRef = useRef<HTMLDivElement>(null);
-  /** Focus follows the selection when the keyboard (or a menu command) moved it. */
-  const focusSelected = useRef(false);
-  const watch = useWatcher(listRef);
+  /** A slide to bring into view and focus after the next render ("": the current slide, after a menu command). */
+  const focusNext = useRef<string | null>(null);
+  const watch = useWatcher(listEl);
 
   const selectedIndex = slides.findIndex((slide) => slide.slide_id === selectedId);
   const current = selectedIndex < 0 ? 0 : selectedIndex;
   const last = slides.length - 1;
   const full = slides.length >= MAX_SLIDES;
+  const order = slides.map((slide) => slide.slide_id).join("\u0000");
 
+  const endDrag = () => { setDragId(null); setOver(null); };
   // A save in progress makes the strip inert, including an open menu or a drag.
-  useEffect(() => { if (disabled) { setMenu(null); setDragId(null); setOverId(null); } }, [disabled]);
+  useEffect(() => { if (disabled) { setMenu(null); endDrag(); } }, [disabled]);
 
-  // The current slide is always in view; focus follows it after keyboard moves and menu commands.
+  // The current slide (or the one just moved) is always in view; focus follows keyboard moves and menu commands.
   useLayoutEffect(() => {
     if (collapsed) return;
-    const tile = listRef.current?.querySelector<HTMLElement>(`[data-slide="${CSS.escape(selectedId)}"]`);
+    const pending = focusNext.current;
+    focusNext.current = null;
+    const id = pending && slides.some((slide) => slide.slide_id === pending) ? pending : selectedId;
+    const tile = listRef.current?.querySelector<HTMLElement>(`[data-slide="${CSS.escape(id)}"]`);
     if (!tile) return;
     tile.closest("li")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    if (focusSelected.current) { focusSelected.current = false; tile.focus({ preventScroll: true }); }
-  }, [selectedId, collapsed, slides.length]);
+    if (pending !== null) tile.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `order` stands for the slide order; edits inside a slide do not scroll.
+  }, [selectedId, collapsed, order]);
 
-  // The menu takes focus when it opens; an outside pointerdown closes it.
+  // The menu takes focus when it opens; an outside pointerdown closes it (focus leaving and Escape: on the menu).
   useEffect(() => {
     if (!menu) return undefined;
     menuRef.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus({ preventScroll: true });
@@ -153,7 +173,8 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
     setMenu(null);
     if (refocus && id) queueMicrotask(() => listRef.current?.querySelector<HTMLElement>(`[data-more="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
   };
-  const run = (command: () => void) => { setMenu(null); focusSelected.current = true; command(); };
+  /** A menu command; focus then follows the current slide (the copy, or the neighbour of a deleted slide). */
+  const run = (command: () => void) => { setMenu(null); focusNext.current = ""; command(); };
 
   const onMenuKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") { event.stopPropagation(); event.preventDefault(); closeMenu(true); return; }
@@ -168,20 +189,20 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
   const go = (index: number) => {
     const target = slides[Math.max(0, Math.min(last, index))];
     if (!target) return;
-    focusSelected.current = true;
     if (target.slide_id === selectedId) listRef.current?.querySelector<HTMLElement>(`[data-slide="${CSS.escape(target.slide_id)}"]`)?.focus();
-    else onSelect(target.slide_id);
+    else { focusNext.current = target.slide_id; onSelect(target.slide_id); }
   };
 
   const onTileKey = (event: KeyboardEvent<HTMLButtonElement>, id: string, index: number) => {
+    if (disabled) return;
     const back = event.key === "ArrowLeft" || event.key === "ArrowUp";
     const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
     if (event.altKey) {
-      if (disabled || (!back && !forward)) return;
+      if (!back && !forward) return;
       event.preventDefault();
       const to = index + (back ? -1 : 1);
       if (to < 0 || to > last) return;
-      focusSelected.current = true;
+      focusNext.current = id;
       onMove(id, to);
       return;
     }
@@ -192,22 +213,40 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
     else if (event.key === "End") { event.preventDefault(); go(last); }
   };
 
-  const endDrag = () => { setDragId(null); setOverId(null); };
-  const onDrop = (event: DragEvent, targetIndex: number) => {
+  /** Before the hovered tile on its left half, after it on its right half. */
+  const sideAt = (event: DragEvent<HTMLElement>): "before" | "after" => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX ?? 0;
+    return box.width > 0 && x < box.left + box.width / 2 ? "before" : "after";
+  };
+  const gapOf = (index: number, side: "before" | "after") => (side === "before" ? index : index + 1);
+  const onDragOverAt = (event: DragEvent<HTMLElement>, index: number, side: "before" | "after") => {
+    if (dragId === null || disabled) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+    setOver((cur) => (cur && cur.index === index && cur.side === side ? cur : { index, side }));
+  };
+  const onDropAt = (event: DragEvent<HTMLElement>, targetGap: number) => {
     event.preventDefault();
     const id = dragId;
     const from = id === null ? -1 : slides.findIndex((slide) => slide.slide_id === id);
     endDrag();
-    if (disabled || id === null || from < 0 || from === targetIndex) return;
-    onMove(id, targetIndex);
+    if (disabled || id === null || from < 0) return;
+    const to = dropIndex(from, targetGap);
+    if (to === from) return;
+    focusNext.current = id;
+    onMove(id, to);
   };
 
   const menuIndex = menu ? slides.findIndex((slide) => slide.slide_id === menu.id) : -1;
   const counter = `Slide ${slides.length ? current + 1 : 0} / ${slides.length}`;
+  const fromIndex = dragId === null ? -1 : slides.findIndex((slide) => slide.slide_id === dragId);
+  /** No bar for a gap that would leave the slide where it is. */
+  const showGap = gap !== null && fromIndex >= 0 && dropIndex(fromIndex, gap) !== fromIndex ? gap : null;
 
   return (
     <WatchContext.Provider value={watch}>
-      <aside ref={rootRef} className="fst" aria-label="Danh sách slide" data-collapsed={collapsed || undefined}>
+      <aside ref={rootRef} className="fst" aria-label="Danh sách slide" data-collapsed={collapsed || undefined} data-disabled={disabled || undefined}>
         <div className="fst-head">
           <button type="button" className="fst-toggle" aria-expanded={!collapsed} aria-label={collapsed ? "Hiện danh sách slide" : "Ẩn danh sách slide"} title={collapsed ? "Hiện danh sách slide" : "Ẩn danh sách slide"} onClick={() => { setMenu(null); setCollapsed((v) => !v); }}>
             {collapsed ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
@@ -215,27 +254,27 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
           <span className="fst-count">{counter}</span>
         </div>
         {!collapsed && (
-          <ol ref={listRef} className="fst-list" onKeyDown={(event) => { if (event.key === "Escape" && dragId !== null) endDrag(); }}>
+          <ol ref={attachList} className="fst-list" onKeyDown={(event) => { if (event.key === "Escape" && dragId !== null) endDrag(); }}>
             {slides.map((slide, index) => {
               const id = slide.slide_id;
               const selected = id === selectedId || (selectedIndex < 0 && index === 0);
+              const drop = showGap !== null && over?.index === index ? over.side : undefined;
               return (
                 <li
                   key={id}
                   className="fst-item"
                   draggable={!disabled}
                   data-dragging={dragId === id ? "true" : undefined}
-                  data-over={overId === id && dragId !== id ? "true" : undefined}
+                  data-drop={drop}
                   data-menu={menu?.id === id ? "open" : undefined}
                   onDragStart={(event) => {
-                    if (disabled) return;
+                    if (disabled) { event.preventDefault(); return; }
                     setDragId(id); setMenu(null);
                     event.dataTransfer?.setData?.("text/plain", id);
                     if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
                   }}
-                  onDragOver={(event) => { if (dragId === null) return; event.preventDefault(); if (event.dataTransfer) event.dataTransfer.dropEffect = "move"; setOverId(id); }}
-                  onDragLeave={() => setOverId((cur) => (cur === id ? null : cur))}
-                  onDrop={(event) => onDrop(event, index)}
+                  onDragOver={(event) => onDragOverAt(event, index, sideAt(event))}
+                  onDrop={(event) => onDropAt(event, gapOf(index, sideAt(event)))}
                   onDragEnd={endDrag}
                 >
                   <button
@@ -244,10 +283,11 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
                     data-slide={id}
                     aria-label={`Slide ${index + 1}: ${slideName(slide)}`}
                     aria-current={id === selectedId ? "true" : undefined}
+                    aria-disabled={disabled || undefined}
                     aria-keyshortcuts="ArrowLeft ArrowRight Home End Alt+ArrowLeft Alt+ArrowRight"
                     tabIndex={selected ? 0 : -1}
                     title={slideName(slide)}
-                    onClick={() => onSelect(id)}
+                    onClick={() => { if (!disabled) onSelect(id); }}
                     onKeyDown={(event) => onTileKey(event, id, index)}
                     onContextMenu={(event) => { event.preventDefault(); openMenu(id, event.currentTarget); }}
                   >
@@ -271,7 +311,12 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
                 </li>
               );
             })}
-            <li className="fst-item fst-item--add">
+            <li
+              className="fst-item fst-item--add"
+              data-drop={showGap !== null && over?.index === slides.length ? "before" : undefined}
+              onDragOver={(event) => onDragOverAt(event, slides.length, "before")}
+              onDrop={(event) => onDropAt(event, slides.length)}
+            >
               <button type="button" className="fst-add" aria-label="Thêm slide" title="Thêm slide" disabled={disabled || full} onClick={() => onAdd(slides[current]?.slide_id ?? null)}>
                 <Plus size={22} aria-hidden="true" />
               </button>
@@ -279,7 +324,15 @@ export function Filmstrip({ slides, selectedId, occurrenceId, onSelect, onAdd, o
           </ol>
         )}
         {menu && menuIndex >= 0 && (
-          <div ref={menuRef} className="fst-menu" role="menu" aria-label={`Thao tác slide ${menuIndex + 1}`} style={{ left: menu.left }} onKeyDown={onMenuKey}>
+          <div
+            ref={menuRef}
+            className="fst-menu"
+            role="menu"
+            aria-label={`Thao tác slide ${menuIndex + 1}`}
+            style={{ left: menu.left }}
+            onKeyDown={onMenuKey}
+            onBlur={(event) => { if (!menuRef.current?.contains(event.relatedTarget as Node | null)) setMenu(null); }}
+          >
             <button type="button" role="menuitem" aria-label={`Nhân đôi — slide ${menuIndex + 1}`} disabled={disabled || full} onClick={() => run(() => onDuplicate(menu.id))}><Copy size={15} aria-hidden="true" />Nhân đôi</button>
             <button type="button" role="menuitem" aria-label={`Thêm slide sau — slide ${menuIndex + 1}`} disabled={disabled || full} onClick={() => { setMenu(null); onAdd(menu.id); }}><SquarePlus size={15} aria-hidden="true" />Thêm slide sau</button>
             <button type="button" role="menuitem" aria-label={`Xóa — slide ${menuIndex + 1}`} disabled={disabled || slides.length <= 1} onClick={() => run(() => onDelete(menu.id))}><Trash2 size={15} aria-hidden="true" />Xóa</button>
