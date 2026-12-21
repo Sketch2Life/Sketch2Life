@@ -12,23 +12,29 @@ const GREY = "#E5E7EB";
 const AMBER = "#FDE68A";
 const RED = "#B91C1C";
 
-interface Box { x: number; y: number; w: number; h: number }
-interface TextOpts { size?: number; color?: string; bold?: boolean; align?: CanvasAlign; font?: CanvasFont }
+export interface Box { x: number; y: number; w: number; h: number }
+export interface TextOpts { size?: number; color?: string; bold?: boolean; align?: CanvasAlign; font?: CanvasFont }
 
-const text = (box: Box, value: string, o: TextOpts = {}): CanvasText => ({
+export const text = (box: Box, value: string, o: TextOpts = {}): CanvasText => ({
   id: newId(), type: "TEXT", ...box, rotation: 0, text: value,
   font: o.font ?? "ROUNDED", font_size: o.size ?? 36, bold: o.bold ?? false, italic: false, align: o.align ?? "left", color: o.color ?? INK,
 });
 
-const rect = (box: Box, fill: string, radius = 16, stroke = "none", strokeWidth = 0): CanvasShape => ({
+export const rect = (box: Box, fill: string, radius = 16, stroke = "none", strokeWidth = 0): CanvasShape => ({
   id: newId(), type: "SHAPE", shape: "RECT", ...box, rotation: 0, fill, stroke, stroke_width: strokeWidth, radius,
 });
 
-/** A grey box with a label, standing where a teacher will add a picture; nothing is uploaded. */
-const photoSpot = (box: Box): CanvasElement[] => [
-  rect(box, GREY, 16, "#9CA3AF", 3),
-  text({ x: box.x, y: box.y + box.h / 2 - 24, w: box.w, h: 48 }, "Thêm ảnh ở đây", { size: 28, color: "#374151", align: "center" }),
-];
+export interface SpotOpts { label?: string; size?: number; fill?: string }
+
+/** A rounded box with a label, standing where a teacher will add a picture; nothing is uploaded. */
+export const photoSpot = (box: Box, o: SpotOpts = {}): CanvasElement[] => {
+  const size = o.size ?? 28;
+  const h = Math.round(size * 1.7);
+  return [
+    rect(box, o.fill ?? GREY, 16, "#9CA3AF", 3),
+    text({ x: box.x, y: box.y + box.h / 2 - h / 2, w: box.w, h }, o.label ?? "Thêm ảnh ở đây", { size, color: "#374151", align: "center" }),
+  ];
+};
 
 const canvas = (background: string, elements: CanvasElement[]): CanvasBlock => ({ type: "CANVAS", background, elements });
 
