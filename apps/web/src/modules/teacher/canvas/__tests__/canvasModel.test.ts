@@ -110,9 +110,9 @@ describe("canvasModel", () => {
   it("newText has an id and fits the stage", () => {
     const t = newText();
     expect(t.id).toMatch(/^[A-Za-z0-9-]{1,36}$/);
-    expect(t).toMatchObject({ type: "TEXT", text: "Gõ nội dung", font_size: 48, color: "#1F2937", font: "SANS", w: 480, h: 96, rotation: 0 });
-    expect(t.x).toBe((STAGE_W - 480) / 2);
-    expect(t.y).toBe((STAGE_H - 96) / 2);
+    expect(t).toMatchObject({ type: "TEXT", text: "Gõ nội dung", font_size: 28, bold: false, color: "#1F2937", font: "SANS", w: 560, h: 48, rotation: 0 });
+    expect(t.x).toBe((STAGE_W - 560) / 2);
+    expect(t.y).toBe((STAGE_H - 48) / 2);
     expect(t.x + t.w).toBeLessThanOrEqual(STAGE_W);
     expect(newText({ x: 10, y: 20 })).toMatchObject({ x: 10, y: 20 });
     expect(newId()).not.toBe(newId());

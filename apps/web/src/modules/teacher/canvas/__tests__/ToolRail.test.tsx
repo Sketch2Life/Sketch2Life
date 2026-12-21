@@ -271,3 +271,21 @@ describe("parseVideoUrl", () => {
   ])("rejects what the server rejects: %s", (url) => expect(parseVideoUrl(url)).toBeNull());
   it.each(["http://youtu.be/dQw4w9WgXcQ", "https://evil.com/watch?v=dQw4w9WgXcQ", "https://youtu.be/short", "https://u:p@youtu.be/dQw4w9WgXcQ", "https://youtu.be:444/dQw4w9WgXcQ", "", "https://youtu.be/dQw4w9WgXcQ#t=1"])("rejects %s", (url) => expect(parseVideoUrl(url)).toBeNull());
 });
+
+describe("ToolRail text presets", () => {
+  afterEach(cleanup);
+  it("Chữ adds body text and offers three preset buttons that add sized text", () => {
+    const onAdd = vi.fn();
+    render(<ToolRail onAdd={onAdd} occurrenceId="o1" full={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Chữ" }));
+    expect(onAdd).toHaveBeenLastCalledWith(expect.objectContaining({ type: "TEXT", font_size: 28, bold: false }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiêu đề" }));
+    expect(onAdd).toHaveBeenLastCalledWith(expect.objectContaining({ font_size: 64, bold: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Chữ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiêu đề phụ" }));
+    expect(onAdd).toHaveBeenLastCalledWith(expect.objectContaining({ font_size: 40, bold: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Chữ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nội dung" }));
+    expect(onAdd).toHaveBeenLastCalledWith(expect.objectContaining({ font_size: 28, bold: false }));
+  });
+});

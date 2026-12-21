@@ -1,4 +1,5 @@
 /** Pure geometry and edit operations for free-form canvas slides (FEAT-120). No React, no konva. */
+import { TEXT_PRESETS, type TextPreset } from "./canvasFonts";
 import {
   MAX_ELEMENTS, STAGE_H, STAGE_W,
   type CanvasBlock, type CanvasElement, type CanvasImage, type CanvasShape, type CanvasText, type CanvasVideo, type CanvasWidget,
@@ -28,11 +29,18 @@ const pos = (value: number) => between(num(value, 0), POS_MIN, POS_MAX);
 const centred = (w: number, h: number, at?: { x: number; y: number }) =>
   at ? { x: pos(at.x), y: pos(at.y) } : { x: pos(Math.round((STAGE_W - w) / 2)), y: pos(Math.round((STAGE_H - h) / 2)) };
 
-export function newText(at?: { x: number; y: number }): CanvasText {
-  const w = 480, h = 96;
+const TEXT_BOX: Record<TextPreset, { w: number; h: number }> = {
+  heading: { w: 800, h: 96 },
+  subheading: { w: 640, h: 64 },
+  body: { w: 560, h: 48 },
+};
+
+export function newText(at?: { x: number; y: number }, preset: TextPreset = "body"): CanvasText {
+  const { w, h } = TEXT_BOX[preset];
+  const { font_size, bold } = TEXT_PRESETS[preset];
   return {
     id: newId(), type: "TEXT", ...centred(w, h, at), w, h, rotation: 0,
-    text: "Gõ nội dung", font: "SANS", font_size: 48, bold: false, italic: false, align: "left", color: "#1F2937",
+    text: "Gõ nội dung", font: "SANS", font_size, bold, italic: false, align: "left", color: "#1F2937",
   };
 }
 

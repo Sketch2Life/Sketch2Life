@@ -1,6 +1,7 @@
 import "./canvas-editor.css";
 import { useState } from "react";
 import { parseVideoUrl } from "../../../shared/slides/videoUrl";
+import type { TextPreset } from "./canvasFonts";
 import { newShape, newText, newVideo } from "./canvasModel";
 import type { CanvasElement, CanvasShapeKind } from "./canvasTypes";
 import { ImagePicker } from "./ImagePicker";
@@ -25,7 +26,13 @@ const SHAPES: { kind: CanvasShapeKind; label: string }[] = [
   { kind: "ARROW", label: "Mũi tên" },
 ];
 
-type Panel = "shape" | "image" | "video" | "widget" | null;
+const PRESETS: { key: TextPreset; label: string }[] = [
+  { key: "heading", label: "Tiêu đề" },
+  { key: "subheading", label: "Tiêu đề phụ" },
+  { key: "body", label: "Nội dung" },
+];
+
+type Panel = "text" | "shape" | "image" | "video" | "widget" | null;
 
 export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -50,12 +57,19 @@ export function ToolRail({ onAdd, occurrenceId, full }: ToolRailProps) {
 
   return (
     <div className="sce-toolrail" role="toolbar" aria-label="Thêm vào slide">
-      <button type="button" disabled={full} title={title} onClick={() => { setPanel(null); add(newText()); }}>Chữ</button>
+      <button type="button" disabled={full} title={title} aria-expanded={panel === "text"} onClick={() => { setMessage(null); if (add(newText())) setPanel("text"); }}>Chữ</button>
       <button type="button" disabled={full} title={title} aria-expanded={panel === "image"} onClick={() => toggle("image")}>Ảnh</button>
       <button type="button" disabled={full} title={title} aria-haspopup="menu" aria-expanded={panel === "shape"} onClick={() => toggle("shape")}>Hình</button>
       <button type="button" disabled={full} title={title} aria-expanded={panel === "video"} onClick={() => toggle("video")}>Video</button>
       <button type="button" disabled={full} title={title} aria-expanded={panel === "widget"} onClick={() => toggle("widget")}>Học liệu</button>
 
+      {!full && panel === "text" && (
+        <div className="sce-picker" role="group" aria-label="Kiểu chữ">
+          {PRESETS.map((preset) => (
+            <button key={preset.key} type="button" onClick={() => { if (add(newText(undefined, preset.key))) setPanel(null); }}>{preset.label}</button>
+          ))}
+        </div>
+      )}
       {!full && panel === "shape" && (
         <div role="menu" aria-label="Chọn hình">
           {SHAPES.map((shape) => (

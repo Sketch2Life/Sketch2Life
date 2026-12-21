@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
@@ -157,5 +157,24 @@ describe("CanvasStage", () => {
     const plain = render(<CanvasStage canvas={video} occurrenceId="o" width={640} />);
     expect(groups(plain.container).map((g) => g.getAttribute("data-id"))).toEqual(["v1", "s1"]);
     expect(plain.container.querySelector('[data-widget]')).toBeNull();
+  });
+});
+
+describe("CanvasStage fonts", () => {
+  it("draws text with the shared 1.25 line height", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
+    expect(container.querySelector('[data-konva="Text"]')!.getAttribute("data-lineheight")).toBe("1.25");
+  });
+
+  it("canvas redraws once after fonts are ready", async () => {
+    const resolvers: Array<() => void> = [];
+    const load = vi.fn((_font: string, _text?: string) => new Promise<unknown[]>((r) => { resolvers.push(() => r([])); }));
+    Object.defineProperty(document, "fonts", { configurable: true, value: { load } });
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} />);
+    const before = container.querySelector('[data-konva="Stage"]');
+    await act(async () => { resolvers.forEach((r) => r()); });
+    const after = container.querySelector('[data-konva="Stage"]');
+    expect(after).not.toBe(before);
+    Object.defineProperty(document, "fonts", { configurable: true, value: undefined });
   });
 });
