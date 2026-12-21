@@ -14,7 +14,7 @@ export interface TemplateGalleryProps {
 }
 
 const THUMB_W = 240;
-const overlay: CSSProperties = { position: "fixed", inset: 0, background: "rgba(17,24,39,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: 16 };
+const overlay: CSSProperties = { position: "fixed", inset: 0, background: "rgba(17,24,39,.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 950, padding: 16 };
 const panel: CSSProperties = { background: "#fff", borderRadius: 14, padding: 20, width: "min(960px, 100%)", maxHeight: "90vh", overflow: "auto", boxShadow: "0 12px 40px rgba(0,0,0,.25)" };
 const grid: CSSProperties = { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${THUMB_W}px, 1fr))`, gap: 14, listStyle: "none", margin: 0, padding: 0 };
 const card: CSSProperties = { display: "flex", flexDirection: "column", gap: 6, width: "100%", padding: 8, border: "1px solid #d1d5db", borderRadius: 10, background: "#f9fafb", color: "#1f2937", cursor: "pointer", font: "inherit", textAlign: "center" };

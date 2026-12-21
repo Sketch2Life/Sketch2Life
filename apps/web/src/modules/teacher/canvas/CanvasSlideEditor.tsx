@@ -107,6 +107,11 @@ export interface CanvasSlideEditorProps {
   onBackgroundAll?: (color: string) => number;
   /** The rail's "Bài có sẵn": the page opens its lesson-deck dialog. */
   onOpenDecks?: () => void;
+  /**
+   * "inline" (default): a card in the page, the slide fitted to the width. "fill": the editor fills its box (the
+   * full-screen editor) and "fit" uses the width and the height of the workspace.
+   */
+  layout?: "inline" | "fill";
 }
 
 /**
@@ -114,7 +119,8 @@ export interface CanvasSlideEditorProps {
  * centred on a grey workspace (zoomable), a floating mini bar near the selection, and slide name, shortcuts and zoom
  * along the bottom. Every edit goes through the page history.
  */
-export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disabled, onChange, onBackgroundAll, onOpenDecks }: CanvasSlideEditorProps) {
+export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disabled, onChange, onBackgroundAll, onOpenDecks, layout = "inline" }: CanvasSlideEditorProps) {
+  const fill = layout === "fill";
   const canvas = canvasOf(slide) ?? EMPTY;
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [, setLockVersion] = useState(0);
@@ -142,8 +148,12 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const mainRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const size = useBoxSize(mainRef);
-  const fitWidth = Math.max(240, Math.floor(size.w ? size.w - 2 * WORK_PAD : 720));
+  const wrap = useBoxSize(wrapRef);
+  const fitWidth = fill && wrap.w > 0 && wrap.h > 0
+    ? Math.max(240, Math.floor(Math.min(wrap.w - 2 * WORK_PAD, ((wrap.h - 2 * WORK_PAD) * STAGE_W) / STAGE_H)))
+    : Math.max(240, Math.floor(size.w ? size.w - 2 * WORK_PAD : 720));
   const width = zoom === null ? fitWidth : Math.round((STAGE_W * zoom) / 100);
   const height = (width * STAGE_H) / STAGE_W;
   const scale = width / STAGE_W;
@@ -267,7 +277,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const message = notice ?? (full ? CANVAS_FULL_NOTICE : "");
 
   return (
-    <div className="cvs-shell" aria-busy={disabled || undefined} data-disabled={disabled || undefined} onKeyDown={onShellKeys}>
+    <div className={`cvs-shell${fill ? " cvs-shell--fill" : ""}`} aria-busy={disabled || undefined} data-disabled={disabled || undefined} onKeyDown={onShellKeys}>
       <ToolRail onAdd={add} occurrenceId={occurrenceId} full={full} onDecks={onOpenDecks} />
       <div ref={mainRef} className="cvs-main">
         <div className="cvs-ctx" data-kind={selection.length > 1 ? "multi" : selected ? selected.type.toLowerCase() : "none"}>
@@ -290,8 +300,8 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
             <BackgroundBar color={canvas.background} onApplyAll={onBackgroundAll ? applyBackgroundToAll : undefined} onPick={pickBackground} density={density} />
           )}
         </div>
-        <div className="cvs-workwrap">
-          <div ref={workRef} className="cvs-work" style={{ height: (fitWidth * STAGE_H) / STAGE_W + 2 * WORK_PAD }}>
+        <div ref={wrapRef} className="cvs-workwrap">
+          <div ref={workRef} className="cvs-work" style={fill ? undefined : { height: (fitWidth * STAGE_H) / STAGE_W + 2 * WORK_PAD }}>
             <div ref={stageRef} className="cvs-stagebox" style={{ width, height }}>
               <div onPointerDownCapture={() => { setPointing(true); if (editingId !== null) setEditingId(null); }}>
                 <CanvasEditor

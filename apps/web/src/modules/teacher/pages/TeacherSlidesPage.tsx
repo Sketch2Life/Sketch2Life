@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Copy, Image as ImageIcon, Maximize2, Pencil, Plus, Redo2, RefreshCw, Sparkles, Trash2, Undo2, Upload } from "lucide-react";
 import { OccurrencePicker } from "../components/OccurrencePicker";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, FormField, Select, StatusBadge, formatDateDdMmYyyy } from "../../../shared/ui";
@@ -13,6 +13,8 @@ import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, u
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
 import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
 import { MAX_SLIDES, SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
+import { EditorShell } from "../canvas/EditorShell";
+import { Filmstrip, slideName } from "../canvas/Filmstrip";
 import { LESSON_DECKS } from "../canvas/canvasDecks";
 import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
 import { hasClipboard } from "../canvas/canvasEditorMemory";
@@ -406,10 +408,32 @@ export function TeacherSlidesPage() {
   const [galleryOpen, setGalleryOpen] = useState(false);
   /** The lesson-deck dialog, open with the deck card picked before it opened (if any). */
   const [deckDialog, setDeckDialog] = useState<{ initialDeckId?: string } | null>(null);
+  /** Where the gallery's new slide goes: after this slide, or at the end (null). */
+  const [addAfterId, setAddAfterId] = useState<string | null>(null);
+  // "Thêm slide" (page rail, filmstrip "+") opens the template gallery: its code is fetched once the deck is shown.
+  const hasPresentation = presentation !== null;
+  useEffect(() => { if (hasPresentation) void import("../canvas/TemplateGallery").catch(() => undefined); }, [hasPresentation]);
   const canEditOnSlide = previewMode === "head" && slides.length > 0;
+  /**
+   * The full-screen editor (Phase 5). "auto": opens by itself on a FREE slide; "open": stays open on any slide (block
+   * slides too) until closed; "closed": the teacher left it, the page editor is used until "Chỉnh sửa toàn màn hình".
+   */
+  const [shellMode, setShellMode] = useState<"auto" | "open" | "closed">("auto");
+  const reopenRef = useRef<HTMLButtonElement>(null);
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
   const selectedIsFree = isFreeSlide(selectedSlide);
+  const shellOpen = canEditOnSlide && (shellMode === "open" || (shellMode === "auto" && selectedIsFree));
+  useEffect(() => { if (shellOpen && shellMode === "auto") setShellMode("open"); }, [shellOpen, shellMode]);
+  // Leaving full screen puts focus on the control that brings it back.
+  const wasShellOpen = useRef(shellOpen);
+  useEffect(() => {
+    if (wasShellOpen.current && !shellOpen) {
+      const active = document.activeElement;
+      if (!active || active === document.body) reopenRef.current?.focus({ preventScroll: true });
+    }
+    wasShellOpen.current = shellOpen;
+  }, [shellOpen]);
   const selectedSlideKey = selectedSlide?.slide_id ?? "";
   useEffect(() => { setWarning(null); }, [selectedSlideKey]);
   const selectedMediaEdit = selectedSlide ? mediaEdits[selectedSlide.slide_id] : undefined;
@@ -546,7 +570,9 @@ export function TeacherSlidesPage() {
       // A free slide's canvas takes Ctrl+Z too; its text fields (the text overlay, the slide name) keep the browser's own undo.
       const inField = Boolean(target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable));
       const onCanvas = Boolean(target?.closest?.(".cvs-shell")) && !inField;
-      if (target && target !== document.body && !target.closest?.(".sce") && !onCanvas) return;
+      // Anywhere in the full-screen editor (filmstrip, top bar) except its text fields.
+      const inShell = Boolean(target?.closest?.(".esh")) && !inField;
+      if (target && target !== document.body && !target.closest?.(".sce") && !onCanvas && !inShell) return;
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo(); }
@@ -791,7 +817,10 @@ export function TeacherSlidesPage() {
       if (markReady && next.head.state === "DRAFT" && !next.stale_reasons.length) {
         next = await teacherPresentationApi.ready(occurrenceId, next.head_revision_no, next.revision, keyFor(JSON.stringify(["ready", occurrenceId, next.revision, next.head_revision_no])));
       }
-      setPresentation(next); resetSlides(next.head.slides); setMediaEdits({}); setSelectedSlideId(next.head.slides[0]?.slide_id ?? "");
+      // The teacher stays on the slide they were editing (same id, or the same place when a new slide got its saved id).
+      const savedSlides = next.head.slides;
+      const stay = savedSlides.find((slide) => slide.slide_id === selectedSlideId) ?? savedSlides[Math.min(selectedIndex, savedSlides.length - 1)] ?? savedSlides[0];
+      setPresentation(next); resetSlides(savedSlides); setMediaEdits({}); setSelectedSlideId(stay?.slide_id ?? "");
       if (next.ready_revision_no !== null) {
         const ready = next.ready_revision_no === next.head_revision_no ? next.head : await teacherPresentationApi.getRevision(occurrenceId, next.ready_revision_no);
         setReadyRevision(ready);
@@ -1009,7 +1038,13 @@ export function TeacherSlidesPage() {
     const slide: DeckSlide = choice.kind === "FREE"
       ? { slide_id: localId, position: slides.length + 1, title: "", body_text: "", media: null, media_state: null, layout: "FREE", blocks: [choice.canvas] }
       : { slide_id: localId, position: slides.length + 1, title: "", body_text: "", media: null, media_state: null };
-    setSlides((current) => [...current, slide]); setSelectedSlideId(localId);
+    const after = addAfterId;
+    setAddAfterId(null);
+    setSlides((current) => {
+      const at = after === null ? -1 : current.findIndex((item) => item.slide_id === after);
+      return at < 0 ? [...current, slide] : [...current.slice(0, at + 1), slide, ...current.slice(at + 1)];
+    });
+    setSelectedSlideId(localId);
     if (previewMode === "ready") setPreviewMode("head");
   };
 
@@ -1017,8 +1052,53 @@ export function TeacherSlidesPage() {
     if (slides.length <= 1) return;
     setSlides((current) => current.filter((slide) => slide.slide_id !== slideId));
     setMediaEdits((current) => { const next = { ...current }; delete next[slideId]; return next; });
-    if (selectedSlideId === slideId) setSelectedSlideId(slides.find((slide) => slide.slide_id !== slideId)?.slide_id ?? "");
+    // The slide that takes its place (the next one, or the previous one at the end) becomes the current slide.
+    const at = slides.findIndex((slide) => slide.slide_id === slideId);
+    if (selectedSlide?.slide_id === slideId) setSelectedSlideId((slides[at + 1] ?? slides[at - 1])?.slide_id ?? "");
   };
+
+  /** The editor of one slide: the canvas editor for a FREE slide, the block editor otherwise (page card or full screen). */
+  const renderEditor = (slide: DeckSlide, fill: boolean) => isFreeSlide(slide) ? (
+    <Suspense fallback={canvasLoading}>
+      <CanvasSlideEditor
+        key={slide.slide_id}
+        slide={slide}
+        occurrenceId={occurrenceId}
+        referencePhotoId={referencePhotoId}
+        disabled={busy}
+        onChange={(patch, mergeKey) => editOnSlide(slide.slide_id, patch, mergeKey)}
+        onBackgroundAll={setFreeBackgrounds}
+        onOpenDecks={() => setDeckDialog({})}
+        layout={fill ? "fill" : "inline"}
+      />
+    </Suspense>
+  ) : (
+    <SlideCanvasEditor
+      key={slide.slide_id}
+      slide={slide}
+      slideKey={slide.slide_id}
+      referencePhotoId={referencePhotoId}
+      disabled={busy}
+      hasMedia={Boolean(slide.media) || Boolean(mediaEdits[slide.slide_id])}
+      onChange={(patch, mergeKey) => editOnSlide(slide.slide_id, patch, mergeKey)}
+      onChangeMedia={() => { setTool("media"); if (fill) setShellMode("closed"); }}
+    />
+  );
+  const openGallery = (afterId: string | null) => { setAddAfterId(afterId); setGalleryOpen(true); };
+  // The page's messages, shown in the full-screen editor while it covers the page.
+  const shellMessages = shellOpen && (error || warning || notice || restorable || operations.length > 50 || deckTooLarge || (isStale && !repin)) ? <>
+    {error && <p className="esh-msg esh-msg--danger" role="alert">{error}</p>}
+    {warning && <p className="esh-msg esh-msg--warning" role="status">{warning}</p>}
+    {notice && <p className="esh-msg esh-msg--success" role="status">{notice}</p>}
+    {restorable && <div className="esh-msg esh-msg--info" role="status">
+      <span><strong>Có chỉnh sửa chưa lưu từ {new Date(restorable.savedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</strong> Lần trước bạn rời trang trước khi lưu.</span>
+      <button type="button" className="esh-btn esh-btn--primary" onClick={() => { setSlides(restorable.slides); setRestorable(null); }}>Khôi phục</button>
+      <button type="button" className="esh-btn" onClick={() => { clearLocalDraft(); setRestorable(null); }}>Bỏ</button>
+    </div>}
+    {operations.length > 50 && <p className="esh-msg esh-msg--warning" role="status">{OPS_LIMIT}</p>}
+    {deckTooLarge && <p className="esh-msg esh-msg--warning" role="status">{DECK_TOO_LARGE}</p>}
+    {isStale && !repin && <p className="esh-msg esh-msg--warning" role="status">Nguồn đã thay đổi: đóng toàn màn hình và chọn “Ghim phiên bản kế hoạch hiện tại khi tạo bản nháp mới” để lưu.</p>}
+  </> : null;
 
   const decisionDraft = draft?.state === "PENDING_REVIEW";
   const draftMediaId = draft?.state === "ACCEPTED" ? draft.svg_draft_id : "";
@@ -1027,7 +1107,8 @@ export function TeacherSlidesPage() {
     : teacherStatusMeta(presentation?.head.state ?? "DRAFT", "lesson");
 
   return (
-    <div className="s2l-page teacher-workspace teacher-slides-workspace">
+    // While the full-screen editor covers the page, the page behind is hidden from assistive tech and from Tab.
+    <div className="s2l-page teacher-workspace teacher-slides-workspace" aria-hidden={shellOpen || undefined} inert={shellOpen || undefined}>
       <PageHeading
         eyebrow="Giáo viên · Buổi dạy"
         title="Trình bày giáo án"
@@ -1036,9 +1117,9 @@ export function TeacherSlidesPage() {
       />
       {!occurrenceId && <OccurrencePicker description="Chọn buổi dạy để chuẩn bị và trình bày giáo án." />}
       {loading && <Alert>Đang tải buổi dạy và bản trình bày…</Alert>}
-      {error && <Alert role="alert" tone="danger">{error}</Alert>}
-      {notice && <Alert tone="success">{notice}</Alert>}
-      {warning && <Alert tone="warning">{warning}</Alert>}
+      {!shellOpen && error && <Alert role="alert" tone="danger">{error}</Alert>}
+      {!shellOpen && notice && <Alert tone="success">{notice}</Alert>}
+      {!shellOpen && warning && <Alert tone="warning">{warning}</Alert>}
 
       {occurrence && !presentation && <div className="teacher-split teacher-slide-setup">
         <section className="teacher-panel" aria-label="Buổi dạy">
@@ -1081,7 +1162,7 @@ export function TeacherSlidesPage() {
           </p>
         </section>
 
-        {restorable && <div className="tsl-stale" role="status">
+        {restorable && !shellOpen && <div className="tsl-stale" role="status">
           <p><strong>Có chỉnh sửa chưa lưu từ {new Date(restorable.savedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}.</strong> Lần trước bạn rời trang trước khi bấm “Lưu bản nháp mới”.</p>
           <span className="tp-chip-row">
             <Button type="button" variant="primary" onClick={() => { setSlides(restorable.slides); setRestorable(null); }}>Khôi phục</Button>
@@ -1094,7 +1175,7 @@ export function TeacherSlidesPage() {
         </div>}
         {galleryOpen && createPortal(
           <Suspense fallback={<div className="cvs-gallery-loading" role="status">Đang tải mẫu slide…</div>}>
-            <TemplateGallery onPick={(choice) => addSlide(choice)} onClose={() => setGalleryOpen(false)} onDecks={() => { setGalleryOpen(false); setDeckDialog({}); }} />
+            <TemplateGallery onPick={(choice) => addSlide(choice)} onClose={() => { setGalleryOpen(false); setAddAfterId(null); }} onDecks={() => { setGalleryOpen(false); setAddAfterId(null); setDeckDialog({}); }} />
           </Suspense>,
           document.body,
         )}
@@ -1112,7 +1193,8 @@ export function TeacherSlidesPage() {
           document.body,
         )}
         <div className="tsl-deck">
-        <SlideRail slides={slides} selectedId={selectedSlide?.slide_id ?? ""} occurrenceId={occurrenceId} onSelect={chooseSlide} onMove={moveSlideTo} onAdd={() => setGalleryOpen(true)} onDuplicate={duplicateSlide} onDelete={removeSlide} disabled={busy} />
+        {/* Full screen has its own filmstrip: the page rail is not rendered (no second set of snapshots). */}
+        {shellOpen ? <div aria-hidden="true" /> : <SlideRail slides={slides} selectedId={selectedSlide?.slide_id ?? ""} occurrenceId={occurrenceId} onSelect={chooseSlide} onMove={moveSlideTo} onAdd={() => openGallery(null)} onDuplicate={duplicateSlide} onDelete={removeSlide} disabled={busy} />}
         <div className="tsl-stage">
         <SlidePresenter
           revisionLabel={previewMode === "ready" && readyRevision ? "Bản sẵn sàng" : "Bản nháp"}
@@ -1121,7 +1203,7 @@ export function TeacherSlidesPage() {
           onPrevious={() => showPreviewSlide(shownIndex - 1)}
           onNext={() => showPreviewSlide(shownIndex + 1)}
         >
-          {({ isPresenting, trigger }) => { const editingOnSlide = canEditOnSlide && !isPresenting; return (
+          {({ isPresenting, trigger, open }) => { const inShell = shellOpen && !isPresenting; const editingOnSlide = canEditOnSlide && !isPresenting && !shellOpen; return (<>
             <section className={isPresenting ? "s2l-data-card cozy-form-stack tp-slide-presenter-content" : "teacher-panel teacher-slide-preview"} aria-label="Xem trước slide">
               <div className={`s2l-section-heading${isPresenting ? " tp-slide-presenter-heading" : ""}`}>
                 <h2>Xem trước 16:9</h2>
@@ -1129,6 +1211,7 @@ export function TeacherSlidesPage() {
                   {previewMode === "head" && <>
                     <Button type="button" aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác (Ctrl+Z)" disabled={busy || !history.canUndo} onClick={history.undo}><Undo2 size={15} aria-hidden="true" />Hoàn tác</Button>
                     <Button type="button" aria-label="Làm lại (Ctrl+Shift+Z)" title="Làm lại (Ctrl+Shift+Z)" disabled={busy || !history.canRedo} onClick={history.redo}><Redo2 size={15} aria-hidden="true" />Làm lại</Button>
+                    {canEditOnSlide && <Button ref={reopenRef} type="button" variant="secondary" title="Chỉnh sửa toàn màn hình, danh sách slide ở dưới" onClick={() => setShellMode("open")}><Maximize2 size={15} aria-hidden="true" />Chỉnh sửa toàn màn hình</Button>}
                   </>}
                   <Button type="button" variant={previewMode === "ready" ? "primary" : "secondary"} disabled={!readyRevision} aria-pressed={previewMode === "ready"} onClick={() => { setPreviewMode("ready"); setPreviewIndex(0); }}>Bản sẵn sàng</Button>
                   <Button type="button" variant={previewMode === "head" ? "primary" : "secondary"} aria-pressed={previewMode === "head"} onClick={() => { setPreviewMode("head"); setPreviewIndex(0); }}>Bản mới nhất</Button>
@@ -1141,41 +1224,19 @@ export function TeacherSlidesPage() {
                   <StatusBadge tone={previewStateMeta.tone} size="sm" dot>
                     Slide {shownIndex + 1} / {previewSlides.length} · {previewStateMeta.label}
                   </StatusBadge>
-                  {editingOnSlide && selectedSlide && isFreeSlide(selectedSlide) ? (
-                    <Suspense fallback={canvasLoading}>
-                      <CanvasSlideEditor
-                        key={selectedSlide.slide_id}
-                        slide={selectedSlide}
-                        occurrenceId={occurrenceId}
-                        referencePhotoId={referencePhotoId}
-                        disabled={busy}
-                        onChange={(patch, mergeKey) => editOnSlide(selectedSlide.slide_id, patch, mergeKey)}
-                        onBackgroundAll={setFreeBackgrounds}
-                        onOpenDecks={() => setDeckDialog({})}
-                      />
-                    </Suspense>
-                  ) : !editingOnSlide && isFreeSlide(previewSlide) ? (
+                  {inShell ? (
+                    <p className="tw-sub">Đang chỉnh sửa toàn màn hình.</p>
+                  ) : editingOnSlide && selectedSlide ? renderEditor(selectedSlide, false) : isFreeSlide(previewSlide) ? (
                     <Suspense fallback={canvasLoading}>
                       <CanvasSlideView key={previewSlide.slide_id} slide={previewSlide} occurrenceId={occurrenceId} referencePhotoId={referencePhotoId} />
                     </Suspense>
-                  ) : editingOnSlide && selectedSlide ? (
-                    <SlideCanvasEditor
-                      key={selectedSlide.slide_id}
-                      slide={selectedSlide}
-                      slideKey={selectedSlide.slide_id}
-                      referencePhotoId={referencePhotoId}
-                      disabled={busy}
-                      hasMedia={Boolean(selectedSlide.media) || Boolean(mediaEdits[selectedSlide.slide_id])}
-                      onChange={(patch, mergeKey) => editOnSlide(selectedSlide.slide_id, patch, mergeKey)}
-                      onChangeMedia={() => setTool("media")}
-                    />
                   ) : <>
                     {previewSlide.title && <h3 className="tp-slide-preview-title">{previewSlide.title}</h3>}
                     {previewSlide.blocks?.length
                       ? <SlideBlocksView layout={previewSlide.layout} blocks={previewSlide.blocks} referencePhotoId={referencePhotoId} />
                       : previewSlide.body_text && <p className="tp-slide-preview-body">{previewSlide.body_text}</p>}
                   </>}
-                  {!isFreeSlide(previewSlide) && <MediaPreview
+                  {!inShell && !isFreeSlide(previewSlide) && <MediaPreview
                     occurrenceId={occurrenceId}
                     media={previewSlide.media}
                     draft={draft}
@@ -1184,7 +1245,7 @@ export function TeacherSlidesPage() {
                     catalogUnavailable={catalogUnavailable}
                     isPresentation={isPresenting}
                   />}
-                  {!editingOnSlide && !isFreeSlide(previewSlide) && !previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
+                  {!editingOnSlide && !inShell && !isFreeSlide(previewSlide) && !previewSlide.title && !previewSlide.body_text && !previewSlide.media && !previewSlide.blocks?.length && (
                     <p className="tw-sub">Slide chưa có nội dung.</p>
                   )}
                 </div>
@@ -1210,9 +1271,41 @@ export function TeacherSlidesPage() {
                 <Button type="button" variant="secondary" disabled={!previewSlide || shownIndex >= previewSlides.length - 1} onClick={() => showPreviewSlide(shownIndex + 1)}>Slide sau</Button>
               </div>
             </section>
-          ); }}
+            {shellOpen && selectedSlide && (
+              <EditorShell
+                title={occurrence?.title ?? "Trình bày buổi dạy"}
+                slideLabel={`Slide ${selectedIndex + 1} / ${slides.length} · ${slideName(selectedSlide)}`}
+                onClose={() => setShellMode("closed")}
+                saving={busy}
+                dirty={hasUnsavedEdits}
+                saveDisabled={saveDisabled}
+                onSave={saveRevision}
+                onPresent={(button) => open(button)}
+                presentDisabled={slides.length === 0}
+                onUndo={history.undo}
+                onRedo={history.redo}
+                canUndo={history.canUndo}
+                canRedo={history.canRedo}
+                hidden={isPresenting}
+                messages={shellMessages}
+                filmstrip={<Filmstrip slides={slides} selectedId={selectedSlide.slide_id} occurrenceId={occurrenceId} onSelect={chooseSlide} onAdd={openGallery} onDuplicate={duplicateSlide} onDelete={removeSlide} onMove={moveSlideTo} disabled={busy} />}
+              >
+                {isPresenting ? null : isFreeSlide(selectedSlide) ? renderEditor(selectedSlide, true) : (
+                  <div className="esh-blockwork">
+                    <section className="teacher-slide-preview esh-blockpage" aria-label="Slide đang sửa">
+                      <div className={`tp-slide-preview-canvas is-editing${selectedSlide.media ? " has-media" : ""}${selectedSlide.media?.kind === "VIDEO_EMBED" ? " has-video" : ""}${selectedSlide.layout === "DRAW_STEPS" ? " has-draw" : ""}`}>
+                        {renderEditor(selectedSlide, true)}
+                        <MediaPreview occurrenceId={occurrenceId} media={selectedSlide.media} draft={draft} catalogEntries={previewCatalogEntries} catalogLoading={catalogLoading} catalogUnavailable={catalogUnavailable} isPresentation={false} />
+                      </div>
+                    </section>
+                  </div>
+                )}
+              </EditorShell>
+            )}
+          </>); }}
         </SlidePresenter>
 
+        {!shellOpen && <>
         <div className="tsl-tools">
           <div className="tsl-tabs" role="tablist" aria-label="Công cụ soạn slide">
             {TOOL_TABS.map((item) => <button key={item.id} type="button" role="tab" id={`tsl-tab-${item.id}`} aria-controls={`tsl-pane-${item.id}`} aria-selected={tool === item.id} onClick={() => setTool(item.id)}>
@@ -1389,6 +1482,7 @@ export function TeacherSlidesPage() {
             <Button type="button" variant="primary" loading={busy} disabled={saveDisabled} onClick={() => void saveRevision()}>Lưu bản nháp mới</Button>
           </FormActionBar>
         </div>
+        </>}
         </div>
         </div>
       </>}

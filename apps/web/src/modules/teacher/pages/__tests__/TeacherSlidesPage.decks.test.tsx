@@ -23,7 +23,10 @@ const FULL = "Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.
 
 const page = () => render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
 const rail = () => screen.getByRole("complementary", { name: "Danh sách slide" });
-const railCount = () => rail().querySelectorAll(".tsl-rail-item").length;
+/** Slides listed: the page rail, or the full-screen editor's filmstrip once a free slide is opened (Phase 5). */
+const railCount = () => rail().querySelectorAll(".tsl-rail-item, .fst-tile").length;
+/** "Slide n / m" of the current slide: the page's heading, or the full-screen editor's top bar (Phase 5). */
+const position = () => document.querySelector(".esh-slide")?.textContent?.split(" · ")[0] ?? screen.getByRole("heading", { name: /^Slide \d+ \/ \d+$/ }).textContent;
 const saveButton = () => screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0] as HTMLButtonElement;
 const ctrlZ = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
 
@@ -58,14 +61,14 @@ describe("Teacher slides page: ready-made lesson decks", () => {
 
     expect(screen.queryByRole("dialog", { name: "Bài học có sẵn" })).toBeNull();
     expect(railCount()).toBe(9);
-    expect(screen.getByRole("heading", { name: "Slide 2 / 9" })).toBeTruthy();
+    expect(position()).toBe("Slide 2 / 9");
     expect(screen.getByText("Đã thêm 8 slide")).toBeTruthy();
     expect((await screen.findByLabelText("Tên slide") as HTMLInputElement).value).toBe("Hôm nay chúng ta vẽ con mèo");
     expect(within(rail()).getByRole("button", { name: "Slide 9: Giỏi lắm!" })).toBeTruthy();
 
     ctrlZ();
     expect(railCount()).toBe(1);
-    expect(screen.getByRole("heading", { name: "Slide 1 / 1" })).toBeTruthy();
+    expect(position()).toBe("Slide 1 / 1");
     expect(saveButton().disabled).toBe(true);
   });
 
@@ -106,7 +109,7 @@ describe("Teacher slides page: ready-made lesson decks", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 6 slide" }));
 
     expect(railCount()).toBe(6);
-    expect(screen.getByRole("heading", { name: "Slide 1 / 6" })).toBeTruthy();
+    expect(position()).toBe("Slide 1 / 6");
     expect(screen.queryByLabelText("Tiêu đề slide")).toBeNull();
 
     ctrlZ();
@@ -193,7 +196,7 @@ describe("Teacher slides page: ready-made lesson decks", () => {
     expect(within(dialog).queryByRole("radio", { name: "Thay thế bài hiện tại" })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 7 slide" }));
     expect(railCount()).toBe(7);
-    expect(screen.getByRole("heading", { name: "Slide 1 / 7" })).toBeTruthy();
+    expect(position()).toBe("Slide 1 / 7");
     expect(screen.getByText("Đã thêm 7 slide")).toBeTruthy();
     const first = (await screen.findByLabelText("Tên slide")) as HTMLInputElement;
     expect(first.value).toBe("Quan sát và gọi tên bài vẽ");
