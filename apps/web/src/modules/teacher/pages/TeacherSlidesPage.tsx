@@ -15,6 +15,8 @@ import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
 import { MAX_SLIDES, SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
 import { LESSON_DECKS } from "../canvas/canvasDecks";
 import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
+import { hasClipboard } from "../canvas/canvasEditorMemory";
+import { PASTE_NEEDS_FREE_NOTICE } from "../canvas/canvasTypes";
 import type { DeckPick } from "../canvas/DeckDialog";
 import "../canvas/canvas-editor.css";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
@@ -388,6 +390,7 @@ export function TeacherSlidesPage() {
   const canEditOnSlide = previewMode === "head" && slides.length > 0;
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
+  const selectedIsFree = isFreeSlide(selectedSlide);
   const selectedMediaEdit = selectedSlide ? mediaEdits[selectedSlide.slide_id] : undefined;
   const selectedMediaPlacement = selectedMediaEdit?.placement ?? selectedSlide?.media?.placement ?? "FULL";
   const placement = placementChoice
@@ -526,10 +529,12 @@ export function TeacherSlidesPage() {
       const key = event.key.toLowerCase();
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo(); }
+      // Canvas elements on the clipboard never go into a block slide (that would make a CANVAS block there).
+      else if (key === "v" && !inField && !onCanvas && !selectedIsFree && hasClipboard()) { event.preventDefault(); setNotice(PASTE_NEEDS_FREE_NOTICE); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canEditOnSlide, undo, redo]);
+  }, [canEditOnSlide, undo, redo, selectedIsFree]);
 
   // Unsaved slide edits are kept in this browser, so a closed tab or a reload does not lose them.
   // They are not saved to the server on their own: every server save is a new version, and a lesson keeps at most 50.

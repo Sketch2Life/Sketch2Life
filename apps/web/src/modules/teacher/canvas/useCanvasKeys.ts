@@ -1,13 +1,20 @@
 import { useCallback, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
+export type ReorderTo = "FORWARD" | "BACKWARD" | "FRONT" | "BACK";
+
 export interface CanvasKeyHandlers {
   onDelete: () => void;
   onNudge: (dx: number, dy: number) => void;
   onDuplicate: () => void;
   onDeselect: () => void;
-  onReorder?: (to: "FORWARD" | "BACKWARD") => void;
-  /** False while nothing is selected or the editor is read-only. */
+  /** Ctrl+] / Ctrl+[ one step; with Alt, to the front / back. */
+  onReorder?: (to: ReorderTo) => void;
+  onSelectAll?: () => void;
+  onCopy?: () => void;
+  onCut?: () => void;
+  onPaste?: () => void;
+  /** False while the editor is read-only. */
   enabled?: boolean;
 }
 
@@ -29,7 +36,13 @@ export function useCanvasKeys(handlers: CanvasKeyHandlers): (event: KeyboardEven
     if (h.enabled === false || isTyping(event.target)) return;
     const mod = event.ctrlKey || event.metaKey;
     const key = event.key;
-    if (key === "Delete" || key === "Backspace") { event.preventDefault(); h.onDelete(); return; }
+    const run = (fn?: () => void) => {
+      if (!fn) return false;
+      event.preventDefault();
+      fn();
+      return true;
+    };
+    if (key === "Delete" || key === "Backspace") { run(h.onDelete); return; }
     if (key === "Escape") { h.onDeselect(); return; }
     if (ARROWS[key] && !mod && !event.altKey) {
       const step = event.shiftKey ? 10 : 1;
@@ -37,8 +50,15 @@ export function useCanvasKeys(handlers: CanvasKeyHandlers): (event: KeyboardEven
       h.onNudge(ARROWS[key][0] * step, ARROWS[key][1] * step);
       return;
     }
-    if (mod && (key === "d" || key === "D")) { event.preventDefault(); h.onDuplicate(); return; }
-    if (mod && key === "]" && h.onReorder) { event.preventDefault(); h.onReorder("FORWARD"); return; }
-    if (mod && key === "[" && h.onReorder) { event.preventDefault(); h.onReorder("BACKWARD"); }
+    if (!mod) return;
+    const lower = key.length === 1 ? key.toLowerCase() : key;
+    if (lower === "d") { run(h.onDuplicate); return; }
+    if (lower === "a" && !event.altKey) { run(h.onSelectAll); return; }
+    if (lower === "c" && !event.altKey) { run(h.onCopy); return; }
+    if (lower === "x" && !event.altKey) { run(h.onCut); return; }
+    if (lower === "v" && !event.altKey) { run(h.onPaste); return; }
+    const reorder = h.onReorder;
+    if (key === "]" && reorder) { run(() => reorder(event.altKey ? "FRONT" : "FORWARD")); return; }
+    if (key === "[" && reorder) run(() => reorder(event.altKey ? "BACK" : "BACKWARD"));
   }, []);
 }

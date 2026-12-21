@@ -6,6 +6,10 @@ export const STAGE_H = 720;
 export const MAX_ELEMENTS = 60;
 /** One sentence for every place that refuses a 61st element. */
 export const CANVAS_FULL_NOTICE = `Slide đã đủ ${MAX_ELEMENTS} phần tử. Hãy xóa bớt trước khi thêm.`;
+/** Editor-only (never serialised): a paste is refused outside a free slide. */
+export const PASTE_NEEDS_FREE_NOTICE = "Hãy chọn một slide tự do để dán.";
+/** Editor-only (never serialised): a lock lives in this editing session only; the server has no such field. */
+export const LOCK_HINT = "Khóa trong lần chỉnh sửa này";
 
 export type CanvasFont = "SANS" | "ROUNDED" | "SERIF";
 export type CanvasAlign = "left" | "center" | "right";

@@ -20,6 +20,7 @@ import { BackendApiError } from "../../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../../shared/api/teacherOccurrenceApi";
 import { teacherPresentationApi, type LessonPresentation, type PresentationRevision } from "../../../../shared/api/teacherPresentationApi";
 import type { CanvasBlock, CanvasElement, CanvasText } from "../../canvas/canvasTypes";
+import { clearEditorMemory } from "../../canvas/canvasEditorMemory";
 import { TeacherSlidesPage } from "../TeacherSlidesPage";
 
 const hash = "a".repeat(64);
@@ -44,6 +45,7 @@ const editorRoot = () => document.querySelector(".cvs") as HTMLElement;
 
 beforeEach(() => {
   registry.props = {};
+  clearEditorMemory();
   window.localStorage.removeItem(DRAFT_KEY);
   window.sketch2lifeConfig = { organizationId: "org-1" };
   window.sketch2lifeAuth = { getIdToken: vi.fn(async () => "token") } as never;
@@ -378,5 +380,85 @@ describe("Teacher slides page with free-form canvas slides", () => {
 
     fireEvent.keyDown(editorRoot(), { key: "z", ctrlKey: true });
     expect((screen.getByLabelText("Tên slide") as HTMLInputElement).value).toBe("Trang tự do");
+  });
+});
+
+describe("Teacher slides page: free editing with many elements (Task 20)", () => {
+  const click = (id: string, shiftKey = false) => act(() => handler(`hit:${id}`, "onClick")({ evt: { shiftKey } }));
+  const elementsOf = () => Array.from(editorRoot().querySelectorAll('[data-konva="Group"]')).map((el) => el.getAttribute("data-id"));
+  const groupProps = (id: string) => registry.props[id] as { x: number; y: number; width: number; height: number };
+
+  it("copies on one free slide and pastes on another: same size, moved 16; a block slide refuses the paste with a notice", async () => {
+    const second = freeSlide([text("u1", { x: 600, y: 400 })], { slide_id: "slide-free-2", position: 3, title: "Trang hai" });
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide([text("t1", { w: 300, h: 90 })]), blockSlide, second].map((s, i) => ({ ...s, position: i + 1 }))));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    click("t1");
+    fireEvent.keyDown(editorRoot(), { key: "c", ctrlKey: true });
+
+    chooseRailSlide(/Slide 3: Trang hai/);
+    await waitFor(() => expect(hits()).toEqual(["u1"]));
+    fireEvent.keyDown(editorRoot(), { key: "v", ctrlKey: true });
+    expect(hits()).toHaveLength(2);
+    const pasted = hits()[1];
+    expect(groupProps(pasted)).toMatchObject({ width: 300, height: 90, x: 116 + 150, y: 116 + 45 });
+
+    fireEvent.click(document.querySelectorAll<HTMLElement>(".tsl-rail-item")[1]);
+    const blockEditor = await waitFor(() => document.querySelector(".sce") as HTMLElement);
+    fireEvent.keyDown(blockEditor, { key: "v", ctrlKey: true });
+    expect(await screen.findByText("Hãy chọn một slide tự do để dán.")).toBeTruthy();
+    expect(document.querySelector(".cvs")).toBeNull();
+    expect(screen.getByLabelText("Tiêu đề slide")).toBeTruthy();
+  });
+
+  it("Delete of three selected elements is one undo; a burst of arrow nudges is one undo", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide([text("t1"), text("t2", { x: 300 }), text("t3", { x: 600 })])]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    click("t1"); click("t2", true); click("t3", true);
+    expect(screen.getByRole("toolbar", { name: "Chỉnh 3 phần tử đang chọn" })).toBeTruthy();
+
+    fireEvent.keyDown(editorRoot(), { key: "ArrowRight" });
+    fireEvent.keyDown(editorRoot(), { key: "ArrowRight" });
+    fireEvent.keyDown(editorRoot(), { key: "ArrowRight", shiftKey: true });
+    expect(groupProps("t1").x).toBe(100 + 12 + 200);
+    fireEvent.keyDown(editorRoot(), { key: "Delete" });
+    expect(elementsOf()).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(elementsOf()).toEqual(["t1", "t2", "t3"]);
+    expect(groupProps("t3").x).toBe(600 + 12 + 200);
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(groupProps("t1").x).toBe(300);
+    expect(groupProps("t3").x).toBe(800);
+  });
+
+  it("locks an element for this session only: padlock with its tooltip, no drag, still deletable", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide([text("t1"), text("t2", { x: 600 })])]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    click("t1");
+    fireEvent.click(screen.getByRole("button", { name: "Khóa" }));
+    expect(document.querySelector('[data-lock-badge="t1"]')?.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
+    expect(registry.props["hit:t1"].draggable).toBe(false);
+    expect(saveButton().disabled).toBe(true); // a lock is not a slide edit
+    fireEvent.keyDown(editorRoot(), { key: "Delete" });
+    expect(hits()).toEqual(["t2"]);
+  });
+
+  it("aligns two selected elements from the bar in one undo step, and lists the shortcuts", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide([text("t1"), text("t2", { x: 600, y: 300 })])]));
+    page();
+    await screen.findByRole("toolbar", { name: "Thêm vào slide" });
+    click("t1"); click("t2", true);
+    fireEvent.click(screen.getByRole("button", { name: "Căn mép trên" }));
+    expect(groupProps("t2").y).toBe(100 + 40);
+    fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
+    expect(groupProps("t2").y).toBe(300 + 40);
+    fireEvent.click(screen.getByRole("button", { name: "Phím tắt" }));
+    const list = screen.getByRole("dialog", { name: "Phím tắt" });
+    const rows = within(list).getAllByRole("row");
+    expect(rows.length).toBeGreaterThan(5);
+    expect(rows.length).toBeLessThanOrEqual(10);
   });
 });

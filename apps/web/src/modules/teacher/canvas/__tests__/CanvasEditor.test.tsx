@@ -17,6 +17,7 @@ vi.mock("react-konva", () => {
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
 
 import { CanvasEditor } from "../CanvasEditor";
+import { clearEditorMemory, copyToClipboard } from "../canvasEditorMemory";
 import type { CanvasBlock } from "../canvasTypes";
 
 const canvas: CanvasBlock = {
@@ -28,12 +29,13 @@ const canvas: CanvasBlock = {
   ],
 };
 
-function mount(selectedId: string | null = null, extra: Record<string, unknown> = {}) {
+function mount(selected: string | string[] | null = null, extra: Record<string, unknown> = {}) {
+  const selectedIds = selected === null ? [] : Array.isArray(selected) ? selected : [selected];
   const onChange = vi.fn();
   const onSelect = vi.fn();
   const onEditText = vi.fn();
   const utils = render(
-    <CanvasEditor canvas={canvas} occurrenceId="o" width={1280} onChange={onChange} selectedId={selectedId} onSelect={onSelect} renderWidget={() => <span>wd</span>} onEditText={onEditText} {...extra} />,
+    <CanvasEditor canvas={canvas} occurrenceId="o" width={1280} onChange={onChange} selectedIds={selectedIds} onSelect={onSelect} renderWidget={() => <span>wd</span>} onEditText={onEditText} {...extra} />,
   );
   return { ...utils, onChange, onSelect, onEditText };
 }
@@ -44,14 +46,14 @@ const fakeNode = (o: Record<string, number>) => {
 };
 
 describe("CanvasEditor", () => {
-  beforeEach(() => { registry.props = {}; registry.transformer = {}; });
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
 
   it("click selects an element and background click clears", () => {
     const { onSelect } = mount();
     hit("t1").onClick({});
-    expect(onSelect).toHaveBeenCalledWith("t1");
+    expect(onSelect).toHaveBeenCalledWith(["t1"]);
     (registry.props["canvas-bg"] as Record<string, (e: unknown) => void>).onClick({});
-    expect(onSelect).toHaveBeenLastCalledWith(null);
+    expect(onSelect).toHaveBeenLastCalledWith([]);
   });
 
   it("drag end writes the snapped clamped box with merge key move:<id>", () => {
@@ -146,7 +148,7 @@ describe("CanvasEditor", () => {
     expect(container.querySelector("style")?.textContent).toContain("[data-widget]{pointer-events:none}");
     expect(container.querySelector("[data-widget-frame]")).toBeNull();
     hit("w1").onClick({});
-    expect(onSelect).toHaveBeenCalledWith("w1");
+    expect(onSelect).toHaveBeenCalledWith(["w1"]);
     hit("w1").onDragEnd({ target: fakeNode({ x: 900, y: 200 }) });
     expect(onChange.mock.calls[0][1]).toBe("move:w1");
     expect(onChange.mock.calls[0][0].elements[2].x).toBe(750);
@@ -189,7 +191,7 @@ describe("CanvasEditor", () => {
     const { container, onChange, onSelect } = mount("t1");
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "Delete" });
     expect(onChange.mock.calls[0][0].elements.map((e: { id: string }) => e.id)).toEqual(["i1", "w1"]);
-    expect(onSelect).toHaveBeenCalledWith(null);
+    expect(onSelect).toHaveBeenCalledWith([]);
   });
 
   it("keys: Shift+Arrow moves 10 with merge key", () => {
@@ -205,13 +207,13 @@ describe("CanvasEditor", () => {
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "d", ctrlKey: true });
     const next = onChange.mock.calls[0][0];
     expect(next.elements).toHaveLength(4);
-    expect(onSelect).toHaveBeenCalledWith(next.elements[3].id);
+    expect(onSelect).toHaveBeenCalledWith([next.elements[3].id]);
   });
 
   it("keys: Escape deselects; typing in a textarea is ignored", () => {
     const { container, onChange, onSelect } = mount("t1");
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "Escape" });
-    expect(onSelect).toHaveBeenCalledWith(null);
+    expect(onSelect).toHaveBeenCalledWith([]);
     onSelect.mockClear();
     const area = document.createElement("textarea");
     (container.firstChild as HTMLElement).appendChild(area);
@@ -225,7 +227,7 @@ describe("CanvasEditor", () => {
     const full: CanvasBlock = { ...canvas, elements: Array.from({ length: 60 }, (_, i) => ({ ...canvas.elements[0], id: `e${i}` })) as never };
     const onNotice = vi.fn();
     const onChange = vi.fn();
-    const { container } = render(<CanvasEditor canvas={full} occurrenceId="o" width={1280} onChange={onChange} selectedId="e0" onSelect={vi.fn()} onEditText={vi.fn()} onNotice={onNotice} />);
+    const { container } = render(<CanvasEditor canvas={full} occurrenceId="o" width={1280} onChange={onChange} selectedIds={["e0"]} onSelect={vi.fn()} onEditText={vi.fn()} onNotice={onNotice} />);
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "d", ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("60"));
@@ -237,11 +239,236 @@ describe("CanvasEditor", () => {
     const seen: string[] = [];
     const listener = (e: ErrorEvent) => { seen.push(e.message); e.preventDefault(); };
     window.addEventListener("error", listener);
-    const spy = vi.spyOn(Array.prototype, "find").mockImplementationOnce(() => { throw new Error("boom"); });
+    const spy = vi.spyOn(globalThis, "structuredClone").mockImplementationOnce(() => { throw new Error("boom"); });
     fireEvent.keyDown(container.firstChild as HTMLElement, { key: "d", ctrlKey: true });
     spy.mockRestore();
     window.removeEventListener("error", listener);
     expect(onNotice).not.toHaveBeenCalled();
     expect(seen.some((m) => m.includes("boom"))).toBe(true);
+  });
+});
+
+describe("CanvasEditor: many elements at once", () => {
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  const root = (container: HTMLElement) => container.firstChild as HTMLElement;
+  const bg = () => registry.props["canvas-bg"] as Record<string, (e: unknown) => void>;
+  const ids = (els: { id: string }[]) => els.map((e) => e.id);
+
+  it("shift-click adds and removes an element; a plain click selects only it", () => {
+    const { onSelect } = mount(["t1"]);
+    hit("i1").onClick({ evt: { shiftKey: true } });
+    expect(onSelect).toHaveBeenLastCalledWith(["t1", "i1"]);
+    hit("t1").onClick({ evt: { shiftKey: true } });
+    expect(onSelect).toHaveBeenLastCalledWith([]);
+    hit("w1").onClick({ evt: { shiftKey: false } });
+    expect(onSelect).toHaveBeenLastCalledWith(["w1"]);
+  });
+
+  it("a marquee on the empty stage selects only the elements it touches; elements do not start one", () => {
+    const { onSelect, container } = mount();
+    expect(hit("t1").onMouseDown).toBeUndefined();
+    act(() => bg().onMouseDown({ evt: { button: 0, clientX: 50, clientY: 50, shiftKey: false } }));
+    act(() => { fireEvent.mouseMove(window, { clientX: 450, clientY: 250 }); });
+    expect(container.querySelector("[data-marquee]")).not.toBeNull();
+    act(() => { fireEvent.mouseUp(window, { clientX: 450, clientY: 250 }); });
+    expect(onSelect).toHaveBeenLastCalledWith(["t1"]);
+    expect(container.querySelector("[data-marquee]")).toBeNull();
+    // The click that ends the drag on the background must not clear what the marquee chose.
+    onSelect.mockClear();
+    act(() => bg().onMouseDown({ evt: { button: 0, clientX: 450, clientY: 40, shiftKey: true } }));
+    act(() => { fireEvent.mouseMove(window, { clientX: 1100, clientY: 500 }); });
+    bg().onClick({ evt: {} });
+    act(() => { fireEvent.mouseUp(window, { clientX: 1100, clientY: 500 }); });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenLastCalledWith(["i1", "w1"]);
+  });
+
+  it("Shift+marquee adds to the selection; the marquee also picks locked elements", () => {
+    const { onSelect } = mount(["w1"], { locked: new Set(["t1"]) });
+    act(() => bg().onMouseDown({ evt: { button: 0, clientX: 0, clientY: 0, shiftKey: true } }));
+    act(() => { fireEvent.mouseMove(window, { clientX: 150, clientY: 150 }); });
+    act(() => { fireEvent.mouseUp(window, { clientX: 150, clientY: 150 }); });
+    expect(onSelect).toHaveBeenLastCalledWith(["w1", "t1"]);
+  });
+
+  it("Ctrl+A selects every element; Escape clears", () => {
+    const { container, onSelect } = mount();
+    fireEvent.keyDown(root(container), { key: "a", ctrlKey: true });
+    expect(onSelect).toHaveBeenLastCalledWith(["t1", "i1", "w1"]);
+    fireEvent.keyDown(root(container), { key: "Escape" });
+    expect(onSelect).toHaveBeenLastCalledWith([]);
+  });
+
+  it("Delete of three elements is one change", () => {
+    const { container, onChange, onSelect } = mount(["t1", "i1", "w1"]);
+    fireEvent.keyDown(root(container), { key: "Delete" });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange.mock.calls[0][0].elements).toEqual([]);
+    expect(onSelect).toHaveBeenLastCalledWith([]);
+  });
+
+  it("nudges every unlocked selected element with one merge key per selection", () => {
+    const { container, onChange } = mount(["i1", "t1", "w1"], { locked: new Set(["w1"]) });
+    fireEvent.keyDown(root(container), { key: "ArrowRight" });
+    fireEvent.keyDown(root(container), { key: "ArrowDown", shiftKey: true });
+    const [next, key] = onChange.mock.calls[0];
+    expect(next.elements.map((e: { x: number }) => e.x)).toEqual([101, 501, 700]);
+    expect(key).toBe("nudge:i1,t1");
+    expect(onChange.mock.calls[1][1]).toBe("nudge:i1,t1");
+    expect(onChange.mock.calls[1][0].elements[0].y).toBe(110);
+  });
+
+  it("copy then paste keeps the size, moves the copy 16 and selects it; paste repeats 16 further", () => {
+    const { container, onChange, onSelect } = mount(["t1"]);
+    fireEvent.keyDown(root(container), { key: "c", ctrlKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    const next = onChange.mock.calls[0][0];
+    expect(next.elements).toHaveLength(4);
+    expect(next.elements[3]).toMatchObject({ type: "TEXT", x: 116, y: 116, w: 200, h: 100 });
+    expect(onSelect).toHaveBeenLastCalledWith([next.elements[3].id]);
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    expect(onChange.mock.calls[1][0].elements[3].x).toBe(132);
+  });
+
+  it("cut removes the selection in one change and pastes back in place", () => {
+    const { container, onChange } = mount(["t1", "i1"]);
+    fireEvent.keyDown(root(container), { key: "x", ctrlKey: true });
+    expect(ids(onChange.mock.calls[0][0].elements)).toEqual(["w1"]);
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    expect(onChange.mock.calls[1][0].elements.slice(3).map((e: { x: number }) => e.x)).toEqual([100, 500]);
+  });
+
+  it("paste into a slide that is not free is refused with the notice", () => {
+    copyToClipboard([canvas.elements[0]]);
+    const onNotice = vi.fn();
+    const { container, onChange } = mount([], { canPaste: false, onNotice });
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onNotice).toHaveBeenCalledWith("Hãy chọn một slide tự do để dán.");
+  });
+
+  it("paste and duplicate never pass 60 elements", () => {
+    const full: CanvasBlock = { ...canvas, elements: Array.from({ length: 59 }, (_, i) => ({ ...canvas.elements[0], id: `e${i}` })) as never };
+    copyToClipboard([canvas.elements[0], canvas.elements[1]]);
+    const onNotice = vi.fn();
+    const onChange = vi.fn();
+    const { container } = render(<CanvasEditor canvas={full} occurrenceId="o" width={1280} onChange={onChange} selectedIds={["e0", "e1"]} onSelect={vi.fn()} onEditText={vi.fn()} onNotice={onNotice} />);
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    fireEvent.keyDown(root(container), { key: "d", ctrlKey: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onNotice).toHaveBeenCalledTimes(2);
+    expect(onNotice).toHaveBeenLastCalledWith(expect.stringContaining("60"));
+  });
+
+  it("Ctrl+] / Ctrl+Alt+] arrange the whole selection", () => {
+    const { container, onChange } = mount(["t1", "i1"]);
+    fireEvent.keyDown(root(container), { key: "]", ctrlKey: true });
+    expect(ids(onChange.mock.calls[0][0].elements)).toEqual(["w1", "t1", "i1"]);
+    fireEvent.keyDown(root(container), { key: "]", ctrlKey: true, altKey: true });
+    expect(ids(onChange.mock.calls[1][0].elements)).toEqual(["w1", "t1", "i1"]);
+    // Already at the back: no change, so no empty undo step.
+    fireEvent.keyDown(root(container), { key: "[", ctrlKey: true, altKey: true });
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("a locked element is selectable and deletable but cannot be dragged, nudged or put in the Transformer", () => {
+    const { container, onChange, onSelect } = mount(["t1"], { locked: new Set(["t1"]) });
+    expect(registry.props["hit:t1"].draggable).toBe(false);
+    expect(registry.props["hit:i1"].draggable).toBe(true);
+    hit("t1").onClick({ evt: {} });
+    expect(onSelect).toHaveBeenLastCalledWith(["t1"]);
+    hit("t1").onDragEnd({ target: fakeNode({ x: 900, y: 600 }) });
+    fireEvent.keyDown(root(container), { key: "ArrowLeft" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-lock-badge="t1"]')?.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
+    fireEvent.keyDown(root(container), { key: "Delete" });
+    expect(onChange.mock.calls[0][0].elements.map((e: { id: string }) => e.id)).toEqual(["i1", "w1"]);
+  });
+
+  it("dragging one of several selected elements moves them all (widget too) in one change; follower drag ends are ignored", () => {
+    const { onChange, container } = mount(["t1", "w1"]);
+    const leader = fakeNode({ x: 200, y: 150 });
+    act(() => hit("t1").onDragStart({ target: leader, evt: {} }));
+    act(() => hit("w1").onDragStart({ target: fakeNode({ x: 850, y: 150 }), evt: {} }));
+    act(() => hit("t1").onDragMove({ target: fakeNode({ x: 230, y: 170 }), evt: {} }));
+    expect(registry.props.t1.x).toBe(230);
+    expect((container.querySelector('[data-widget="w1"]') as HTMLElement).style.left).toBe("730px");
+    act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 230, y: 170 }), evt: {} }));
+    act(() => hit("w1").onDragEnd({ target: fakeNode({ x: 880, y: 170 }), evt: {} }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const [next, key] = onChange.mock.calls[0];
+    expect(key).toBe("move:t1,w1");
+    expect(next.elements[0]).toMatchObject({ x: 130, y: 120 });
+    expect(next.elements[2]).toMatchObject({ x: 730, y: 70 });
+    expect(next.elements[1]).toMatchObject({ x: 500, y: 300 });
+  });
+
+  it("Alt-drag leaves the originals and drops copies, selected, if they fit", () => {
+    const { onChange, onSelect } = mount(["t1", "i1"]);
+    act(() => hit("t1").onDragStart({ target: fakeNode({ x: 200, y: 150 }), evt: {} }));
+    const node = fakeNode({ x: 230, y: 170 });
+    act(() => hit("t1").onDragEnd({ target: node, evt: { altKey: true } }));
+    const next = onChange.mock.calls[0][0];
+    expect(next.elements).toHaveLength(5);
+    expect(next.elements[0]).toMatchObject({ id: "t1", x: 100, y: 100 });
+    expect(next.elements[3]).toMatchObject({ type: "TEXT", x: 130, y: 120 });
+    expect(next.elements[4]).toMatchObject({ type: "IMAGE", x: 530, y: 320 });
+    expect(onSelect).toHaveBeenLastCalledWith([next.elements[3].id, next.elements[4].id]);
+    expect(node.position).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+  });
+
+  it("Alt-drag past 60 elements changes nothing and says why", () => {
+    const full: CanvasBlock = { ...canvas, elements: Array.from({ length: 60 }, (_, i) => ({ ...canvas.elements[0], id: `e${i}` })) as never };
+    const onNotice = vi.fn();
+    const onChange = vi.fn();
+    render(<CanvasEditor canvas={full} occurrenceId="o" width={1280} onChange={onChange} selectedIds={["e0"]} onSelect={vi.fn()} onEditText={vi.fn()} onNotice={onNotice} />);
+    const node = fakeNode({ x: 230, y: 170 });
+    act(() => hit("e0").onDragEnd({ target: node, evt: { altKey: true } }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("60"));
+    expect(node.position).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+  });
+
+  it("transforming several elements folds each node's scale into its own box and font, in one change", () => {
+    const { onChange } = mount(["t1", "i1"]);
+    const t = fakeNode({ x: 250, y: 200, scaleX: 1.5, scaleY: 1.5, rotation: 0 });
+    const i = fakeNode({ x: 700, y: 400, scaleX: 1.5, scaleY: 1.5, rotation: 0 });
+    act(() => { (registry.props["hit:t1"].ref as (n: unknown) => void)(t); (registry.props["hit:i1"].ref as (n: unknown) => void)(i); });
+    // Konva fires transformend on each node after the Transformer: those must not commit again.
+    act(() => (registry.transformer.onTransformEnd as (e: unknown) => void)({}));
+    act(() => hit("t1").onTransformEnd({ target: t }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const next = onChange.mock.calls[0][0];
+    expect(next.elements[0]).toMatchObject({ x: 100, y: 125, w: 300, h: 150, font_size: 48 });
+    expect(next.elements[1]).toMatchObject({ x: 550, y: 325, w: 300, h: 150 });
+    expect(t.scaleSet).toEqual([1, 1]);
+    expect(i.scaleSet).toEqual([1, 1]);
+    expect(registry.transformer.keepRatio).toBe(true);
+  });
+
+  it("right-click opens a menu for the element under the pointer; its items act on that selection", () => {
+    const { container, onChange, onSelect } = mount();
+    const preventDefault = vi.fn();
+    act(() => hit("i1").onContextMenu({ evt: { preventDefault, clientX: 300, clientY: 200 } }));
+    expect(preventDefault).toHaveBeenCalled();
+    expect(onSelect).toHaveBeenLastCalledWith(["i1"]);
+    const menu = container.querySelector('[role="menu"]') as HTMLElement;
+    expect(Array.from(menu.querySelectorAll('[role="menuitem"]')).map((b) => b.textContent)).toEqual(["Sao chép", "Dán", "Nhân đôi", "Xóa", "Lên trên", "Xuống dưới", "Căn giữa trang", "Khóa"]);
+    expect((menu.querySelector('[role="menuitem"]:nth-child(2)') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(Array.from(menu.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === "Căn giữa trang")!);
+    expect(onChange.mock.calls[0][0].elements[1]).toMatchObject({ x: 540, y: 310 });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+  });
+
+  it("the menu's Khóa locks the selection through onLock; Escape closes the menu", () => {
+    const onLock = vi.fn();
+    const { container } = mount(["t1", "i1"], { onLock });
+    act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: 10, clientY: 10 } }));
+    fireEvent.click(Array.from(container.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === "Khóa")!);
+    expect(onLock).toHaveBeenCalledWith(["t1", "i1"], true);
+    act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: 10, clientY: 10 } }));
+    fireEvent.keyDown(container.querySelector('[role="menu"]') as HTMLElement, { key: "Escape" });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
   });
 });

@@ -2,8 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Layer, Line, Rect, Transformer } from "react-konva";
 import type Konva from "konva";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
-import { clampBox, duplicateElement, removeElement, reorder, snapBox, updateElement } from "./canvasModel";
-import { CANVAS_FULL_NOTICE, STAGE_H, STAGE_W, type CanvasBlock, type CanvasElement } from "./canvasTypes";
+import { canvasCommands } from "./canvasCommands";
+import { hasClipboard } from "./canvasEditorMemory";
+import { clampBox, copyElements, elementsInRect, moveElementsBy, pasteElements, selectionBounds, snapBox, transformElements, updateElement, type RotatedBox } from "./canvasModel";
+import { CANVAS_FULL_NOTICE, LOCK_HINT, STAGE_H, STAGE_W, type CanvasBlock, type CanvasElement } from "./canvasTypes";
 import { useCanvasKeys } from "./useCanvasKeys";
 
 export interface CanvasEditorProps {
@@ -11,91 +13,176 @@ export interface CanvasEditorProps {
   occurrenceId: string;
   width: number;
   onChange: (next: CanvasBlock, mergeKey?: string) => void;
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  /** Editor-only selection, as ids (never serialised). */
+  selectedIds: string[];
+  onSelect: (ids: string[]) => void;
   renderWidget?: CanvasStageProps["renderWidget"];
   onEditText: (id: string) => void;
   /** Visible message, e.g. when the 60-element limit refuses a copy. */
   onNotice?: (message: string) => void;
   /** While the page is busy: no drag, resize or rotate, and a drop that was already under way goes back. */
   disabled?: boolean;
+  /** Ids locked in this editing session: selectable and deletable, never dragged, resized or moved. */
+  locked?: ReadonlySet<string>;
+  onLock?: (ids: string[], locked: boolean) => void;
+  /** False when the slide is not free: paste shows a notice instead. */
+  canPaste?: boolean;
 }
 
 interface Guides { vertical: number[]; horizontal: number[] }
+interface Marquee { x0: number; y0: number; x1: number; y1: number; additive: boolean }
+interface Menu { x: number; y: number; ids: string[] }
+interface GroupDrag { leader: string; ids: string[]; ended: boolean }
+type KonvaEvent = { target: Konva.Node; evt?: { altKey?: boolean; shiftKey?: boolean } };
 const NO_GUIDES: Guides = { vertical: [], horizontal: [] };
+const NO_LOCKS: ReadonlySet<string> = new Set();
 const KEEP_RATIO = new Set<CanvasElement["type"]>(["IMAGE", "WIDGET", "VIDEO"]);
 const HIT_FILL = "rgba(0,0,0,0.005)";
+const SELECTION = "#00A1FF";
+const MARQUEE_MIN = 3;
+const MENU_W = 184;
+const MENU_H = 8 * 36 + 12;
 
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
 const EDIT_CSS = ".cvs [data-widget]{pointer-events:none}";
-type Preview = { id: string; box: { x: number; y: number; w: number; h: number; rotation: number } };
 const finite = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
-const others = (canvas: CanvasBlock, id: string) => canvas.elements.filter((e) => e.id !== id).map(({ x, y, w, h }) => ({ x, y, w, h }));
+const centreOf = (box: RotatedBox) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+const key = (prefix: string, ids: readonly string[]) => `${prefix}:${[...ids].sort().join(",")}`;
 
 /**
- * Selection, drag, resize, rotate and snap for a canvas slide.
+ * Selection (one or many), drag, resize, rotate, snap, marquee, clipboard and context menu for a canvas slide.
  * Each element (widgets too) has an invisible Konva hit rectangle, centre-positioned like the drawn group, that
  * carries the pointer handlers and the Transformer, so click order follows array order. Widgets are HTML above
  * the stage; a scoped style turns their pointer events off while editing so the hit rectangles receive them.
- * While dragging or transforming, a local preview box is drawn by the stage; onChange fires only at the end.
+ * While dragging or transforming, local preview boxes are drawn by the stage; onChange fires once at the end.
  */
-export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId, onSelect, renderWidget, onEditText, onNotice, disabled = false }: CanvasEditorProps) {
+export function CanvasEditor({
+  canvas, occurrenceId, width, onChange, selectedIds, onSelect, renderWidget, onEditText, onNotice, disabled = false,
+  locked = NO_LOCKS, onLock, canPaste = true,
+}: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
   const [guides, setGuidesState] = useState<Guides>(NO_GUIDES);
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preview, setPreview] = useState<Record<string, RotatedBox> | null>(null);
+  const [marquee, setMarquee] = useState<Marquee | null>(null);
+  const [menu, setMenu] = useState<Menu | null>(null);
   const setGuides = (next: Guides) => setGuidesState((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
   const rootRef = useRef<HTMLDivElement>(null);
-  const shown = useMemo<CanvasBlock>(() => {
-    if (!preview) return canvas;
-    const box = clampBox(preview.box);
-    return { ...canvas, elements: canvas.elements.map((e) => (e.id === preview.id ? ({ ...e, ...box } as CanvasElement) : e)) };
-  }, [canvas, preview]);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<Marquee | null>(null);
+  const dragRef = useRef<GroupDrag | null>(null);
   const trRef = useRef<Konva.Transformer>(null);
   const hitRefs = useRef<Record<string, Konva.Rect | null>>({});
-  const selected = useMemo(() => canvas.elements.find((e) => e.id === selectedId) ?? null, [canvas, selectedId]);
+
+  const shown = useMemo<CanvasBlock>(() => {
+    if (!preview) return canvas;
+    return { ...canvas, elements: canvas.elements.map((e) => (preview[e.id] ? ({ ...e, ...clampBox(preview[e.id]) } as CanvasElement) : e)) };
+  }, [canvas, preview]);
+
+  const commands = canvasCommands({ canvas, selectedIds, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock });
+  const { selection, movable } = commands;
+  const multi = movable.length > 1;
+  const single = selection.length === 1 ? canvas.elements.find((e) => e.id === selection[0]) ?? null : null;
+  const movableKey = movable.join(",");
 
   useEffect(() => {
     const tr = trRef.current;
     if (!tr) return;
-    const node = selected ? hitRefs.current[selected.id] : null;
-    tr.nodes(node ? [node] : []);
+    const nodes = movable.map((id) => hitRefs.current[id]).filter((n): n is Konva.Rect => Boolean(n));
+    tr.nodes(nodes);
     tr.getLayer()?.batchDraw();
-  }, [selected, canvas]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [movableKey, canvas]);
 
-  const commit = (id: string, box: { x: number; y: number; w: number; h: number; rotation: number }, key: string) => {
-    const clamped = clampBox(box);
-    onChange(updateElement(canvas, id, clamped), key);
-    return clamped;
-  };
   /** Put the hit node on a box: a committed value equal to the old prop is not re-applied by React. */
-  const place = (node: Konva.Node, box: { x: number; y: number; w: number; h: number; rotation: number }) => {
-    node.position({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
+  const place = (node: Konva.Node | null | undefined, box: RotatedBox) => {
+    if (!node) return;
+    node.position(centreOf(box));
     node.rotation(box.rotation);
   };
-
-  /** Konva node centre -> element top-left (the stage draws groups about their centre). */
-  const topLeft = (el: CanvasElement, node: Konva.Node) => ({ x: finite(node.x(), el.x + el.w / 2) - el.w / 2, y: finite(node.y(), el.y + el.h / 2) - el.h / 2 });
-
-  const dragBox = (el: CanvasElement, node: Konva.Node) => {
-    const p = topLeft(el, node);
-    const snap = snapBox({ ...p, w: el.w, h: el.h }, others(canvas, el.id));
-    return { snap, box: { x: snap.x, y: snap.y, w: el.w, h: el.h, rotation: el.rotation } };
+  const placeAll = (ids: readonly string[], elements: CanvasElement[], except?: Konva.Node) => {
+    for (const id of ids) {
+      const node = hitRefs.current[id];
+      const el = elements.find((e) => e.id === id);
+      if (node && node !== except && el) place(node, el);
+    }
   };
-  const dragMove = (el: CanvasElement) => (e: { target: Konva.Node }) => {
-    if (disabled) return;
-    const { snap, box } = dragBox(el, e.target);
-    setGuides(snap.guides);
-    setPreview({ id: el.id, box });
+
+  /* ---------- Drag (one element or the whole selection) ---------- */
+
+  /** What a drag that starts on `el` moves: the unlocked selection if el is in it, else el alone. */
+  const groupFor = (el: CanvasElement, shift = false) => {
+    if (locked.has(el.id)) return [];
+    if (selection.includes(el.id)) return movable;
+    return shift ? [...movable, el.id] : [el.id];
   };
-  const dragEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
+  const isFollower = (id: string, includeEnded = false) => {
+    const g = dragRef.current;
+    return Boolean(g && (includeEnded || !g.ended) && g.leader !== id && g.ids.includes(id));
+  };
+  /** The group moved so the leader's centre is on its node, snapped as one box to everything else. */
+  const moved = (el: CanvasElement, node: Konva.Node, ids: string[]) => {
+    const start = centreOf(el);
+    let dx = finite(node.x(), start.x) - start.x;
+    let dy = finite(node.y(), start.y) - start.y;
+    const bounds = selectionBounds(canvas.elements, ids) ?? { x: el.x, y: el.y, w: el.w, h: el.h };
+    const box = { ...bounds, x: bounds.x + dx, y: bounds.y + dy };
+    const rest = canvas.elements.filter((e) => !ids.includes(e.id)).map(({ x, y, w, h }) => ({ x, y, w, h }));
+    const snap = snapBox(box, rest);
+    dx += snap.x - box.x;
+    dy += snap.y - box.y;
+    return { guides: snap.guides, dx, dy, elements: moveElementsBy(canvas.elements, ids, dx, dy) };
+  };
+  const dragStart = (el: CanvasElement) => (e: KonvaEvent) => {
+    if (isFollower(el.id)) return;
+    const shift = Boolean(e.evt?.shiftKey);
+    if (!selection.includes(el.id)) onSelect(shift ? [...selection, el.id] : [el.id]);
+    dragRef.current = { leader: el.id, ids: groupFor(el, shift), ended: false };
+  };
+  const dragMove = (el: CanvasElement) => (e: KonvaEvent) => {
+    if (disabled || isFollower(el.id)) return;
+    const ids = dragRef.current?.leader === el.id ? dragRef.current.ids : groupFor(el);
+    if (ids.length === 0) return;
+    const result = moved(el, e.target, ids);
+    setGuides(result.guides);
+    setPreview(Object.fromEntries(result.elements.filter((x) => ids.includes(x.id)).map((x) => [x.id, { x: x.x, y: x.y, w: x.w, h: x.h, rotation: x.rotation }])));
+  };
+  const dragEnd = (el: CanvasElement) => (e: KonvaEvent) => {
+    if (isFollower(el.id, true)) return; // the leader's drop commits the whole group
+    const g = dragRef.current;
+    const ids = g?.leader === el.id ? g.ids : groupFor(el);
+    if (g) {
+      g.ended = true;
+      setTimeout(() => { if (dragRef.current === g) dragRef.current = null; }, 0);
+    }
     setGuides(NO_GUIDES);
     setPreview(null);
-    if (disabled) { place(e.target, el); return; }
-    const { box } = dragBox(el, e.target);
-    // A snapped or clamped drop can equal the old x/y prop, which React then does not re-apply: move the hit node by hand.
-    place(e.target, commit(el.id, box, `move:${el.id}`));
+    if (disabled || ids.length === 0) { place(e.target, el); placeAll(ids, canvas.elements, e.target); return; }
+    const result = moved(el, e.target, ids);
+    if (e.evt?.altKey) {
+      // Alt-drag: the originals stay, copies land where the drop is (only if they fit in 60).
+      place(e.target, el);
+      placeAll(ids, canvas.elements, e.target);
+      const copies = moveElementsBy(copyElements(canvas.elements, ids), ids, result.dx, result.dy);
+      try {
+        const pasted = pasteElements(canvas.elements, copies, 0);
+        onChange({ ...canvas, elements: pasted.elements });
+        onSelect(pasted.ids);
+      } catch (error) {
+        if (!isFull(error)) throw error;
+        onNotice?.(CANVAS_FULL_NOTICE);
+      }
+      return;
+    }
+    onChange({ ...canvas, elements: result.elements }, key("move", ids));
+    // A snapped or clamped drop can equal the old x/y prop, which React then does not re-apply: move the hit nodes by hand.
+    const mine = result.elements.find((x) => x.id === el.id);
+    if (mine) place(e.target, mine);
+    placeAll(ids, result.elements, e.target);
   };
+
+  /* ---------- Resize and rotate ---------- */
+
   /** Scale is folded into size (absolute, so a flip cannot make it negative); the centre is the pivot. */
   const scaledBox = (el: CanvasElement, node: Konva.Node) => {
     const w = el.w * Math.abs(finite(node.scaleX(), 1));
@@ -104,36 +191,148 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
     const cy = finite(node.y(), el.y + el.h / 2);
     return { x: cx - w / 2, y: cy - h / 2, w, h, rotation: finite(node.rotation(), el.rotation) };
   };
-  const transforming = (el: CanvasElement) => (e: { target: Konva.Node }) => { if (!disabled) setPreview({ id: el.id, box: scaledBox(el, e.target) }); };
-  const transformEnd = (el: CanvasElement) => (e: { target: Konva.Node }) => {
+  const transforming = (el: CanvasElement) => (e: KonvaEvent) => { if (!disabled && !multi) setPreview({ [el.id]: scaledBox(el, e.target) }); };
+  const transformEnd = (el: CanvasElement) => (e: KonvaEvent) => {
+    if (multi) return; // the Transformer's own transformend commits the whole selection
     const box = scaledBox(el, e.target);
     e.target.scaleX(1);
     e.target.scaleY(1);
     setPreview(null);
+    if (disabled) { place(e.target, el); return; }
     // A clamped size or a normalised rotation can equal the old props: put the node on what was committed.
-    place(e.target, disabled ? el : commit(el.id, box, `resize:${el.id}`));
+    const clamped = clampBox(box);
+    onChange(updateElement(canvas, el.id, clamped), `resize:${el.id}`);
+    place(e.target, clamped);
   };
-
-  const duplicate = () => {
-    if (!selected) return;
-    try {
-      const result = duplicateElement(canvas, selected.id);
-      onChange(result.canvas);
-      onSelect(result.id);
-    } catch (error) {
-      if (!isFull(error)) throw error;
-      onNotice?.(CANVAS_FULL_NOTICE);
+  const groupNodes = () => movable.flatMap((id) => {
+    const node = hitRefs.current[id];
+    const el = canvas.elements.find((x) => x.id === id);
+    return node && el ? [{ id, node, el }] : [];
+  });
+  const groupTransforming = () => {
+    if (disabled || !multi) return;
+    setPreview(Object.fromEntries(groupNodes().map(({ id, node, el }) => [id, scaledBox(el, node)])));
+  };
+  /** Several nodes: fold each node's scale into its own box (and a text's font), then one change. */
+  const groupTransformEnd = () => {
+    if (!multi) return;
+    const parts = groupNodes().map(({ id, node, el }) => {
+      const change = { id, box: scaledBox(el, node), scale: Math.abs(finite(node.scaleY(), 1)) };
+      node.scaleX(1);
+      node.scaleY(1);
+      return { change, node, el };
+    });
+    setPreview(null);
+    if (disabled) { for (const p of parts) place(p.node, p.el); return; }
+    const elements = transformElements(canvas.elements, parts.map((p) => p.change));
+    onChange({ ...canvas, elements }, key("resize", movable));
+    for (const p of parts) {
+      const next = elements.find((x) => x.id === p.id);
+      if (next) place(p.node, next);
     }
   };
 
+  /* ---------- Click, marquee and context menu ---------- */
+
+  const clickElement = (el: CanvasElement) => (e?: { evt?: { shiftKey?: boolean } }) => {
+    if (e?.evt?.shiftKey) onSelect(selection.includes(el.id) ? selection.filter((id) => id !== el.id) : [...selection, el.id]);
+    else onSelect([el.id]);
+  };
+  const toStage = (clientX: number, clientY: number) => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    return { x: (clientX - (rect?.left ?? 0)) / scale, y: (clientY - (rect?.top ?? 0)) / scale };
+  };
+  const startMarquee = (e: { evt?: MouseEvent | { button?: number; clientX: number; clientY: number; shiftKey?: boolean } }) => {
+    const evt = e.evt;
+    if (!evt || (evt.button !== undefined && evt.button !== 0)) return;
+    const at = toStage(evt.clientX, evt.clientY);
+    const next = { x0: at.x, y0: at.y, x1: at.x, y1: at.y, additive: Boolean(evt.shiftKey) };
+    marqueeRef.current = next;
+    setMarquee(next);
+  };
+  const marqueeMoved = (m: Marquee | null) => Boolean(m && Math.hypot(m.x1 - m.x0, m.y1 - m.y0) * scale >= MARQUEE_MIN);
+  const marqueeActive = marquee !== null;
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+  const elementsRef = useRef(canvas.elements);
+  elementsRef.current = canvas.elements;
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+  useEffect(() => {
+    if (!marqueeActive) return undefined;
+    const move = (event: MouseEvent) => {
+      const cur = marqueeRef.current;
+      if (!cur) return;
+      const at = toStage(event.clientX, event.clientY);
+      const next = { ...cur, x1: at.x, y1: at.y };
+      marqueeRef.current = next;
+      setMarquee(next);
+    };
+    const up = (event: MouseEvent) => {
+      move(event);
+      const m = marqueeRef.current;
+      marqueeRef.current = null;
+      setMarquee(null);
+      if (!m || !marqueeMoved(m)) return; // a plain click: the background's click handler clears the selection
+      const area = { x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), w: Math.abs(m.x1 - m.x0), h: Math.abs(m.y1 - m.y0) };
+      const hits = elementsInRect(elementsRef.current, area);
+      const base = m.additive ? selectionRef.current : [];
+      onSelectRef.current([...base, ...hits.filter((id) => !base.includes(id))]);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+    return () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marqueeActive]);
+  const clickBackground = (e?: { evt?: { shiftKey?: boolean } }) => {
+    if (marqueeMoved(marqueeRef.current)) return; // the end of a marquee drag, not a click
+    if (!e?.evt?.shiftKey) onSelect([]);
+  };
+
+  const openMenu = (el: CanvasElement | null) => (e: { evt?: { preventDefault?: () => void; clientX: number; clientY: number } }) => {
+    e.evt?.preventDefault?.();
+    let ids: string[] = [];
+    if (el) {
+      ids = selection.includes(el.id) ? selection : [el.id];
+      if (!selection.includes(el.id)) onSelect(ids);
+    } else if (selection.length) onSelect([]);
+    const rect = rootRef.current?.getBoundingClientRect();
+    const x = (e.evt?.clientX ?? 0) - (rect?.left ?? 0);
+    const y = (e.evt?.clientY ?? 0) - (rect?.top ?? 0);
+    setMenu({ x: Math.max(0, Math.min(x, width - MENU_W)), y: Math.max(0, Math.min(y, height - MENU_H)), ids });
+  };
+  const closeMenu = () => {
+    setMenu(null);
+    rootRef.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => { if (menu) menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [menu]);
+  const menuCommands = menu ? canvasCommands({ canvas, selectedIds: menu.ids, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock }) : null;
+  const menuItems = menuCommands ? [
+    { label: "Sao chép", run: menuCommands.copy, off: menu!.ids.length === 0 },
+    { label: "Dán", run: menuCommands.paste, off: !hasClipboard() },
+    { label: "Nhân đôi", run: menuCommands.duplicate, off: menu!.ids.length === 0 },
+    { label: "Xóa", run: menuCommands.remove, off: menu!.ids.length === 0 },
+    { label: "Lên trên", run: () => menuCommands.arrange("forward"), off: menu!.ids.length === 0 },
+    { label: "Xuống dưới", run: () => menuCommands.arrange("backward"), off: menu!.ids.length === 0 },
+    { label: "Căn giữa trang", run: menuCommands.centerOnPage, off: menuCommands.movable.length === 0 },
+    { label: menuCommands.allLocked ? "Mở khóa" : "Khóa", run: menuCommands.toggleLock, off: menu!.ids.length === 0 || !onLock },
+  ] : [];
+
   const onKeyDown = useCanvasKeys({
-    enabled: selected !== null && !disabled,
-    onDelete: () => { if (selected) { onChange(removeElement(canvas, selected.id)); onSelect(null); } },
-    onNudge: (dx, dy) => { if (selected) commit(selected.id, { x: selected.x + dx, y: selected.y + dy, w: selected.w, h: selected.h, rotation: selected.rotation }, `nudge:${selected.id}`); },
-    onDuplicate: duplicate,
-    onDeselect: () => onSelect(null),
-    onReorder: (to) => { if (selected) onChange(reorder(canvas, selected.id, to)); },
+    enabled: !disabled,
+    onDelete: commands.remove,
+    onNudge: commands.nudge,
+    onDuplicate: commands.duplicate,
+    onDeselect: () => { setMenu(null); commands.deselect(); },
+    onReorder: (to) => commands.arrange(to === "FRONT" ? "front" : to === "BACK" ? "back" : to === "FORWARD" ? "forward" : "backward"),
+    onSelectAll: commands.selectAll,
+    onCopy: commands.copy,
+    onCut: commands.cut,
+    onPaste: commands.paste,
   });
+
+  const lockedShown = shown.elements.filter((el) => locked.has(el.id));
+  const box = marquee ? { left: Math.min(marquee.x0, marquee.x1) * scale, top: Math.min(marquee.y0, marquee.y1) * scale, width: Math.abs(marquee.x1 - marquee.x0) * scale, height: Math.abs(marquee.y1 - marquee.y0) * scale } : null;
 
   return (
     <div
@@ -141,13 +340,18 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
       tabIndex={0}
       className="cvs"
       onKeyDown={onKeyDown}
-      onPointerDown={(e) => { const t = e.target as HTMLElement; if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) rootRef.current?.focus({ preventScroll: true }); }}
+      onPointerDown={(e) => {
+        const t = e.target as HTMLElement;
+        if (menu && !menuRef.current?.contains(t)) setMenu(null);
+        if (!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) rootRef.current?.focus({ preventScroll: true });
+      }}
+      onContextMenu={(e) => e.preventDefault()}
       style={{ position: "relative", width, height, outline: "none" }}
     >
       <style>{EDIT_CSS}</style>
-      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={selected?.id} renderWidget={renderWidget}>
+      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget}>
         <Layer>
-          <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onClick={() => onSelect(null)} onTap={() => onSelect(null)} />
+          <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onMouseDown={startMarquee} onClick={clickBackground} onTap={() => onSelect([])} onContextMenu={openMenu(null)} />
           {canvas.elements.map((el) => (
             <Rect
               key={el.id}
@@ -161,17 +365,22 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
               height={el.h}
               rotation={el.rotation}
               fill={HIT_FILL}
-              draggable={!disabled}
-              onClick={() => onSelect(el.id)}
-              onTap={() => onSelect(el.id)}
-              onDragStart={() => onSelect(el.id)}
+              draggable={!disabled && !locked.has(el.id)}
+              onClick={clickElement(el)}
+              onTap={() => onSelect([el.id])}
+              onDragStart={dragStart(el)}
               onDragMove={dragMove(el)}
               onDragEnd={dragEnd(el)}
               onTransform={transforming(el)}
               onTransformEnd={transformEnd(el)}
+              onContextMenu={openMenu(el)}
               onDblClick={() => { if (el.type === "TEXT") onEditText(el.id); }}
               onDblTap={() => { if (el.type === "TEXT") onEditText(el.id); }}
             />
+          ))}
+          {/* Locked elements are not in the Transformer: a dashed outline shows they are selected. */}
+          {shown.elements.filter((el) => locked.has(el.id) && selection.includes(el.id)).map((el) => (
+            <Rect key={`lock:${el.id}`} x={el.x + el.w / 2} y={el.y + el.h / 2} offsetX={el.w / 2} offsetY={el.h / 2} width={el.w} height={el.h} rotation={el.rotation} stroke={SELECTION} strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />
           ))}
           {guides.vertical.map((x) => <Line key={`v${x}`} points={[x, 0, x, STAGE_H]} stroke="#EC4899" strokeWidth={1 / scale} listening={false} />)}
           {guides.horizontal.map((y) => <Line key={`h${y}`} points={[0, y, STAGE_W, y]} stroke="#EC4899" strokeWidth={1 / scale} listening={false} />)}
@@ -179,13 +388,57 @@ export function CanvasEditor({ canvas, occurrenceId, width, onChange, selectedId
             ref={trRef}
             rotateEnabled={!disabled}
             resizeEnabled={!disabled}
-            keepRatio={selected ? KEEP_RATIO.has(selected.type) : false}
+            keepRatio={multi || (single ? KEEP_RATIO.has(single.type) : false)}
             ignoreStroke
             flipEnabled={false}
+            borderStroke={SELECTION}
+            anchorStroke={SELECTION}
+            onTransform={groupTransforming}
+            onTransformEnd={groupTransformEnd}
             boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 8 * scale || Math.abs(newBox.height) < 8 * scale ? oldBox : newBox)}
           />
         </Layer>
       </CanvasStage>
+      {lockedShown.map((el) => (
+        <span
+          key={`badge:${el.id}`}
+          data-lock-badge={el.id}
+          className="cvs-lock"
+          role="img"
+          aria-label={`Đã khóa. ${LOCK_HINT}`}
+          title={LOCK_HINT}
+          onClick={(e) => clickElement(el)({ evt: { shiftKey: e.shiftKey } })}
+          style={{ left: Math.max(0, (el.x + el.w) * scale - 24), top: Math.max(0, el.y * scale + 4) }}
+        >
+          🔒
+        </span>
+      ))}
+      {box && <div data-marquee="" className="cvs-marquee" style={box} />}
+      {menu && (
+        <div
+          ref={menuRef}
+          role="menu"
+          aria-label="Thao tác phần tử"
+          className="cvs-menu"
+          style={{ left: menu.x, top: menu.y }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") { e.stopPropagation(); closeMenu(); return; }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              e.stopPropagation();
+              const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []);
+              const at = items.indexOf(document.activeElement as HTMLButtonElement);
+              items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+              return;
+            }
+            e.stopPropagation();
+          }}
+        >
+          {menuItems.map((item) => (
+            <button key={item.label} type="button" role="menuitem" disabled={item.off} onClick={() => { item.run(); closeMenu(); }}>{item.label}</button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

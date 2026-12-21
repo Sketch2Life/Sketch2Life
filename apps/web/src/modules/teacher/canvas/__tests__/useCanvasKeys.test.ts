@@ -61,6 +61,31 @@ describe("useCanvasKeys", () => {
     expect(handlers.onNudge).not.toHaveBeenCalled();
     expect(e.preventDefault).not.toHaveBeenCalled();
   });
+  it("Ctrl+Alt+] and Ctrl+Alt+[ send to the front and the back", () => {
+    const { handlers, press } = setup();
+    press("]", { ctrlKey: true, altKey: true }); press("[", { metaKey: true, altKey: true });
+    expect(handlers.onReorder).toHaveBeenNthCalledWith(1, "FRONT");
+    expect(handlers.onReorder).toHaveBeenNthCalledWith(2, "BACK");
+  });
+  it("Ctrl+A, Ctrl+C, Ctrl+X and Ctrl+V select all, copy, cut and paste (upper case too) and keep the browser out", () => {
+    const onSelectAll = vi.fn(), onCopy = vi.fn(), onCut = vi.fn(), onPaste = vi.fn();
+    const { press } = setup({ onSelectAll, onCopy, onCut, onPaste });
+    const events = [press("a", { ctrlKey: true }), press("C", { ctrlKey: true }), press("x", { metaKey: true }), press("v", { ctrlKey: true })];
+    expect(onSelectAll).toHaveBeenCalledTimes(1);
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(onCut).toHaveBeenCalledTimes(1);
+    expect(onPaste).toHaveBeenCalledTimes(1);
+    for (const e of events) expect(e.preventDefault).toHaveBeenCalled();
+  });
+  it("clipboard keys in a text field stay with the browser", () => {
+    const onPaste = vi.fn(), onSelectAll = vi.fn();
+    const { press } = setup({ onPaste, onSelectAll });
+    const e = press("v", { ctrlKey: true }, document.createElement("input"));
+    press("a", { ctrlKey: true }, document.createElement("select"));
+    expect(onPaste).not.toHaveBeenCalled();
+    expect(onSelectAll).not.toHaveBeenCalled();
+    expect(e.preventDefault).not.toHaveBeenCalled();
+  });
   it("does nothing when disabled", () => {
     const { handlers, press } = setup({ enabled: false });
     press("Delete");

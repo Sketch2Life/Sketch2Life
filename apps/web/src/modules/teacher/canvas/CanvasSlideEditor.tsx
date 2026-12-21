@@ -3,9 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import type { SlideBlock } from "../../../shared/slides/slideBlocks";
 import { CanvasEditor } from "./CanvasEditor";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
-import { addElement, duplicateElement, removeElement, reorder, updateElement } from "./canvasModel";
+import { canvasCommands } from "./canvasCommands";
+import { lockedIds, setLocked } from "./canvasEditorMemory";
+import { addElement, canPasteInto, pruneSelection, reorder, updateElement } from "./canvasModel";
 import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasText } from "./canvasTypes";
-import { SelectionBar } from "./SelectionBar";
+import { MultiSelectionBar, SelectionBar } from "./SelectionBar";
 import { TextOverlay } from "./TextOverlay";
 import { ToolRail } from "./ToolRail";
 import { WidgetBody } from "./WidgetLayer";
@@ -15,11 +17,24 @@ import { WidgetBody } from "./WidgetLayer";
  * downloaded when a free slide is shown.
  */
 
-export interface CanvasSlide { slide_id: string; title: string; blocks?: SlideBlock[] }
+export interface CanvasSlide { slide_id: string; title: string; layout?: string | null; blocks?: SlideBlock[] }
 export type CanvasSlidePatch = { title?: string; blocks?: SlideBlock[] };
 
 const EMPTY: CanvasBlock = { type: "CANVAS", background: "#FFFFFF", elements: [] };
-const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
+
+/** At most ten rows (Task 20). */
+const SHORTCUTS: [string, string][] = [
+  ["Bấm / Shift+bấm", "Chọn / thêm hoặc bỏ một phần tử"],
+  ["Kéo trên nền trống", "Chọn nhiều phần tử"],
+  ["Ctrl+A · Esc", "Chọn tất cả · bỏ chọn"],
+  ["Ctrl+C · Ctrl+X · Ctrl+V", "Sao chép · cắt · dán (cả sang slide tự do khác)"],
+  ["Ctrl+D · Alt+kéo", "Nhân đôi"],
+  ["Delete", "Xóa"],
+  ["Mũi tên · Shift+mũi tên", "Dịch 1 · dịch 10"],
+  ["Ctrl+] · Ctrl+[", "Lên · xuống một lớp (thêm Alt: trên cùng · dưới cùng)"],
+  ["Chuột phải", "Mở menu thao tác"],
+  ["Ctrl+Z · Ctrl+Shift+Z", "Hoàn tác · làm lại"],
+];
 
 /** Measures a box; 0 until laid out (and always in jsdom). */
 function useBoxSize(ref: RefObject<HTMLElement | null>): { w: number; h: number } {
@@ -64,7 +79,9 @@ export interface CanvasSlideEditorProps {
 /** Tool rail + canvas + text overlay + selection bar for one free slide. Every edit goes through the page history. */
 export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disabled, onChange }: CanvasSlideEditorProps) {
   const canvas = canvasOf(slide) ?? EMPTY;
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [, setLockVersion] = useState(0);
+  const [showKeys, setShowKeys] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -74,7 +91,13 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const scale = width / STAGE_W;
 
   const full = canvas.elements.length >= MAX_ELEMENTS;
-  const selected = canvas.elements.find((el) => el.id === selectedId) ?? null;
+  // Ids of elements that vanished (undo, delete) drop out of the selection.
+  const selection = pruneSelection(selectedIds, canvas.elements);
+  useEffect(() => { if (selection !== selectedIds) setSelectedIds(selection); }, [selection, selectedIds]);
+  const selected = selection.length === 1 ? canvas.elements.find((el) => el.id === selection[0]) ?? null : null;
+  const locked = lockedIds(slide.slide_id);
+  const lock = (ids: string[], on: boolean) => { setLocked(slide.slide_id, ids, on); setLockVersion((v) => v + 1); };
+  const setSelectedId = (id: string | null) => setSelectedIds(id === null ? [] : [id]);
   const editing = (canvas.elements.find((el) => el.id === editingId && el.type === "TEXT") ?? null) as CanvasText | null;
 
   // After the overlay closes (Escape), keyboard shortcuts go back to the canvas unless focus already moved elsewhere.
@@ -110,22 +133,10 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
     setSelectedId(element.id);
   };
 
-  const duplicate = (id: string) => {
-    try {
-      const result = duplicateElement(canvas, id);
-      setCanvas(result.canvas);
-      setSelectedId(result.id);
-    } catch (error) {
-      if (!isFull(error)) throw error;
-      setNotice(CANVAS_FULL_NOTICE);
-    }
-  };
-
-  const remove = (id: string) => {
-    setEditingId(null);
-    setSelectedId(null);
-    setCanvas(removeElement(canvas, id));
-  };
+  const commands = canvasCommands({
+    canvas, selectedIds: selection, locked, change: setCanvas, select: setSelectedIds, notice: setNotice, canPaste: canPasteInto(slide), lock,
+  });
+  const remove = () => { setEditingId(null); commands.remove(); };
 
   const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive={false} referencePhotoId={referencePhotoId} />;
   const message = notice ?? (full ? CANVAS_FULL_NOTICE : "");
@@ -147,12 +158,15 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               occurrenceId={occurrenceId}
               width={width}
               onChange={fromEditor}
-              selectedId={selected?.id ?? null}
-              onSelect={(id) => { setSelectedId(id); if (id !== editingId) setEditingId(null); }}
+              selectedIds={selection}
+              onSelect={(ids) => { setSelectedIds(ids); if (ids.length !== 1 || ids[0] !== editingId) setEditingId(null); }}
               renderWidget={renderWidget}
               onEditText={(id) => { setSelectedId(id); setEditingId(id); }}
               onNotice={setNotice}
               disabled={disabled}
+              locked={locked}
+              onLock={lock}
+              canPaste={canPasteInto(slide)}
             />
           </div>
           {editing && (
@@ -180,12 +194,45 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
           // Continuous edits (the colour picker) merge per field, so a fill drag and a stroke drag stay two steps.
           onPatch={(patch, mergeKey) => setCanvas(updateElement(canvas, selected.id, patch), mergeKey ? `${mergeKey}:${Object.keys(patch).sort().join(",")}` : undefined)}
           onReorder={(to) => setCanvas(reorder(canvas, selected.id, to))}
-          onDuplicate={() => duplicate(selected.id)}
-          onDelete={() => remove(selected.id)}
+          onDuplicate={commands.duplicate}
+          onDelete={remove}
+          onAlign={commands.align}
+          locked={locked.has(selected.id)}
+          onToggleLock={commands.toggleLock}
+        />
+      )}
+      {selection.length > 1 && (
+        <MultiSelectionBar
+          count={selection.length}
+          locked={commands.allLocked}
+          onAlign={commands.align}
+          onDistribute={commands.distribute}
+          onArrange={commands.arrange}
+          onDuplicate={commands.duplicate}
+          onDelete={remove}
+          onToggleLock={commands.toggleLock}
         />
       )}
       <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
-      <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Delete để xóa, Ctrl+D để nhân bản, Ctrl+Z để hoàn tác.</p>
+      <div className="cvs-hintrow">
+        <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Shift+bấm hoặc kéo trên nền để chọn nhiều.</p>
+        <button type="button" className="cvs-keys-btn" aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>Phím tắt</button>
+        {showKeys && (
+          <div
+            id={`cvs-keys-${slide.slide_id}`}
+            className="cvs-keys"
+            role="dialog"
+            aria-label="Phím tắt"
+            onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setShowKeys(false); } }}
+          >
+            <table>
+              <tbody>
+                {SHORTCUTS.map(([keys, what]) => <tr key={keys}><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
