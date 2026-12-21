@@ -115,3 +115,17 @@ describe("TextOverlay", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 });
+
+describe("TextOverlay line height", () => {
+  it("uses the shared 1.25 line height and the diacritic string needs more than one line without clipping", () => {
+    const text = "Hôm nay chúng ta vẽ con mèo ấ ệ ữ ở Ợ Ắ Ằ Ẳ Ẵ Ặ";
+    const onGrow = vi.fn();
+    const spy = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(2 * 28 * 1.25);
+    render(<TextOverlay element={{ ...el, rotation: 0, text, font_size: 28, w: 200, h: 28 * 1.25 }} scale={1} stageOrigin={{ left: 0, top: 0 }} onChange={vi.fn()} onDone={vi.fn()} onGrow={onGrow} />);
+    const area = screen.getAllByLabelText("Nội dung chữ").at(-1) as HTMLTextAreaElement;
+    expect(area.style.lineHeight).toBe("1.25");
+    expect(area.style.overflow).toBe("hidden");
+    expect(onGrow).toHaveBeenLastCalledWith(70);
+    spy.mockRestore();
+  });
+});

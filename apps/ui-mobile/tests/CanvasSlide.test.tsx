@@ -76,10 +76,10 @@ describe('CanvasSlide', () => {
     expect(flat(label.props.style)).toMatchObject({ fontSize: 20, color: '#112233', fontWeight: '700', textAlign: 'center', fontFamily: 'sans-serif-medium' });
   });
 
-  it('sets the line height to the font size and lets text overflow its own box', () => {
+  it('sets the line height to 1.25 times the font size (same as the web editor) and lets text overflow its own box', () => {
     const { host } = mount(block(TEXT));
     const label = host.nodes().find((n) => n.type === 'Text' && host.textOf(n.children) === 'Con mèo')!;
-    expect(flat(label.props.style)).toMatchObject({ fontSize: 20, lineHeight: 20 });
+    expect(flat(label.props.style)).toMatchObject({ fontSize: 20, lineHeight: 25 });
     expect(flat(byId(host, 'a').props.style).overflow).toBe('visible');
     expect(flat(host.nodes().find((n) => n.props.testID === 'canvas-card')!.props.style).overflow).toBe('hidden');
   });

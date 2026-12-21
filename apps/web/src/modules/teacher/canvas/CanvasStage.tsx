@@ -1,6 +1,8 @@
 import { Component, type ReactNode } from "react";
 import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text } from "react-konva";
-import { FONT_STACK } from "./canvasFonts";
+import "./canvasFontFaces";
+import { CANVAS_LINE_HEIGHT, FONT_STACK } from "./canvasFonts";
+import { useFontsReady } from "./useFontsReady";
 import { STAGE_H, STAGE_W } from "./canvasTypes";
 import type { CanvasBlock, CanvasElement, CanvasImage, CanvasShape, CanvasText, CanvasVideo, CanvasWidget } from "./canvasTypes";
 import { useCanvasImage } from "./useCanvasImage";
@@ -61,7 +63,7 @@ function ShapeNode({ el }: { el: CanvasShape }) {
 
 function TextNode({ el }: { el: CanvasText }) {
   const style = `${el.italic ? "italic " : ""}${el.bold ? "bold" : "normal"}`;
-  return <Text text={el.text} width={el.w} height={el.h} fontFamily={(FONT_STACK[el.font] ?? FONT_STACK.SANS)} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} wrap="char" />;
+  return <Text text={el.text} width={el.w} height={el.h} fontFamily={(FONT_STACK[el.font] ?? FONT_STACK.SANS)} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} lineHeight={CANVAS_LINE_HEIGHT} wrap="char" />;
 }
 
 function ImageNode({ el, occurrenceId }: { el: CanvasImage; occurrenceId: string }) {
@@ -106,6 +108,7 @@ function Body({ el, occurrenceId }: { el: CanvasElement; occurrenceId: string })
 
 /** Read-only drawing of a canvas slide. Rotation turns about the element's centre. */
 export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget }: CanvasStageProps) {
+  const fontsReady = useFontsReady();
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
   const all = (canvas.elements ?? []).map(safe);
@@ -114,7 +117,7 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
   const widgets = renderWidget ? all.filter(isOverlay) : [];
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden" }}>
-      <Stage width={width} height={height} scaleX={scale} scaleY={scale}>
+      <Stage key={`fonts-${fontsReady}`} width={width} height={height} scaleX={scale} scaleY={scale}>
         <Layer>
           <Rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={canvas.background} listening={false} />
           {drawn.map((el) => (

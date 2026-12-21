@@ -1,7 +1,7 @@
 import "./canvas-editor.css";
 import { useLayoutEffect, useRef } from "react";
 import type { CSSProperties } from "react";
-import { FONT_STACK } from "./canvasFonts";
+import { CANVAS_LINE_HEIGHT, FONT_STACK } from "./canvasFonts";
 import type { CanvasText } from "./canvasTypes";
 
 export interface TextOverlayProps {
@@ -69,7 +69,7 @@ export function TextOverlay({ element, scale, stageOrigin, onChange, onDone, onG
     boxSizing: "border-box",
     whiteSpace: "pre-wrap",
     overflowWrap: "anywhere",
-    lineHeight: 1,
+    lineHeight: CANVAS_LINE_HEIGHT,
     fontFamily: FONT_STACK[element.font] ?? FONT_STACK.SANS,
     fontSize: `${element.font_size * s}px`,
     fontWeight: element.bold ? "bold" : "normal",

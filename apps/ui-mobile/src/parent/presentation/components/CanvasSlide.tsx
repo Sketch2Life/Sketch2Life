@@ -12,13 +12,16 @@ type Tone = { accent: string; tint: string };
 type Fit = { scale: number; offsetX: number; offsetY: number };
 type Drawing = { photoSource: (photoId: string) => Promise<Source>; tone: Tone; renderWidget?: (block: CanvasWidgetBlock) => React.ReactNode };
 
+/** Same number as the web editor's CANVAS_LINE_HEIGHT (apps/web canvasFonts.ts). */
+export const CANVAS_LINE_HEIGHT = 1.25;
+
 function TextItem({ el, scale }: { el: CanvasText; scale: number }): React.JSX.Element {
   const fontSize = Math.max(1, el.font_size * scale);
   return (
     <Text
       allowFontScaling={false}
       style={{
-        fontSize, lineHeight: fontSize, color: el.color, textAlign: el.align,
+        fontSize, lineHeight: fontSize * CANVAS_LINE_HEIGHT, color: el.color, textAlign: el.align,
         fontWeight: el.bold ? '700' : '400', fontStyle: el.italic ? 'italic' : 'normal', fontFamily: canvasFontFamily(el.font, Platform.OS),
       }}
     >{el.text}</Text>
