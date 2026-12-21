@@ -11,7 +11,7 @@ afterEach(cleanup);
 
 const textsOf = (slide: CanvasBlock) => slide.elements.flatMap((el) => (el.type === "TEXT" ? [el.text] : []));
 const open = (props: Partial<Parameters<typeof DeckDialog>[0]> = {}) => {
-  const onPick = vi.fn<(pick: DeckPick) => void>();
+  const onPick = vi.fn<(pick: DeckPick) => string | null>(() => null);
   const onClose = vi.fn();
   render(<DeckDialog onPick={onPick} onClose={onClose} canReplace slideCount={3} {...props} />);
   return { onPick, onClose, dialog: screen.getByRole("dialog", { name: "Bài học có sẵn" }) };
@@ -104,6 +104,43 @@ describe("DeckDialog", () => {
     fireEvent.keyDown(topicField(), { key: "Enter" });
     const all = onPick.mock.calls[0][0].slides.flatMap(textsOf).join("\n");
     expect(all).not.toMatch(/[{}<>]/);
+  });
+
+  it("ignores Enter while an IME composition is open", () => {
+    const { onPick } = open();
+    fireEvent.change(topicField(), { target: { value: "con meo" } });
+    fireEvent.keyDown(topicField(), { key: "Enter", isComposing: true });
+    fireEvent.keyDown(topicField(), { key: "Enter", keyCode: 229 });
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.keyDown(topicField(), { key: "Enter" });
+    expect(onPick).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a refusal inline as an alert and keeps the topic and theme", () => {
+    const { onPick, dialog } = open();
+    onPick.mockReturnValueOnce("Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.");
+    fireEvent.change(topicField(), { target: { value: "con mèo" } });
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Bạc hà" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
+    expect(within(dialog).getByRole("alert").textContent).toBe("Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.");
+    expect(topicField().value).toBe("con mèo");
+    expect((within(dialog).getByRole("radio", { name: "Bạc hà" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
+    expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  it("disables replace with a note when the saved slides plus the deck pass 50 operations", () => {
+    const { onPick, dialog } = open({ canReplace: true, savedSlideCount: 43 });
+    const replace = within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }) as HTMLInputElement;
+    expect(replace.disabled).toBe(true);
+    expect(within(dialog).getByText(/quá nhiều slide đã lưu để thay thế một lần/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Ôn tập vui/ }));
+    expect((within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }) as HTMLInputElement).disabled).toBe(false);
+    expect(within(dialog).queryByText(/quá nhiều slide đã lưu/)).toBeNull();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: /^Vẽ theo từng bước/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
+    expect(onPick.mock.calls[0][0].mode).toBe("append");
   });
 
   it("opens with a preselected deck", () => {

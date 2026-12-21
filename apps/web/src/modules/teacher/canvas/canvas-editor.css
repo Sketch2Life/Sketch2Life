@@ -160,3 +160,20 @@ html[data-portal] .dkd-btn--primary { color: #fff; background: #7c3aed; }
 html[data-portal] .dkd-btn--primary:hover { background: #6d28d9; }
 html[data-portal] .dkd-mode:has(input:checked) { color: #6d28d9; }
 html[data-portal] .dkd-field input { color: #1f2937; background: #fff; }
+.dkd-refusal { margin: 0; padding: 8px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+.dkd-mode[data-disabled] { opacity: .55; cursor: not-allowed; }
+/* Text on the light dialog and empty-state surfaces: the dark portal can set a light inherited colour. */
+html[data-portal] .dkd,
+html[data-portal] .dkd__head h2,
+html[data-portal] .dkd-label,
+html[data-portal] .dkd-empty,
+html[data-portal] .dkd-empty h3,
+html[data-portal] .dkd-strip__tile { color: #1f2937; }
+html[data-portal] .dkd__head p,
+html[data-portal] .dkd-hint,
+html[data-portal] .dkd-card__desc,
+html[data-portal] .dkd-empty p { color: #6b7280; }
+html[data-portal] .dkd-field input::placeholder { color: #9ca3af; }
+html[data-portal] .dkd-pill { color: #6d28d9; background: #eee8fd; }
+html[data-portal] .dkd-warn { color: #9a3412; }
+html[data-portal] .dkd-refusal { color: #b91c1c; }
