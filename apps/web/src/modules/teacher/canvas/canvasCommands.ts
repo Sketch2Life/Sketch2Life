@@ -23,6 +23,8 @@ export interface CommandContext {
   /** False on a slide that is not free: paste is refused with a notice. */
   canPaste?: boolean;
   lock?: (ids: string[], locked: boolean) => void;
+  /** The slide being edited: a paste on another slide starts again at the first offset. */
+  slideKey?: string;
 }
 
 export type CanvasCommands = ReturnType<typeof canvasCommands>;
@@ -68,18 +70,18 @@ export function canvasCommands(ctx: CommandContext) {
       commit(removeElements(canvas.elements, selection));
       ctx.select([]);
     },
-    copy: () => { if (has) copyToClipboard(copyElements(canvas.elements, selection)); },
+    copy: () => { if (has) copyToClipboard(copyElements(canvas.elements, selection), { source: ctx.slideKey }); },
     cut: () => {
       if (!has) return;
-      copyToClipboard(copyElements(canvas.elements, selection), { cut: true });
+      copyToClipboard(copyElements(canvas.elements, selection), { cut: true, source: ctx.slideKey });
       commit(removeElements(canvas.elements, selection));
       ctx.select([]);
     },
     paste: () => {
-      const clip = readClipboard();
+      const clip = readClipboard(ctx.slideKey);
       if (!clip || clip.elements.length === 0) return;
       if (ctx.canPaste === false) { ctx.notice?.(PASTE_NEEDS_FREE_NOTICE); return; }
-      if (addCopies(clip.elements, clip.offset)) notePasted();
+      if (addCopies(clip.elements, clip.offset)) notePasted(ctx.slideKey);
     },
     duplicate: () => { if (has) addCopies(copyElements(canvas.elements, selection), DUPLICATE_OFFSET); },
     nudge: (dx: number, dy: number) => {

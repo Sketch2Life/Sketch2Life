@@ -45,4 +45,21 @@ describe("canvasEditorMemory", () => {
     expect([...lockedIds("s1")]).toEqual(["b"]);
     expect(lockedIds("nope").size).toBe(0);
   });
+
+  it("starts again at the first offset on another slide", () => {
+    copyToClipboard([rect("a")], { source: "s1" });
+    notePasted("s1"); notePasted("s1");
+    expect(readClipboard("s1")!.offset).toBe(48);
+    expect(readClipboard("s2")!.offset).toBe(16);
+    notePasted("s2");
+    expect(readClipboard("s2")!.offset).toBe(32);
+  });
+
+  it("wraps back before repeated copies would leave the 1280×720 stage", () => {
+    copyToClipboard([{ ...rect("a"), x: 1000, w: 200, y: 0, h: 10 }], { source: "s1" });
+    const offsets: number[] = [];
+    for (let i = 0; i < 8; i++) { offsets.push(readClipboard("s1")!.offset); notePasted("s1"); }
+    expect(offsets).toEqual([16, 32, 48, 64, 80, 16, 32, 48]);
+    for (const o of offsets) expect(1000 + 200 + o).toBeLessThanOrEqual(1280);
+  });
 });

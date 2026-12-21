@@ -82,6 +82,20 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [, setLockVersion] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
+  const keysRef = useRef<HTMLDivElement>(null);
+  const keysBtnRef = useRef<HTMLButtonElement>(null);
+  // The shortcut list takes focus when it opens; Escape or any pointerdown outside it closes it.
+  useEffect(() => {
+    if (!showKeys) return undefined;
+    keysRef.current?.focus({ preventScroll: true });
+    const outside = (event: Event) => {
+      const t = event.target as Node;
+      if (!keysRef.current?.contains(t) && !keysBtnRef.current?.contains(t)) setShowKeys(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [showKeys]);
+  const closeKeys = () => { setShowKeys(false); keysBtnRef.current?.focus({ preventScroll: true }); };
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -134,7 +148,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   };
 
   const commands = canvasCommands({
-    canvas, selectedIds: selection, locked, change: setCanvas, select: setSelectedIds, notice: setNotice, canPaste: canPasteInto(slide), lock,
+    canvas, selectedIds: selection, locked, change: setCanvas, select: setSelectedIds, notice: setNotice, canPaste: canPasteInto(slide), lock, slideKey: slide.slide_id,
   });
   const remove = () => { setEditingId(null); commands.remove(); };
 
@@ -167,6 +181,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
               locked={locked}
               onLock={lock}
               canPaste={canPasteInto(slide)}
+              slideKey={slide.slide_id}
             />
           </div>
           {editing && (
@@ -216,14 +231,16 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
       <p className="cvs-notice" role="status" aria-label="Thông báo trang tự do">{message}</p>
       <div className="cvs-hintrow">
         <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Shift+bấm hoặc kéo trên nền để chọn nhiều.</p>
-        <button type="button" className="cvs-keys-btn" aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>Phím tắt</button>
+        <button ref={keysBtnRef} type="button" className="cvs-keys-btn" onKeyDown={(event) => { if (event.key === "Escape" && showKeys) { event.stopPropagation(); closeKeys(); } }} aria-expanded={showKeys} aria-controls={`cvs-keys-${slide.slide_id}`} onClick={() => setShowKeys((v) => !v)}>Phím tắt</button>
         {showKeys && (
           <div
             id={`cvs-keys-${slide.slide_id}`}
+            ref={keysRef}
+            tabIndex={-1}
             className="cvs-keys"
             role="dialog"
             aria-label="Phím tắt"
-            onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setShowKeys(false); } }}
+            onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeKeys(); } }}
           >
             <table>
               <tbody>

@@ -472,3 +472,58 @@ describe("CanvasEditor: many elements at once", () => {
     expect(container.querySelector('[role="menu"]')).toBeNull();
   });
 });
+
+describe("CanvasEditor: review fixes", () => {
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  const root = (container: HTMLElement) => container.firstChild as HTMLElement;
+
+  it("a multi-selection Transformer has corner anchors only; one element keeps every anchor", () => {
+    mount(["t1", "i1"]);
+    expect(registry.transformer.enabledAnchors).toEqual(["top-left", "top-right", "bottom-left", "bottom-right"]);
+    expect(registry.transformer.keepRatio).toBe(true);
+    mount(["t1"]);
+    expect(registry.transformer.enabledAnchors).toBeUndefined();
+  });
+
+  it("keeps the ratio when what can be transformed is all images, widgets or video, even beside a locked text", () => {
+    mount(["i1", "t1"], { locked: new Set(["t1"]) });
+    expect(registry.transformer.enabledAnchors).toBeUndefined();
+    expect(registry.transformer.keepRatio).toBe(true);
+    mount(["t1", "i1"], { locked: new Set(["i1"]) });
+    expect(registry.transformer.keepRatio).toBe(false);
+  });
+
+  it("closes the context menu on a pointerdown anywhere outside it", () => {
+    const { container } = mount(["t1"]);
+    act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: 10, clientY: 10 } }));
+    expect(container.querySelector('[role="menu"]')).not.toBeNull();
+    fireEvent.pointerDown(container.querySelector('[role="menuitem"]') as HTMLElement);
+    expect(container.querySelector('[role="menu"]')).not.toBeNull();
+    const elsewhere = document.createElement("button");
+    document.body.appendChild(elsewhere);
+    act(() => { fireEvent.pointerDown(elsewhere); });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+    elsewhere.remove();
+  });
+
+  it("flips the menu left and up when it would leave the window", () => {
+    const { container } = mount(["t1"]);
+    act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: window.innerWidth - 10, clientY: window.innerHeight - 10 } }));
+    const menu = container.querySelector('[role="menu"]') as HTMLElement;
+    expect(parseFloat(menu.style.left)).toBe(window.innerWidth - 10 - 184);
+    expect(parseFloat(menu.style.top)).toBe(Math.min(window.innerHeight - 10 - 300, 720 - 300));
+  });
+
+  it("opens the menu from the keyboard (ContextMenu key, Shift+F10) at the selection's centre", () => {
+    const { container } = mount(["t1"]);
+    fireEvent.keyDown(root(container), { key: "ContextMenu" });
+    const menu = container.querySelector('[role="menu"]') as HTMLElement;
+    expect(menu).not.toBeNull();
+    expect(menu.style.left).toBe("200px");
+    expect(menu.style.top).toBe("150px");
+    fireEvent.keyDown(menu, { key: "Escape" });
+    expect(container.querySelector('[role="menu"]')).toBeNull();
+    fireEvent.keyDown(root(container), { key: "F10", shiftKey: true });
+    expect(container.querySelector('[role="menu"]')).not.toBeNull();
+  });
+});
