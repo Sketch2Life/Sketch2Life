@@ -406,7 +406,11 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     fireEvent.click(document.querySelectorAll<HTMLElement>(".tsl-rail-item")[1]);
     const blockEditor = await waitFor(() => document.querySelector(".sce") as HTMLElement);
     fireEvent.keyDown(blockEditor, { key: "v", ctrlKey: true });
-    expect(await screen.findByText("Hãy chọn một slide tự do để dán.")).toBeTruthy();
+    const refusal = await screen.findByText("Hãy chọn một slide tự do để dán.");
+    // A refusal is a warning (status role, butter tone), never the green success notice.
+    const alert = refusal.closest('[role="status"]') as HTMLElement;
+    expect(alert.className).toContain("bg-butter-soft");
+    expect(alert.className).not.toContain("bg-mint-soft");
     expect(document.querySelector(".cvs")).toBeNull();
     expect(screen.getByLabelText("Tiêu đề slide")).toBeTruthy();
   });
@@ -460,5 +464,16 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     const rows = within(list).getAllByRole("row");
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.length).toBeLessThanOrEqual(10);
+    expect(document.activeElement).toBe(list);
+    fireEvent.keyDown(list, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Phím tắt" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Phím tắt" }));
+    // Escape on the toggle closes it too; so does a pointerdown anywhere outside.
+    fireEvent.click(screen.getByRole("button", { name: "Phím tắt" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Phím tắt" }), { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Phím tắt" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Phím tắt" }));
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("dialog", { name: "Phím tắt" })).toBeNull();
   });
 });

@@ -27,6 +27,8 @@ export interface CanvasEditorProps {
   onLock?: (ids: string[], locked: boolean) => void;
   /** False when the slide is not free: paste shows a notice instead. */
   canPaste?: boolean;
+  /** The slide id: paste offsets start again on another slide. */
+  slideKey?: string;
 }
 
 interface Guides { vertical: number[]; horizontal: number[] }
@@ -42,6 +44,8 @@ const SELECTION = "#00A1FF";
 const MARQUEE_MIN = 3;
 const MENU_W = 184;
 const MENU_H = 8 * 36 + 12;
+/** Several nodes scale as one zoom: corners only, so every member keeps its shape (no skew) and its font grows evenly. */
+const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
 const EDIT_CSS = ".cvs [data-widget]{pointer-events:none}";
@@ -58,7 +62,7 @@ const key = (prefix: string, ids: readonly string[]) => `${prefix}:${[...ids].so
  */
 export function CanvasEditor({
   canvas, occurrenceId, width, onChange, selectedIds, onSelect, renderWidget, onEditText, onNotice, disabled = false,
-  locked = NO_LOCKS, onLock, canPaste = true,
+  locked = NO_LOCKS, onLock, canPaste = true, slideKey,
 }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
@@ -79,10 +83,12 @@ export function CanvasEditor({
     return { ...canvas, elements: canvas.elements.map((e) => (preview[e.id] ? ({ ...e, ...clampBox(preview[e.id]) } as CanvasElement) : e)) };
   }, [canvas, preview]);
 
-  const commands = canvasCommands({ canvas, selectedIds, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock });
+  const commands = canvasCommands({ canvas, selectedIds, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock, slideKey });
   const { selection, movable } = commands;
   const multi = movable.length > 1;
   const single = selection.length === 1 ? canvas.elements.find((e) => e.id === selection[0]) ?? null : null;
+  // Keep the ratio for a group, and for whatever is in the Transformer when it is all images, widgets or video.
+  const keepRatio = multi || (movable.length > 0 && movable.every((id) => KEEP_RATIO.has(canvas.elements.find((e) => e.id === id)?.type ?? "TEXT")));
   const movableKey = movable.join(",");
 
   useEffect(() => {
@@ -289,6 +295,15 @@ export function CanvasEditor({
     if (!e?.evt?.shiftKey) onSelect([]);
   };
 
+  /** Opens at a client point: flipped left/up when it would leave the window, then kept inside the stage. */
+  const showMenuAt = (clientX: number, clientY: number, ids: string[]) => {
+    const rect = rootRef.current?.getBoundingClientRect();
+    let x = clientX - (rect?.left ?? 0);
+    let y = clientY - (rect?.top ?? 0);
+    if (clientX + MENU_W > window.innerWidth) x -= MENU_W;
+    if (clientY + MENU_H > window.innerHeight) y -= MENU_H;
+    setMenu({ x: Math.max(0, Math.min(x, width - MENU_W)), y: Math.max(0, Math.min(y, height - MENU_H)), ids });
+  };
   const openMenu = (el: CanvasElement | null) => (e: { evt?: { preventDefault?: () => void; clientX: number; clientY: number } }) => {
     e.evt?.preventDefault?.();
     let ids: string[] = [];
@@ -296,11 +311,22 @@ export function CanvasEditor({
       ids = selection.includes(el.id) ? selection : [el.id];
       if (!selection.includes(el.id)) onSelect(ids);
     } else if (selection.length) onSelect([]);
-    const rect = rootRef.current?.getBoundingClientRect();
-    const x = (e.evt?.clientX ?? 0) - (rect?.left ?? 0);
-    const y = (e.evt?.clientY ?? 0) - (rect?.top ?? 0);
-    setMenu({ x: Math.max(0, Math.min(x, width - MENU_W)), y: Math.max(0, Math.min(y, height - MENU_H)), ids });
+    showMenuAt(e.evt?.clientX ?? 0, e.evt?.clientY ?? 0, ids);
   };
+  /** ContextMenu key or Shift+F10: the menu opens at the centre of the selection (or of the stage). */
+  const openMenuFromKeys = () => {
+    const bounds = selectionBounds(canvas.elements, selection) ?? { x: 0, y: 0, w: STAGE_W, h: STAGE_H };
+    const rect = rootRef.current?.getBoundingClientRect();
+    showMenuAt((rect?.left ?? 0) + (bounds.x + bounds.w / 2) * scale, (rect?.top ?? 0) + (bounds.y + bounds.h / 2) * scale, selection);
+  };
+  const menuOpen = menu !== null;
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    // Any pointerdown outside the menu, anywhere in the document, closes it.
+    const outside = (event: Event) => { if (!menuRef.current?.contains(event.target as Node)) setMenu(null); };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [menuOpen]);
   const closeMenu = () => {
     setMenu(null);
     rootRef.current?.focus({ preventScroll: true });
@@ -339,10 +365,16 @@ export function CanvasEditor({
       ref={rootRef}
       tabIndex={0}
       className="cvs"
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => {
+        if (!disabled && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && e.target === rootRef.current) {
+          e.preventDefault();
+          openMenuFromKeys();
+          return;
+        }
+        onKeyDown(e);
+      }}
       onPointerDown={(e) => {
         const t = e.target as HTMLElement;
-        if (menu && !menuRef.current?.contains(t)) setMenu(null);
         if (!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) rootRef.current?.focus({ preventScroll: true });
       }}
       onContextMenu={(e) => e.preventDefault()}
@@ -388,7 +420,8 @@ export function CanvasEditor({
             ref={trRef}
             rotateEnabled={!disabled}
             resizeEnabled={!disabled}
-            keepRatio={multi || (single ? KEEP_RATIO.has(single.type) : false)}
+            keepRatio={keepRatio}
+            enabledAnchors={multi ? CORNERS : undefined}
             ignoreStroke
             flipEnabled={false}
             borderStroke={SELECTION}

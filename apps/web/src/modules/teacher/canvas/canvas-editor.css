@@ -209,6 +209,7 @@ html[data-portal] .dkd-refusal { color: #b91c1c; }
 .cvs-keys th { padding: 3px 12px 3px 0; text-align: left; font-weight: 500; white-space: nowrap; }
 .cvs-keys td { padding: 3px 0; color: #6b7280; }
 .cvs-keys kbd { font: inherit; }
+.cvs-keys:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; }
 html[data-portal] .cvs-menu button { color: #1f2937; }
 html[data-portal] .cvs-menu button:disabled { color: #9ca3af; }
 html[data-portal] .cvs-keys-btn { color: #1f2937; background: #fff; }

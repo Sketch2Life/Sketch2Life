@@ -347,6 +347,8 @@ export function TeacherSlidesPage() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** A refused action (e.g. a paste into a block slide): a warning, never a success notice. */
+  const [warning, setWarning] = useState<string | null>(null);
   const [displayedSvgTaskRunId, setDisplayedSvgTaskRunId] = useState<number | null>(null);
   const [reload, setReload] = useState(0);
   const [repin, setRepin] = useState(false);
@@ -391,6 +393,8 @@ export function TeacherSlidesPage() {
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
   const selectedIsFree = isFreeSlide(selectedSlide);
+  const selectedSlideKey = selectedSlide?.slide_id ?? "";
+  useEffect(() => { setWarning(null); }, [selectedSlideKey]);
   const selectedMediaEdit = selectedSlide ? mediaEdits[selectedSlide.slide_id] : undefined;
   const selectedMediaPlacement = selectedMediaEdit?.placement ?? selectedSlide?.media?.placement ?? "FULL";
   const placement = placementChoice
@@ -530,7 +534,7 @@ export function TeacherSlidesPage() {
       if (key === "z" && !event.shiftKey) { event.preventDefault(); undo(); }
       else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo(); }
       // Canvas elements on the clipboard never go into a block slide (that would make a CANVAS block there).
-      else if (key === "v" && !inField && !onCanvas && !selectedIsFree && hasClipboard()) { event.preventDefault(); setNotice(PASTE_NEEDS_FREE_NOTICE); }
+      else if (key === "v" && !inField && !onCanvas && !selectedIsFree && hasClipboard()) { event.preventDefault(); setWarning(PASTE_NEEDS_FREE_NOTICE); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1010,6 +1014,7 @@ export function TeacherSlidesPage() {
       {loading && <Alert>Đang tải buổi dạy và bản trình bày…</Alert>}
       {error && <Alert role="alert" tone="danger">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
+      {warning && <Alert tone="warning">{warning}</Alert>}
 
       {occurrence && !presentation && <div className="teacher-split teacher-slide-setup">
         <section className="teacher-panel" aria-label="Buổi dạy">
