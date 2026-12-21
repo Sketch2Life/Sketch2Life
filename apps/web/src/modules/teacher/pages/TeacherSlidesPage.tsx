@@ -16,7 +16,7 @@ import { MAX_SLIDES, SlideRail, duplicateSlideContent } from "../canvas/SlideRai
 import { LESSON_DECKS } from "../canvas/canvasDecks";
 import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
 import { hasClipboard } from "../canvas/canvasEditorMemory";
-import { PASTE_NEEDS_FREE_NOTICE } from "../canvas/canvasTypes";
+import { PASTE_NEEDS_FREE_NOTICE, isCanvasBlock, type CanvasBlock } from "../canvas/canvasTypes";
 import type { DeckPick } from "../canvas/DeckDialog";
 import "../canvas/canvas-editor.css";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
@@ -181,6 +181,20 @@ function buildOperations(original: PresentationRevision["slides"], edited: Prese
 
 type DeckSlide = PresentationRevision["slides"][number];
 const isFreeSlide = (slide: Pick<DeckSlide, "layout"> | null | undefined) => slide?.layout === "FREE";
+
+/** Every FREE slide with this canvas background. The same array when nothing changes, so history records no step. */
+function withFreeBackground(slides: DeckSlide[], color: string): DeckSlide[] {
+  let changed = false;
+  const next = slides.map((slide) => {
+    if (!isFreeSlide(slide)) return slide;
+    const blocks = slide.blocks ?? [];
+    const has = blocks.some(isCanvasBlock);
+    if (has && blocks.every((block) => !isCanvasBlock(block) || block.background === color)) return slide;
+    changed = true;
+    return { ...slide, blocks: has ? blocks.map((block) => (isCanvasBlock(block) ? { ...block, background: color } : block)) : [{ type: "CANVAS", background: color, elements: [] } as CanvasBlock] };
+  });
+  return changed ? next : slides;
+}
 
 const GUIDE_OPENING = "Hôm nay mình vẽ";
 const GUIDE_CLOSING = "Ôn lại";
@@ -888,6 +902,11 @@ export function TeacherSlidesPage() {
     setSlides((current) => current.map((slide) => slide.slide_id === slideId ? { ...slide, ...patch } : slide), mergeKey ? { merge: mergeKey } : undefined);
   };
 
+  /** "Áp dụng cho mọi slide" (Task 21): one background on every FREE slide, as ONE history step; block slides stay. */
+  const setFreeBackgrounds = (color: string, mergeKey?: string) => {
+    setSlides((current) => withFreeBackground(current, color), mergeKey ? { merge: `free-background:${mergeKey}` } : undefined);
+  };
+
   const duplicateSlide = (slideId: string) => {
     if (slides.length >= 100) return;
     const from = slides.findIndex((slide) => slide.slide_id === slideId);
@@ -1126,6 +1145,8 @@ export function TeacherSlidesPage() {
                         referencePhotoId={referencePhotoId}
                         disabled={busy}
                         onChange={(patch, mergeKey) => editOnSlide(selectedSlide.slide_id, patch, mergeKey)}
+                        onBackgroundAll={setFreeBackgrounds}
+                        onOpenDecks={() => setDeckDialog({})}
                       />
                     </Suspense>
                   ) : !editingOnSlide && isFreeSlide(previewSlide) ? (
