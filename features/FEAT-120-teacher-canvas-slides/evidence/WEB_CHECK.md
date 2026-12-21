@@ -92,3 +92,11 @@ Each fix: failing test first (RED recorded), then the code; `npx vitest run src/
   sticky save bar, so the bottom of the slide is under the bar until the page is scrolled; a new text box is
   dark grey even on a dark-blue template; the rotate handle of an element at the very top of the stage is cut off by
   the stage edge; the 600-character text overlay, while editing, spills past the stage over the controls below.
+
+## Live check on the real backend and real teacher sign-in, 2026-12-21
+
+Rebuilt local API (`docker compose up -d --build api`), Vite restarted with `--force`, signed in by the owner, occurrence `seed118-occ` (16 slides, version 9).
+- Template gallery opens; "Tiêu đề và ảnh" adds slide 17 as a free canvas slide. Text added, dragged, triangle added.
+- "Lưu bản nháp mới": the real save returned success. Postgres (`lesson.presentation_revisions`) holds 17 slides; the FREE slide has `blocks[0].type = CANVAS` with 6 elements (TEXT, TEXT, SHAPE:RECT, TEXT, TEXT, SHAPE:TRIANGLE), floats and fields as the server model dumps them. This is the first run of the save path against real Postgres.
+- Defect D6 found and fixed: in the dark theme the tool rail and pickers showed white text on light buttons. The teacher portal sets `color: inherit` on every button/input/select at specificity (0,1,2), which beat the single-class rules in `canvas-editor.css`. Fixed with `html[data-portal]`-scoped colour rules (checked live: the rail reads "Chữ / Ảnh / Hình / Video / Học liệu"). A CSS cascade has no jsdom test; the check is visual.
+- Not done in this pass: uploaded-picture round trip through the real image endpoint (OS file dialog), reload and reopen of the new revision, presenting.

@@ -73,3 +73,16 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-prev
 }
 html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.is-free.is-editing > .s2l-status-badge { position: static; align-self: flex-start; }
 .cvs-gallery-loading { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(17, 24, 39, .35); color: #fff; font-size: 16px; }
+
+/* The teacher portal sets `color: inherit` on every button, input, select and textarea at specificity (0,1,2),
+   which beats the single-class rules above. In the dark theme that left white text on these light surfaces.
+   Restating the colours under `html[data-portal]` wins the cascade in both themes. */
+html[data-portal] .cvs-bar__btn,
+html[data-portal] .sce-toolrail > button,
+html[data-portal] .sce-toolrail > [role="menu"] button,
+html[data-portal] .sce-picker button { color: #1f2937; }
+html[data-portal] .cvs-bar__num,
+html[data-portal] .cvs-bar__select,
+html[data-portal] .cvs-shell__title input,
+html[data-portal] .sce-picker input[type="text"],
+html[data-portal] .sce-picker input[type="url"] { color: #111827; background: #fff; }
