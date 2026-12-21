@@ -7,7 +7,9 @@ export interface CanvasKeyHandlers {
   onDelete: () => void;
   onNudge: (dx: number, dy: number) => void;
   onDuplicate: () => void;
-  onDeselect: () => void;
+  /** Escape. Returns true when it cleared something (a selection, a menu): the key is then consumed (default prevented),
+   * so outer Escapes (closing the full-screen editor) wait for the next press. */
+  onDeselect: () => boolean | void;
   /** Ctrl+] / Ctrl+[ one step; with Alt, to the front / back. */
   onReorder?: (to: ReorderTo) => void;
   onSelectAll?: () => void;
@@ -43,7 +45,7 @@ export function useCanvasKeys(handlers: CanvasKeyHandlers): (event: KeyboardEven
       return true;
     };
     if (key === "Delete" || key === "Backspace") { run(h.onDelete); return; }
-    if (key === "Escape") { h.onDeselect(); return; }
+    if (key === "Escape") { if (h.onDeselect() === true) event.preventDefault(); return; }
     if (ARROWS[key] && !mod && !event.altKey) {
       const step = event.shiftKey ? 10 : 1;
       event.preventDefault();

@@ -395,7 +395,7 @@ export function CanvasEditor({
     onDelete: commands.remove,
     onNudge: commands.nudge,
     onDuplicate: commands.duplicate,
-    onDeselect: () => { setMenu(null); commands.deselect(); },
+    onDeselect: () => { const had = selectedIds.length > 0 || menu !== null; setMenu(null); commands.deselect(); return had; },
     onReorder: (to) => commands.arrange(to === "FRONT" ? "front" : to === "BACK" ? "back" : to === "FORWARD" ? "forward" : "backward"),
     onSelectAll: commands.selectAll,
     onCopy: commands.copy,

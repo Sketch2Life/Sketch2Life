@@ -42,6 +42,10 @@ const saveButton = () => screen.getAllByRole("button", { name: "Lưu bản nháp
 const toolRail = () => screen.queryByRole("toolbar", { name: "Thêm vào slide" });
 const chooseRailSlide = (name: RegExp) => fireEvent.click(within(screen.getByRole("complementary", { name: "Danh sách slide" })).getByRole("button", { name }));
 const editorRoot = () => document.querySelector(".cvs") as HTMLElement;
+/** "Slide n / m" of the current slide: the page's heading, or the full-screen editor's top bar (Phase 5). */
+const position = () => document.querySelector(".esh-slide")?.textContent?.split(" · ")[0] ?? screen.getByRole("heading", { name: /^Slide \d+ \/ \d+$/ }).textContent;
+/** The n-th slide in the page rail or, in full screen, in the filmstrip. */
+const listedSlide = (index: number) => document.querySelectorAll<HTMLElement>(".tsl-rail-item, .fst-tile")[index];
 
 beforeEach(() => {
   registry.props = {};
@@ -178,9 +182,9 @@ describe("Teacher slides page with free-form canvas slides", () => {
     fireEvent.click(screen.getByRole("button", { name: "Thao tác slide 1" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Xóa — slide 1" }));
     expect(await screen.findByRole("toolbar", { name: "Thêm vào slide" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Slide 1 / 1" })).toBeTruthy();
+    expect(position()).toBe("Slide 1 / 1");
     fireEvent.click(screen.getByRole("button", { name: /Hoàn tác/ }));
-    expect(screen.getByRole("heading", { name: /^Slide \d \/ 2$/ })).toBeTruthy();
+    expect(position()).toMatch(/^Slide \d \/ 2$/);
   });
 
   it("renders the ready revision and the presenter read-only for a free slide: stage, no tool rail", async () => {
@@ -357,7 +361,7 @@ describe("Teacher slides page with free-form canvas slides", () => {
     const undo = screen.getByRole("button", { name: /Hoàn tác/ });
     fireEvent.click(undo);
     expect(hits()).toEqual(["t1"]);
-    fireEvent.click(document.querySelectorAll<HTMLElement>(".tsl-rail-item")[0]);
+    fireEvent.click(listedSlide(0));
     expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Mèo mướp");
     fireEvent.click(undo);
     expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
@@ -403,14 +407,14 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     const pasted = hits()[1];
     expect(groupProps(pasted)).toMatchObject({ width: 300, height: 90, x: 116 + 150, y: 116 + 45 });
 
-    fireEvent.click(document.querySelectorAll<HTMLElement>(".tsl-rail-item")[1]);
+    fireEvent.click(listedSlide(1));
     const blockEditor = await waitFor(() => document.querySelector(".sce") as HTMLElement);
     fireEvent.keyDown(blockEditor, { key: "v", ctrlKey: true });
     const refusal = await screen.findByText("Hãy chọn một slide tự do để dán.");
-    // A refusal is a warning (status role, butter tone), never the green success notice.
+    // A refusal is a warning (status role, butter tone; in full screen the warning banner), never the green success notice.
     const alert = refusal.closest('[role="status"]') as HTMLElement;
-    expect(alert.className).toContain("bg-butter-soft");
-    expect(alert.className).not.toContain("bg-mint-soft");
+    expect(alert.className).toMatch(/bg-butter-soft|esh-msg--warning/);
+    expect(alert.className).not.toMatch(/bg-mint-soft|esh-msg--success/);
     expect(document.querySelector(".cvs")).toBeNull();
     expect(screen.getByLabelText("Tiêu đề slide")).toBeTruthy();
   });
@@ -535,5 +539,120 @@ describe("Teacher slides page: free editing with many elements (Task 20)", () =>
     await screen.findByRole("toolbar", { name: "Thêm vào slide" });
     fireEvent.click(within(toolRail()!).getByRole("button", { name: "Bài có sẵn" }));
     expect(await screen.findByRole("dialog", { name: "Bài học có sẵn" })).toBeTruthy();
+  });
+});
+
+describe("Teacher slides page: full-screen editor with the bottom filmstrip (Phase 5 Task 24)", () => {
+  const shell = () => screen.getByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+  const queryShell = () => screen.queryByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+  const strip = () => within(shell()).getByRole("complementary", { name: "Danh sách slide" });
+  const tile = (name: RegExp) => within(strip()).getByRole("button", { name });
+  const second = () => freeSlide([text("u1")], { slide_id: "slide-free-2", position: 3, title: "Trang hai" });
+
+  it("page: opening a FREE slide shows the shell with the filmstrip at the bottom, Save still works and one undo reverts the last edit", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide, freeSlide()]));
+    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide, freeSlide()]));
+    page();
+    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
+    expect(queryShell()).toBeNull();
+    chooseRailSlide(/Slide 2: Trang tự do/);
+
+    const root = await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    expect(root.parentElement).toBe(document.body);
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(root.querySelector(".esh-strip")?.contains(strip())).toBe(true);
+    expect(within(strip()).getAllByRole("button", { name: /^Slide \d+:/ }).map((el) => el.getAttribute("aria-label"))).toEqual(["Slide 1: Con mèo", "Slide 2: Trang tự do"]);
+    expect(tile(/Slide 2/).getAttribute("aria-current")).toBe("true");
+    expect(within(root).getByText("Buổi vẽ")).toBeTruthy();
+    // The editor lives in the shell only: one tool rail, one stage.
+    expect(within(root).getByRole("toolbar", { name: "Thêm vào slide" })).toBeTruthy();
+    expect(document.querySelectorAll(".cvs")).toHaveLength(1);
+
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    expect(hits()).toHaveLength(3);
+    expect(within(root).getByText("Chưa lưu")).toBeTruthy();
+    fireEvent.click(within(root).getByRole("button", { name: /Hoàn tác/ }));
+    expect(hits()).toHaveLength(2);
+
+    fireEvent.click(within(root).getByRole("button", { name: "Lưu bản nháp mới" }));
+    await waitFor(() => expect(createRevision).toHaveBeenCalledTimes(1));
+    const [op] = createRevision.mock.calls[0][2].operations;
+    if (op.op !== "SET_SLIDE_CONTENT") throw new Error(`unexpected ${op.op}`);
+    expect((op.blocks?.[0] as CanvasBlock).elements).toHaveLength(2);
+    // Still full screen after the save, on the same slide.
+    await waitFor(() => expect(tile(/Slide 2/).getAttribute("aria-current")).toBe("true"));
+  });
+
+  it("a FREE first slide opens full screen; a block slide picked in the filmstrip shows the block editor there", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide(), { ...blockSlide, position: 2 }]));
+    page();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(tile(/Slide 2: Con mèo/));
+    expect(queryShell()).not.toBeNull();
+    expect(within(shell()).getByLabelText("Tiêu đề slide")).toBeTruthy();
+    expect(document.querySelector(".cvs")).toBeNull();
+    fireEvent.change(within(shell()).getByLabelText("Tiêu đề slide"), { target: { value: "Mèo mướp" } });
+    fireEvent.click(within(shell()).getByRole("button", { name: /Hoàn tác/ }));
+    expect((within(shell()).getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
+  });
+
+  it("closing returns to the page (asking first when there are unsaved edits) and the button reopens it", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    const ask = screen.getByRole("alertdialog", { name: "Đóng trình soạn toàn màn hình?" });
+    fireEvent.click(within(ask).getByRole("button", { name: "Đóng, chưa lưu" }));
+    expect(queryShell()).toBeNull();
+    expect(document.body.style.overflow).not.toBe("hidden");
+    // Nothing lost: the page still has the edit and can save it; the in-page editor shows the slide.
+    expect(hits()).toHaveLength(2);
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.getByRole("complementary", { name: "Danh sách slide" }).classList.contains("tsl-rail")).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Chỉnh sửa toàn màn hình" }));
+    expect(await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" })).toBeTruthy();
+    expect(hits()).toHaveLength(2);
+  });
+
+  it("deleting the selected slide from the filmstrip selects its neighbour; duplicate selects the copy", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide(), blockSlide, second()].map((s, i) => ({ ...s, position: i + 1 }))));
+    page();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(tile(/Slide 2: Con mèo/));
+    fireEvent.contextMenu(tile(/Slide 2: Con mèo/));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Xóa — slide 2" }));
+    expect(within(strip()).getAllByRole("button", { name: /^Slide \d+:/ })).toHaveLength(2);
+    expect(tile(/Slide 2: Trang hai/).getAttribute("aria-current")).toBe("true");
+
+    fireEvent.click(within(strip()).getByRole("button", { name: "Thao tác slide 1" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Nhân đôi — slide 1" }));
+    expect(within(strip()).getAllByRole("button", { name: /^Slide \d+:/ })).toHaveLength(3);
+    expect(tile(/Slide 2: Trang tự do/).getAttribute("aria-current")).toBe("true");
+  });
+
+  it("the filmstrip + puts the new slide right after the selected one", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide(), second()].map((s, i) => ({ ...s, position: i + 1 }))));
+    page();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(within(strip()).getByRole("button", { name: "Thêm slide" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Thêm slide" })).getByRole("button", { name: "Chọn mẫu Trống" }));
+    const names = within(strip()).getAllByRole("button", { name: /^Slide \d+:/ }).map((el) => el.getAttribute("aria-label"));
+    expect(names).toEqual(["Slide 1: Trang tự do", "Slide 2: Trang tự do", "Slide 3: Trang hai"]);
+    expect(within(strip()).getAllByRole("button", { name: /^Slide \d+:/ })[1].getAttribute("aria-current")).toBe("true");
+  });
+
+  it("Escape deselects first, then asks before leaving with unsaved edits", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([freeSlide()]));
+    page();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(within(toolRail()!).getByRole("button", { name: "Chữ" }));
+    expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" })).toBeTruthy();
+    fireEvent.keyDown(editorRoot(), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    fireEvent.keyDown(editorRoot(), { key: "Escape" });
+    expect(screen.getByRole("alertdialog", { name: "Đóng trình soạn toàn màn hình?" })).toBeTruthy();
   });
 });

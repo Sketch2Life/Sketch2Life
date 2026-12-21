@@ -1,0 +1,193 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useState, type ComponentProps } from "react";
+import { EditorShell } from "../EditorShell";
+
+type Props = ComponentProps<typeof EditorShell>;
+
+function setup(overrides: Partial<Props> = {}) {
+  const props: Props = {
+    title: "Buổi vẽ con mèo",
+    slideLabel: "Slide 2 / 5",
+    onClose: vi.fn(),
+    saving: false,
+    dirty: false,
+    onSave: vi.fn(async () => true),
+    onPresent: vi.fn(),
+    onUndo: vi.fn(),
+    onRedo: vi.fn(),
+    canUndo: true,
+    canRedo: false,
+    filmstrip: <div data-testid="strip">strip</div>,
+    children: <div data-testid="work"><input aria-label="Tên slide" /></div>,
+    ...overrides,
+  };
+  const view = render(<EditorShell {...props} />);
+  return { props, ...view };
+}
+
+const shell = () => screen.getByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+
+beforeEach(() => {
+  document.body.style.overflow = "auto";
+  document.documentElement.style.overflow = "";
+  window.history.replaceState({ idx: 3 }, "");
+});
+afterEach(() => { cleanup(); });
+
+describe("EditorShell", () => {
+  it("shell covers the viewport, locks body scroll and restores it on close", () => {
+    const { unmount } = setup();
+    const root = shell();
+    expect(root.parentElement).toBe(document.body);
+    expect(root.classList.contains("esh")).toBe(true);
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.documentElement.style.overflow).toBe("hidden");
+    // Top bar, workspace and the filmstrip at the bottom, in that order.
+    const parts = Array.from(root.querySelectorAll(".esh-top, .esh-body, .esh-strip"));
+    expect(parts.map((el) => el.className.split(" ")[0])).toEqual(["esh-top", "esh-body", "esh-strip"]);
+    expect(within(root.querySelector(".esh-strip") as HTMLElement).getByTestId("strip")).toBeTruthy();
+    expect(within(root).getByText("Buổi vẽ con mèo")).toBeTruthy();
+    expect(within(root).getByText("Slide 2 / 5")).toBeTruthy();
+    unmount();
+    expect(document.body.style.overflow).toBe("auto");
+    expect(document.documentElement.style.overflow).toBe("");
+  });
+
+  it("every icon button has a name; undo, redo, save and present call the page callbacks", () => {
+    const { props } = setup({ dirty: true });
+    const root = shell();
+    for (const button of within(root).getAllByRole("button")) expect(button.getAttribute("aria-label") || button.textContent?.trim()).toBeTruthy();
+    fireEvent.click(within(root).getByRole("button", { name: /Hoàn tác/ }));
+    expect(props.onUndo).toHaveBeenCalledTimes(1);
+    expect((within(root).getByRole("button", { name: /Làm lại/ }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(within(root).getByRole("button", { name: "Lưu bản nháp mới" }));
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+    const present = within(root).getByRole("button", { name: "Trình chiếu" });
+    fireEvent.click(present);
+    expect(props.onPresent).toHaveBeenCalledWith(present);
+    expect(within(root).getByText("Chưa lưu")).toBeTruthy();
+  });
+
+  it("shows the page's busy state on the save button and disables it", () => {
+    setup({ dirty: true, saving: true });
+    const save = within(shell()).getByRole("button", { name: "Lưu bản nháp mới" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(within(shell()).getByText("Đang lưu…")).toBeTruthy();
+  });
+
+  it("close asks to confirm when dirty and closes without asking when clean", async () => {
+    const clean = setup();
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    expect(clean.props.onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    cleanup();
+
+    const dirty = setup({ dirty: true });
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    expect(dirty.props.onClose).not.toHaveBeenCalled();
+    const ask = screen.getByRole("alertdialog", { name: "Đóng trình soạn toàn màn hình?" });
+    expect(within(ask).getByText(/Bạn có thay đổi chưa lưu/)).toBeTruthy();
+    // "Ở lại" keeps the editor open.
+    fireEvent.click(within(ask).getByRole("button", { name: "Ở lại" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(dirty.props.onClose).not.toHaveBeenCalled();
+    // "Đóng, chưa lưu" leaves; the page keeps the draft.
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Đóng, chưa lưu" }));
+    expect(dirty.props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Lưu rồi đóng saves through the page and closes only when the save succeeded", async () => {
+    let result = false;
+    const onSave = vi.fn(async () => result);
+    const { props } = setup({ dirty: true, onSave });
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    await act(async () => { fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Lưu rồi đóng" })); });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+    result = true;
+    fireEvent.click(within(shell()).getByRole("button", { name: "Đóng toàn màn hình" }));
+    await act(async () => { fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Lưu rồi đóng" })); });
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape closes (asking when dirty) but never from a field, after an inner Escape, or while the confirm is open", () => {
+    const { props } = setup({ dirty: true });
+    // Typing in a field: Escape is the field's.
+    fireEvent.keyDown(screen.getByLabelText("Tên slide"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // An inner handler (deselect, a panel) consumed it.
+    const work = screen.getByTestId("work");
+    work.addEventListener("keydown", (event) => event.preventDefault(), { once: true });
+    fireEvent.keyDown(work, { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Nothing left to clear: ask.
+    fireEvent.keyDown(shell(), { key: "Escape" });
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    // Escape in the confirm means "stay".
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(props.onClose).not.toHaveBeenCalled();
+  });
+
+  it("Escape with nothing focused closes a clean editor", () => {
+    const { props } = setup();
+    (document.activeElement as HTMLElement | null)?.blur();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("browser back asks first when dirty (and stays), closes when clean", () => {
+    const push = vi.spyOn(window.history, "pushState");
+    const dirty = setup({ dirty: true });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect((push.mock.calls[0][0] as { idx: number }).idx).toBe(3);
+    // Back: the browser is on the page's own entry again.
+    window.history.replaceState({ idx: 3 }, "");
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate", { state: { idx: 3 } })); });
+    expect(dirty.props.onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(push).toHaveBeenCalledTimes(2);
+    cleanup();
+
+    window.history.replaceState({ idx: 3 }, "");
+    const clean = setup();
+    window.history.replaceState({ idx: 3 }, "");
+    act(() => { window.dispatchEvent(new PopStateEvent("popstate", { state: { idx: 3 } })); });
+    expect(clean.props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("hidden while presenting: nothing shown, Escape ignored; focus returns to Trình chiếu afterwards", () => {
+    function Host() {
+      const [hidden, setHidden] = useState(false);
+      return <>
+        <button type="button" onClick={() => setHidden((v) => !v)}>toggle</button>
+        <EditorShell title="Bài" onClose={onClose} saving={false} dirty={false} onSave={() => true} onPresent={() => setHidden(true)} hidden={hidden} filmstrip={null}>work</EditorShell>
+      </>;
+    }
+    const onClose = vi.fn();
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Trình chiếu" }));
+    const root = document.querySelector(".esh") as HTMLElement;
+    expect(root.hidden).toBe(true);
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "toggle" }));
+    expect(root.hidden).toBe(false);
+    expect(document.activeElement).toBe(within(root).getByRole("button", { name: "Trình chiếu" }));
+  });
+
+  it("restores focus to the element that had it before opening", () => {
+    const opener = document.createElement("button");
+    opener.textContent = "Chỉnh sửa toàn màn hình";
+    document.body.appendChild(opener);
+    opener.focus();
+    const { unmount } = setup();
+    expect(shell().contains(document.activeElement)).toBe(true);
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+});
