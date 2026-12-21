@@ -167,6 +167,169 @@ export function snapBox(
   };
 }
 
+/* ---------- Many elements at once (Task 20). Array order is stacking order: the last element is on top. ---------- */
+
+export type AlignMode = "left" | "centerX" | "right" | "top" | "centerY" | "bottom";
+export type ArrangeMove = "forward" | "backward" | "front" | "back";
+
+const pick = (elements: CanvasElement[], ids: readonly string[]) => {
+  const wanted = new Set(ids);
+  return elements.filter((el) => wanted.has(el.id));
+};
+const withBox = (el: CanvasElement, x: number, y: number) => (el.x === pos(x) && el.y === pos(y) ? el : ({ ...el, x: pos(x), y: pos(y) } as CanvasElement));
+
+/** Union of the unrotated boxes, or null when no listed id exists. */
+export function selectionBounds(elements: CanvasElement[], ids: readonly string[]): Box | null {
+  const chosen = pick(elements, ids);
+  if (chosen.length === 0) return null;
+  const x = Math.min(...chosen.map((el) => el.x));
+  const y = Math.min(...chosen.map((el) => el.y));
+  const right = Math.max(...chosen.map((el) => el.x + el.w));
+  const bottom = Math.max(...chosen.map((el) => el.y + el.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
+/** Lines each element's unrotated box up with the page or with the selection's bounds. */
+export function alignElements(elements: CanvasElement[], ids: readonly string[], mode: AlignMode, target: "page" | "selection"): CanvasElement[] {
+  const frame = target === "page" ? { x: 0, y: 0, w: STAGE_W, h: STAGE_H } : selectionBounds(elements, ids);
+  if (!frame) return elements;
+  const wanted = new Set(ids);
+  return elements.map((el) => {
+    if (!wanted.has(el.id)) return el;
+    switch (mode) {
+      case "left": return withBox(el, frame.x, el.y);
+      case "right": return withBox(el, frame.x + frame.w - el.w, el.y);
+      case "centerX": return withBox(el, frame.x + (frame.w - el.w) / 2, el.y);
+      case "top": return withBox(el, el.x, frame.y);
+      case "bottom": return withBox(el, el.x, frame.y + frame.h - el.h);
+      default: return withBox(el, el.x, frame.y + (frame.h - el.h) / 2);
+    }
+  });
+}
+
+/** Equal gaps between three or more elements; the outer two stay. Fewer than three: unchanged. */
+export function distributeElements(elements: CanvasElement[], ids: readonly string[], axis: "x" | "y"): CanvasElement[] {
+  const chosen = pick(elements, ids);
+  if (chosen.length < 3) return elements;
+  const start = (el: CanvasElement) => (axis === "x" ? el.x : el.y);
+  const size = (el: CanvasElement) => (axis === "x" ? el.w : el.h);
+  const sorted = [...chosen].sort((a, b) => start(a) - start(b) || ids.indexOf(a.id) - ids.indexOf(b.id));
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const span = start(last) + size(last) - start(first);
+  const gap = (span - sorted.reduce((sum, el) => sum + size(el), 0)) / (sorted.length - 1);
+  const placed = new Map<string, number>();
+  let cursor = start(first);
+  for (const el of sorted) { placed.set(el.id, cursor); cursor += size(el) + gap; }
+  placed.set(last.id, start(last));
+  return elements.map((el) => {
+    const at = placed.get(el.id);
+    if (at === undefined) return el;
+    return axis === "x" ? withBox(el, at, el.y) : withBox(el, el.x, at);
+  });
+}
+
+/** Stacking moves for a set: one step past the next unselected neighbour, or all the way, keeping relative order. */
+export function arrangeElements(elements: CanvasElement[], ids: readonly string[], move: ArrangeMove): CanvasElement[] {
+  const wanted = new Set(ids);
+  let out: CanvasElement[];
+  if (move === "front" || move === "back") {
+    const chosen = elements.filter((el) => wanted.has(el.id));
+    const rest = elements.filter((el) => !wanted.has(el.id));
+    out = move === "front" ? [...rest, ...chosen] : [...chosen, ...rest];
+  } else {
+    out = [...elements];
+    if (move === "forward") {
+      for (let i = out.length - 2; i >= 0; i--) {
+        if (wanted.has(out[i].id) && !wanted.has(out[i + 1].id)) [out[i], out[i + 1]] = [out[i + 1], out[i]];
+      }
+    } else {
+      for (let i = 1; i < out.length; i++) {
+        if (wanted.has(out[i].id) && !wanted.has(out[i - 1].id)) [out[i], out[i - 1]] = [out[i - 1], out[i]];
+      }
+    }
+  }
+  return out.every((el, i) => el === elements[i]) ? elements : out;
+}
+
+/** Deep copies of the listed elements, in stacking order. */
+export function copyElements(elements: CanvasElement[], ids: readonly string[]): CanvasElement[] {
+  return pick(elements, ids).map((el) => structuredClone(el));
+}
+
+/** Adds copies on top with fresh ids, moved by `offset` (clamped). Refuses past 60 elements like addElement. */
+export function pasteElements(existing: CanvasElement[], clipboard: CanvasElement[], offset: number): { elements: CanvasElement[]; ids: string[] } {
+  if (clipboard.length === 0) return { elements: existing, ids: [] };
+  if (existing.length + clipboard.length > MAX_ELEMENTS) throw new Error("CANVAS_FULL");
+  const taken = new Set(existing.map((el) => el.id));
+  const copies = clipboard.map((el) => {
+    let id = newId();
+    while (taken.has(id)) id = newId();
+    taken.add(id);
+    return { ...structuredClone(el), id, x: pos(el.x + offset), y: pos(el.y + offset) } as CanvasElement;
+  });
+  return { elements: [...existing, ...copies], ids: copies.map((el) => el.id) };
+}
+
+export function removeElements(elements: CanvasElement[], ids: readonly string[]): CanvasElement[] {
+  const wanted = new Set(ids);
+  return elements.filter((el) => !wanted.has(el.id));
+}
+
+export function moveElementsBy(elements: CanvasElement[], ids: readonly string[], dx: number, dy: number): CanvasElement[] {
+  const wanted = new Set(ids);
+  return elements.map((el) => (wanted.has(el.id) ? withBox(el, el.x + num(dx, 0), el.y + num(dy, 0)) : el));
+}
+
+/** Moves the listed elements together so their bounds sit in the middle of the page. */
+export function centerOnPage(elements: CanvasElement[], ids: readonly string[]): CanvasElement[] {
+  const frame = selectionBounds(elements, ids);
+  if (!frame) return elements;
+  return moveElementsBy(elements, ids, (STAGE_W - frame.w) / 2 - frame.x, (STAGE_H - frame.h) / 2 - frame.y);
+}
+
+/** Axis-aligned outline of a box turned about its centre. */
+function turnedOutline(el: RotatedBox): Box {
+  const r = (num(el.rotation, 0) * Math.PI) / 180;
+  const cos = Math.abs(Math.cos(r));
+  const sin = Math.abs(Math.sin(r));
+  const w = el.w * cos + el.h * sin;
+  const h = el.w * sin + el.h * cos;
+  return { x: el.x + el.w / 2 - w / 2, y: el.y + el.h / 2 - h / 2, w, h };
+}
+
+/** Ids whose turned outline touches the marquee (the same test as Konva.Util.haveIntersection on client rects). */
+export function elementsInRect(elements: CanvasElement[], area: Box): string[] {
+  return elements.filter((el) => {
+    const o = turnedOutline(el);
+    return !(o.x > area.x + area.w || o.x + o.w < area.x || o.y > area.y + area.h || o.y + o.h < area.y);
+  }).map((el) => el.id);
+}
+
+/** The selection without ids that no longer exist; the same array when nothing vanished. */
+export function pruneSelection(ids: string[], elements: CanvasElement[]): string[] {
+  const present = new Set(elements.map((el) => el.id));
+  return ids.every((id) => present.has(id)) ? ids : ids.filter((id) => present.has(id));
+}
+
+/** Writes several transformed boxes as one edit; a text's font grows with its own scale factor (rounded, 8..200). */
+export function transformElements(elements: CanvasElement[], changes: { id: string; box: RotatedBox; scale: number }[]): CanvasElement[] {
+  const byId = new Map(changes.map((c) => [c.id, c]));
+  return elements.map((el) => {
+    const change = byId.get(el.id);
+    if (!change) return el;
+    const next = { ...el, ...clampBox(change.box) } as CanvasElement;
+    if (next.type === "TEXT") next.font_size = Math.round(between(num(next.font_size * Math.abs(num(change.scale, 1)), next.font_size), 8, 200));
+    return sanitize(next);
+  });
+}
+
+/** Elements may only be pasted into a free slide; a block slide never gets a CANVAS block. */
+export function canPasteInto(slide: { layout?: string | null; blocks?: { type: string }[] | null }): boolean {
+  if (slide.layout != null) return slide.layout === "FREE";
+  return Boolean(slide.blocks?.some((block) => block.type === "CANVAS"));
+}
+
 export function fitStage(container: { w: number; h: number }): { scale: number; offsetX: number; offsetY: number } {
   const size = (v: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : 0);
   const w = size(container?.w);
