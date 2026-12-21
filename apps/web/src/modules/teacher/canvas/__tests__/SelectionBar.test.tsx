@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SelectionBar } from "../SelectionBar";
+import { MultiSelectionBar, SelectionBar } from "../SelectionBar";
 import type { CanvasElement, CanvasShape, CanvasText } from "../canvasTypes";
 
 afterEach(cleanup);
@@ -186,5 +186,64 @@ describe("SelectionBar", () => {
     expect(h.onReorder).toHaveBeenLastCalledWith("FORWARD");
     fireEvent.click(screen.getByLabelText("Xuống lớp dưới"));
     expect(h.onReorder).toHaveBeenLastCalledWith("BACKWARD");
+  });
+});
+
+const ALIGN_LABELS = ["Căn mép trái", "Căn giữa ngang", "Căn mép phải", "Căn mép trên", "Căn giữa dọc", "Căn mép dưới"];
+
+describe("SelectionBar: align to the page and lock (Task 20)", () => {
+  it("one element aligns to the page with six buttons and locks for this session", () => {
+    const onAlign = vi.fn();
+    const onToggleLock = vi.fn();
+    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} onAlign={onAlign} onToggleLock={onToggleLock} />);
+    const group = screen.getByRole("group", { name: "Căn theo trang" });
+    expect(Array.from(group.querySelectorAll("button")).map((b) => b.getAttribute("aria-label"))).toEqual(ALIGN_LABELS);
+    fireEvent.click(screen.getByRole("button", { name: "Căn giữa dọc" }));
+    expect(onAlign).toHaveBeenCalledWith("centerY");
+    const lock = screen.getByRole("button", { name: "Khóa" });
+    expect(lock.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
+    fireEvent.click(lock);
+    expect(onToggleLock).toHaveBeenCalled();
+    expect(screen.queryByLabelText(/Độ mờ|Opacity/i)).toBeNull();
+  });
+
+  it("a locked element shows Mở khóa, pressed", () => {
+    render(<SelectionBar element={shape} onPatch={vi.fn()} onReorder={vi.fn()} onDuplicate={vi.fn()} onDelete={vi.fn()} onAlign={vi.fn()} onToggleLock={vi.fn()} locked />);
+    expect(screen.getByRole("button", { name: "Mở khóa" }).getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("MultiSelectionBar", () => {
+  const handlers = () => ({ onAlign: vi.fn(), onDistribute: vi.fn(), onArrange: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn(), onToggleLock: vi.fn() });
+
+  it("two elements: count, align to the selection, no distribute", () => {
+    const h = handlers();
+    render(<MultiSelectionBar count={2} locked={false} {...h} />);
+    expect(screen.getByRole("toolbar", { name: "Chỉnh 2 phần tử đang chọn" })).toBeTruthy();
+    const group = screen.getByRole("group", { name: "Căn theo vùng chọn" });
+    expect(group.querySelectorAll("button")).toHaveLength(6);
+    expect(screen.queryByRole("button", { name: "Giãn đều ngang" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Căn mép trái" }));
+    expect(h.onAlign).toHaveBeenCalledWith("left");
+    fireEvent.click(screen.getByRole("button", { name: "Lên trên cùng" }));
+    expect(h.onArrange).toHaveBeenCalledWith("front");
+    fireEvent.click(screen.getByRole("button", { name: "Xuống lớp dưới" }));
+    expect(h.onArrange).toHaveBeenLastCalledWith("backward");
+    fireEvent.click(screen.getByRole("button", { name: "Nhân bản" }));
+    fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Khóa" }));
+    expect(h.onDuplicate).toHaveBeenCalled();
+    expect(h.onDelete).toHaveBeenCalled();
+    expect(h.onToggleLock).toHaveBeenCalled();
+  });
+
+  it("three or more elements can be distributed", () => {
+    const h = handlers();
+    render(<MultiSelectionBar count={3} locked {...h} />);
+    fireEvent.click(screen.getByRole("button", { name: "Giãn đều ngang" }));
+    fireEvent.click(screen.getByRole("button", { name: "Giãn đều dọc" }));
+    expect(h.onDistribute).toHaveBeenNthCalledWith(1, "x");
+    expect(h.onDistribute).toHaveBeenNthCalledWith(2, "y");
+    expect(screen.getByRole("button", { name: "Mở khóa" })).toBeTruthy();
   });
 });

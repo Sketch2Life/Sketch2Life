@@ -1,8 +1,8 @@
 import "./canvas-editor.css";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { reorder } from "./canvasModel";
-import type { CanvasAlign, CanvasElement, CanvasFont } from "./canvasTypes";
+import type { AlignMode, ArrangeMove, reorder } from "./canvasModel";
+import { LOCK_HINT, type CanvasAlign, type CanvasElement, type CanvasFont } from "./canvasTypes";
 
 export interface SelectionBarProps {
   element: CanvasElement;
@@ -15,6 +15,11 @@ export interface SelectionBarProps {
   onReorder: (to: Parameters<typeof reorder>[2]) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Lines the element up with the page (Task 20). */
+  onAlign?: (mode: AlignMode) => void;
+  /** Editor-only lock for this editing session; there is no server field. */
+  locked?: boolean;
+  onToggleLock?: () => void;
 }
 
 const PRESETS: { name: string; value: string }[] = [
@@ -112,8 +117,33 @@ function Btn({ label, on, onClick, children }: { label: string; on?: boolean; on
   );
 }
 
+const LAYOUT: { mode: AlignMode; label: string; glyph: string }[] = [
+  { mode: "left", label: "Căn mép trái", glyph: "⫷" },
+  { mode: "centerX", label: "Căn giữa ngang", glyph: "⇹" },
+  { mode: "right", label: "Căn mép phải", glyph: "⫸" },
+  { mode: "top", label: "Căn mép trên", glyph: "⊤" },
+  { mode: "centerY", label: "Căn giữa dọc", glyph: "⇳" },
+  { mode: "bottom", label: "Căn mép dưới", glyph: "⊥" },
+];
+
+function AlignGroup({ label, onAlign }: { label: string; onAlign: (mode: AlignMode) => void }) {
+  return (
+    <div className="cvs-bar__group" role="group" aria-label={label}>
+      {LAYOUT.map((a) => <Btn key={a.mode} label={a.label} onClick={() => onAlign(a.mode)}>{a.glyph}</Btn>)}
+    </div>
+  );
+}
+
+function LockBtn({ locked, onToggle }: { locked: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={`cvs-bar__btn${locked ? " is-on" : ""}`} aria-label={locked ? "Mở khóa" : "Khóa"} title={LOCK_HINT} aria-pressed={locked} onMouseDown={keepFocus} onClick={onToggle}>
+      {locked ? "🔒" : "🔓"}
+    </button>
+  );
+}
+
 /** Floating toolbar for the selected canvas element. Every edit goes through onPatch, so the model keeps values in range. */
-export function SelectionBar({ element, onPatch, onReorder, onDuplicate, onDelete }: SelectionBarProps) {
+export function SelectionBar({ element, onPatch, onReorder, onDuplicate, onDelete, onAlign, locked = false, onToggleLock }: SelectionBarProps) {
   const patch = (p: Partial<CanvasElement>, mergeKey?: string) => (mergeKey ? onPatch(p, mergeKey) : onPatch(p));
   return (
     <div className="cvs-bar" role="toolbar" aria-label="Chỉnh phần tử đang chọn">
@@ -151,11 +181,52 @@ export function SelectionBar({ element, onPatch, onReorder, onDuplicate, onDelet
       ) : null}
       {/* Known v1 deviation: widgets and video are HTML over the canvas, so stacking order cannot put anything above them. */}
       {element.type === "VIDEO" || element.type === "WIDGET" ? <span className="cvs-bar__hint">Học liệu và video luôn nằm trên cùng.</span> : null}
+      {onAlign && !locked ? <AlignGroup label="Căn theo trang" onAlign={onAlign} /> : null}
       <div className="cvs-bar__group">
         <Btn label="Lên lớp trên" onClick={() => onReorder("FORWARD")}>↑</Btn>
         <Btn label="Xuống lớp dưới" onClick={() => onReorder("BACKWARD")}>↓</Btn>
         <Btn label="Nhân bản" onClick={onDuplicate}>⧉</Btn>
         <Btn label="Xóa" onClick={onDelete}>🗑</Btn>
+        {onToggleLock ? <LockBtn locked={locked} onToggle={onToggleLock} /> : null}
+      </div>
+    </div>
+  );
+}
+
+export interface MultiSelectionBarProps {
+  count: number;
+  /** Every selected element is locked. */
+  locked: boolean;
+  onAlign: (mode: AlignMode) => void;
+  onDistribute: (axis: "x" | "y") => void;
+  onArrange: (move: ArrangeMove) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onToggleLock: () => void;
+}
+
+/** Toolbar for two or more selected elements: align to the selection, distribute (three or more), stacking, copy, delete, lock. */
+export function MultiSelectionBar({ count, locked, onAlign, onDistribute, onArrange, onDuplicate, onDelete, onToggleLock }: MultiSelectionBarProps) {
+  return (
+    <div className="cvs-bar" role="toolbar" aria-label={`Chỉnh ${count} phần tử đang chọn`}>
+      <span className="cvs-bar__hint">Đã chọn {count} phần tử</span>
+      <AlignGroup label="Căn theo vùng chọn" onAlign={onAlign} />
+      {count >= 3 ? (
+        <div className="cvs-bar__group" role="group" aria-label="Giãn đều">
+          <Btn label="Giãn đều ngang" onClick={() => onDistribute("x")}>⇔</Btn>
+          <Btn label="Giãn đều dọc" onClick={() => onDistribute("y")}>⇕</Btn>
+        </div>
+      ) : null}
+      <div className="cvs-bar__group" role="group" aria-label="Lớp">
+        <Btn label="Lên trên cùng" onClick={() => onArrange("front")}>⤒</Btn>
+        <Btn label="Lên lớp trên" onClick={() => onArrange("forward")}>↑</Btn>
+        <Btn label="Xuống lớp dưới" onClick={() => onArrange("backward")}>↓</Btn>
+        <Btn label="Xuống dưới cùng" onClick={() => onArrange("back")}>⤓</Btn>
+      </div>
+      <div className="cvs-bar__group">
+        <Btn label="Nhân bản" onClick={onDuplicate}>⧉</Btn>
+        <Btn label="Xóa" onClick={onDelete}>🗑</Btn>
+        <LockBtn locked={locked} onToggle={onToggleLock} />
       </div>
     </div>
   );

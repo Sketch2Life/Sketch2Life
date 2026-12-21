@@ -177,3 +177,40 @@ html[data-portal] .dkd-field input::placeholder { color: #9ca3af; }
 html[data-portal] .dkd-pill { color: #6d28d9; background: #eee8fd; }
 html[data-portal] .dkd-warn { color: #9a3412; }
 html[data-portal] .dkd-refusal { color: #b91c1c; }
+
+/* FEAT-120 Task 20: free editing. Marquee, padlock badge, context menu and the shortcut list (light in both themes). */
+.cvs-marquee { position: absolute; z-index: 3; border: 1px solid #00a1ff; background: rgba(0, 161, 255, .08); pointer-events: none; }
+.cvs-lock {
+  position: absolute; z-index: 3; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); font-size: 11px; line-height: 1; cursor: default;
+}
+.cvs-menu {
+  position: absolute; z-index: 20; min-width: 168px; display: grid; padding: 6px; gap: 2px;
+  background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.cvs-menu button {
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #1f2937;
+  font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.cvs-menu button:hover:not(:disabled) { background: #eee8fd; }
+.cvs-menu button:disabled { color: #9ca3af; cursor: default; }
+.cvs-menu button:focus-visible, .cvs-keys-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 1px; }
+.cvs-hintrow { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cvs-keys-btn {
+  min-height: 36px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #1f2937;
+  font: inherit; font-size: 13px; cursor: pointer;
+}
+.cvs-keys-btn:hover { background: #eee8fd; }
+.cvs-keys {
+  position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 20; padding: 10px 12px;
+  background: #fff; color: #1f2937; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18);
+}
+.cvs-keys table { border-collapse: collapse; font-size: 13px; }
+.cvs-keys th { padding: 3px 12px 3px 0; text-align: left; font-weight: 500; white-space: nowrap; }
+.cvs-keys td { padding: 3px 0; color: #6b7280; }
+.cvs-keys kbd { font: inherit; }
+html[data-portal] .cvs-menu button { color: #1f2937; }
+html[data-portal] .cvs-menu button:disabled { color: #9ca3af; }
+html[data-portal] .cvs-keys-btn { color: #1f2937; background: #fff; }
+html[data-portal] .cvs-keys, html[data-portal] .cvs-keys th { color: #1f2937; }
+html[data-portal] .cvs-keys td { color: #6b7280; }
