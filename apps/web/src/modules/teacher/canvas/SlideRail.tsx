@@ -1,18 +1,18 @@
-import { Suspense, lazy, useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Copy, MoreVertical, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../shared/ui";
 import type { PresentationRevision } from "../../../shared/api/teacherPresentationApi";
 import { LAYOUT_LABELS, isSlideLayout } from "../../../shared/slides/slideBlocks";
 import { newId } from "./canvasModel";
-import { canvasOf } from "./canvasTypes";
+import { canvasOf, type CanvasBlock } from "./canvasTypes";
+import { canvasRevisionKey, useSlideThumbnail } from "./useSlideThumbnail";
 
 type Slide = PresentationRevision["slides"][number];
 
 /** Backend cap on slides in one presentation. */
 export const MAX_SLIDES = 100;
 const THUMB_W = 160;
-/** Loaded on demand so konva is only downloaded for a deck that has a free slide. */
-const CanvasStage = lazy(() => import("./CanvasStage").then((module) => ({ default: module.CanvasStage })));
+const THUMB_H = (THUMB_W * 9) / 16;
 
 export interface SlideRailProps {
   slides: PresentationRevision["slides"];
@@ -41,12 +41,25 @@ export function duplicateSlideContent(slide: Slide, slideId: string): Slide {
   return copy;
 }
 
-function Thumb({ slide, occurrenceId }: { slide: Slide; occurrenceId: string }) {
+/**
+ * A free slide as a snapshot image (no live Konva stage per slide): rendered once per committed revision through the
+ * thumbnail queue, the selected slide first. konva is downloaded only when the first snapshot is taken.
+ */
+function CanvasThumb({ slideId, canvas, occurrenceId, active }: { slideId: string; canvas: CanvasBlock; occurrenceId: string; active: boolean }) {
+  const url = useSlideThumbnail(canvas, occurrenceId, canvasRevisionKey(slideId, canvas), active);
+  return (
+    <span className="tsl-rail-thumb" aria-hidden="true">
+      {url
+        ? <img className="tsl-rail-snap" src={url} alt="" width={THUMB_W} height={THUMB_H} draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />
+        : <span style={{ display: "block", width: "100%", height: "100%", background: canvas.background }} />}
+    </span>
+  );
+}
+
+function Thumb({ slide, occurrenceId, active }: { slide: Slide; occurrenceId: string; active: boolean }) {
   const canvas = slide.layout === "FREE" ? canvasOf(slide) : null;
   const layout = LAYOUT_LABELS[slide.layout && isSlideLayout(slide.layout) ? slide.layout : "TEXT"];
-  if (canvas) {
-    return <span className="tsl-rail-thumb" aria-hidden="true"><Suspense fallback={<span style={{ display: "block", width: THUMB_W, height: (THUMB_W * 9) / 16, background: canvas.background }} />}><CanvasStage canvas={canvas} occurrenceId={occurrenceId} width={THUMB_W} /></Suspense></span>;
-  }
+  if (canvas) return <CanvasThumb slideId={slide.slide_id} canvas={canvas} occurrenceId={occurrenceId} active={active} />;
   return <span className="tsl-rail-thumb tsl-rail-thumb-text"><strong>{slide.title || "Chưa có tiêu đề"}</strong><small>{layout}{slide.media ? " · có hình" : ""}</small></span>;
 }
 
@@ -147,7 +160,7 @@ export function SlideRail({ slides, selectedId, occurrenceId, onSelect, onMove, 
             >
               <button type="button" className="tsl-rail-item" aria-label={slide.layout === "FREE" ? `Slide ${index + 1}: ${slide.title || "Trang tự do"}` : undefined} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown" aria-current={id === selectedId ? "true" : undefined} onClick={() => onSelect(id)} onKeyDown={(event) => onItemKey(event, id, index)}>
                 <span className="tsl-rail-no">{index + 1}</span>
-                <Thumb slide={slide} occurrenceId={occurrenceId} />
+                <Thumb slide={slide} occurrenceId={occurrenceId} active={id === selectedId} />
               </button>
               <button type="button" className="tsl-rail-more" aria-label={`Thao tác slide ${index + 1}`} data-more={id} aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => { if (open) { closeMenu(id); } else { focusOnOpen.current = true; setMenuId(id); } }}><MoreVertical size={15} aria-hidden="true" /></button>
               {open && (

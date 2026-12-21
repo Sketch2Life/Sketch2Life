@@ -1,22 +1,39 @@
-import { act, fireEvent, render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const registry = vi.hoisted(() => ({ props: {} as Record<string, Record<string, unknown>>, transformer: {} as Record<string, unknown> }));
-vi.mock("react-konva", () => {
+type FakeKonva = { position: ReturnType<typeof vi.fn>; points: ReturnType<typeof vi.fn>; visible: ReturnType<typeof vi.fn>; batchDraw: ReturnType<typeof vi.fn>; getLayer: () => { batchDraw: ReturnType<typeof vi.fn> } };
+const registry = vi.hoisted(() => ({ props: {} as Record<string, Record<string, unknown>>, transformer: {} as Record<string, unknown>, nodes: {} as Record<string, FakeKonva>, renders: {} as Record<string, number> }));
+vi.mock("react-konva", async () => {
+  const { useLayoutEffect } = await import("react");
   const node = (kind: string) => {
-    const Node = ({ children, ...props }: Record<string, unknown> & { children?: ReactNode }) => {
-      if (typeof props.id === "string") registry.props[props.id] = props;
+    const Node = ({ children, ref, ...props }: Record<string, unknown> & { children?: ReactNode; ref?: unknown }) => {
+      if (typeof props.id === "string") registry.props[props.id] = { ...props, ref };
       if (kind === "Transformer") registry.transformer = props;
-      return <div data-konva={kind} data-id={props.id as string}>{children}</div>;
+      registry.renders[kind] = (registry.renders[kind] ?? 0) + 1;
+      // Drawn groups and guide lines get a fake Konva node so imperative updates can be observed.
+      useLayoutEffect(() => {
+        if ((kind !== "Group" && kind !== "Line") || !ref || typeof props.id !== "string") return undefined;
+        const batchDraw = vi.fn();
+        const fake = { position: vi.fn(), points: vi.fn(), visible: vi.fn(), batchDraw, getLayer: () => ({ batchDraw }) };
+        registry.nodes[props.id] = fake;
+        const assign = (n: unknown) => { if (typeof ref === "function") ref(n); else (ref as { current: unknown }).current = n; };
+        assign(fake);
+        return () => assign(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, []);
+      return <div data-konva={kind} data-id={props.id as string} data-listening={props.listening === false ? "false" : undefined}>{children}</div>;
     };
     return Node;
   };
   return Object.fromEntries(["Stage", "Layer", "Group", "Rect", "Ellipse", "Line", "Arrow", "Star", "RegularPolygon", "Text", "Image", "Transformer"].map((k) => [k, node(k)]));
 });
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
+vi.mock("../thumbnailRender", () => ({ renderSnapshot: async () => new Blob(["jpeg"], { type: "image/jpeg" }) }));
 
 import { CanvasEditor } from "../CanvasEditor";
+import { SlideRail } from "../SlideRail";
+import { resetThumbnailQueueForTests, thumbnailQueue } from "../thumbnailQueue";
 import { clearEditorMemory, copyToClipboard } from "../canvasEditorMemory";
 import type { CanvasBlock } from "../canvasTypes";
 
@@ -46,7 +63,7 @@ const fakeNode = (o: Record<string, number>) => {
 };
 
 describe("CanvasEditor", () => {
-  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); });
 
   it("click selects an element and background click clears", () => {
     const { onSelect } = mount();
@@ -170,8 +187,10 @@ describe("CanvasEditor", () => {
 
   it("previews while dragging or transforming without touching history", () => {
     const { onChange } = mount("t1");
+    // Drag: the drawn group moves imperatively; React props stay on the committed canvas (no state during dragmove).
     act(() => hit("t1").onDragMove({ target: fakeNode({ x: 500, y: 400 }) }));
-    expect(registry.props.t1.x).toBe(500);
+    expect(registry.nodes.t1.position).toHaveBeenLastCalledWith({ x: 500, y: 400 });
+    expect(registry.props.t1.x).toBe(200);
     expect(onChange).not.toHaveBeenCalled();
     act(() => hit("t1").onTransform({ target: fakeNode({ x: 300, y: 250, scaleX: 2, scaleY: 1 }) }));
     expect(registry.props.t1.width).toBe(400);
@@ -179,6 +198,42 @@ describe("CanvasEditor", () => {
     act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 500, y: 400 }) }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(registry.props.t1.x).toBe(200); // preview cleared: committed canvas (x 100 + w/2)
+    // The drawn node goes back on the committed box; the parent's commit then moves it through props.
+    expect(registry.nodes.t1.position).toHaveBeenLastCalledWith({ x: 200, y: 150 });
+  });
+
+  it("dragmove commits no React state: the stage does not re-render while dragging", () => {
+    const { onChange } = mount("t1");
+    act(() => hit("t1").onDragStart({ target: fakeNode({ x: 200, y: 150 }), evt: {} }));
+    const before = registry.renders.Stage;
+    for (let i = 0; i < 20; i += 1) act(() => hit("t1").onDragMove({ target: fakeNode({ x: 200 + i * 10, y: 150 + i * 5 }), evt: {} }));
+    expect(registry.renders.Stage).toBe(before);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(registry.nodes.t1.batchDraw).toHaveBeenCalled();
+  });
+
+  it("snap guides are drawn imperatively while dragging and hidden on drop", () => {
+    mount("t1");
+    // Centre of t1 lands 2 units right of the slide centre: the vertical centre guide shows at x = 640.
+    act(() => hit("t1").onDragMove({ target: fakeNode({ x: 642, y: 150 }), evt: {} }));
+    const guide = registry.nodes["guide-v"];
+    expect(guide.visible).toHaveBeenLastCalledWith(true);
+    expect(guide.points).toHaveBeenLastCalledWith([640, 0, 640, 720]);
+    expect(registry.props["guide-v"].listening).toBe(false);
+    act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 642, y: 150 }), evt: {} }));
+    expect(guide.visible).toHaveBeenLastCalledWith(false);
+  });
+
+  it("uses at most 3 layers: static background and content do not listen, the overlay holds hits, guides and the Transformer", () => {
+    const { container } = mount("t1");
+    const layers = Array.from(container.querySelectorAll('[data-konva="Layer"]'));
+    expect(layers.length).toBeLessThanOrEqual(3);
+    const overlay = layers.at(-1)!;
+    for (const layer of layers.slice(0, -1)) expect(layer.getAttribute("data-listening")).toBe("false");
+    expect(overlay.querySelector('[data-konva="Transformer"]')).not.toBeNull();
+    expect(overlay.querySelector('[data-id="hit:t1"]')).not.toBeNull();
+    expect(overlay.querySelector('[data-id="guide-v"]')).not.toBeNull();
+    expect(layers[0].querySelector('[data-konva="Group"]')).toBeNull(); // the background layer holds only the background
   });
 
   it("Delete and arrows call preventDefault", () => {
@@ -249,7 +304,7 @@ describe("CanvasEditor", () => {
 });
 
 describe("CanvasEditor: many elements at once", () => {
-  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); });
   const root = (container: HTMLElement) => container.firstChild as HTMLElement;
   const bg = () => registry.props["canvas-bg"] as Record<string, (e: unknown) => void>;
   const ids = (els: { id: string }[]) => els.map((e) => e.id);
@@ -392,7 +447,7 @@ describe("CanvasEditor: many elements at once", () => {
     act(() => hit("t1").onDragStart({ target: leader, evt: {} }));
     act(() => hit("w1").onDragStart({ target: fakeNode({ x: 850, y: 150 }), evt: {} }));
     act(() => hit("t1").onDragMove({ target: fakeNode({ x: 230, y: 170 }), evt: {} }));
-    expect(registry.props.t1.x).toBe(230);
+    expect(registry.nodes.t1.position).toHaveBeenLastCalledWith({ x: 230, y: 170 });
     expect((container.querySelector('[data-widget="w1"]') as HTMLElement).style.left).toBe("730px");
     act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 230, y: 170 }), evt: {} }));
     act(() => hit("w1").onDragEnd({ target: fakeNode({ x: 880, y: 170 }), evt: {} }));
@@ -474,7 +529,7 @@ describe("CanvasEditor: many elements at once", () => {
 });
 
 describe("CanvasEditor: review fixes", () => {
-  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); });
   const root = (container: HTMLElement) => container.firstChild as HTMLElement;
 
   it("a multi-selection Transformer has corner anchors only; one element keeps every anchor", () => {
@@ -529,7 +584,7 @@ describe("CanvasEditor: review fixes", () => {
 });
 
 describe("CanvasEditor: one clipboard offset for menu and keyboard", () => {
-  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); });
   const root = (container: HTMLElement) => container.firstChild as HTMLElement;
   const menuItem = (container: HTMLElement, label: string) => Array.from(container.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === label) as HTMLElement;
   const menuOnBackground = (container: HTMLElement, label: string) => {
@@ -556,5 +611,37 @@ describe("CanvasEditor: one clipboard offset for menu and keyboard", () => {
     menuOnBackground(container, "Dán");
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
     expect(pastedX(onChange)).toEqual([116, 132, 148]);
+  });
+});
+
+describe("CanvasEditor with the slide rail (Task 22)", () => {
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); resetThumbnailQueueForTests(); });
+
+  it("a drag enqueues no thumbnail until the drop commits, then exactly one", async () => {
+    let n = 0;
+    URL.createObjectURL = vi.fn(() => `blob:thumb${++n}`);
+    URL.revokeObjectURL = vi.fn();
+    const noop = () => {};
+    function Harness() {
+      const [slides, setSlides] = useState([{ slide_id: "s1", position: 1, title: "", body_text: "", media: null, media_state: null, layout: "FREE", blocks: [canvas] }]);
+      const current = slides[0].blocks[0] as CanvasBlock;
+      return (
+        <>
+          <SlideRail slides={slides as never} selectedId="s1" occurrenceId="o" onSelect={noop} onMove={noop} onAdd={noop} onDuplicate={noop} onDelete={noop} />
+          <CanvasEditor canvas={current} occurrenceId="o" width={1280} onChange={(next) => setSlides((list) => [{ ...list[0], blocks: [next] }])} selectedIds={["t1"]} onSelect={noop} onEditText={noop} />
+        </>
+      );
+    }
+    const { container } = render(<Harness />);
+    await waitFor(() => expect(container.querySelector("img.tsl-rail-snap")?.getAttribute("src")).toBe("blob:thumb1"));
+    const enqueue = vi.spyOn(thumbnailQueue, "enqueue");
+    act(() => hit("t1").onDragStart({ target: fakeNode({ x: 200, y: 150 }), evt: {} }));
+    for (let i = 1; i <= 10; i += 1) act(() => hit("t1").onDragMove({ target: fakeNode({ x: 200 + i * 20, y: 150 + i * 10 }), evt: {} }));
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(enqueue).not.toHaveBeenCalled();
+    act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 400, y: 250 }), evt: {} }));
+    await waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(container.querySelector("img.tsl-rail-snap")?.getAttribute("src")).toBe("blob:thumb2"));
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:thumb1");
   });
 });

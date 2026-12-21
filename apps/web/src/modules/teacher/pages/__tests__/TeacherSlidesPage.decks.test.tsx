@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("react-konva", () => import("../../canvas/__mocks__/react-konva"));
-vi.mock("../../canvas/useCanvasImage", () => ({ useCanvasImage: () => null }));
+vi.mock("../../canvas/useCanvasImage", () => ({ useCanvasImage: () => null, preloadCanvasImages: async () => {}, clearCanvasImageCache: () => {} }));
 
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../../shared/api/teacherOccurrenceApi";
 import { teacherPresentationApi, type LessonPresentation, type PresentationRevision } from "../../../../shared/api/teacherPresentationApi";

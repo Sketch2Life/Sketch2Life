@@ -1,13 +1,23 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-konva", () => import("../__mocks__/react-konva"));
-vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
+const preload = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null, preloadCanvasImages: preload }));
 
+import { stageStats } from "../__mocks__/react-konva";
 import { SlideRail, duplicateSlideContent, MAX_SLIDES } from "../SlideRail";
+import { resetThumbnailQueueForTests, thumbnailQueue } from "../thumbnailQueue";
 import type { CanvasBlock } from "../canvasTypes";
 
-afterEach(cleanup);
+let urlCount = 0;
+beforeEach(() => {
+  urlCount = 0;
+  URL.createObjectURL = vi.fn(() => `blob:thumb${++urlCount}`);
+  URL.revokeObjectURL = vi.fn();
+  stageStats.reset();
+});
+afterEach(() => { cleanup(); resetThumbnailQueueForTests(); });
 
 const canvas: CanvasBlock = {
   type: "CANVAS",
@@ -41,10 +51,11 @@ describe("SlideRail", () => {
     expect(p.onSelect).toHaveBeenCalledWith("s2");
   });
 
-  it("draws a canvas thumbnail for FREE slides only (konva loads on demand)", async () => {
+  it("draws a snapshot thumbnail for FREE slides only (konva loads on demand, no live stage in the rail)", async () => {
     setup();
-    await waitFor(() => expect(items()[2].querySelector('[data-konva="Stage"]')?.getAttribute("data-width")).toBe("160"));
-    expect(items()[0].querySelector('[data-konva="Stage"]')).toBeNull();
+    await waitFor(() => expect(items()[2].querySelector("img.tsl-rail-snap")?.getAttribute("src")).toBe("blob:thumb1"));
+    expect(items()[2].querySelector('[data-konva="Stage"]')).toBeNull();
+    expect(items()[0].querySelector("img")).toBeNull();
     expect(within(items()[0]).getByText("Tiêu đề 1")).toBeTruthy();
   });
 
@@ -230,5 +241,61 @@ describe("duplicateSlideContent", () => {
     expect(copy.media).toBeNull();
     copy.blocks[0].text = "changed";
     expect(block.text).toBe("a");
+  });
+});
+
+describe("SlideRail snapshot thumbnails (Task 22)", () => {
+  const freeSlide = (n: number, text = `Trang ${n}`) => slide(n, { layout: "FREE", blocks: [{ ...canvas, elements: [{ ...canvas.elements[0], id: `e${n}`, text }] }] });
+  const thirty = () => Array.from({ length: 30 }, (_, i) => freeSlide(i + 1));
+  const snaps = () => Array.from(document.querySelectorAll<HTMLImageElement>("img.tsl-rail-snap"));
+
+  it("30 free slides: never more than 2 Konva stages at once, and every thumbnail becomes a snapshot image", async () => {
+    setup({}, thirty());
+    await waitFor(() => expect(snaps()).toHaveLength(30), { timeout: 8000 });
+    expect(stageStats.max).toBeLessThanOrEqual(2);
+    expect(stageStats.live).toBe(0);
+    expect(document.querySelectorAll('[data-konva="Stage"]')).toHaveLength(0);
+    expect(new Set(snaps().map((img) => img.getAttribute("src"))).size).toBe(30);
+    expect(snaps()[0].getAttribute("draggable")).toBe("false");
+  }, 15000);
+
+  it("the active slide's thumbnail is rendered first", async () => {
+    setup({ selectedId: "s5" }, Array.from({ length: 6 }, (_, i) => freeSlide(i + 1)));
+    await waitFor(() => expect(snaps()).toHaveLength(6), { timeout: 5000 });
+    expect(items()[4].querySelector("img")?.getAttribute("src")).toBe("blob:thumb1");
+  });
+
+  it("editing slide 3 re-renders only thumbnail 3; an equal re-render enqueues nothing", async () => {
+    const list = Array.from({ length: 5 }, (_, i) => freeSlide(i + 1));
+    const props = { slides: list, selectedId: "s1", occurrenceId: "occ", onSelect: vi.fn(), onMove: vi.fn(), onAdd: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() };
+    const { rerender } = render(<SlideRail {...(props as never)} />);
+    await waitFor(() => expect(snaps()).toHaveLength(5), { timeout: 5000 });
+    const before = items()[2].querySelector("img")!.getAttribute("src");
+    const enqueue = vi.spyOn(thumbnailQueue, "enqueue");
+    // Same committed canvases (a parent re-render while a drag previews, or a save that returns equal content).
+    rerender(<SlideRail {...(props as never)} slides={list.map((s) => structuredClone(s))} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+    expect(enqueue).not.toHaveBeenCalled();
+    const edited = list.map((s, i) => (i === 2 ? freeSlide(3, "Đã sửa") : s));
+    rerender(<SlideRail {...(props as never)} slides={edited} />);
+    await waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(items()[2].querySelector("img")?.getAttribute("src")).toBe("blob:thumb6"));
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(before);
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(items()[0].querySelector("img")?.getAttribute("src")).toMatch(/^blob:thumb[1-5]$/);
+  });
+
+  it("revokes every snapshot URL on unmount", async () => {
+    const { unmount } = render(<SlideRail {...({ slides: Array.from({ length: 3 }, (_, i) => freeSlide(i + 1)), selectedId: "s1", occurrenceId: "occ", onSelect: vi.fn(), onMove: vi.fn(), onAdd: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() } as never)} />);
+    await waitFor(() => expect(snaps()).toHaveLength(3), { timeout: 5000 });
+    unmount();
+    const revoked = vi.mocked(URL.revokeObjectURL).mock.calls.map((c) => c[0]);
+    expect(revoked.sort()).toEqual(["blob:thumb1", "blob:thumb2", "blob:thumb3"]);
+  });
+
+  it("waits for the slide's pictures before taking the snapshot", async () => {
+    setup();
+    await waitFor(() => expect(snaps()).toHaveLength(1));
+    expect(preload).toHaveBeenCalledWith(expect.objectContaining({ type: "CANVAS" }), "occ");
   });
 });
