@@ -4,7 +4,7 @@ import type { CanvasAlign, CanvasBlock, CanvasElement, CanvasFont, CanvasShape, 
 
 export interface CanvasTemplate { id: string; name: string; build: () => CanvasBlock }
 
-const INK = "#1F2937";
+export const INK = "#1F2937";
 const PAPER = "#FFF9EC";
 const BLUE = "#1D4ED8";
 const SOFT = "#DBEAFE";
@@ -36,7 +36,7 @@ export const photoSpot = (box: Box, o: SpotOpts = {}): CanvasElement[] => {
   ];
 };
 
-const canvas = (background: string, elements: CanvasElement[]): CanvasBlock => ({ type: "CANVAS", background, elements });
+export const canvas = (background: string, elements: CanvasElement[]): CanvasBlock => ({ type: "CANVAS", background, elements });
 
 const heading = (value: string, box: Box = { x: 80, y: 48, w: 1120, h: 90 }) => text(box, value, { size: 56, bold: true });
 

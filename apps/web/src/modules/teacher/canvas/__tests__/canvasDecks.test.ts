@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanTopic, DECK_THEMES, LESSON_DECKS } from "../canvasDecks";
+import { cleanTopic, DECK_THEMES, LESSON_DECKS, lineCount } from "../canvasDecks";
 import { MAX_ELEMENTS, isCanvasElement } from "../canvasTypes";
 import type { CanvasBlock, CanvasElement } from "../canvasTypes";
 
@@ -56,7 +56,7 @@ describe("lesson decks", () => {
     expect(a).toContain("Hôm nay chúng ta vẽ con mèo");
     expect(a).toContain("Con mèo của con rất đẹp");
     expect(a).toContain("Bước 1");
-    expect(a.some((t) => t.includes("Vẽ một hình tròn lớn làm đầu con mèo"))).toBe(true);
+    expect(a.some((t) => t.includes("Vẽ hình lớn nhất của con mèo trước"))).toBe(true);
     expect(a.filter((t) => t === "Bấm để chọn ảnh").length).toBeGreaterThan(8);
     expect(texts(build(1, "con mèo")).some((t) => t.text.includes("con mèo") && t.text.includes("?"))).toBe(true);
     expect(texts(build(2, "con mèo")).map((t) => t.text)).toContain("Ôn tập: con mèo");
@@ -88,12 +88,10 @@ describe("lesson decks", () => {
   });
 
   it("no text overflows its box by the estimate", () => {
-    const lines = (t: string, size: number, w: number) =>
-      t.split("\n").reduce((n, p) => n + Math.max(1, Math.ceil((p.length * 0.55 * size) / w)), 0);
     for (const topic of ["con mèo", longest, "bài vẽ", DIACRITICS.repeat(2).slice(0, 40)]) {
       LESSON_DECKS.forEach((_, di) => DECK_THEMES.forEach((_t, ti) => {
         texts(build(di, topic, ti)).forEach((t) => {
-          expect(lines(t.text, t.font_size, t.w) * t.font_size * 1.3, `${t.text} @${t.font_size}`).toBeLessThanOrEqual(t.h);
+          expect(lineCount(t.text, t.font_size, t.w) * t.font_size * 1.3, `${t.text} @${t.font_size}`).toBeLessThanOrEqual(t.h);
         });
       }));
     }
@@ -117,5 +115,37 @@ describe("lesson decks", () => {
       const ids = new Set(first.flatMap((s) => s.elements.map((e) => e.id)));
       second.forEach((s) => s.elements.forEach((e) => expect(ids.has(e.id)).toBe(false)));
     });
+  });
+
+  it("a normal topic keeps the nominal sizes, shrinking is only a long-topic fallback", () => {
+    const a = build(0, "con mèo");
+    expect(texts([a[0]])[0].font_size).toBe(72);
+    expect(texts([a[0]])[1].font_size).toBeGreaterThanOrEqual(28);
+    LESSON_DECKS.forEach((_, di) => build(di, "con mèo").forEach((s) => texts([s]).forEach((t) => {
+      if (t.text === "Bấm để chọn ảnh") return expect(t.font_size).toBe(24);
+      expect(t.font_size, t.text).toBeGreaterThanOrEqual(28);
+      if (t.y <= 48 && t.bold) expect(t.font_size, t.text).toBeGreaterThanOrEqual(64);
+    })));
+  });
+
+  it("copy is topic-neutral: no animal body parts outside the fixed parts slides (the safety slide talks about the child's own eyes)", () => {
+    const parts = /đầu|mắt|mũi|đuôi|chân|thân/i;
+    const sunflower = "hoa hướng dương";
+    const a = build(0, sunflower);
+    a.forEach((s, i) => { if (i !== 2) texts([s]).forEach((t) => expect(t.text, t.text).not.toMatch(parts)); });
+    texts([a[3]]).forEach((t) => expect(t.text).not.toMatch(/làm đầu/));
+    expect(texts([a[3]]).some((t) => t.text.includes("Vẽ hình lớn nhất của hoa hướng dương trước"))).toBe(true);
+    build(1, sunflower).forEach((s, i) => { if (i !== 3 && i !== 6) texts([s]).forEach((t) => expect(t.text, t.text).not.toMatch(parts)); });
+    build(2, sunflower).forEach((s) => texts([s]).forEach((t) => expect(t.text, t.text).not.toMatch(parts)));
+    const words = texts([build(1, sunflower)[4]]).map((t) => t.text);
+    expect(words).toContain("Hình tròn");
+    expect(words).toContain("Con tìm hình tròn ở hoa hướng dương");
+  });
+
+  it("builds from the raw 60-character topic and strips before collapsing", () => {
+    const raw = "  " + "ab ".repeat(20);
+    LESSON_DECKS.forEach((d, di) => expect(build(di, raw)).toHaveLength(d.slideCount));
+    expect(cleanTopic("con<>  mèo")).toBe("con mèo");
+    expect(cleanTopic("mèo")).toBe(cleanTopic("mèo"));
   });
 });
