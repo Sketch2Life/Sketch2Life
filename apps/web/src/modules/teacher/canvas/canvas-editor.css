@@ -124,11 +124,15 @@
 
 /* Workspace: the slide centred on grey, with a soft shadow; zoomed in, it scrolls. */
 .cvs-workwrap { position: relative; min-width: 0; }
-.cvs-work { display: flex; overflow: auto; padding: 24px; box-sizing: border-box; background: var(--cvs-work); }
+/* Task 25: the workspace is a viewport; the slide box is placed in it by a translate (pan), never scrolled
+   (`clip`: not even a focus or caret can scroll it, which would shift every pointer conversion). */
+.cvs-work { position: relative; overflow: hidden; overflow: clip; box-sizing: border-box; background: var(--cvs-work); overscroll-behavior: contain; }
 .cvs-stagebox {
-  position: relative; flex: none; margin: auto; background: #fff;
+  position: absolute; left: 0; top: 0; background: #fff; transform-origin: 0 0;
   box-shadow: 0 1px 3px rgba(15, 23, 42, .08), 0 8px 24px rgba(15, 23, 42, .10);
 }
+.cvs-panlayer { position: absolute; inset: 0; z-index: 20; cursor: grab; touch-action: none; }
+.cvs-panlayer.is-grabbing { cursor: grabbing; }
 .cvs-stagebox .cvs:focus-visible { outline: 2px solid var(--cvs-accent); outline-offset: 2px; }
 /* The notice sits in the bottom row, below the slide: it never hides content or catches clicks. */
 .cvs-notice {
@@ -159,7 +163,26 @@
 }
 .cvs-zoom__btn:hover:not(:disabled), .cvs-zoom__fit:hover { background: var(--cvs-work); }
 .cvs-zoom__btn:disabled { color: #C4C8CF; cursor: default; }
-.cvs-zoom__pct { min-width: 44px; font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; color: var(--cvs-text); }
+.cvs-zoom__btn.is-on { background: var(--cvs-accent-subtle); color: var(--cvs-accent-hover); }
+.cvs-zoom__pick { position: relative; display: inline-flex; }
+.cvs-zoom__pct {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 64px; height: 36px; padding: 0 6px; border: 0;
+  border-radius: 999px; background: transparent; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--cvs-text); cursor: pointer;
+}
+.cvs-zoom__pct:hover, .cvs-zoom__pct[aria-expanded="true"] { background: var(--cvs-work); }
+.cvs-zoom__pct > svg { color: var(--cvs-muted); }
+/* The percentage menu opens upward: the zoom control sits in the bottom row. */
+.cvs-zoom__menu {
+  position: absolute; z-index: 40; right: 0; bottom: calc(100% + 6px); display: grid; min-width: 132px; padding: 4px;
+  background: var(--cvs-panel); border: 1px solid var(--cvs-line); border-radius: 12px; box-shadow: 0 6px 20px rgba(15, 23, 42, .18);
+}
+.cvs-zoom__menu button {
+  min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--cvs-text);
+  font: inherit; font-size: 13px; text-align: left; font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.cvs-zoom__menu button:hover, .cvs-zoom__menu button:focus-visible { background: var(--cvs-work); }
+.cvs-zoom__menu button[aria-checked="true"] { background: var(--cvs-accent-subtle); color: var(--cvs-accent-hover); font-weight: 600; }
+.cvs-zoom__menu button:last-child { margin-top: 4px; border-top: 1px solid var(--cvs-line); border-radius: 0 0 8px 8px; }
 .cvs-zoom__fit {
   display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 999px;
   background: transparent; color: var(--cvs-text); font: inherit; font-size: 13px; cursor: pointer;
@@ -216,7 +239,11 @@ html[data-portal] .sce-picker input[type="text"],
 html[data-portal] .sce-picker input[type="url"] { color: #1F2937; background: #fff; }
 html[data-portal] .cvs-zoom__btn,
 html[data-portal] .cvs-zoom__fit,
-html[data-portal] .cvs-zoom__pct { color: #1F2937; }
+html[data-portal] .cvs-zoom__pct,
+html[data-portal] .cvs-zoom__menu button { color: #1F2937; }
+html[data-portal] .cvs-zoom__menu { background: #FFFFFF; }
+html[data-portal] .cvs-zoom__menu button[aria-checked="true"],
+html[data-portal] .cvs-zoom__btn.is-on { color: #6D28D9; }
 html[data-portal] .cvs-zoom__btn:disabled { color: #C4C8CF; }
 html[data-portal] .cvs-zoom__fit.is-on { color: #6D28D9; }
 html[data-portal] .cvs-notice { color: #9A3412; }

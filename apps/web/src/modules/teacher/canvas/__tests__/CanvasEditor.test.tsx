@@ -106,6 +106,19 @@ describe("CanvasEditor", () => {
     expect(node.rotationSet.at(-1)).toBe(10);
   });
 
+  it("Task 25: a selection under 30px on screen (10% zoom) has no resize handles to cover it; a right-click on the frame opens the menu", () => {
+    // t1 is 200x100: 20x10 px at 10%, 200x100 px at 100%.
+    const { unmount } = mount("t1", { width: 128 });
+    expect(registry.transformer.resizeEnabled).toBe(false);
+    expect(registry.transformer.rotateEnabled).toBe(true);
+    act(() => (registry.transformer.onContextMenu as (e: unknown) => void)({ evt: { preventDefault: () => {}, clientX: 5, clientY: 5 } }));
+    expect(document.querySelector('[role="menu"]')).not.toBeNull();
+    expect((Array.from(document.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === "Xóa") as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+    mount("t1", { width: 1280 });
+    expect(registry.transformer.resizeEnabled).toBe(true);
+  });
+
   it("a disabled editor cannot drag or transform, and a late drop goes back to the element's place", () => {
     const { onChange } = mount("t1", { disabled: true });
     expect(registry.props["hit:t1"].draggable).toBe(false);

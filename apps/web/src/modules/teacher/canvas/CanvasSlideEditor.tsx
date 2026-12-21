@@ -1,5 +1,5 @@
 import "./canvas-editor.css";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { SlideBlock } from "../../../shared/slides/slideBlocks";
 import { CanvasEditor } from "./CanvasEditor";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
@@ -10,6 +10,10 @@ import { addElement, canPasteInto, pruneSelection, reorder, selectionBounds, upd
 import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasImage, type CanvasText } from "./canvasTypes";
 import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar, barDensity } from "./SelectionBar";
 import { TextOverlay } from "./TextOverlay";
+import {
+  ZOOM_MAX, ZOOM_MIN, ZOOM_PRESETS, centredPan, clampPan, clampZoom, fitZoom, recallView, rememberView, stageWindow, wheelZoom, zoomAt,
+  zoomIn as nextZoomIn, zoomOut as nextZoomOut, type Point, type Size, type ZoomView,
+} from "./canvasZoom";
 import { ToolRail } from "./ToolRail";
 import { WidgetBody } from "./WidgetLayer";
 
@@ -23,10 +27,12 @@ export type CanvasSlidePatch = { title?: string; blocks?: SlideBlock[] };
 
 const EMPTY: CanvasBlock = { type: "CANVAS", background: "#FFFFFF", elements: [] };
 
-/* Zoom (Task 21): "fit" by default; buttons, Ctrl+wheel and Ctrl+= / Ctrl+- / Ctrl+0 move in 10% steps, 50% to 200%. */
-const ZOOM_MIN = 50;
-const ZOOM_MAX = 200;
-const ZOOM_STEP = 10;
+/*
+ * Zoom and pan (Task 25): "fit" by default, 10% to 400%. Buttons, the percentage menu and Ctrl+= / Ctrl+- move through
+ * the Canva presets; Ctrl+wheel and pinch zoom smoothly toward the cursor; a plain wheel, Space+drag, the hand tool (H)
+ * and a middle-button drag pan. The stage stays 1280x720 logical: the slide box is scaled and translated in the
+ * workspace, and only its visible part is drawn by Konva (canvasZoom.stageWindow).
+ */
 /** Grey workspace padding around the slide, in screen px. */
 const WORK_PAD = 24;
 /** Floating mini bar: three 36px buttons, 4px padding and gaps. */
@@ -35,8 +41,17 @@ const MINI_H = 46;
 const MINI_GAP = 10;
 /** Konva's rotate handle sits 50px above the Transformer box: the bar goes above it, never on it. */
 const ROTATE_HANDLE = 50 + 6;
-const zoomInFrom = (pct: number) => Math.min(ZOOM_MAX, Math.floor(pct / ZOOM_STEP) * ZOOM_STEP + ZOOM_STEP);
-const zoomOutFrom = (pct: number) => Math.max(ZOOM_MIN, Math.ceil(pct / ZOOM_STEP) * ZOOM_STEP - ZOOM_STEP);
+/** A percent as the slide box can draw it (a whole number of px wide). */
+const drawable = (pct: number) => (Math.round((STAGE_W * clampZoom(pct)) / 100) / STAGE_W) * 100;
+const widthAt = (pct: number) => Math.round((STAGE_W * pct) / 100);
+const samePan = (a: Point, b: Point) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
+const isButton = (el: EventTarget | null) => el instanceof HTMLElement && /^(BUTTON|A|SUMMARY)$/.test(el.tagName);
+const HAND = (
+  <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8" />
+    <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+  </svg>
+);
 const isField = (el: EventTarget | null) => el instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
 
 /** At most ten rows (Task 20). */
@@ -125,8 +140,14 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [, setLockVersion] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
-  /** Percent, or null for "fit". */
-  const [zoom, setZoom] = useState<number | null>(null);
+  /** Zoom (percent, or null for "fit") and pan (the slide's top-left in the workspace, or null for centred). */
+  const viewKey = `${occurrenceId}:${layout}`;
+  const [view, setView] = useState<ZoomView>(() => recallView(viewKey) ?? { zoom: null, pan: null });
+  const zoom = view.zoom;
+  const [hand, setHand] = useState(false);
+  const [space, setSpace] = useState(false);
+  const [panning, setPanning] = useState(false);
+  const [zoomMenu, setZoomMenu] = useState(false);
   /** A pointer is down on the slide (dragging, resizing): the mini bar steps aside. */
   const [pointing, setPointing] = useState(false);
   const keysRef = useRef<HTMLDivElement>(null);
@@ -148,33 +169,149 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const mainRef = useRef<HTMLDivElement>(null);
   const workRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const zoomBtnRef = useRef<HTMLButtonElement>(null);
+  const zoomMenuRef = useRef<HTMLDivElement>(null);
   const size = useBoxSize(mainRef);
-  const wrap = useBoxSize(wrapRef);
-  const fitWidth = fill && wrap.w > 0 && wrap.h > 0
-    ? Math.max(240, Math.floor(Math.min(wrap.w - 2 * WORK_PAD, ((wrap.h - 2 * WORK_PAD) * STAGE_W) / STAGE_H)))
-    : Math.max(240, Math.floor(size.w ? size.w - 2 * WORK_PAD : 720));
-  const width = zoom === null ? fitWidth : Math.round((STAGE_W * zoom) / 100);
-  const height = (width * STAGE_H) / STAGE_W;
+  /** The workspace: the viewport the slide is zoomed and panned in. */
+  const vp = useBoxSize(workRef);
+  // Fit: the whole slide with 24px of workspace around it (the width only, in the page card). Recomputed on resize.
+  const fitPct = fill && vp.w > 0 && vp.h > 0 ? fitZoom(vp.w, vp.h, WORK_PAD) : size.w ? fitZoom(size.w, Infinity, WORK_PAD) : (720 / STAGE_W) * 100;
+  const fitWidth = Math.max(240, Math.floor((STAGE_W * fitPct) / 100 + 1e-6));
+
+  /** Width, scale and clamped pan of a view, for the current workspace. */
+  const resolve = (v: ZoomView, box: Size, fitW: number) => {
+    const w = v.zoom === null ? fitW : widthAt(v.zoom);
+    const content = { w, h: (w * STAGE_H) / STAGE_W };
+    return { w, h: content.h, pct: (w / STAGE_W) * 100, pan: clampPan(v.pan ?? centredPan(box, content), box, content) };
+  };
+  const placed = resolve(view, vp, fitWidth);
+  const width = placed.w;
+  const height = placed.h;
+  const pan = placed.pan;
   const scale = width / STAGE_W;
   const pct = Math.round(scale * 100);
   const density = barDensity(size.w);
-  const pctRef = useRef(pct);
-  pctRef.current = pct;
+  const area = stageWindow(vp, pan, { w: width, h: height });
 
-  // Ctrl+wheel zooms the slide, not the page: React's wheel listener is passive, so this one is added by hand.
+  // Handlers read the latest view from a ref: several wheel events can arrive before React renders again.
+  const viewRef = useRef(view);
+  const live = useRef({ vp, fitWidth, fill });
+  live.current = { vp, fitWidth, fill };
+  const commitView = (next: ZoomView) => { viewRef.current = next; setView(next); };
+  const current = () => resolve(viewRef.current, live.current.vp, live.current.fitWidth);
+  /** To a percent (null: fit), keeping the slide point under `anchor` (workspace px; default its centre) in place. */
+  const zoomTo = (next: number | null, anchor?: Point) => {
+    if (next === null) { commitView({ zoom: null, pan: null }); return; }
+    const box = live.current.vp;
+    const cur = current();
+    const target = drawable(next);
+    const w = widthAt(target);
+    const content = { w, h: (w * STAGE_H) / STAGE_W };
+    if (anchor) { commitView({ zoom: target, pan: clampPan(zoomAt(cur.pct, target, anchor, cur.pan), box, content) }); return; }
+    // No cursor (buttons, menu, keys): the slide point nearest the workspace centre ends up at the centre.
+    const centre = { x: box.w / 2, y: box.h / 2 };
+    const s = cur.pct / 100;
+    const point = {
+      x: Math.min(STAGE_W, Math.max(0, (centre.x - cur.pan.x) / s)),
+      y: Math.min(STAGE_H, Math.max(0, (centre.y - cur.pan.y) / s)),
+    };
+    const t = target / 100;
+    commitView({ zoom: target, pan: clampPan({ x: centre.x - point.x * t, y: centre.y - point.y * t }, box, content) });
+  };
+  /** Moves the slide by screen px; false when the clamp left it where it was. */
+  const panBy = (dx: number, dy: number) => {
+    const cur = current();
+    const next = clampPan({ x: cur.pan.x + dx, y: cur.pan.y + dy }, live.current.vp, { w: cur.w, h: cur.h });
+    if (samePan(next, cur.pan)) return false;
+    commitView({ zoom: viewRef.current.zoom, pan: next });
+    return true;
+  };
+  const handlers = useRef({ zoomTo, panBy, current });
+  handlers.current = { zoomTo, panBy, current };
+
+  // The next slide (a new editor) opens at the same zoom and pan; at fit it is centred again.
+  useEffect(() => { rememberView(viewKey, view); }, [viewKey, view]);
+  // At fit a resize re-centres the slide.
+  useEffect(() => {
+    if (viewRef.current.zoom === null && viewRef.current.pan !== null) commitView({ zoom: null, pan: null });
+  }, [vp.w, vp.h]);
+
+  // The wheel zooms or pans the slide, not the page: React's wheel listener is passive, so this one is added by hand.
   useEffect(() => {
     const el = workRef.current;
     if (!el) return undefined;
     const wheel = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      if (event.deltaY === 0) return;
-      setZoom(event.deltaY < 0 ? zoomInFrom(pctRef.current) : zoomOutFrom(pctRef.current));
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(1, el.clientHeight) : 1;
+      if (event.ctrlKey || event.metaKey) {
+        // Ctrl+wheel, and a trackpad pinch (sent as Ctrl+wheel), zoom toward the cursor.
+        event.preventDefault();
+        if (event.deltaY === 0) return;
+        const rect = el.getBoundingClientRect();
+        const h = handlers.current;
+        h.zoomTo(wheelZoom(h.current().pct, event.deltaY * unit), { x: event.clientX - rect.left, y: event.clientY - rect.top });
+        return;
+      }
+      // At fit the whole slide is in view: the page card lets the page scroll; full screen has nothing to scroll.
+      if (viewRef.current.zoom === null) {
+        if (live.current.fill) event.preventDefault();
+        return;
+      }
+      let dx = event.deltaX * unit;
+      let dy = event.deltaY * unit;
+      if (event.shiftKey && dx === 0) { dx = dy; dy = 0; }
+      const moved = handlers.current.panBy(-dx, -dy);
+      // In the page card, a wheel the slide cannot use any more scrolls the page.
+      if (moved || live.current.fill) event.preventDefault();
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
   }, []);
+
+  /** Drag to pan (hand tool, Space held, middle button): the slide follows the pointer; nothing is edited. */
+  const startPan = (event: ReactPointerEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const start = { x: event.clientX, y: event.clientY };
+    const from = current().pan;
+    setPanning(true);
+    const move = (ev: PointerEvent) => {
+      const cur = current();
+      const next = clampPan({ x: from.x + ev.clientX - start.x, y: from.y + ev.clientY - start.y }, live.current.vp, { w: cur.w, h: cur.h });
+      if (!samePan(next, cur.pan)) commitView({ zoom: viewRef.current.zoom, pan: next });
+    };
+    const up = (ev: PointerEvent) => {
+      move(ev);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      setPanning(false);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  // Space pans while it is held: released on keyup anywhere, or when the window loses focus.
+  useEffect(() => {
+    if (!space) return undefined;
+    const release = (event?: Event) => { if (!event || !(event instanceof globalThis.KeyboardEvent) || event.key === " ") setSpace(false); };
+    const onBlur = () => release();
+    window.addEventListener("keyup", release);
+    window.addEventListener("blur", onBlur);
+    return () => { window.removeEventListener("keyup", release); window.removeEventListener("blur", onBlur); };
+  }, [space]);
+  // The percentage menu closes on a pointerdown outside it.
+  useEffect(() => {
+    if (!zoomMenu) return undefined;
+    const items = Array.from(zoomMenuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+    (items.find((b) => b.getAttribute("aria-checked") === "true") ?? items[0])?.focus({ preventScroll: true });
+    const outside = (event: Event) => {
+      const t = event.target as Node;
+      if (!zoomMenuRef.current?.contains(t) && !zoomBtnRef.current?.contains(t)) setZoomMenu(false);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    return () => document.removeEventListener("pointerdown", outside, true);
+  }, [zoomMenu]);
+  const closeZoomMenu = () => { setZoomMenu(false); zoomBtnRef.current?.focus({ preventScroll: true }); };
   useEffect(() => {
     if (!pointing) return undefined;
     const up = () => setPointing(false);
@@ -252,13 +389,21 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
 
   /* ---------- Zoom ---------- */
 
-  const zoomIn = () => setZoom(zoomInFrom(pct));
-  const zoomOut = () => setZoom(zoomOutFrom(pct));
+  const zoomIn = () => zoomTo(nextZoomIn(current().pct));
+  const zoomOut = () => zoomTo(nextZoomOut(current().pct));
   const onShellKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || isField(event.target)) return;
-    if (event.key === "=" || event.key === "+") { event.preventDefault(); zoomIn(); }
-    else if (event.key === "-") { event.preventDefault(); zoomOut(); }
-    else if (event.key === "0") { event.preventDefault(); setZoom(null); }
+    if (event.altKey || isField(event.target)) return;
+    const digit = (n: string) => event.key === n || event.code === `Digit${n}`;
+    if (event.ctrlKey || event.metaKey) {
+      if (event.key === "=" || event.key === "+") { event.preventDefault(); zoomIn(); }
+      else if (event.key === "-") { event.preventDefault(); zoomOut(); }
+      else if (digit("0") && !event.shiftKey) { event.preventDefault(); zoomTo(null); }
+      else if (digit("1") && !event.shiftKey) { event.preventDefault(); zoomTo(100); }
+      return;
+    }
+    if (event.shiftKey && event.code === "Digit1") { event.preventDefault(); zoomTo(null); }
+    else if (!event.shiftKey && (event.key === "h" || event.key === "H")) { event.preventDefault(); setHand((on) => !on); }
+    else if (event.key === " " && !isButton(event.target)) { event.preventDefault(); if (!event.repeat) setSpace(true); }
   };
 
   /* ---------- Floating mini bar ---------- */
@@ -266,11 +411,16 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
   const bounds = selection.length ? selectionBounds(canvas.elements, selection) : null;
   let mini: { left: number; top: number } | null = null;
   if (bounds && !disabled && !editing && !pointing) {
+    // The bar may sit anywhere in the visible workspace (slide-box px), not only on the slide: at 10% the slide is
+    // smaller than the bar, at 400% most of it is out of view. Without a measured workspace: the slide box.
+    const room = vp.w > 0 && vp.h > 0
+      ? { left: -pan.x, top: -pan.y, right: vp.w - pan.x, bottom: vp.h - pan.y }
+      : { left: 0, top: 0, right: width, bottom: height };
     let top = bounds.y * scale - ROTATE_HANDLE - MINI_H - MINI_GAP;
-    if (top < 0) top = (bounds.y + bounds.h) * scale + MINI_GAP;
-    if (top + MINI_H > height) top = Math.max(0, bounds.y * scale + MINI_GAP);
+    if (top < room.top) top = (bounds.y + bounds.h) * scale + MINI_GAP;
+    if (top + MINI_H > room.bottom) top = Math.max(room.top, bounds.y * scale + MINI_GAP);
     const centre = (bounds.x + bounds.w / 2) * scale;
-    mini = { left: Math.min(Math.max(centre, MINI_W / 2), Math.max(MINI_W / 2, width - MINI_W / 2)), top };
+    mini = { left: Math.min(Math.max(centre, room.left + MINI_W / 2), Math.max(room.left + MINI_W / 2, room.right - MINI_W / 2)), top };
   }
 
   const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive={false} referencePhotoId={referencePhotoId} />;
@@ -300,9 +450,16 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
             <BackgroundBar color={canvas.background} onApplyAll={onBackgroundAll ? applyBackgroundToAll : undefined} onPick={pickBackground} density={density} />
           )}
         </div>
-        <div ref={wrapRef} className="cvs-workwrap">
-          <div ref={workRef} className="cvs-work" style={fill ? undefined : { height: (fitWidth * STAGE_H) / STAGE_W + 2 * WORK_PAD }}>
-            <div ref={stageRef} className="cvs-stagebox" style={{ width, height }}>
+        <div className="cvs-workwrap">
+          <div
+            ref={workRef}
+            className="cvs-work"
+            style={fill ? undefined : { height: (fitWidth * STAGE_H) / STAGE_W + 2 * WORK_PAD }}
+            // A middle-button drag pans; the stage never sees it.
+            onPointerDownCapture={(event) => { if (event.button === 1) startPan(event); }}
+            onMouseDownCapture={(event) => { if (event.button === 1) { event.preventDefault(); event.stopPropagation(); } }}
+          >
+            <div ref={stageRef} className="cvs-stagebox" style={{ width, height, transform: `translate(${pan.x}px, ${pan.y}px)` }}>
               <div onPointerDownCapture={() => { setPointing(true); if (editingId !== null) setEditingId(null); }}>
                 <CanvasEditor
                   canvas={shown}
@@ -319,6 +476,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
                   onLock={lock}
                   canPaste={canPasteInto(slide)}
                   slideKey={slide.slide_id}
+                  area={area}
                 />
               </div>
               {editing && (
@@ -347,6 +505,10 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
                 />
               )}
             </div>
+            {/* Hand tool or Space held: the workspace is grabbed, nothing on the slide can be picked or moved. */}
+            {(hand || space) && (
+              <div className={`cvs-panlayer${panning ? " is-grabbing" : ""}`} aria-hidden="true" onPointerDown={startPan} />
+            )}
           </div>
         </div>
         <div className="cvs-foot">
@@ -370,7 +532,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
                 aria-label="Phím tắt"
                 onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); closeKeys(); } }}
               >
-                <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Ctrl+cuộn chuột để thu phóng.</p>
+                <p className="cvs-hint">Bấm đúp vào chữ để sửa. Kéo để di chuyển, kéo góc để đổi cỡ. Ctrl+cuộn chuột (hoặc chụm hai ngón) để thu phóng, cuộn để di chuyển trang; giữ Space hoặc bấm H rồi kéo để kéo trang. Ctrl+0 vừa khung, Ctrl+1 100%.</p>
                 <table>
                   <tbody>
                     {SHORTCUTS.map(([keys, what]) => <tr key={keys}><th scope="row"><kbd>{keys}</kbd></th><td>{what}</td></tr>)}
@@ -380,10 +542,47 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
             )}
           </div>
           <div className="cvs-zoom" role="group" aria-label="Thu phóng">
-            <button type="button" className="cvs-zoom__btn" aria-label="Thu nhỏ" title="Thu nhỏ (Ctrl+-)" disabled={pct <= ZOOM_MIN} onClick={zoomOut}><Icon name="minus" size={18} /></button>
-            <span className="cvs-zoom__pct" aria-label="Mức thu phóng" aria-live="polite">{pct}%</span>
-            <button type="button" className="cvs-zoom__btn" aria-label="Phóng to" title="Phóng to (Ctrl+=)" disabled={pct >= ZOOM_MAX} onClick={zoomIn}><Icon name="plus" size={18} /></button>
-            <button type="button" className={`cvs-zoom__fit${zoom === null ? " is-on" : ""}`} aria-label="Vừa khung" title="Vừa khung (Ctrl+0)" aria-pressed={zoom === null} onClick={() => setZoom(null)}><Icon name="fit" size={18} /><span aria-hidden="true">Vừa khung</span></button>
+            <button type="button" className={`cvs-zoom__btn${hand ? " is-on" : ""}`} aria-label="Công cụ bàn tay (H)" title="Kéo trang (H, hoặc giữ Space)" aria-pressed={hand} onClick={() => setHand((on) => !on)}>{HAND}</button>
+            <button type="button" className="cvs-zoom__btn" aria-label="Thu nhỏ" title="Thu nhỏ (Ctrl+-)" disabled={scale * 100 <= ZOOM_MIN + 0.01} onClick={zoomOut}><Icon name="minus" size={18} /></button>
+            <div className="cvs-zoom__pick">
+              <button
+                ref={zoomBtnRef}
+                type="button"
+                className="cvs-zoom__pct"
+                aria-label="Mức thu phóng"
+                title="Chọn mức thu phóng"
+                aria-haspopup="menu"
+                aria-expanded={zoomMenu}
+                onClick={() => setZoomMenu((open) => !open)}
+              >
+                {pct}%<Icon name="chevron" size={14} />
+              </button>
+              {zoomMenu && (
+                <div
+                  ref={zoomMenuRef}
+                  role="menu"
+                  aria-label="Chọn mức thu phóng"
+                  className="cvs-zoom__menu"
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeZoomMenu(); return; }
+                    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const items = Array.from(zoomMenuRef.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
+                      const at = items.indexOf(document.activeElement as HTMLButtonElement);
+                      items[(at + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus();
+                    }
+                  }}
+                >
+                  {ZOOM_PRESETS.map((p) => (
+                    <button key={p} type="button" role="menuitemradio" aria-checked={zoom !== null && Math.abs(zoom - p) < 0.01} onClick={() => { zoomTo(p); closeZoomMenu(); }}>{p}%</button>
+                  ))}
+                  <button type="button" role="menuitemradio" aria-checked={zoom === null} onClick={() => { zoomTo(null); closeZoomMenu(); }}>Vừa khung</button>
+                </div>
+              )}
+            </div>
+            <button type="button" className="cvs-zoom__btn" aria-label="Phóng to" title="Phóng to (Ctrl+=)" disabled={scale * 100 >= ZOOM_MAX - 0.01} onClick={zoomIn}><Icon name="plus" size={18} /></button>
+            <button type="button" className={`cvs-zoom__fit${zoom === null ? " is-on" : ""}`} aria-label="Vừa khung" title="Vừa khung (Ctrl+0, Shift+1)" aria-pressed={zoom === null} onClick={() => zoomTo(null)}><Icon name="fit" size={18} /><span aria-hidden="true">Vừa khung</span></button>
           </div>
         </div>
       </div>

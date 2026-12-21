@@ -29,6 +29,8 @@ export interface CanvasEditorProps {
   canPaste?: boolean;
   /** The slide id: paste offsets start again on another slide. */
   slideKey?: string;
+  /** Task 25: the drawn part of the scaled slide (see CanvasStage `area`). */
+  area?: CanvasStageProps["area"];
 }
 
 interface Guides { vertical: number[]; horizontal: number[] }
@@ -45,6 +47,7 @@ const MARQUEE_MIN = 3;
 /** Snap distance on screen, whatever the zoom. */
 const SNAP_PX = 5;
 const MENU_W = 184;
+const TINY_PX = 30;
 const MENU_H = 8 * 36 + 12;
 /** Several nodes scale as one zoom: corners only, so every member keeps its shape (no skew) and its font grows evenly. */
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -64,7 +67,7 @@ const key = (prefix: string, ids: readonly string[]) => `${prefix}:${[...ids].so
  */
 export function CanvasEditor({
   canvas, occurrenceId, width, onChange, selectedIds, onSelect, renderWidget, onEditText, onNotice, disabled = false,
-  locked = NO_LOCKS, onLock, canPaste = true, slideKey,
+  locked = NO_LOCKS, onLock, canPaste = true, slideKey, area,
 }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
@@ -96,6 +99,10 @@ export function CanvasEditor({
   // Keep the ratio for a group, and for whatever is in the Transformer when it is all images, widgets or video.
   const keepRatio = multi || (movable.length > 0 && movable.every((id) => KEEP_RATIO.has(canvas.elements.find((e) => e.id === id)?.type ?? "TEXT")));
   const movableKey = movable.join(",");
+  // Task 25: at 10% an element can be a few px on screen and the 10px handles would cover it, so a click, a drag or a
+  // right-click would land on a handle. Below 30px on screen (both sides) the resize handles go; zoom in to resize.
+  const trBox = movable.length ? selectionBounds(canvas.elements, movable) : null;
+  const tinyOnScreen = Boolean(trBox && Math.max(trBox.w, trBox.h) * scale < TINY_PX);
 
   useEffect(() => {
     const tr = trRef.current;
@@ -341,11 +348,28 @@ export function CanvasEditor({
     if (!e?.evt?.shiftKey) onSelect([]);
   };
 
-  /** Opens at a client point: flipped left/up when it would leave the window, then kept inside the stage. */
+  /**
+   * Opens at a client point: flipped left/up when it would leave the window, then kept inside the stage. In the
+   * zoomable workspace (Task 25) it is kept inside the visible workspace instead: the slide may be tiny (10%) or
+   * mostly off screen (400%).
+   */
   const showMenuAt = (clientX: number, clientY: number, ids: string[]) => {
     const rect = rootRef.current?.getBoundingClientRect();
-    let x = clientX - (rect?.left ?? 0);
-    let y = clientY - (rect?.top ?? 0);
+    const left = rect?.left ?? 0;
+    const top = rect?.top ?? 0;
+    const work = rootRef.current?.closest(".cvs-work")?.getBoundingClientRect();
+    if (work && work.width > 0 && work.height > 0) {
+      const right = Math.min(work.right, window.innerWidth);
+      const bottom = Math.min(work.bottom, window.innerHeight);
+      let cx = clientX + MENU_W > right ? clientX - MENU_W : clientX;
+      let cy = clientY + MENU_H > bottom ? clientY - MENU_H : clientY;
+      cx = Math.max(work.left, Math.min(cx, right - MENU_W));
+      cy = Math.max(work.top, Math.min(cy, bottom - MENU_H));
+      setMenu({ x: cx - left, y: cy - top, ids });
+      return;
+    }
+    let x = clientX - left;
+    let y = clientY - top;
     if (clientX + MENU_W > window.innerWidth) x -= MENU_W;
     if (clientY + MENU_H > window.innerHeight) y -= MENU_H;
     setMenu({ x: Math.max(0, Math.min(x, width - MENU_W)), y: Math.max(0, Math.min(y, height - MENU_H)), ids });
@@ -427,7 +451,7 @@ export function CanvasEditor({
       style={{ position: "relative", width, height, outline: "none" }}
     >
       <style>{EDIT_CSS}</style>
-      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget} nodeRefs={groupRefs}>
+      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget} nodeRefs={groupRefs} area={area}>
         <Layer>
           <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onMouseDown={startMarquee} onClick={clickBackground} onTap={() => onSelect([])} onContextMenu={openMenu(null)} />
           {canvas.elements.map((el) => (
@@ -465,7 +489,7 @@ export function CanvasEditor({
           <Transformer
             ref={trRef}
             rotateEnabled={!disabled}
-            resizeEnabled={!disabled}
+            resizeEnabled={!disabled && !tinyOnScreen}
             keepRatio={keepRatio}
             enabledAnchors={multi ? CORNERS : undefined}
             ignoreStroke
@@ -474,6 +498,7 @@ export function CanvasEditor({
             anchorStroke={SELECTION}
             onTransform={groupTransforming}
             onTransformEnd={groupTransformEnd}
+            onContextMenu={(e: { evt?: { preventDefault?: () => void; clientX: number; clientY: number } }) => { e.evt?.preventDefault?.(); showMenuAt(e.evt?.clientX ?? 0, e.evt?.clientY ?? 0, selection); }}
             boundBoxFunc={(oldBox, newBox) => (Math.abs(newBox.width) < 8 * scale || Math.abs(newBox.height) < 8 * scale ? oldBox : newBox)}
           />
         </Layer>
