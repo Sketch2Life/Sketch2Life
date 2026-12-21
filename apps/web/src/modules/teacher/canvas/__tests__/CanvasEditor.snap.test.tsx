@@ -39,6 +39,13 @@ describe("CanvasEditor snap threshold (Task 21)", () => {
     expect(vi.mocked(snapBox).mock.calls.at(-1)?.[2]).toBe(threshold);
   });
 
+  // Task 25: zoom 10% (128px wide) and 400% (5120px wide).
+  it.each([[128, 50], [5120, 1.25]])("snap threshold stays 5 screen px at width %s (= %s stage units)", (width, threshold) => {
+    render(<CanvasEditor canvas={canvas} occurrenceId="o" width={width} onChange={vi.fn()} selectedIds={["t1"]} onSelect={vi.fn()} onEditText={vi.fn()} />);
+    act(() => hit().onDragMove({ target: node(500, 400) }));
+    expect(vi.mocked(snapBox).mock.calls.at(-1)?.[2]).toBe(threshold);
+  });
+
   it("at 100% a box 7 units from the centre line no longer snaps (5 px), 4 units still does", () => {
     const onChange = vi.fn();
     render(<CanvasEditor canvas={canvas} occurrenceId="o" width={1280} onChange={onChange} selectedIds={["t1"]} onSelect={vi.fn()} onEditText={vi.fn()} />);

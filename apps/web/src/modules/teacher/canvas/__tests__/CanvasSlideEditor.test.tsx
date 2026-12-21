@@ -18,6 +18,7 @@ vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
 
 import { CanvasSlideEditor, replacedImage, type CanvasSlide } from "../CanvasSlideEditor";
 import { clearEditorMemory } from "../canvasEditorMemory";
+import { forgetViews } from "../canvasZoom";
 import type { CanvasBlock, CanvasElement, CanvasImage } from "../canvasTypes";
 
 const text = (id: string, x = 100): CanvasElement => ({ id, type: "TEXT", x, y: 100, w: 200, h: 80, rotation: 0, text: "Chào", font: "SANS", font_size: 40, bold: false, italic: false, align: "left", color: "#1F2937" });
@@ -35,7 +36,7 @@ const click = (id: string, shift = false) => act(() => (registry.props[`hit:${id
 const lastStage = () => registry.stages.at(-1)!;
 const ctx = () => document.querySelector(".cvs-ctx") as HTMLElement;
 
-beforeEach(() => { registry.props = {}; registry.stages = []; clearEditorMemory(); });
+beforeEach(() => { registry.props = {}; registry.stages = []; clearEditorMemory(); forgetViews(); });
 afterEach(cleanup);
 
 describe("CanvasSlideEditor: contextual bar (Task 21)", () => {
@@ -157,46 +158,48 @@ describe("replacedImage (Task 21)", () => {
   });
 });
 
-describe("CanvasSlideEditor: zoom (Task 21)", () => {
+describe("CanvasSlideEditor: zoom (Task 21, presets since Task 25)", () => {
   // jsdom has no layout: "fit" falls back to a 720px wide stage (scale 0.5625).
-  it("+ and − change the stage scale in 10% steps; Vừa khung goes back to fit", () => {
+  it("+ and − walk the zoom presets; Vừa khung goes back to fit", () => {
     mount();
     expect(lastStage().scaleX).toBeCloseTo(0.5625);
     expect(screen.getByLabelText("Mức thu phóng").textContent).toBe("56%");
     fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    expect(lastStage().scaleX).toBeCloseTo(0.75);
     fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
-    expect(lastStage().scaleX).toBeCloseTo(0.7);
-    expect(screen.getByLabelText("Mức thu phóng").textContent).toBe("70%");
+    expect(lastStage().scaleX).toBeCloseTo(1);
+    expect(screen.getByLabelText("Mức thu phóng").textContent).toBe("100%");
     fireEvent.click(screen.getByRole("button", { name: "Thu nhỏ" }));
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    expect(lastStage().scaleX).toBeCloseTo(0.75);
     fireEvent.click(screen.getByRole("button", { name: "Vừa khung" }));
     expect(lastStage().scaleX).toBeCloseTo(0.5625);
   });
 
-  it("stays within 50% to 200%, and the buttons say so", () => {
+  it("stays within 10% to 400%, and the buttons say so", () => {
     mount();
     for (let i = 0; i < 20; i += 1) fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
-    expect(lastStage().scaleX).toBeCloseTo(2);
+    expect(lastStage().scaleX).toBeCloseTo(4);
     expect((screen.getByRole("button", { name: "Phóng to" }) as HTMLButtonElement).disabled).toBe(true);
     for (let i = 0; i < 20; i += 1) fireEvent.click(screen.getByRole("button", { name: "Thu nhỏ" }));
-    expect(lastStage().scaleX).toBeCloseTo(0.5);
+    expect(lastStage().scaleX).toBeCloseTo(0.1);
     expect((screen.getByRole("button", { name: "Thu nhỏ" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("Ctrl+wheel on the workspace zooms and keeps the page from zooming; a plain wheel scrolls", () => {
+  it("Ctrl+wheel on the workspace zooms and keeps the page from zooming; at fit a plain wheel scrolls the page", () => {
     mount();
     const work = document.querySelector(".cvs-work") as HTMLElement;
     const up = new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true });
     act(() => { work.dispatchEvent(up); });
     expect(up.defaultPrevented).toBe(true);
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    const zoomed = lastStage().scaleX as number;
+    expect(zoomed).toBeGreaterThan(0.5625);
+    act(() => { work.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })); });
+    expect(lastStage().scaleX).toBeLessThan(zoomed);
+    fireEvent.click(screen.getByRole("button", { name: "Vừa khung" }));
     const plain = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
     act(() => { work.dispatchEvent(plain); });
     expect(plain.defaultPrevented).toBe(false);
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
-    act(() => { work.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })); });
-    expect(lastStage().scaleX).toBeCloseTo(0.5);
+    expect(lastStage().scaleX).toBeCloseTo(0.5625);
   });
 });
 
@@ -205,11 +208,11 @@ describe("CanvasSlideEditor: zoom keys (Task 21)", () => {
     mount();
     const root = document.querySelector(".cvs") as HTMLElement;
     fireEvent.keyDown(root, { key: "=", ctrlKey: true });
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    expect(lastStage().scaleX).toBeCloseTo(0.75);
     fireEvent.keyDown(root, { key: "=", ctrlKey: true });
-    expect(lastStage().scaleX).toBeCloseTo(0.7);
+    expect(lastStage().scaleX).toBeCloseTo(1);
     fireEvent.keyDown(root, { key: "-", ctrlKey: true });
-    expect(lastStage().scaleX).toBeCloseTo(0.6);
+    expect(lastStage().scaleX).toBeCloseTo(0.75);
     fireEvent.keyDown(root, { key: "0", ctrlKey: true });
     expect(lastStage().scaleX).toBeCloseTo(0.5625);
     fireEvent.keyDown(screen.getByLabelText("Tên slide"), { key: "=", ctrlKey: true });
@@ -220,7 +223,7 @@ describe("CanvasSlideEditor: zoom keys (Task 21)", () => {
 describe("CanvasSlideEditor: floating mini bar (Task 21)", () => {
   it("follows the zoom: at 100% it sits above the selection's centre, clear of the rotate handle", () => {
     mount();
-    for (let i = 0; i < 5; i += 1) fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
+    for (let i = 0; i < 2; i += 1) fireEvent.click(screen.getByRole("button", { name: "Phóng to" }));
     expect(lastStage().scaleX).toBeCloseTo(1);
     click("s1"); // x 700..800, y 400
     const mini = screen.getByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement;

@@ -21,6 +21,11 @@ export interface CanvasStageProps {
   nodeRefs?: MutableRefObject<Record<string, Konva.Group | null>>;
   /** Called with the Konva stage once it is mounted (used to take a snapshot). */
   onStage?: (stage: Konva.Stage | null) => void;
+  /**
+   * Task 25: the part of the scaled slide the canvases cover, in px of the slide box (default: all of it). At high zoom
+   * only the visible part (plus a margin) is drawn; the stage is shifted so stage units stay the same everywhere.
+   */
+  area?: { left: number; top: number; width: number; height: number };
 }
 
 type Overlay = CanvasWidget | CanvasVideo;
@@ -151,7 +156,7 @@ const ElementNode = memo(function ElementNode({ el: raw, occurrenceId, selected,
  * With editor children (the overlay layer): a static background layer and a content layer, neither listening (the
  * editor's hit rectangles take every pointer event), then the overlay: at most 3 layers.
  */
-export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget, nodeRefs, onStage }: CanvasStageProps) {
+export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget, nodeRefs, onStage, area }: CanvasStageProps) {
   const fontsReady = useFontsReady();
   const stageRef = useRef<Konva.Stage | null>(null);
   useEffect(() => { if (fontsReady > 0) redrawStage(stageRef.current as unknown as RedrawableStage | null); }, [fontsReady]);
@@ -172,7 +177,16 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
   const content = drawn.map((el) => <ElementNode key={el.id} el={el} occurrenceId={occurrenceId} selected={el.id === selectedId} nodeRefs={nodeRefs} />);
   return (
     <div style={{ position: "relative", width, height, overflow: "hidden" }}>
-      <Stage ref={stageRef} width={width} height={height} scaleX={scale} scaleY={scale}>
+      <Stage
+        ref={stageRef}
+        width={area ? area.width : width}
+        height={area ? area.height : height}
+        x={area ? -area.left : 0}
+        y={area ? -area.top : 0}
+        scaleX={scale}
+        scaleY={scale}
+        style={area ? { position: "absolute", left: area.left, top: area.top } : undefined}
+      >
         {children ? (
           <>
             <Layer listening={false}>{background}</Layer>
