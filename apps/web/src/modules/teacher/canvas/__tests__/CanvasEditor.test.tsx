@@ -527,3 +527,34 @@ describe("CanvasEditor: review fixes", () => {
     expect(container.querySelector('[role="menu"]')).not.toBeNull();
   });
 });
+
+describe("CanvasEditor: one clipboard offset for menu and keyboard", () => {
+  beforeEach(() => { registry.props = {}; registry.transformer = {}; clearEditorMemory(); });
+  const root = (container: HTMLElement) => container.firstChild as HTMLElement;
+  const menuItem = (container: HTMLElement, label: string) => Array.from(container.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === label) as HTMLElement;
+  const menuOnBackground = (container: HTMLElement, label: string) => {
+    act(() => (registry.props["canvas-bg"] as Record<string, (e: unknown) => void>).onContextMenu({ evt: { preventDefault: vi.fn(), clientX: 20, clientY: 20 } }));
+    fireEvent.click(menuItem(container, label));
+  };
+  const pastedX = (onChange: ReturnType<typeof vi.fn>) => onChange.mock.calls.map((call) => call[0].elements[3].x);
+
+  it("keyboard copy, menu paste, keyboard paste: three different offsets", () => {
+    const { container, onChange } = mount(["t1"], { slideKey: "s1" });
+    fireEvent.keyDown(root(container), { key: "c", ctrlKey: true });
+    menuOnBackground(container, "Dán");
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    expect(pastedX(onChange)).toEqual([116, 132]);
+    menuOnBackground(container, "Dán");
+    expect(pastedX(onChange)).toEqual([116, 132, 148]);
+  });
+
+  it("menu copy, keyboard paste, menu paste: three different offsets", () => {
+    const { container, onChange } = mount(["t1"], { slideKey: "s1" });
+    act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: 20, clientY: 20 } }));
+    fireEvent.click(menuItem(container, "Sao chép"));
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    menuOnBackground(container, "Dán");
+    fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
+    expect(pastedX(onChange)).toEqual([116, 132, 148]);
+  });
+});

@@ -5,47 +5,54 @@
 import { STAGE_H, STAGE_W, type CanvasElement } from "./canvasTypes";
 
 const PASTE_STEP = 16;
+/** Each time the offsets wrap back, the run shifts by this much, so a wrapped copy never sits exactly on an earlier one. */
+const WRAP_PHASE = 4;
+const PHASES = 4;
 
-/** `base` is the first step (0 after a cut, 1 after a copy); `target` is the slide the last paste went to. */
-interface ClipboardState { elements: CanvasElement[]; base: number; pastes: number; target: string | undefined; right: number; bottom: number }
+/** `base` is the first step (0 after a cut, 1 after a copy); `counts` holds how many pastes each slide has had. */
+interface ClipboardState { elements: CanvasElement[]; base: number; counts: Map<string, number>; right: number; bottom: number }
 
 let clipboard: ClipboardState | null = null;
 const locks = new Map<string, Set<string>>();
 
-/**
- * Keeps deep copies; shared by every slide of the page. A cut pastes in place first, a copy 16 further each time.
- * `source` is the slide copied from: repeated pastes there keep stepping.
- */
+/** Keeps deep copies; shared by every slide of the page. A cut pastes in place first, a copy 16 further each time. */
 export function copyToClipboard(elements: CanvasElement[], options: { cut?: boolean; source?: string } = {}): void {
   if (elements.length === 0) return;
-  const base = options.cut ? 0 : 1;
   clipboard = {
-    elements: structuredClone(elements), base, pastes: base, target: options.source,
+    elements: structuredClone(elements), base: options.cut ? 0 : 1, counts: new Map(),
     right: Math.max(...elements.map((el) => el.x + el.w)), bottom: Math.max(...elements.map((el) => el.y + el.h)),
   };
 }
 
-/** The step for the next paste into `target`: back to the first step on another slide, or when the copies would leave the stage. */
-function stepFor(state: ClipboardState, target: string | undefined): number {
-  const n = state.target === target ? state.pastes : state.base;
-  const offset = n * PASTE_STEP;
-  return n > state.base && (state.right + offset > STAGE_W || state.bottom + offset > STAGE_H) ? state.base : n;
+const slideOf = (target: string | undefined) => target ?? "";
+
+/**
+ * Offset of the n-th paste (n counted per slide, from `base`). Steps of 16 while the copies stay on the 1280×720
+ * stage; then back to the first step, shifted 4 per wrap, so no paste lands exactly on an earlier one.
+ */
+function offsetFor(state: ClipboardState, n: number): number {
+  const first = state.base * PASTE_STEP;
+  const room = Math.min(STAGE_W - state.right, STAGE_H - state.bottom) - (PHASES - 1) * WRAP_PHASE - first;
+  const steps = room >= 0 ? Math.floor(room / PASTE_STEP) + 1 : 1;
+  const i = n - state.base;
+  return first + (i % steps) * PASTE_STEP + (Math.floor(i / steps) % PHASES) * WRAP_PHASE;
 }
 
 export function hasClipboard(): boolean {
   return clipboard !== null && clipboard.elements.length > 0;
 }
 
-/** A fresh deep copy and the offset for the next paste into `target`. Call notePasted once the paste is in. */
+/** A fresh deep copy and the offset for the next paste into `target` (a slide id). Call notePasted once the paste is in. */
 export function readClipboard(target?: string): { elements: CanvasElement[]; offset: number } | null {
   if (!clipboard) return null;
-  return { elements: structuredClone(clipboard.elements), offset: stepFor(clipboard, target) * PASTE_STEP };
+  const n = clipboard.counts.get(slideOf(target)) ?? clipboard.base;
+  return { elements: structuredClone(clipboard.elements), offset: offsetFor(clipboard, n) };
 }
 
 export function notePasted(target?: string): void {
   if (!clipboard) return;
-  clipboard.pastes = stepFor(clipboard, target) + 1;
-  clipboard.target = target;
+  const key = slideOf(target);
+  clipboard.counts.set(key, (clipboard.counts.get(key) ?? clipboard.base) + 1);
 }
 
 const NONE: ReadonlySet<string> = new Set();
