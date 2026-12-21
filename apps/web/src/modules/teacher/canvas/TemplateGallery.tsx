@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent as R
 import { CanvasStage } from "./CanvasStage";
 import { CANVAS_TEMPLATES } from "./canvasTemplates";
 import type { CanvasBlock } from "./canvasTypes";
+import type { DeckPick } from "./DeckDialog";
 
-export type TemplateChoice = { kind: "FREE"; canvas: CanvasBlock } | { kind: "BLOCKS" };
+export type TemplateChoice = { kind: "FREE"; canvas: CanvasBlock } | { kind: "BLOCKS" } | { kind: "DECK"; pick: DeckPick };
 
 export interface TemplateGalleryProps {
   onPick: (choice: TemplateChoice) => void;
   onClose: () => void;
+  /** The first card, "Bài học có sẵn": the page closes the gallery and opens the lesson-deck dialog. */
+  onDecks?: () => void;
 }
 
 const THUMB_W = 240;
@@ -16,7 +19,7 @@ const panel: CSSProperties = { background: "#fff", borderRadius: 14, padding: 20
 const grid: CSSProperties = { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${THUMB_W}px, 1fr))`, gap: 14, listStyle: "none", margin: 0, padding: 0 };
 const card: CSSProperties = { display: "flex", flexDirection: "column", gap: 6, width: "100%", padding: 8, border: "1px solid #d1d5db", borderRadius: 10, background: "#f9fafb", color: "#1f2937", cursor: "pointer", font: "inherit", textAlign: "center" };
 
-export function TemplateGallery({ onPick, onClose }: TemplateGalleryProps) {
+export function TemplateGallery({ onPick, onClose, onDecks }: TemplateGalleryProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -62,6 +65,17 @@ export function TemplateGallery({ onPick, onClose }: TemplateGalleryProps) {
         </div>
         <p style={{ margin: "0 0 12px", color: "#4b5563" }}>Chọn một mẫu để bắt đầu. Bạn có thể sửa mọi thứ sau đó.</p>
         <ul style={grid}>
+          {onDecks && (
+            <li>
+              <button type="button" style={{ ...card, borderColor: "#7c3aed" }} aria-label="Bài học có sẵn" onClick={onDecks}>
+                <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4, width: THUMB_W, height: (THUMB_W * 9) / 16, borderRadius: 8, background: "#eee8fd", color: "#1f2937", fontSize: 14 }}>
+                  <strong style={{ fontSize: 16 }}>Cả bộ slide</strong>
+                  <span style={{ color: "#6b7280" }}>Chỉ cần nhập tên bài vẽ</span>
+                </span>
+                <span>Bài học có sẵn</span>
+              </button>
+            </li>
+          )}
           {previews.map(({ template, canvas }) => (
             <li key={template.id}>
               <button type="button" style={card} aria-label={`Chọn mẫu ${template.name}`} onClick={() => onPick({ kind: "FREE", canvas: template.build() })}>
