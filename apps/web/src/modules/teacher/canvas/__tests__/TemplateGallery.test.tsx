@@ -17,6 +17,16 @@ describe("TemplateGallery", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
+  it("the first card is “Bài học có sẵn” and opens the ready-made lessons", () => {
+    const onDecks = vi.fn(); const onPick = vi.fn();
+    render(<TemplateGallery onPick={onPick} onClose={() => {}} onDecks={onDecks} />);
+    const cards = screen.getByRole("dialog").querySelectorAll("ul > li > button");
+    expect(cards[0].getAttribute("aria-label")).toBe("Bài học có sẵn");
+    fireEvent.click(screen.getByRole("button", { name: "Bài học có sẵn" }));
+    expect(onDecks).toHaveBeenCalledTimes(1);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it("picking a template calls onPick once with a fresh canvas", () => {
     const onPick = vi.fn();
     render(<TemplateGallery onPick={onPick} onClose={() => {}} />);

@@ -12,7 +12,11 @@ import { teacherStatusMeta } from "../services/teacherStatus";
 import { dismissSvgDraftRequest, expireSvgDraftCooldown, startSvgDraftRequest, useSvgDraftCooldownUntil, useSvgDraftRequest } from "../services/svgDraftRequests";
 import { clearAiTaskStatusIfCurrent, scheduleAiTaskStatusSeen, svgTaskStatusKey, useAiTaskMark, type AiTaskKey } from "../services/aiTaskStatus";
 import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
-import { SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
+import { MAX_SLIDES, SlideRail, duplicateSlideContent } from "../canvas/SlideRail";
+import { LESSON_DECKS } from "../canvas/canvasDecks";
+import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
+import type { DeckPick } from "../canvas/DeckDialog";
+import "../canvas/canvas-editor.css";
 import { SlideCanvasEditor, type SlideCanvasPatch } from "../components/SlideCanvasEditor";
 import { useSlideHistory } from "../components/useSlideHistory";
 import { ADDABLE_BLOCKS, BLOCK_LABELS, LAYOUTS, LAYOUT_LABELS, MAX_BLOCKS, blockToText, cleanBlocks, isSlideLayout, newBlock, textToBlock, type SlideBlock, type SlideBlockType, type SlideLayout } from "../../../shared/slides/slideBlocks";
@@ -35,6 +39,7 @@ import {
 const CanvasSlideEditor = lazy(() => import("../canvas/CanvasSlideEditor").then((module) => ({ default: module.CanvasSlideEditor })));
 const CanvasSlideView = lazy(() => import("../canvas/CanvasSlideEditor").then((module) => ({ default: module.CanvasSlideView })));
 const TemplateGallery = lazy(() => import("../canvas/TemplateGallery").then((module) => ({ default: module.TemplateGallery })));
+const DeckDialog = lazy(() => import("../canvas/DeckDialog").then((module) => ({ default: module.DeckDialog })));
 const canvasLoading = <p className="tw-sub" role="status">Đang tải trình soạn slide…</p>;
 
 type SlideMediaPayload = Extract<PresentationOperation, { op: "SET_MEDIA" }>["media"];
@@ -46,6 +51,8 @@ type PlacementChoice = {
   sourcePresentation: LessonPresentation | null;
 };
 type PreviewMode = "head" | "ready";
+const OPS_LIMIT = "Một lần lưu tối đa 50 thao tác. Hãy lưu thay đổi theo từng phần.";
+const DECK_FULL = "Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.";
 const NEUTRAL_NOT_FOUND = "Không tìm thấy dữ liệu hoặc bạn không có quyền truy cập.";
 const subjectPattern = /^[\p{L}\p{N} -]{1,80}$/u;
 const occurrenceStateLabel: Record<Occurrence["state"], string> = {
@@ -375,6 +382,8 @@ export function TeacherSlidesPage() {
   const hasUnsavedEdits = operations.length > 0;
   const deckTooLarge = useMemo(() => hasUnsavedEdits && isDeckTooLarge(slides), [hasUnsavedEdits, slides]);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  /** The lesson-deck dialog, open with the deck card picked before it opened (if any). */
+  const [deckDialog, setDeckDialog] = useState<{ initialDeckId?: string } | null>(null);
   const canEditOnSlide = previewMode === "head" && slides.length > 0;
   const { undo, redo } = history;
   const selectedSlide = slides.find((slide) => slide.slide_id === selectedSlideId) ?? slides[0] ?? null;
@@ -926,7 +935,34 @@ export function TeacherSlidesPage() {
     });
   };
 
+  /**
+   * Puts a whole lesson deck in as ONE undo step: appended after the last slide, or in place of every slide.
+   * Refused, with nothing changed, when it would pass 100 slides, 50 operations in the next save, or 1 MiB.
+   */
+  const insertDeck = (pick: DeckPick) => {
+    setDeckDialog(null);
+    setGalleryOpen(false);
+    if (!presentation || pick.slides.length === 0) return;
+    const replace = pick.mode === "replace" && slides.length > 0;
+    const base = replace ? [] : slides;
+    if (base.length + pick.slides.length > MAX_SLIDES) { setNotice(null); setError(DECK_FULL); return; }
+    const added: DeckSlide[] = pick.slides.map((canvas, index) => ({
+      slide_id: `local-${createIdempotencyKey()}`, position: base.length + index + 1, title: deckSlideName(canvas), body_text: "",
+      media: null, media_state: null, layout: "FREE", blocks: [freshCanvas(canvas)],
+    }));
+    const next = [...base, ...added];
+    if (buildOperations(presentation.head.slides, next, mediaEdits).length > 50) { setNotice(null); setError(OPS_LIMIT); return; }
+    if (isDeckTooLarge(next)) { setNotice(null); setError(DECK_TOO_LARGE); return; }
+    setSlides(next);
+    setPlacementChoice(null);
+    setSelectedSlideId(added[0].slide_id);
+    if (previewMode === "ready") setPreviewMode("head");
+    setError(null);
+    setNotice(replace ? `Đã thay thế bài bằng ${added.length} slide. Bấm “Hoàn tác” để lấy lại các slide cũ.` : `Đã thêm ${added.length} slide`);
+  };
+
   const addSlide = (choice: TemplateChoice = { kind: "BLOCKS" }) => {
+    if (choice.kind === "DECK") { insertDeck(choice.pick); return; }
     setGalleryOpen(false);
     if (slides.length >= 100) return;
     const localId = `local-${createIdempotencyKey()}`;
@@ -1017,7 +1053,19 @@ export function TeacherSlidesPage() {
         </div>}
         {galleryOpen && createPortal(
           <Suspense fallback={<div className="cvs-gallery-loading" role="status">Đang tải mẫu slide…</div>}>
-            <TemplateGallery onPick={(choice) => addSlide(choice)} onClose={() => setGalleryOpen(false)} />
+            <TemplateGallery onPick={(choice) => addSlide(choice)} onClose={() => setGalleryOpen(false)} onDecks={() => { setGalleryOpen(false); setDeckDialog({}); }} />
+          </Suspense>,
+          document.body,
+        )}
+        {deckDialog && createPortal(
+          <Suspense fallback={<div className="cvs-gallery-loading" role="status">Đang tải bài học có sẵn…</div>}>
+            <DeckDialog
+              initialDeckId={deckDialog.initialDeckId}
+              canReplace={slides.length > 0}
+              slideCount={slides.length}
+              onPick={(pick) => addSlide({ kind: "DECK", pick })}
+              onClose={() => setDeckDialog(null)}
+            />
           </Suspense>,
           document.body,
         )}
@@ -1096,6 +1144,21 @@ export function TeacherSlidesPage() {
                     <p className="tw-sub">Slide chưa có nội dung.</p>
                   )}
                 </div>
+              ) : previewMode === "head" && !isPresenting ? (
+                <section className="dkd-empty" aria-label="Bắt đầu với bài học có sẵn">
+                  <h3>Bài chưa có slide</h3>
+                  <p>Chọn một bài học có sẵn, nhập tên bài vẽ là có cả bộ slide để sửa.</p>
+                  <ul>
+                    {LESSON_DECKS.map((item) => (
+                      <li key={item.id}>
+                        <button type="button" className="dkd-card" aria-label={`${item.name} · ${item.slideCount} slide`} disabled={busy} onClick={() => setDeckDialog({ initialDeckId: item.id })}>
+                          <span className="dkd-card__top"><strong>{item.name}</strong><span className="dkd-pill">{item.slideCount} slide</span></span>
+                          <span className="dkd-card__desc">{item.description}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ) : <p className="tw-sub">Chưa có slide để xem.</p>}
               {!isPresenting && previewSlide?.notes && <p className="tw-meta teacher-slide-notes"><strong>Ghi chú của bạn:</strong> {previewSlide.notes}</p>}
               <div className={`tp-slide-pager${isPresenting ? " tp-slide-presenter-pager" : ""}`} aria-hidden={isPresenting || undefined}>
@@ -1134,7 +1197,7 @@ export function TeacherSlidesPage() {
                 <p className="tw-meta">{mediaEdits[slide.slide_id] === null ? "Hình ảnh sẽ được gỡ khi lưu." : mediaEdits[slide.slide_id] ? "Có hình ảnh mới chờ lưu." : slide.media ? `Hình ảnh hiện tại · ${mediaKindLabel(slide.media.kind)}${slide.media.kind === "VIDEO_EMBED" ? ` · ${slide.media.provider}` : ` · ${slide.media.alt_text}`}` : "Chưa có hình minh họa."}</p>
               </div>;
             })()}
-            {operations.length > 50 && <p className="s2l-alert" role="status">Một lần lưu tối đa 50 thao tác. Hãy lưu thay đổi theo từng phần.</p>}
+            {operations.length > 50 && <p className="s2l-alert" role="status">{OPS_LIMIT}</p>}
           </div>
         </section>
         </div>

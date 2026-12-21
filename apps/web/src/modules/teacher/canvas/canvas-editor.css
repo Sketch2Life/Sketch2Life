@@ -86,3 +86,77 @@ html[data-portal] .cvs-bar__select,
 html[data-portal] .cvs-shell__title input,
 html[data-portal] .sce-picker input[type="text"],
 html[data-portal] .sce-picker input[type="url"] { color: #111827; background: #fff; }
+
+/* FEAT-120 Task 18: the "Bài học có sẵn" dialog and the empty-deck cards. Light surface in both portal themes. */
+.dkd-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(17, 24, 39, .55); }
+.dkd {
+  width: min(1040px, 100%); max-height: 90vh; overflow: auto; padding: 20px; border-radius: 12px;
+  background: #fff; color: #1f2937; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); outline: none; text-align: left;
+}
+.dkd__head h2 { margin: 0; font-size: 20px; color: #1f2937; }
+.dkd__head p { margin: 4px 0 16px; font-size: 14px; color: #6b7280; }
+.dkd__body { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .dkd__body { grid-template-columns: 1fr; } }
+.dkd__decks, .dkd-empty ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dkd-card {
+  display: grid; gap: 6px; width: 100%; min-height: 36px; padding: 12px; border: 1px solid #e5e7eb; border-radius: 12px;
+  background: #fff; color: #1f2937; font: inherit; text-align: left; cursor: pointer;
+}
+.dkd-card:hover:not(:disabled) { border-color: #6d28d9; background: #faf8ff; }
+.dkd-card[aria-pressed="true"] { border-color: #7c3aed; background: #eee8fd; box-shadow: inset 0 0 0 1px #7c3aed; }
+.dkd-card:disabled { opacity: .6; cursor: not-allowed; }
+.dkd-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+.dkd-card__desc { font-size: 13px; color: #6b7280; }
+.dkd-pill { flex: none; padding: 2px 10px; border-radius: 999px; background: #eee8fd; color: #6d28d9; font-size: 12px; font-weight: 600; }
+.dkd-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dkd-strip__tile {
+  display: flex; align-items: flex-start; aspect-ratio: 16 / 9; padding: 4px; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden;
+  font-size: 9px; line-height: 1.2; color: #1f2937;
+}
+.dkd-strip__tile > span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dkd__form { display: grid; gap: 14px; min-width: 0; }
+.dkd-field { display: grid; gap: 6px; }
+.dkd-label { font-size: 14px; font-weight: 600; color: #1f2937; }
+.dkd-hint { font-size: 13px; color: #6b7280; }
+.dkd-field input { height: 40px; padding: 0 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #1f2937; font: inherit; font-size: 16px; }
+.dkd-field input::placeholder { color: #9ca3af; }
+.dkd-fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.dkd-fieldset > legend { padding: 0; margin-bottom: 8px; }
+.dkd-swatches, .dkd-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.dkd-swatch { position: relative; display: inline-flex; width: 40px; height: 40px; cursor: pointer; }
+.dkd-swatch input, .dkd-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.dkd-swatch__dot { width: 36px; height: 36px; margin: 2px; border-radius: 999px; border: 3px solid; box-sizing: border-box; }
+.dkd-swatch input:checked + .dkd-swatch__dot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #7c3aed; }
+.dkd-mode {
+  position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid #e5e7eb; border-radius: 999px;
+  background: #fff; color: #1f2937; font-size: 14px; cursor: pointer;
+}
+.dkd-mode:has(input:checked) { border-color: #7c3aed; background: #eee8fd; color: #6d28d9; }
+.dkd-warn { margin: 0; padding: 8px 12px; border-radius: 8px; background: #fff7ed; color: #9a3412; font-size: 14px; }
+.dkd-preview { display: grid; gap: 6px; min-width: 0; }
+.dkd-preview__row { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 12px; background: #f4f5f7; }
+.dkd-preview__stage { display: block; border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; pointer-events: none; }
+.dkd__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dkd-btn { min-height: 36px; padding: 0 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #1f2937; font: inherit; font-size: 14px; cursor: pointer; }
+.dkd-btn:hover { background: #f4f5f7; }
+.dkd-btn--primary { border-color: #7c3aed; background: #7c3aed; color: #fff; font-weight: 600; }
+.dkd-btn--primary:hover { border-color: #6d28d9; background: #6d28d9; }
+.dkd-card:focus-visible, .dkd-btn:focus-visible, .dkd-field input:focus-visible,
+.dkd-swatch input:focus-visible + .dkd-swatch__dot, .dkd-mode:has(input:focus-visible) { outline: 2px solid #7c3aed; outline-offset: 2px; }
+.dkd-empty { display: grid; gap: 10px; width: 100%; padding: 16px; border-radius: 12px; background: #f4f5f7; color: #1f2937; text-align: left; }
+.dkd-empty h3 { margin: 0; font-size: 18px; color: #1f2937; }
+.dkd-empty p { margin: 0; font-size: 14px; color: #6b7280; }
+.dkd-empty ul { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* The portal's `color: inherit` on buttons and inputs (0,1,2) would turn these light controls white-on-white. */
+html[data-portal] .dkd-card,
+html[data-portal] .dkd-btn,
+html[data-portal] .dkd-mode { color: #1f2937; }
+html[data-portal] .dkd-card { background: #fff; }
+html[data-portal] .dkd-card[aria-pressed="true"] { background: #eee8fd; }
+html[data-portal] .dkd-btn { background: #fff; }
+html[data-portal] .dkd-btn:hover { background: #f4f5f7; }
+html[data-portal] .dkd-btn--primary { color: #fff; background: #7c3aed; }
+html[data-portal] .dkd-btn--primary:hover { background: #6d28d9; }
+html[data-portal] .dkd-mode:has(input:checked) { color: #6d28d9; }
+html[data-portal] .dkd-field input { color: #1f2937; background: #fff; }
