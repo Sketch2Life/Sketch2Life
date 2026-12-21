@@ -1,5 +1,6 @@
 import type { CanvasText } from "./canvasTypes";
-import { BUNDLED_FAMILIES } from "./canvasFontFaces";
+/** Families shipped with the editor (their CSS lives in canvasFontFaces.ts, imported only by the lazy canvas chunk). */
+export const BUNDLED_FAMILIES = ["Be Vietnam Pro", "Baloo 2"] as const;
 
 /** Shared by the Konva stage and the textarea overlay so edit and display wrap identically (phone: CanvasSlide.tsx). */
 export const CANVAS_LINE_HEIGHT = 1.25;
@@ -16,6 +17,8 @@ export const firstFamily = (stack: string): string => stack.split(",")[0].trim()
 
 /** Families the editor loads before redrawing (the bundled ones; serif stays a system face). */
 export const LOADED_FAMILIES: readonly string[] = BUNDLED_FAMILIES;
+/** Serif is a system stack; these are the faces we accept as Vietnamese-capable for it. */
+export const VIETNAMESE_SYSTEM_SERIFS = ["Noto Serif", "Georgia"] as const;
 
 export const TEXT_PRESETS = {
   heading: { font_size: 64, bold: true },
