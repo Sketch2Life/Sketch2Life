@@ -38,6 +38,15 @@ const PATHS = {
   position: <><rect x="3" y="3" width="18" height="18" rx="2" /><rect x="8" y="8" width="8" height="8" rx="1" /></>,
   replace: <><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" /></>,
   chevron: <path d="m6 9 6 6 6-6" />,
+  crop: <path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" />,
+  flip: <path d="M12 3v18M8 8l-5 8h5V8ZM16 8l5 8h-5V8Z" />,
+  radius: <path d="M4 20V12a8 8 0 0 1 8-8h8" />,
+  border: <><rect x="3" y="3" width="18" height="18" rx="2" strokeWidth={3} /><rect x="8" y="8" width="8" height="8" rx="1" /></>,
+  brush: <><rect x="3" y="3" width="14" height="6" rx="1" /><path d="M17 6h3v6h-9v3M9 15h4v6H9z" /></>,
+  list: <path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  spacing: <path d="M11 6h10M11 12h10M11 18h10M5 4v16M2 7l3-3 3 3M2 17l3 3 3-3" />,
+  effect: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16v5M16.5 18.5h5" />,
+  opacity: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18M12 8h7.5M12 12h9M12 16h7.5" /></>,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

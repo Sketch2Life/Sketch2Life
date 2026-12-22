@@ -15,16 +15,28 @@ type Drawing = { photoSource: (photoId: string) => Promise<Source>; tone: Tone; 
 /** Same number as the web editor's CANVAS_LINE_HEIGHT (apps/web canvasFonts.ts). */
 export const CANVAS_LINE_HEIGHT = 1.25;
 
+/** FEAT-121 options of a text; an option that is not set adds nothing to the style. */
+function textExtras(el: CanvasText, scale: number) {
+  const line = [el.underline ? 'underline' : null, el.strike ? 'line-through' : null].filter(Boolean).join(' ') as 'underline' | 'line-through' | 'underline line-through' | '';
+  return {
+    ...(line ? { textDecorationLine: line } : null),
+    ...(el.letter_spacing ? { letterSpacing: el.letter_spacing * scale } : null),
+    ...(el.effect === 'SHADOW' ? { textShadowColor: el.effect_color ?? '#000000', textShadowOffset: { width: 0, height: 4 * scale }, textShadowRadius: 8 * scale } : null),
+    ...(el.effect === 'HIGHLIGHT' ? { backgroundColor: el.effect_color ?? '#FEF08A' } : null),
+  };
+}
+
 function TextItem({ el, scale }: { el: CanvasText; scale: number }): React.JSX.Element {
   const fontSize = Math.max(1, el.font_size * scale);
   return (
     <Text
       allowFontScaling={false}
       style={{
-        fontSize, lineHeight: fontSize * CANVAS_LINE_HEIGHT, color: el.color, textAlign: el.align,
+        fontSize, lineHeight: fontSize * (el.line_height ?? CANVAS_LINE_HEIGHT), color: el.color, textAlign: el.align,
         fontWeight: el.bold ? '700' : '400', fontStyle: el.italic ? 'italic' : 'normal', fontFamily: canvasFontFamily(el.font, Platform.OS),
+        ...textExtras(el, scale),
       }}
-    >{el.text}</Text>
+    >{el.uppercase ? el.text.toLocaleUpperCase('vi') : el.text}</Text>
   );
 }
 
@@ -63,7 +75,9 @@ function ImageTile({ tone, text }: { tone: Tone; text: string }): React.JSX.Elem
   );
 }
 
-function GuidePhoto({ photoId, alt, photoSource, tone }: { photoId: string; alt: string; photoSource: Drawing['photoSource']; tone: Tone }): React.JSX.Element {
+type Crop = NonNullable<CanvasImage['crop']>;
+
+function GuidePhoto({ photoId, alt, photoSource, tone, crop }: { photoId: string; alt: string; photoSource: Drawing['photoSource']; tone: Tone; crop?: Crop }): React.JSX.Element {
   const [source, setSource] = useState<Source | null>(null);
   const [failed, setFailed] = useState(false);
   const load = useRef(photoSource);
@@ -75,12 +89,28 @@ function GuidePhoto({ photoId, alt, photoSource, tone }: { photoId: string; alt:
     return () => { live = false; };
   }, [photoId]);
   if (!source) return <ImageTile tone={tone} text={failed ? 'Chưa tải được ảnh' : 'Đang tải ảnh…'} />;
-  return <Image source={source} style={styles.fill} resizeMode="contain" accessibilityLabel={alt} accessible={alt.length > 0} />;
+  if (!crop) return <Image source={source} style={styles.fill} resizeMode="contain" accessibilityLabel={alt} accessible={alt.length > 0} />;
+  // The box shows the cropped part: the whole picture is drawn larger and shifted, and the box clips it.
+  const whole = {
+    position: 'absolute' as const, width: `${100 / crop.w}%` as const, height: `${100 / crop.h}%` as const,
+    left: `${(-100 * crop.x) / crop.w}%` as const, top: `${(-100 * crop.y) / crop.h}%` as const,
+  };
+  return <View style={[styles.fill, styles.cropBox]}><Image source={source} style={whole} resizeMode="stretch" accessibilityLabel={alt} accessible={alt.length > 0} /></View>;
 }
 
-function ImageItem({ el, draw }: { el: CanvasImage; draw: Drawing }): React.JSX.Element {
-  if (typeof el.photo_id === 'string') return <GuidePhoto photoId={el.photo_id} alt={el.alt_text ?? ''} photoSource={draw.photoSource} tone={draw.tone} />;
-  return <ImageTile tone={draw.tone} text="Ảnh của giáo viên" />;
+function ImageItem({ el, draw, scale }: { el: CanvasImage; draw: Drawing; scale: number }): React.JSX.Element {
+  const body = typeof el.photo_id === 'string'
+    ? <GuidePhoto photoId={el.photo_id} alt={el.alt_text ?? ''} photoSource={draw.photoSource} tone={draw.tone} crop={el.crop} />
+    : <ImageTile tone={draw.tone} text="Ảnh của giáo viên" />;
+  const border = el.stroke && el.stroke !== 'none' ? (el.stroke_width ?? 0) * scale : 0;
+  if (!el.flip_x && !el.flip_y && !el.radius && !border) return body;
+  // Only the picture is mirrored; the placeholder tile keeps its words readable.
+  const flip = typeof el.photo_id === 'string' && (el.flip_x || el.flip_y) ? [{ scaleX: el.flip_x ? -1 : 1 }, { scaleY: el.flip_y ? -1 : 1 }] : undefined;
+  return (
+    <View testID={`canvas-picture-${el.id}`} style={[styles.fill, styles.cropBox, el.radius ? { borderRadius: el.radius * scale } : null, border ? { borderWidth: border, borderColor: el.stroke } : null]}>
+      <View style={[styles.fill, flip ? { transform: flip } : null]}>{body}</View>
+    </View>
+  );
 }
 
 function VideoItem({ el, tone }: { el: CanvasVideo; tone: Tone }): React.JSX.Element {
@@ -110,12 +140,15 @@ function WidgetItem({ el, scale, draw }: { el: CanvasWidget; scale: number; draw
 function Item({ el, fit, draw }: { el: CanvasElement; fit: Fit; draw: Drawing }): React.JSX.Element {
   const frame = elementFrame(el, fit);
   // React Native turns a view about its centre, as the web does for the box of an element.
-  const style = [{ position: 'absolute' as const, ...frame, overflow: 'hidden' as const }, el.rotation !== 0 && { transform: [{ rotate: `${el.rotation}deg` }] }];
+  const style = [
+    { position: 'absolute' as const, ...frame, overflow: 'hidden' as const, ...(el.opacity === undefined ? null : { opacity: el.opacity }) },
+    el.rotation !== 0 && { transform: [{ rotate: `${el.rotation}deg` }] },
+  ];
   let body: React.ReactNode;
   switch (el.type) {
     case 'TEXT': body = <TextItem el={el} scale={fit.scale} />; break;
     case 'SHAPE': body = <ShapeItem el={el} width={frame.width} height={frame.height} />; break;
-    case 'IMAGE': body = <ImageItem el={el} draw={draw} />; break;
+    case 'IMAGE': body = <ImageItem el={el} draw={draw} scale={fit.scale} />; break;
     case 'VIDEO': body = <VideoItem el={el} tone={draw.tone} />; break;
     default: body = <WidgetItem el={el} scale={fit.scale} draw={draw} />;
   }
@@ -180,6 +213,7 @@ const styles = StyleSheet.create({
   visible: { overflow: 'visible' },
   clip: { flex: 1, overflow: 'hidden' },
   fill: { width: '100%', height: '100%' },
+  cropBox: { overflow: 'hidden' },
   tile: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.s, padding: 6, gap: 4 },
   tileText: { fontSize: textSize.small, fontWeight: '700', textAlign: 'center' },
   playIcon: { width: 28, height: 28, borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },

@@ -48,3 +48,4 @@ export const RegularPolygon = node("RegularPolygon");
 export const Text = node("Text");
 export const Image = node("Image");
 export const Transformer = node("Transformer");
+export const Shape = node("Shape");

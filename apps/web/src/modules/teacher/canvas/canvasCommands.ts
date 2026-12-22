@@ -5,12 +5,15 @@
  */
 import {
   alignElements, arrangeElements, centerOnPage, copyElements, distributeElements, moveElementsBy, pasteElements,
-  pruneSelection, removeElements, type AlignMode, type ArrangeMove,
+  overlayNotice, pruneSelection, removeElements, type AlignMode, type ArrangeMove,
 } from "./canvasModel";
-import { copyToClipboard, notePasted, readClipboard } from "./canvasEditorMemory";
-import { CANVAS_FULL_NOTICE, PASTE_NEEDS_FREE_NOTICE, type CanvasBlock, type CanvasElement } from "./canvasTypes";
+import { ELEMENT_CLIPBOARD_MESSAGES } from "./elementClipboard";
+import { libraryBounds } from "./dropMath";
+import type { StagePoint } from "./panel/panelItems";
+import { clipboardRefusal, copyElementStyle, copyToClipboard, notePasted, readClipboard, readElementStyle } from "./canvasEditorMemory";
+import { CANVAS_FULL_NOTICE, MAX_ELEMENTS, PASTE_NEEDS_FREE_NOTICE, type CanvasBlock, type CanvasElement } from "./canvasTypes";
 
-const DUPLICATE_OFFSET = 24;
+const DUPLICATE_OFFSET = 20;
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
 
 export interface CommandContext {
@@ -25,6 +28,7 @@ export interface CommandContext {
   lock?: (ids: string[], locked: boolean) => void;
   /** The slide being edited: a paste on another slide starts again at the first offset. */
   slideKey?: string;
+  occurrenceId?: string;
 }
 
 export type CanvasCommands = ReturnType<typeof canvasCommands>;
@@ -59,6 +63,17 @@ export function canvasCommands(ctx: CommandContext) {
     }
   };
 
+  const copySelection = (cut = false) => {
+    if (!has) return false;
+    try {
+      copyToClipboard(copyElements(canvas.elements, selection), { cut, source: ctx.slideKey, occurrenceId: ctx.occurrenceId });
+      return true;
+    } catch {
+      ctx.notice?.(ELEMENT_CLIPBOARD_MESSAGES.TOO_LARGE);
+      return false;
+    }
+  };
+
   return {
     selection,
     movable,
@@ -70,29 +85,81 @@ export function canvasCommands(ctx: CommandContext) {
       commit(removeElements(canvas.elements, selection));
       ctx.select([]);
     },
-    copy: () => { if (has) copyToClipboard(copyElements(canvas.elements, selection), { source: ctx.slideKey }); },
+    copy: () => { copySelection(); },
     cut: () => {
-      if (!has) return;
-      copyToClipboard(copyElements(canvas.elements, selection), { cut: true, source: ctx.slideKey });
+      if (!copySelection(true)) return;
       commit(removeElements(canvas.elements, selection));
       ctx.select([]);
     },
-    paste: () => {
-      const clip = readClipboard(ctx.slideKey);
-      if (!clip || clip.elements.length === 0) return;
+    paste: (at?: StagePoint) => {
       if (ctx.canPaste === false) { ctx.notice?.(PASTE_NEEDS_FREE_NOTICE); return; }
-      if (addCopies(clip.elements, clip.offset)) notePasted(ctx.slideKey);
+      const clip = readClipboard(ctx.slideKey, ctx.occurrenceId);
+      if (!clip) {
+        const refusal = clipboardRefusal(ctx.slideKey, ctx.occurrenceId);
+        if (refusal && refusal !== "EMPTY") ctx.notice?.(ELEMENT_CLIPBOARD_MESSAGES[refusal]);
+        return;
+      }
+      const bounds = at ? libraryBounds(clip.elements) : null;
+      const pasted = at && bounds ? clip.elements.map((element) => ({
+        ...element, x: element.x + at.x - bounds.x - bounds.w / 2, y: element.y + at.y - bounds.y - bounds.h / 2,
+      })) : clip.elements;
+      if (addCopies(pasted, bounds ? 0 : clip.offset) && !bounds) notePasted(ctx.slideKey, ctx.occurrenceId);
     },
-    duplicate: () => { if (has) addCopies(copyElements(canvas.elements, selection), DUPLICATE_OFFSET); },
+    copyStyle: () => {
+      const element = canvas.elements.find(({ id }) => id === selection[0]);
+      if (element && (element.type === "TEXT" || element.type === "SHAPE" || element.type === "IMAGE")) {
+        copyElementStyle(element);
+        ctx.notice?.("Đã sao chép kiểu.");
+      } else ctx.notice?.("Chọn chữ, hình hoặc ảnh để sao chép kiểu.");
+    },
+    pasteStyle: () => {
+      const style = readElementStyle();
+      if (!style) { ctx.notice?.("Chưa có kiểu được sao chép."); return; }
+      const selected = new Set(movable);
+      let applied = false;
+      const next = canvas.elements.map((element) => {
+        if (!selected.has(element.id) || element.type !== style.type) return element;
+        if (element.type === "TEXT" && style.type === "TEXT") {
+          applied = true;
+          return { ...element, ...style };
+        }
+        if (element.type === "SHAPE" && style.type === "SHAPE") {
+          applied = true;
+          return { ...element, ...style };
+        }
+        if (element.type === "IMAGE" && style.type === "IMAGE") {
+          applied = true;
+          return { ...element, ...style };
+        }
+        return element;
+      });
+      if (applied) commit(next);
+      else ctx.notice?.("Chọn phần tử cùng loại và mở khóa để dán kiểu.");
+    },
+    duplicate: () => {
+      if (!has) return;
+      const copies = copyElements(canvas.elements, selection);
+      // Repeat memory: while every copy would sit exactly on an element that is already there, step a further +20.
+      const stacked = (offset: number) => copies.every((copy) => canvas.elements.some((element) => element.type === copy.type &&
+        element.x === Math.round(copy.x + offset) && element.y === Math.round(copy.y + offset) && element.w === copy.w && element.h === copy.h));
+      let offset = DUPLICATE_OFFSET;
+      while (offset < DUPLICATE_OFFSET * MAX_ELEMENTS && stacked(offset)) offset += DUPLICATE_OFFSET;
+      addCopies(copies, offset);
+    },
     nudge: (dx: number, dy: number) => {
       if (movable.length === 0) return;
       commit(moveElementsBy(canvas.elements, movable, dx, dy), `nudge:${[...movable].sort().join(",")}`);
     },
-    arrange: (move: ArrangeMove) => { if (has) commit(arrangeElements(canvas.elements, selection, move)); },
+    arrange: (move: ArrangeMove) => {
+      if (!has) return;
+      commit(arrangeElements(canvas.elements, selection, move));
+      const unseen = overlayNotice(canvas.elements, selection, move);
+      if (unseen) ctx.notice?.(unseen);
+    },
     /** One element: to the page. Several: to the selection's bounds. */
-    align: (mode: AlignMode) => {
+    align: (mode: AlignMode, target: "page" | "selection" = selection.length > 1 ? "selection" : "page") => {
       if (movable.length === 0) return;
-      commit(keepLocked(alignElements(canvas.elements, selection, mode, selection.length > 1 ? "selection" : "page")));
+      commit(keepLocked(alignElements(canvas.elements, selection, mode, target)));
     },
     distribute: (axis: "x" | "y") => { if (movable.length > 0) commit(keepLocked(distributeElements(canvas.elements, selection, axis))); },
     centerOnPage: () => { if (movable.length > 0) commit(centerOnPage(canvas.elements, movable)); },

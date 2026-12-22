@@ -93,6 +93,50 @@ button.sb-q { cursor: pointer; }
 @media (max-width: 640px) { .sb-draw { grid-template-columns: minmax(0, 1fr); } }
 .sb .sb-draw svg { width: 100%; max-width: 52vh; justify-self: center; aspect-ratio: 1; border-radius: 18px; background-color: #fffdf8; background-image: linear-gradient(#dfe6f3 1px, transparent 1px), linear-gradient(90deg, #dfe6f3 1px, transparent 1px); background-size: 10% 10%; box-shadow: 0 0.35em 1.2em color-mix(in srgb, #000 22%, transparent), 0 0 0 0.18em color-mix(in srgb, var(--sb-accent) 55%, transparent); }
 .sb .sb-draw-side { display: grid; gap: 0.7em; }
+/* A widget on a canvas is its own light card, whatever the page around it is (dark slideshow, dark app theme): one
+   opaque background over the whole box, dark words on it. */
+.sb.sb--widget { --sb-accent: #6b3fb5; --sb-muted: #4b5563; --sb-line: #c9ced8; color: #1f2937; color-scheme: light; background: #fffdf8; }
+.sb.sb--widget[class*="sb--draw-"] { --sb-accent: #2558b0; }
+/* A portal theme colours paragraphs, buttons and list words itself (the dark slideshow did it pale on pale): inside a
+   widget every word takes a colour chosen here, at least 4.5:1 on what is behind it, in every state. */
+html .sb.sb--widget.sb--widget * { color: inherit; }
+html .sb.sb--widget.sb--widget :is(.sb-hint, .sb-muted, .sb-vlist dd) { color: #4b5563; }
+html .sb.sb--widget.sb--widget :is(.sb-q-hint, .sb-answer b, .sb-step-count, .sb-zoom-btn:hover) { color: var(--sb-accent); }
+html .sb.sb--widget.sb--widget :is(.sb-play, li[data-open] .sb-q-hint, .sb-step-nav button:last-child) { color: #fff; }
+html .sb.sb--widget.sb--widget .sb-draw button:disabled:disabled { opacity: 1; color: #4b5563; border-color: #d1d5db; background: #f3f4f6; }
+/* The enlarged drawing: a dark screen of its own, outside the widget. */
+html .sb-zoom.sb-zoom :is(p, button, span) { color: #fbf7ff; }
+html .sb-zoom.sb-zoom button:disabled { opacity: 1; color: #b9b1ca; }
+/* A clip is shown whole, whatever shape the box is. */
+.sb.sb--widget .sb-clip-block { height: 100%; align-content: center; grid-template-rows: minmax(0, 1fr) auto; }
+.sb.sb--widget.sb--widget .sb-clip-block video { width: 100%; height: 100%; min-height: 0; max-height: none; object-fit: contain; border-radius: 0; box-shadow: none; }
+.sb.sb--widget .sb-play { justify-self: center; align-self: center; }
+/* A drawing widget on a canvas: the picture is sized from the widget's own box, never from the screen. The class is
+   doubled to win over the full-page and slideshow rules above, which are measured from the window or the slide. */
+/* The padding keeps the ring round the picture inside the widget. */
+.sb.sb--widget .sb-draw { box-sizing: border-box; padding: 0.3em; height: 100%; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); container-type: size; }
+.sb.sb--widget.sb--widget .sb-draw svg { width: min(100cqh - 0.6em, (100cqw - 1.6em) * 1.1 / 2.1); max-width: 100%; }
+.sb.sb--widget .sb-draw-side { min-width: 0; min-height: 0; max-height: 100%; overflow: hidden; gap: 0.5em; align-content: center; }
+.sb.sb--widget .sb-ref { display: none; }
+.sb.sb--widget .sb-step-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* Tall box: the picture on top, the controls under it. */
+.sb.sb--widget.sb--draw-tall .sb-draw, .sb.sb--widget.sb--draw-small .sb-draw { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 0.3em; justify-items: center; }
+.sb.sb--widget.sb--draw-tall .sb-draw svg { width: min(100cqw - 0.6em, 100cqh - 14em); }
+.sb.sb--widget.sb--draw-tall .sb-draw-side { width: 100%; justify-items: center; text-align: center; }
+.sb.sb--widget.sb--draw-tall .sb-step-text { -webkit-line-clamp: 2; }
+/* Small box: the picture and "‹ Bước n/m ›". */
+.sb.sb--widget.sb--draw-small .sb-draw svg { width: min(100cqw - 0.6em, 100cqh - 70px); }
+.sb.sb--widget .sb-draw-mini { display: flex; align-items: center; gap: 0.6em; font-weight: 800; }
+/* 60 slide units: still 44 px or more when a 1280-wide slide is shown a quarter smaller. */
+.sb.sb--widget .sb-draw-mini button { width: 60px; height: 60px; flex: none; font-size: 32px; line-height: 1; padding: 0; border: 1.5px solid var(--sb-line); border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.sb.sb--widget .sb-draw-mini button:disabled { cursor: default; }
+.sb.sb--widget .sb-draw-mini button { display: grid; place-items: center; }
+.sb.sb--widget .sb-chev { width: 20px; height: 20px; border-left: 6px solid currentColor; border-bottom: 6px solid currentColor; }
+.sb.sb--widget .sb-chev[data-dir="left"] { transform: translateX(4px) rotate(45deg); }
+.sb.sb--widget .sb-chev[data-dir="right"] { transform: translateX(-4px) rotate(-135deg); }
+/* Questions and new words: the text shrinks to fit (see WidgetLayer), then the box scrolls; nothing is out of reach. */
+.sb.sb--widget.sb--list { scrollbar-width: auto; scrollbar-color: #7b8094 #eceef4; }
+.sb.sb--widget.sb--list > * { flex-shrink: 0; }
 .sb .sb-step-count { margin: 0; font-size: 0.8em; font-weight: 800; color: var(--sb-accent); }
 .sb .sb-step-dots { display: flex; flex-wrap: wrap; gap: 0.3em; margin: 0; padding: 0; list-style: none; }
 .sb .sb-step-dots li { width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--sb-line); }
@@ -143,7 +187,7 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp
 .sb-zoom-nav { display: flex; justify-content: center; }
 .sb-zoom button { border: 1.5px solid rgb(255 255 255 / 30%); background: transparent; color: inherit; border-radius: 999px; padding: 0.5em 1.4em; cursor: pointer; font: inherit; font-weight: 700; }
 .sb-zoom .sb-step-nav { display: flex; gap: 12px; }
-.sb-zoom .sb-step-nav button:last-child { background: #3b7de0; border-color: #3b7de0; }
+.sb-zoom .sb-step-nav button:last-child { background: #2558b0; border-color: #3b7de0; }
 .sb-zoom button:disabled { opacity: 0.35; cursor: default; }
 .sb .sb-draw-tools { display: flex; flex-wrap: wrap; gap: 0.5em; }
 .sb .sb-ref { width: min(100%, 11em); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; box-shadow: 0 0 0 0.16em color-mix(in srgb, var(--sb-accent) 55%, transparent); }

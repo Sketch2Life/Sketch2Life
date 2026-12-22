@@ -14,6 +14,23 @@ function setup(over: Partial<Parameters<typeof useCanvasKeys>[0]> = {}) {
 }
 
 describe("useCanvasKeys", () => {
+  it("copies and pastes style, locks, and handles shifted layer shortcuts", () => {
+    const onCopyStyle = vi.fn();
+    const onPasteStyle = vi.fn();
+    const onToggleLock = vi.fn();
+    const { handlers, press } = setup({ onCopyStyle, onPasteStyle, onToggleLock });
+    press("c", { ctrlKey: true, altKey: true });
+    press("v", { ctrlKey: true, altKey: true });
+    press("l", { ctrlKey: true });
+    press("}", { ctrlKey: true, shiftKey: true, code: "BracketRight" });
+    expect(onCopyStyle).toHaveBeenCalledTimes(1);
+    expect(onPasteStyle).toHaveBeenCalledTimes(1);
+    expect(onToggleLock).toHaveBeenCalledTimes(1);
+    expect(handlers.onReorder).toHaveBeenCalledWith("FRONT");
+    press("l", { ctrlKey: true }, document.createElement("input"));
+    expect(onToggleLock).toHaveBeenCalledTimes(1);
+  });
+
   it("Delete and Backspace remove", () => {
     const { handlers, press } = setup();
     press("Delete"); press("Backspace");

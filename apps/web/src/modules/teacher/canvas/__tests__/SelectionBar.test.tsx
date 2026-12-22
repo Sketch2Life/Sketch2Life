@@ -39,12 +39,12 @@ describe("SelectionBar", () => {
     expect(screen.getByLabelText("Tăng cỡ chữ")).toBeTruthy();
     expect(screen.getByLabelText("Đậm")).toBeTruthy();
     expect(screen.getByLabelText("Chọn phông chữ")).toBeTruthy();
-    expect(screen.queryByLabelText("Độ dày viền")).toBeNull();
+    expect(screen.queryByLabelText("Viền")).toBeNull();
   });
 
   it("shows shape controls and no text controls for SHAPE", () => {
     setup(shape);
-    expect(screen.getByLabelText("Độ dày viền")).toBeTruthy();
+    expect(screen.getByLabelText("Viền")).toBeTruthy();
     expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
   });
 
@@ -53,7 +53,7 @@ describe("SelectionBar", () => {
     expect(screen.getByRole("button", { name: "Thay ảnh" })).toBeTruthy();
     expect(screen.getByLabelText("Lên lớp trên")).toBeTruthy();
     expect(screen.queryByLabelText("Tăng cỡ chữ")).toBeNull();
-    expect(screen.queryByLabelText("Độ dày viền")).toBeNull();
+    expect(screen.queryByLabelText("Màu nền")).toBeNull();
   });
 
   it("size + adds 2, size - subtracts 2, and never leaves 8..200", () => {
@@ -110,14 +110,14 @@ describe("SelectionBar", () => {
     expect(h.onPatch).toHaveBeenLastCalledWith({ font_size: 20 });
   });
 
-  it("only buttons and swatches keep focus on mousedown; inputs and select do not", () => {
+  it("only buttons and swatches keep focus on mousedown; inputs do not", () => {
     setup(text);
     openColours("Màu chữ");
     const prevented = (el: Element) => !fireEvent.mouseDown(el);
     expect(prevented(screen.getByLabelText("Đậm"))).toBe(true);
     expect(prevented(screen.getAllByLabelText(/^Màu chữ /)[0])).toBe(true);
     expect(prevented(screen.getByLabelText("Cỡ chữ"))).toBe(false);
-    expect(prevented(screen.getByLabelText("Chọn phông chữ"))).toBe(false);
+    expect(prevented(screen.getByLabelText("Chọn phông chữ"))).toBe(true);
     expect(prevented(screen.getByLabelText("Chọn màu chữ khác"))).toBe(false);
   });
 
@@ -139,7 +139,7 @@ describe("SelectionBar", () => {
     const h = setup(text);
     openColours("Màu chữ");
     const swatches = screen.getAllByLabelText(/^Màu chữ /);
-    expect(swatches.length).toBe(8);
+    expect(swatches.length).toBe(24);
     fireEvent.click(swatches[0]);
     expect(h.onPatch).toHaveBeenLastCalledWith({ color: expect.stringMatching(/^#[0-9A-F]{6}$/) });
     fireEvent.change(screen.getByLabelText("Chọn màu chữ khác"), { target: { value: "#12ab9f" } });
@@ -152,14 +152,11 @@ describe("SelectionBar", () => {
     expect(h.onPatch).toHaveBeenLastCalledWith({ bold: true });
     fireEvent.click(screen.getByLabelText("Nghiêng"));
     expect(h.onPatch).toHaveBeenLastCalledWith({ italic: true });
-    fireEvent.click(screen.getByLabelText("Căn giữa"));
+    fireEvent.click(screen.getByLabelText("Đổi căn lề"));
     expect(h.onPatch).toHaveBeenLastCalledWith({ align: "center" });
-    fireEvent.click(screen.getByLabelText("Căn phải"));
-    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "right" });
-    fireEvent.click(screen.getByLabelText("Căn trái"));
-    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "left" });
-    fireEvent.change(screen.getByLabelText("Chọn phông chữ"), { target: { value: "SERIF" } });
-    expect(h.onPatch).toHaveBeenLastCalledWith({ font: "SERIF" });
+    fireEvent.click(screen.getByLabelText("Chọn phông chữ"));
+    fireEvent.click(screen.getByRole("option", { name: "Lora" }));
+    expect(h.onPatch).toHaveBeenLastCalledWith({ font_family: "LORA", font: "SERIF" });
   });
 
   it("shape fill, stroke and stroke width patch fields; width is clamped, NaN ignored", () => {
@@ -169,15 +166,15 @@ describe("SelectionBar", () => {
     expect(h.onPatch).toHaveBeenLastCalledWith({ fill: expect.stringMatching(/^#[0-9A-F]{6}$/) });
     fireEvent.click(screen.getByLabelText("Không có màu nền"));
     expect(h.onPatch).toHaveBeenLastCalledWith({ fill: "none" });
-    openColours("Màu viền");
+    openColours("Viền");
     fireEvent.click(screen.getAllByLabelText(/^Màu viền /)[0]);
-    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: expect.stringMatching(/^#[0-9A-F]{6}$/) });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: expect.stringMatching(/^#[0-9A-F]{6}$/), stroke_width: 4 });
     fireEvent.click(screen.getByLabelText("Không có viền"));
-    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: "none" });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: "none", stroke_width: 0 });
     const w = screen.getByLabelText("Độ dày viền");
     fireEvent.change(w, { target: { value: "99" } });
     fireEvent.blur(w);
-    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke_width: 24 });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ stroke: "#1F2937", stroke_width: 24 });
     h.onPatch.mockClear();
     fireEvent.change(w, { target: { value: "x" } });
     fireEvent.blur(w);
@@ -219,7 +216,7 @@ describe("MultiSelectionBar", () => {
 
   it("two elements: count, align to the selection, no distribute", () => {
     const h = handlers();
-    render(<MultiSelectionBar count={2} locked={false} {...h} />);
+    render(<MultiSelectionBar count={2} {...h} />);
     expect(screen.getByRole("toolbar", { name: "Chỉnh 2 phần tử đang chọn" })).toBeTruthy();
     const group = screen.getByRole("group", { name: "Căn theo vùng chọn" });
     expect(group.querySelectorAll("button")).toHaveLength(6);
@@ -235,7 +232,7 @@ describe("MultiSelectionBar", () => {
 
   it("three or more elements can be distributed", () => {
     const h = handlers();
-    render(<MultiSelectionBar count={3} locked {...h} />);
+    render(<MultiSelectionBar count={3} {...h} />);
     fireEvent.click(screen.getByRole("button", { name: "Giãn đều ngang" }));
     fireEvent.click(screen.getByRole("button", { name: "Giãn đều dọc" }));
     expect(h.onDistribute).toHaveBeenNthCalledWith(1, "x");
@@ -255,7 +252,7 @@ describe("Contextual bar (Task 21)", () => {
   it("TEXT: font, size, colour, B I, align and arrange only", () => {
     setup(text);
     const bar = screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" });
-    for (const name of ["Chọn phông chữ", "Giảm cỡ chữ", "Cỡ chữ", "Tăng cỡ chữ", "Màu chữ", "Đậm", "Nghiêng", "Căn trái", "Căn giữa", "Căn phải", "Lên lớp trên", "Xuống lớp dưới"]) {
+    for (const name of ["Chọn phông chữ", "Giảm cỡ chữ", "Cỡ chữ", "Tăng cỡ chữ", "Màu chữ", "Đậm", "Nghiêng", "Gạch dưới", "Gạch ngang", "Đổi căn lề", "Lên lớp trên", "Xuống lớp dưới"]) {
       expect(screen.getByLabelText(name)).toBeTruthy();
     }
     expect(screen.queryByRole("button", { name: "Màu nền" })).toBeNull();
@@ -263,13 +260,12 @@ describe("Contextual bar (Task 21)", () => {
     expectNamedTargets(bar);
   });
 
-  it("SHAPE: fill, border, border width, corner radius for a rectangle, and arrange", () => {
+  it("SHAPE: fill, border, corner radius for a rectangle, and arrange", () => {
     const h = setup(shape);
-    for (const name of ["Màu nền", "Màu viền", "Độ dày viền", "Bo góc", "Lên lớp trên"]) expect(screen.getByLabelText(name)).toBeTruthy();
-    const r = screen.getByLabelText("Bo góc");
-    fireEvent.change(r, { target: { value: "24" } });
-    fireEvent.blur(r);
-    expect(h.onPatch).toHaveBeenLastCalledWith({ radius: 24 });
+    for (const name of ["Màu nền", "Viền", "Bo góc", "Lên lớp trên"]) expect(screen.getByLabelText(name)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Bo góc" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Bo góc" }), { target: { value: "24" } });
+    expect(h.onPatch).toHaveBeenLastCalledWith({ radius: 24 }, "radius:s");
     expect(screen.queryByLabelText("Chọn phông chữ")).toBeNull();
     cleanup();
     setup({ ...shape, shape: "ELLIPSE" });
@@ -308,7 +304,9 @@ describe("Contextual bar (Task 21)", () => {
     const bar = screen.getByRole("toolbar", { name: "Thao tác nhanh" });
     fireEvent.click(screen.getByRole("button", { name: "Nhân đôi" }));
     const lock = screen.getByRole("button", { name: "Khóa" });
-    expect(lock.getAttribute("title")).toBe("Khóa trong lần chỉnh sửa này");
+    fireEvent.focus(lock);
+    expect(screen.getByRole("tooltip").textContent).toBe("Khóa trong lần chỉnh sửa này (Ctrl+L)");
+    fireEvent.blur(lock);
     fireEvent.click(lock);
     fireEvent.click(screen.getByRole("button", { name: "Xóa" }));
     expect(h.onDuplicate).toHaveBeenCalledTimes(1);
@@ -322,40 +320,35 @@ describe("Contextual bar (Task 21)", () => {
 });
 
 describe("Contextual bar density (Task 21 fix)", () => {
-  it("barDensity: full when wide or unmeasured, compact in the middle, tight below 660", () => {
+  it("barDensity: full for a column from 960 or unmeasured, compact from 520, min below", () => {
     expect(barDensity(0)).toBe("full");
-    expect(barDensity(900)).toBe("full");
-    expect(barDensity(700)).toBe("compact");
-    expect(barDensity(568)).toBe("tight");
+    expect(barDensity(1400)).toBe("full");
+    expect(barDensity(900)).toBe("compact");
+    expect(barDensity(500)).toBe("min");
   });
 
-  it("tight TEXT bar: text alignment and layers move into Vị trí, which still offers align to the page", () => {
+  it("min TEXT bar: layers move into Vị trí, which still offers align to the page; alignment stays in the bar", () => {
     const h = { onPatch: vi.fn(), onReorder: vi.fn(), onAlign: vi.fn() };
-    render(<SelectionBar element={text} density="tight" {...h} />);
-    const bar = screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" });
-    expect(bar.className).toContain("cvs-bar--tight");
-    expect(screen.queryByLabelText("Căn giữa")).toBeNull();
+    render(<SelectionBar element={text} density="min" {...h} />);
     expect(screen.queryByLabelText("Lên lớp trên")).toBeNull();
     for (const name of ["Chọn phông chữ", "Tăng cỡ chữ", "Màu chữ", "Đậm", "Nghiêng"]) expect(screen.getByLabelText(name)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vị trí trên trang" }));
-    fireEvent.click(screen.getByRole("button", { name: "Căn giữa" }));
-    expect(h.onPatch).toHaveBeenLastCalledWith({ align: "center" });
     fireEvent.click(screen.getByRole("button", { name: "Xuống lớp dưới" }));
     expect(h.onReorder).toHaveBeenLastCalledWith("BACKWARD");
     fireEvent.click(screen.getByRole("button", { name: "Căn mép phải" }));
     expect(h.onAlign).toHaveBeenLastCalledWith("right");
   });
 
-  it("tight bar of a locked element keeps layers reachable but offers no align to the page", () => {
-    render(<SelectionBar element={shape} density="tight" onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} locked />);
+  it("min bar of a locked element keeps layers reachable but offers no align to the page", () => {
+    render(<SelectionBar element={shape} density="min" onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} locked />);
     fireEvent.click(screen.getByRole("button", { name: "Vị trí trên trang" }));
     expect(screen.getByRole("button", { name: "Lên lớp trên" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Căn theo trang" })).toBeNull();
   });
 
-  it("tight multi bar keeps alignment inline and puts the four layer moves behind Thứ tự lớp", () => {
+  it("min multi bar keeps alignment inline and puts the four layer moves behind Thứ tự lớp", () => {
     const h = { onAlign: vi.fn(), onDistribute: vi.fn(), onArrange: vi.fn() };
-    render(<MultiSelectionBar count={3} density="tight" {...h} />);
+    render(<MultiSelectionBar count={3} density="min" {...h} />);
     expect(screen.getByRole("button", { name: "Căn mép trái" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Lên trên cùng" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Thứ tự lớp" }));
@@ -365,8 +358,7 @@ describe("Contextual bar density (Task 21 fix)", () => {
 
   it("compact bar keeps every control inline and only marks the bar so labels can hide", () => {
     render(<SelectionBar element={text} density="compact" onPatch={vi.fn()} onReorder={vi.fn()} onAlign={vi.fn()} />);
-    expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" }).className).toContain("cvs-bar--compact");
-    expect(screen.getByLabelText("Căn giữa")).toBeTruthy();
+    expect(screen.getByLabelText("Đổi căn lề")).toBeTruthy();
     expect(screen.getByLabelText("Lên lớp trên")).toBeTruthy();
   });
 

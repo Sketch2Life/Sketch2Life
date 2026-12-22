@@ -301,3 +301,72 @@ def test_get_image_serves_a_referenced_upload_and_matches_both_shapes(monkeypatc
     values = list(compiled.params.values())
     assert [{"media": {"kind": "IMAGE", "upload_id": "u1"}}] in values
     assert [{"blocks": [{"elements": [{"asset_ref": "upl_u1"}]}]}] in values
+
+
+# ------------------------------------------------------------------ FEAT-121: optional styling
+
+IMAGE_EL = {"type": "IMAGE", "id": "i1", "asset_ref": "upl_abc", **BOX}
+SHAPE_EL = {"type": "SHAPE", "id": "s1", "shape": "RECT", **BOX}
+FULL_TEXT = {
+    "opacity": 0.5, "font_family": "PLAYFAIR_DISPLAY", "underline": True, "strike": True,
+    "uppercase": True, "letter_spacing": -5, "line_height": 3, "effect": "HIGHLIGHT",
+    "effect_color": "#FEF08A",
+}
+FULL_IMAGE = {
+    "opacity": 0, "crop": {"x": 0.7, "y": 0, "w": 0.3, "h": 0.05}, "flip_x": True,
+    "flip_y": False, "radius": 200, "stroke": "#FF0000", "stroke_width": 24,
+}
+
+
+def stored(element: dict) -> dict:
+    """The element as the router hands it to the domain, after the domain rules."""
+    operation = schema([canvas(element)]).model_dump(mode="json")
+    return apply_operations(base(), [operation])[0]["blocks"][0]["elements"][0]
+
+
+def test_optional_styling_is_accepted_and_stored() -> None:
+    assert FULL_TEXT.items() <= stored({**text_el(), **FULL_TEXT}).items()
+    assert FULL_IMAGE.items() <= stored({**IMAGE_EL, **FULL_IMAGE}).items()
+    assert stored({**SHAPE_EL, "opacity": 1})["opacity"] == 1
+
+
+def test_unused_options_are_not_stored_so_old_content_is_unchanged() -> None:
+    for element in (text_el(), IMAGE_EL, SHAPE_EL):
+        saved = stored(element)
+        assert not {*FULL_TEXT, *FULL_IMAGE, "crop"} & {
+            key for key, value in saved.items() if value is None
+        }
+    assert "font_family" not in stored(text_el())
+    assert "stroke" not in stored(IMAGE_EL)
+    assert stored(SHAPE_EL)["stroke"] == "none" and stored(SHAPE_EL)["radius"] == 0
+    assert stored({**text_el(), "underline": None, "opacity": None}) == stored(text_el())
+
+
+@pytest.mark.parametrize(
+    ("element", "patch"),
+    [
+        (text_el(), {"font": "LORA"}),
+        (text_el(), {"font_family": "COMIC_SANS"}),
+        (text_el(), {"letter_spacing": -5.1}),
+        (text_el(), {"letter_spacing": 50.1}),
+        (text_el(), {"line_height": 0.7}),
+        (text_el(), {"line_height": 3.1}),
+        (text_el(), {"effect": "GLOW"}),
+        (text_el(), {"effect_color": "none"}),
+        (text_el(), {"opacity": -0.1}),
+        (text_el(), {"opacity": 1.1}),
+        (text_el(), {"flip_x": True}),
+        (SHAPE_EL, {"underline": True}),
+        (IMAGE_EL, {"crop": {"x": 0.5, "y": 0, "w": 0.6, "h": 1}}),
+        (IMAGE_EL, {"crop": {"x": 0, "y": 0.5, "w": 1, "h": 0.6}}),
+        (IMAGE_EL, {"crop": {"x": 0, "y": 0, "w": 0.04, "h": 1}}),
+        (IMAGE_EL, {"crop": {"x": -0.1, "y": 0, "w": 1, "h": 1}}),
+        (IMAGE_EL, {"crop": {"x": 0, "y": 0, "w": 1}}),
+        (IMAGE_EL, {"radius": 201}),
+        (IMAGE_EL, {"stroke": "blue"}),
+        (IMAGE_EL, {"stroke_width": 25}),
+    ],
+)
+def test_optional_styling_outside_its_limits_is_refused(element: dict, patch: dict) -> None:
+    with pytest.raises(ValidationError):
+        schema([canvas({**element, **patch})])

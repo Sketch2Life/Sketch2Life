@@ -2,6 +2,7 @@ import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi"
 import { parseApiError } from "./errorEnvelope";
 import { TEACHER_AI_TIMEOUT_MS, mediaReadSignal, authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
 import { isSlideBlock, isSlideLayout, type SlideBlock, type SlideLayout } from "../slides/slideBlocks";
+import { normalizeSlide } from "../../modules/teacher/canvas/canvasTypes";
 
 export type PresentationPlacement = "FULL" | "LEFT" | "RIGHT";
 export type PresentationSourceState = "CURRENT" | "STALE";
@@ -150,14 +151,17 @@ export function isPresentationSvgDraft(value: unknown): value is PresentationSvg
     && (path.stroke_width === null || (typeof path.stroke_width === "number" && Number.isFinite(path.stroke_width))));
 }
 
+/** The server writes unset canvas options as null; nothing past this point should see them. */
+const withCleanElements = (revision: PresentationRevision): PresentationRevision => ({ ...revision, slides: revision.slides.map(normalizeSlide) });
+
 function requirePresentation(value: unknown): LessonPresentation {
   if (!isLessonPresentation(value)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
-  return value;
+  return { ...value, head: withCleanElements(value.head) };
 }
 
 function requireRevision(value: unknown): PresentationRevision {
   if (!isPresentationRevision(value)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
-  return value;
+  return withCleanElements(value);
 }
 
 function requireDraft(value: unknown): PresentationSvgDraft {
@@ -305,7 +309,8 @@ export const teacherPresentationApi = {
       || !value.slides.every((slide) => record(slide) && string(slide.title) && string(slide.body_text) && isSlideLayout(slide.layout) && Array.isArray(slide.blocks) && slide.blocks.every(isSlideBlock) && string(slide.notes))) {
       throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
     }
-    return value as unknown as GuideSlideSet;
+    const set = value as unknown as GuideSlideSet;
+    return { ...set, slides: set.slides.map(normalizeSlide) };
   },
 
   getRevision: async (occurrenceId: string, revisionNo: number): Promise<PresentationRevision> => {

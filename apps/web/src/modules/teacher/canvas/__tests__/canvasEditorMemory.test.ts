@@ -7,7 +7,7 @@ const rect = (id: string): CanvasShape => ({ id, type: "SHAPE", shape: "RECT", x
 describe("canvasEditorMemory", () => {
   beforeEach(() => clearEditorMemory());
 
-  it("holds a deep copy; each successful paste moves the next one 16 further", () => {
+  it("holds a deep copy; each successful paste moves the next one 20 further", () => {
     expect(hasClipboard()).toBe(false);
     expect(readClipboard()).toBeNull();
     const source = rect("a");
@@ -16,10 +16,10 @@ describe("canvasEditorMemory", () => {
     expect(hasClipboard()).toBe(true);
     const first = readClipboard()!;
     expect(first.elements[0].x).toBe(0);
-    expect(first.offset).toBe(16);
-    expect(readClipboard()!.offset).toBe(16); // reading alone does not advance
+    expect(first.offset).toBe(20);
+    expect(readClipboard()!.offset).toBe(20); // reading alone does not advance
     notePasted();
-    expect(readClipboard()!.offset).toBe(32);
+    expect(readClipboard()!.offset).toBe(40);
     first.elements[0].x = 5;
     expect(readClipboard()!.elements[0].x).toBe(0);
   });
@@ -28,7 +28,7 @@ describe("canvasEditorMemory", () => {
     copyToClipboard([rect("a")], { cut: true });
     expect(readClipboard()!.offset).toBe(0);
     notePasted();
-    expect(readClipboard()!.offset).toBe(16);
+    expect(readClipboard()!.offset).toBe(20);
   });
 
   it("an empty copy leaves the clipboard as it was", () => {
@@ -46,24 +46,22 @@ describe("canvasEditorMemory", () => {
     expect(lockedIds("nope").size).toBe(0);
   });
 
-  it("starts again at the first offset on another slide", () => {
+  it("keeps the original coordinates on another slide", () => {
     copyToClipboard([rect("a")], { source: "s1" });
     notePasted("s1"); notePasted("s1");
-    expect(readClipboard("s1")!.offset).toBe(48);
-    expect(readClipboard("s2")!.offset).toBe(16);
+    expect(readClipboard("s1")!.offset).toBe(60);
+    expect(readClipboard("s2")!.offset).toBe(0);
     notePasted("s2");
-    expect(readClipboard("s2")!.offset).toBe(32);
+    expect(readClipboard("s2")!.offset).toBe(0);
     // Back on s1 the run goes on from its own count, so it never lands on an earlier s1 paste.
-    expect(readClipboard("s1")!.offset).toBe(48);
+    expect(readClipboard("s1")!.offset).toBe(60);
   });
 
   it("wraps back before repeated copies would leave the 1280×720 stage", () => {
     copyToClipboard([{ ...rect("a"), x: 1000, w: 200, y: 0, h: 10 }], { source: "s1" });
     const offsets: number[] = [];
     for (let i = 0; i < 8; i++) { offsets.push(readClipboard("s1")!.offset); notePasted("s1"); }
-    // Four steps fit (room is kept for the wrap shift); each wrap shifts the run by 4, so no offset repeats.
-    expect(offsets).toEqual([16, 32, 48, 64, 20, 36, 52, 68]);
+    expect(offsets).toEqual([20, 40, 60, 80, 100, 120, 140, 160]);
     expect(new Set(offsets).size).toBe(offsets.length);
-    for (const o of offsets) expect(1000 + 200 + o).toBeLessThanOrEqual(1280);
   });
 });

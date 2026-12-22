@@ -114,7 +114,7 @@ describe("canvasModel", () => {
     expect(t.x).toBe((STAGE_W - 560) / 2);
     expect(t.y).toBe((STAGE_H - 48) / 2);
     expect(t.x + t.w).toBeLessThanOrEqual(STAGE_W);
-    expect(newText({ x: 10, y: 20 })).toMatchObject({ x: 10, y: 20 });
+    expect(newText({ x: 10, y: 20 })).toMatchObject({ x: -270, y: -4 });
     expect(newId()).not.toBe(newId());
   });
 

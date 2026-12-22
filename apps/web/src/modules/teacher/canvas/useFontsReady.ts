@@ -1,43 +1,51 @@
-import "./canvasFontFaces";
 import { useEffect, useState } from "react";
-import { LOADED_FAMILIES } from "./canvasFonts";
+import "./canvasFontFaces";
 
-const SAMPLE = "Ấ ệ ữ Ắ Ằ Ẳ Ẵ Ặ";
-const WEIGHTS = [400, 700];
+/** Characters from both subset files (latin and vietnamese): a load fetches only the files its sample needs. */
+const SAMPLE = "Ag 1? Ấ ệ ữ Ắ Ằ Ẳ Ẵ Ặ";
+const loaded = new Set<string>();
+const pending = new Map<string, Promise<void>>();
 
-/** Set after the first successful load: later mounts start ready and never bump. */
-let loaded = false;
-/** Test hook. */
-export const resetFontsLoadedForTests = () => { loaded = false; };
+export function resetFontsLoadedForTests() { loaded.clear(); pending.clear(); }
 
-/**
- * Resolves once the editor's web fonts have loaded or failed (at most `timeoutMs`), so a snapshot measures text with
- * the real faces. Resolves at once when the fonts already loaded or the browser has no font loading API.
- */
-export function whenFontsLoaded(timeoutMs = 2000): Promise<void> {
-  if (loaded) return Promise.resolve();
-  const fonts = typeof document !== "undefined" ? document.fonts : undefined;
-  if (!fonts || typeof fonts.load !== "function") return Promise.resolve();
-  const loads = LOADED_FAMILIES.flatMap((family) => WEIGHTS.map((weight) => fonts.load(`${weight} 32px "${family}"`, SAMPLE)));
-  const all = Promise.all(loads).then(() => { loaded = true; }, () => {});
-  return Promise.race([all, new Promise<void>((resolve) => { setTimeout(resolve, timeoutMs); })]);
+const loader = () => (typeof document !== "undefined" && typeof document.fonts?.load === "function" ? document.fonts : null);
+
+/** Loads one face once. A failure resolves too (the fallback face is drawn) and is retried next time. */
+function loadFace(fonts: FontFaceSet, spec: string): Promise<void> {
+  if (loaded.has(spec)) return Promise.resolve();
+  let load = pending.get(spec);
+  if (!load) {
+    load = fonts.load(spec, SAMPLE).then(() => { loaded.add(spec); }, () => {}).finally(() => { pending.delete(spec); });
+    pending.set(spec, load);
+  }
+  return load;
 }
 
-/**
- * Returns 0 until the editor's web fonts have loaded, then 1 (once). Konva does not repaint when a font arrives,
- * so the stage redraws when this changes. Mounts after the first load see 0 and never change (no extra render).
- */
-export function useFontsReady(): number {
-  const [ready, setReady] = useState(0);
+/** True when nothing has to be waited for before measuring with these faces. */
+export const fontsLoaded = (specs: readonly string[]) => !loader() || specs.every((spec) => loaded.has(spec));
+
+/** Resolves when the faces of `specs` (see `fontSpecs`) are loaded, or after `timeoutMs`. Never rejects. */
+export function whenFontsLoaded(specs: readonly string[], timeoutMs = 2000): Promise<void> {
+  const fonts = loader();
+  if (!fonts) return Promise.resolve();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.all(specs.map((spec) => loadFace(fonts, spec))).then(() => {}),
+    new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+/** Counts up each time faces this caller was waiting for have arrived, so it can measure and draw again. */
+export function useFontsReady(specs: readonly string[]): number {
+  const [version, setVersion] = useState(0);
+  const key = specs.join("|");
   useEffect(() => {
-    if (loaded) return;
-    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
-    if (!fonts || typeof fonts.load !== "function") return;
+    const fonts = loader();
+    const missing = key.split("|").filter((spec) => spec && !loaded.has(spec));
+    if (!fonts || !missing.length) return;
     let live = true;
-    const done = () => { loaded = true; if (live) setReady(1); };
-    const loads = LOADED_FAMILIES.flatMap((family) => WEIGHTS.map((weight) => fonts.load(`${weight} 32px "${family}"`, SAMPLE)));
-    Promise.all(loads).then(done, () => { if (live) setReady(1); });
+    void Promise.all(missing.map((spec) => loadFace(fonts, spec))).then(() => { if (live) setVersion((v) => v + 1); });
     return () => { live = false; };
-  }, []);
-  return ready;
+  }, [key]);
+  return version;
 }

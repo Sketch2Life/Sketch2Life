@@ -231,8 +231,16 @@ def checked_content(
     return {"layout": chosen, "blocks": items, "notes": text}
 
 
+# Optional canvas styling (FEAT-121). Unset ones are not stored, so content saved without them keeps
+# the shape and the hash it always had.
+CANVAS_OPTIONAL_KEYS = frozenset({
+    "opacity", "font_family", "underline", "strike", "uppercase", "letter_spacing", "line_height",
+    "effect", "effect_color", "crop", "flip_x", "flip_y", "radius", "stroke", "stroke_width",
+})
+
+
 def _checked_canvas(block: Mapping[str, Any], field: str) -> dict[str, Any]:
-    """Cap the elements and store each video as its normalised embed URL."""
+    """Cap the elements, drop unset styling and store each video as its normalised embed URL."""
     elements = block.get("elements") or []
     if not isinstance(elements, list) or len(elements) > MAX_CANVAS_ELEMENTS:
         raise PresentationRuleError("OUT_OF_RANGE", f"{field}.elements")
@@ -242,6 +250,12 @@ def _checked_canvas(block: Mapping[str, Any], field: str) -> dict[str, Any]:
             where = f"{field}.elements[{index}].url"
             parsed = parse_video_url(cast("str", element.get("url")), field=where)
             element = {**element, "url": embed_url(parsed["provider"], parsed["video_id"])}
+        if isinstance(element, Mapping):
+            element = {
+                key: value
+                for key, value in element.items()
+                if value is not None or key not in CANVAS_OPTIONAL_KEYS
+            }
         checked.append(element)
     return {**block, "elements": checked}
 

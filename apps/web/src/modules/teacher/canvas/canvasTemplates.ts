@@ -36,6 +36,21 @@ export const photoSpot = (box: Box, o: SpotOpts = {}): CanvasElement[] => {
   ];
 };
 
+export function isImageSlotLabel(element: CanvasElement, slot: Box) {
+  return element.type === "TEXT" && ["Bấm để chọn ảnh", "Thêm ảnh ở đây"].includes(element.text) &&
+    Math.abs(element.x - slot.x) < 1 && Math.abs(element.w - slot.w) < 1 &&
+    Math.abs(element.y + element.h / 2 - slot.y - slot.h / 2) < 1;
+}
+
+export function findImageSlot(elements: readonly CanvasElement[], point: { x: number; y: number }): CanvasShape | null {
+  return elements.findLast((element): element is CanvasShape =>
+    element.type === "SHAPE" && element.shape === "RECT" && element.rotation === 0 &&
+    element.stroke.toUpperCase() === "#9CA3AF" &&
+    point.x >= element.x && point.x <= element.x + element.w &&
+    point.y >= element.y && point.y <= element.y + element.h &&
+    elements.some((label) => isImageSlotLabel(label, element))) ?? null;
+}
+
 export const canvas = (background: string, elements: CanvasElement[]): CanvasBlock => ({ type: "CANVAS", background, elements });
 
 const heading = (value: string, box: Box = { x: 80, y: 48, w: 1120, h: 90 }) => text(box, value, { size: 56, bold: true });

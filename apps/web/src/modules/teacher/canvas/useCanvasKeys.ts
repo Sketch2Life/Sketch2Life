@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import type { KeyboardEvent } from "react";
+import { shortcutId } from "./shortcutMap";
 
 export type ReorderTo = "FORWARD" | "BACKWARD" | "FRONT" | "BACK";
 
@@ -16,11 +17,15 @@ export interface CanvasKeyHandlers {
   onCopy?: () => void;
   onCut?: () => void;
   onPaste?: () => void;
+  onEdit?: () => void;
+  onToggleLock?: () => void;
+  onCopyStyle?: () => void;
+  onPasteStyle?: () => void;
   /** False while the editor is read-only. */
   enabled?: boolean;
 }
 
-function isTyping(target: EventTarget | null): boolean {
+export function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || !el.tagName) return false;
   const tag = el.tagName.toUpperCase();
@@ -35,32 +40,38 @@ export function useCanvasKeys(handlers: CanvasKeyHandlers): (event: KeyboardEven
   ref.current = handlers;
   return useCallback((event: KeyboardEvent) => {
     const h = ref.current;
-    if (h.enabled === false || isTyping(event.target)) return;
-    const mod = event.ctrlKey || event.metaKey;
-    const key = event.key;
+    if (h.enabled === false || event.defaultPrevented || event.nativeEvent?.isComposing || isTyping(event.target)) return;
+    const action = shortcutId(event);
     const run = (fn?: () => void) => {
-      if (!fn) return false;
+      if (!fn) return;
       event.preventDefault();
       fn();
-      return true;
     };
-    if (key === "Delete" || key === "Backspace") { run(h.onDelete); return; }
-    if (key === "Escape") { if (h.onDeselect() === true) event.preventDefault(); return; }
-    if (ARROWS[key] && !mod && !event.altKey) {
-      const step = event.shiftKey ? 10 : 1;
-      event.preventDefault();
-      h.onNudge(ARROWS[key][0] * step, ARROWS[key][1] * step);
-      return;
+    switch (action) {
+      case "delete": run(h.onDelete); break;
+      case "escape": if (h.onDeselect() === true) event.preventDefault(); break;
+      case "nudge":
+      case "nudgeFar": {
+        const [x, y] = ARROWS[event.key];
+        const step = action === "nudgeFar" ? 10 : 1;
+        run(() => h.onNudge(x * step, y * step));
+        break;
+      }
+      case "edit": if (event.target === event.currentTarget) run(h.onEdit); break;
+      case "copyStyle": run(h.onCopyStyle); break;
+      case "pasteStyle": run(h.onPasteStyle); break;
+      case "lock": run(h.onToggleLock); break;
+      case "duplicate": run(h.onDuplicate); break;
+      case "selectAll": run(h.onSelectAll); break;
+      case "copy": run(h.onCopy); break;
+      case "cut": run(h.onCut); break;
+      case "paste": run(h.onPaste); break;
+      case "front":
+      case "back":
+      case "forward":
+      case "backward":
+        if (h.onReorder) run(() => h.onReorder?.(action.toUpperCase() as ReorderTo));
+        break;
     }
-    if (!mod) return;
-    const lower = key.length === 1 ? key.toLowerCase() : key;
-    if (lower === "d") { run(h.onDuplicate); return; }
-    if (lower === "a" && !event.altKey) { run(h.onSelectAll); return; }
-    if (lower === "c" && !event.altKey) { run(h.onCopy); return; }
-    if (lower === "x" && !event.altKey) { run(h.onCut); return; }
-    if (lower === "v" && !event.altKey) { run(h.onPaste); return; }
-    const reorder = h.onReorder;
-    if (key === "]" && reorder) { run(() => reorder(event.altKey ? "FRONT" : "FORWARD")); return; }
-    if (key === "[" && reorder) run(() => reorder(event.altKey ? "BACK" : "BACKWARD"));
   }, []);
 }

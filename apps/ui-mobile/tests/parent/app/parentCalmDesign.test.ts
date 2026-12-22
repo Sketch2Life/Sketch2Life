@@ -31,7 +31,8 @@ describe('FEAT-102 calm parent design', () => {
 
   it('rounds corners with 12, 20 or a full circle only', () => {
     const other = /\bborder(?:Top|Bottom)?(?:Left|Right|Start|End)?Radius:\s*(?!(?:0|12|20|999)\b|radius\.)[\w.]+(?:\s*\/\s*\d+)?/g;
-    expect(found(other)).toEqual([]);
+    // The corner a teacher gives a picture on a slide is content (FEAT-121), not a corner of the app.
+    expect(found(other).filter((hit) => !/CanvasSlide\.tsx: borderRadius: el\.radius$/.test(hit))).toEqual([]);
   });
 
   it('sets no text under 13, except the bottom bar labels at 12', () => {

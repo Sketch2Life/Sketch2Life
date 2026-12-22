@@ -50,3 +50,30 @@ describe("canvasCommands with 60 selected elements", () => {
     expect(pasted.select.mock.calls[0][0]).toHaveLength(60);
   });
 });
+
+describe("canvasCommands.duplicate (Ctrl+D) repeat offset", () => {
+  beforeEach(() => clearEditorMemory());
+
+  it("offsets the copy by +20, and a second duplicate of the same original lands a further +20 away, never on top", () => {
+    let canvas = block(1);
+    const first = run(canvas, ["e0"]);
+    first.cmd.duplicate();
+    canvas = first.change.mock.calls[0][0] as CanvasBlock;
+    expect(canvas.elements.map((e) => [e.x, e.y])).toEqual([[0, 0], [20, 20]]);
+    // The teacher selects the original again and repeats: +40, not a second copy at +20.
+    const second = run(canvas, ["e0"]);
+    second.cmd.duplicate();
+    const after = second.change.mock.calls[0][0] as CanvasBlock;
+    expect(after.elements.map((e) => [e.x, e.y])).toEqual([[0, 0], [20, 20], [40, 40]]);
+  });
+
+  it("duplicating the copy just made keeps cascading by 20", () => {
+    const first = run(block(1), ["e0"]);
+    first.cmd.duplicate();
+    const canvas = first.change.mock.calls[0][0] as CanvasBlock;
+    const copyId = first.select.mock.calls[0][0][0] as string;
+    const second = run(canvas, [copyId]);
+    second.cmd.duplicate();
+    expect((second.change.mock.calls[0][0] as CanvasBlock).elements.map((e) => e.x)).toEqual([0, 20, 40]);
+  });
+});
