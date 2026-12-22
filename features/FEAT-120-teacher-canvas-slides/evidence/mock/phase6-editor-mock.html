@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Mock Phase 6</title>
+<style>
+:root{--bg:#F4F5F7;--panel:#fff;--line:#E5E7EB;--text:#1F2937;--muted:#6B7280;--acc:#7C3AED;--accs:#EEE8FD;--sel:#00A1FF;--r:8px;--rc:12px}
+*{box-sizing:border-box}body{margin:0;width:1440px;height:900px;font-family:'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;color:var(--text);background:var(--bg);display:grid;grid-template-rows:56px 1fr 128px;overflow:hidden;font-size:13px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.top{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 14px;gap:10px}
+.ib{width:36px;height:36px;border-radius:var(--r);display:grid;place-items:center}.ib:hover{background:var(--bg)}
+.title{font-weight:700;font-size:15px}.saved{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:5px}.dot{width:7px;height:7px;border-radius:9px;background:#22C55E}
+.sp{flex:1}.pill{height:36px;padding:0 16px;border-radius:999px;font-weight:600}
+.pill.pri{background:var(--acc);color:#fff;box-shadow:0 4px 12px rgba(124,58,237,.3)}.pill.sec{background:var(--accs);color:var(--acc)}
+.mid{display:grid;grid-template-columns:76px 316px 1fr;min-height:0}
+.rail{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:10px 0;gap:4px}
+.rb{width:60px;padding:8px 0 6px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.rb.on{background:var(--accs);color:var(--acc);font-weight:700}
+.panel{background:#fff;border-right:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.search{height:40px;border:1px solid var(--line);border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 14px;color:var(--muted);background:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:5px 12px;border-radius:999px;border:1px solid var(--line);font-size:12px}.chip.on{background:var(--text);color:#fff;border-color:var(--text)}
+h4{margin:2px 0 0;font-size:13px;display:flex;justify-content:space-between}h4 a{color:var(--acc);font-weight:500;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.it{aspect-ratio:1;border-radius:10px;background:var(--bg);display:grid;place-items:center;border:1px solid transparent}.it:hover{border-color:var(--acc)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc{border:1px solid var(--line);border-radius:var(--rc);overflow:hidden;background:#fff}.sc .th{height:78px;background:#FFF4D6;display:grid;place-items:center}.sc .cap{padding:6px 9px;font-size:12px;font-weight:600}.sc .cap small{display:block;color:var(--muted);font-weight:400}
+.sc.drag{outline:2px solid var(--acc);opacity:.5}
+.hint{font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center;background:var(--accs);color:#5B21B6;padding:8px 10px;border-radius:10px}
+.work{display:grid;grid-template-rows:48px 1fr 40px;min-width:0;position:relative}
+.ctx{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 14px}
+.sel{height:32px;border:1px solid var(--line);border-radius:var(--r);display:flex;align-items:center;gap:8px;padding:0 10px;background:#fff}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}.cb{width:32px;height:32px;border-radius:var(--r);display:grid;place-items:center;font-weight:700}.cb.on{background:var(--accs);color:var(--acc)}
+.sw{width:22px;height:22px;border-radius:6px;background:#7C2D12;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.stagewrap{position:relative;display:grid;place-items:center;overflow:hidden}
+.slide{width:800px;height:450px;background:#FFF4D6;border-radius:4px;box-shadow:0 10px 30px rgba(17,24,39,.14),0 1px 3px rgba(17,24,39,.1);position:relative;overflow:hidden}
+.el{position:absolute}.selbox{outline:2px solid var(--sel)}.h{position:absolute;width:10px;height:10px;background:#fff;border:2px solid var(--sel);border-radius:3px}
+.mini{position:absolute;display:flex;gap:2px;background:#fff;border-radius:12px;box-shadow:0 6px 20px rgba(17,24,39,.18);padding:4px;border:1px solid var(--line)}
+.mini .cb{width:34px;height:34px}
+.ghost{position:absolute;width:150px;border-radius:12px;background:#fff;box-shadow:0 14px 32px rgba(17,24,39,.28);transform:rotate(-3deg);overflow:hidden;border:2px solid var(--acc)}
+.drop{position:absolute;border:2px dashed var(--acc);background:rgba(124,58,237,.08);border-radius:10px;display:grid;place-items:center;color:var(--acc);font-weight:700}
+.guide{position:absolute;background:#FF3D8B;opacity:.9}
+.bot{display:flex;justify-content:space-between;align-items:center;padding:0 14px;color:var(--muted);font-size:12px}
+.zoom{display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;height:32px;padding:0 4px;gap:2px;box-shadow:0 2px 8px rgba(17,24,39,.06)}.zoom b{padding:0 8px;color:var(--text)}
+.film{background:#fff;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 16px;overflow:hidden}
+.fs{width:156px;flex:none}.fs .t{height:88px;border-radius:8px;border:2px solid var(--line);position:relative;overflow:hidden;display:grid;place-items:center}.fs.on .t{border-color:var(--acc);box-shadow:0 0 0 3px var(--accs)}
+.fs .n{position:absolute;left:6px;top:5px;background:rgba(17,24,39,.65);color:#fff;font-size:10px;border-radius:5px;padding:1px 5px}.fs .l{font-size:11px;color:var(--muted);margin-top:4px;text-align:center}
+.add{width:56px;height:88px;border-radius:8px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:22px;flex:none}
+.cur{position:absolute;width:18px;height:18px}
+</style></head><body>
+<header class="top">
+  <button class="ib" aria-label="Đóng"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+  <div><div class="title">Buổi vẽ con mèo</div><div class="saved"><span class="dot"></span>Đã lưu bản nháp · Slide 3/7</div></div>
+  <span class="sp"></span>
+  <button class="ib" aria-label="Hoàn tác"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8a4 4 0 010 8H8M4 8l3-3M4 8l3 3"/></svg></button>
+  <button class="ib" aria-label="Làm lại"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transform:scaleX(-1)"><path d="M4 8h8a4 4 0 010 8H8M4 8l3-3M4 8l3 3"/></svg></button>
+  <button class="pill sec">Ghi chú &amp; công cụ</button>
+  <button class="pill sec">▶ Trình chiếu</button>
+  <button class="pill pri">Lưu</button>
+</header>
+<div class="mid">
+  <nav class="rail">
+    <button class="rb on"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><circle cx="16.5" cy="6.5" r="3.5"/><path d="M12 19l4-7 4 7z"/></svg>Phần tử</button>
+    <button class="rb"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 15V4M6 9l5-5 5 5M4 18h14"/></svg>Tải lên</button>
+    <button class="rb"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 5h12M11 5v13M8 18h6"/></svg>Chữ</button>
+    <button class="rb"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="16" height="12" rx="2"/><path d="M7 19h8"/></svg>Bài mẫu</button>
+    <button class="rb"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l3-1 10-10-2-2L5 15z"/><path d="M13 6l2 2"/></svg>Hướng dẫn vẽ</button>
+  </nav>
+  <aside class="panel">
+    <div class="search"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>Tìm "con mèo", "ngôi nhà"…</div>
+    <div class="chips"><span class="chip on">Tất cả</span><span class="chip">Bước vẽ</span><span class="chip">Hình khối</span><span class="chip">Động vật</span><span class="chip">Mẫu</span></div>
+    <h4>Hướng dẫn vẽ: Con mèo <a>Xem cả bộ</a></h4>
+    <div class="steps">
+      <div class="sc"><div class="th"><svg width="64" height="64"><circle cx="32" cy="36" r="22" fill="none" stroke="#7C2D12" stroke-width="4"/></svg></div><div class="cap">Bước 1<small>Vẽ cái đầu tròn</small></div></div>
+      <div class="sc drag"><div class="th"><svg width="64" height="64"><circle cx="32" cy="38" r="20" fill="none" stroke="#7C2D12" stroke-width="4"/><path d="M16 26l2-14 12 8M48 26l-2-14-12 8" fill="none" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/></svg></div><div class="cap">Bước 2<small>Thêm hai tai nhọn</small></div></div>
+      <div class="sc"><div class="th"><svg width="64" height="64"><circle cx="32" cy="38" r="20" fill="none" stroke="#7C2D12" stroke-width="4"/><circle cx="24" cy="34" r="3" fill="#7C2D12"/><circle cx="40" cy="34" r="3" fill="#7C2D12"/><path d="M28 44q4 4 8 0" fill="none" stroke="#7C2D12" stroke-width="3" stroke-linecap="round"/></svg></div><div class="cap">Bước 3<small>Vẽ mắt và miệng</small></div></div>
+      <div class="sc"><div class="th" style="background:#E8F7EC"><svg width="64" height="64"><path d="M10 50q20-34 44 0" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/></svg></div><div class="cap">Bước 4<small>Vẽ đuôi cong</small></div></div>
+    </div>
+    <h4>Hình khối <a>Xem tất cả</a></h4>
+    <div class="grid">
+      <div class="it"><svg width="30" height="30"><circle cx="15" cy="15" r="12" fill="#7C3AED"/></svg></div>
+      <div class="it"><svg width="30" height="30"><rect x="3" y="3" width="24" height="24" rx="5" fill="#F59E0B"/></svg></div>
+      <div class="it"><svg width="30" height="30"><path d="M15 3l13 23H2z" fill="#10B981"/></svg></div>
+      <div class="it"><svg width="30" height="30"><path d="M15 3l3.5 8 8.5.8-6.5 5.7 2 8.5L15 21.5 7.5 26l2-8.5L3 11.8 11.5 11z" fill="#EF4444"/></svg></div>
+    </div>
+    <div class="hint"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v8M4 7l4 4 4-4M3 14h10"/></svg>Kéo thả vào slide, hoặc bấm để thêm. Kéo thẳng file ảnh từ máy cũng được.</div>
+  </aside>
+  <main class="work">
+    <div class="ctx">
+      <div class="sel" style="width:150px">Be Vietnam Pro <span style="margin-left:auto">▾</span></div>
+      <div class="sel" style="gap:0;padding:0"><span class="cb" style="width:28px">−</span><b style="width:36px;text-align:center">36</b><span class="cb" style="width:28px">+</span></div>
+      <span class="sw"></span><span class="sep"></span>
+      <span class="cb on">B</span><span class="cb"><i>I</i></span><span class="sep"></span>
+      <span class="cb"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h12M3 9h8M3 13h12"/></svg></span>
+      <span class="cb on"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h12M5 9h8M3 13h12"/></svg></span>
+      <span class="sep"></span><div class="sel">Độ trong suốt</div><div class="sel">Vị trí ▾</div><span class="cb">⋯</span>
+    </div>
+    <div class="stagewrap">
+      <div class="slide">
+        <div class="el" style="left:36px;top:26px;font-size:34px;font-weight:800;color:#7C2D12;width:420px;line-height:1.2">Bước 2: Thêm hai tai nhọn</div>
+        <div class="el" style="left:36px;top:150px;font-size:21px;color:#431407;width:300px;line-height:1.5">Vẽ hai hình tam giác nhỏ lên trên đầu con mèo.<br>Con nhớ vẽ nhẹ tay nhé.</div>
+        <div class="el" style="right:40px;top:90px;width:300px;height:270px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 2px #FDE68A"></div>
+        <svg class="el" style="right:70px;top:110px" width="240" height="230" viewBox="0 0 240 230"><circle cx="120" cy="136" r="84" fill="none" stroke="#7C2D12" stroke-width="8"/><path d="M58 92l10-70 56 36M182 92l-10-70-56 36" fill="none" stroke="#7C2D12" stroke-width="8" stroke-linejoin="round" stroke-dasharray="14 10" opacity=".55"/></svg>
+        <div class="drop" style="right:70px;top:100px;width:240px;height:70px"><span>Thả bước 2 vào đây</span></div>
+        <div class="guide" style="left:530px;top:0;width:1px;height:450px"></div>
+        <div class="el selbox" style="left:36px;top:20px;width:430px;height:52px"></div>
+        <i class="h" style="left:30px;top:14px"></i><i class="h" style="left:461px;top:14px"></i><i class="h" style="left:30px;top:66px"></i><i class="h" style="left:461px;top:66px"></i>
+      </div>
+      <div class="mini" style="left:224px;top:78px"><span class="cb" title="Nhân đôi"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="9" height="9" rx="2"/><path d="M3 11V4a1 1 0 011-1h7"/></svg></span><span class="cb" title="Khóa"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="12" height="8" rx="2"/><path d="M6 8V6a3 3 0 016 0v2"/></svg></span><span class="cb" title="Xóa"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h12M7 5V3h4v2M5 5l1 10h6l1-10"/></svg></span><span class="cb">⋯</span></div>
+      <div class="ghost" style="left:1010px;top:232px;display:none"></div>
+    </div>
+    <div class="bot"><button style="display:flex;gap:6px;align-items:center">✎ Ghi chú cho slide này</button><div class="zoom"><span class="cb" style="width:26px;height:26px">−</span><b>Vừa khung ▾</b><span class="cb" style="width:26px;height:26px">+</span></div></div>
+    <!-- drag ghost over the stage -->
+    <div class="ghost" style="left:640px;top:222px"><div style="height:76px;background:#FFF4D6;display:grid;place-items:center"><svg width="64" height="64"><circle cx="32" cy="38" r="20" fill="none" stroke="#7C2D12" stroke-width="4"/><path d="M16 26l2-14 12 8M48 26l-2-14-12 8" fill="none" stroke="#7C2D12" stroke-width="4" stroke-linejoin="round"/></svg></div><div style="padding:6px 9px;font-weight:600;font-size:12px">Bước 2 · Thêm hai tai nhọn</div></div>
+    <svg class="cur" style="left:650px;top:230px" viewBox="0 0 18 18"><path d="M2 1l13 7-6 1.5L6 16z" fill="#111" stroke="#fff" stroke-width="1.2"/></svg>
+  </main>
+</div>
+<footer class="film">
+  <div class="fs"><div class="t" style="background:#FFF4D6"><svg width="70" height="50"><circle cx="35" cy="26" r="16" fill="none" stroke="#7C2D12" stroke-width="3"/></svg><span class="n">1</span></div><div class="l">Bìa</div></div>
+  <div class="fs"><div class="t" style="background:#FDF2F8"><span class="n">2</span><svg width="70" height="50"><rect x="6" y="8" width="26" height="34" rx="4" fill="#fff" stroke="#E5E7EB"/><rect x="38" y="8" width="26" height="34" rx="4" fill="#fff" stroke="#E5E7EB"/></svg></div><div class="l">Quan sát</div></div>
+  <div class="fs on"><div class="t" style="background:#FFF4D6"><span class="n">3</span><svg width="70" height="50"><circle cx="46" cy="28" r="15" fill="none" stroke="#7C2D12" stroke-width="3"/><path d="M34 20l2-12 9 6M58 20l-2-12-9 6" fill="none" stroke="#7C2D12" stroke-width="3"/></svg></div><div class="l">Bước 2</div></div>
+  <div class="fs"><div class="t" style="background:#FFF4D6"><span class="n">4</span><svg width="70" height="50"><circle cx="46" cy="28" r="15" fill="none" stroke="#7C2D12" stroke-width="3"/><circle cx="41" cy="26" r="2" fill="#7C2D12"/><circle cx="51" cy="26" r="2" fill="#7C2D12"/></svg></div><div class="l">Bước 3</div></div>
+  <div class="fs"><div class="t" style="background:#E8F7EC"><span class="n">5</span><svg width="70" height="50"><circle cx="20" cy="14" r="5" fill="#F59E0B"/><circle cx="35" cy="14" r="5" fill="#EF4444"/><circle cx="50" cy="14" r="5" fill="#3B82F6"/></svg></div><div class="l">Tô màu</div></div>
+  <div class="fs"><div class="t" style="background:#EEF2FF"><span class="n">6</span><svg width="70" height="50"><path d="M35 8l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#FBBF24"/></svg></div><div class="l">Câu hỏi</div></div>
+  <div class="fs"><div class="t" style="background:#FFF4D6"><span class="n">7</span></div><div class="l">Khen thưởng</div></div>
+  <div class="add">+</div>
+</footer>
+</body></html>
