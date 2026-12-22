@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock trình soạn slide</title>
+<style>
+:root{--line:#e3e1ea;--ink:#1f2233;--mute:#5d6072;--acc:#7236d6;--soft:#f0e9fc;--desk:#eeedf2}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-rows:56px 1fr 104px 40px;font:14px/1.4 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:#fff;overflow:hidden}
+button{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+.ghost{border-color:transparent;background:transparent}
+.on{background:var(--soft);color:var(--acc);border-color:var(--soft)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+header{display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+header b{font-size:15px}header span{color:var(--mute);font-size:13px}.push{margin-left:auto}
+main{display:grid;grid-template-columns:80px 300px 1fr;min-height:0}
+nav{border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+nav button{height:60px;padding:4px;font-size:13px;line-height:1.2;border-color:transparent;display:grid;place-items:center}
+aside{border-right:1px solid var(--line);padding:14px;overflow:auto}
+aside h2{font-size:16px;margin:0 0 12px}aside h3{font-size:13px;margin:16px 0 8px}
+input{width:100%;min-height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;font-size:13px;cursor:grab}
+.card i{display:block;font-style:normal;font-size:40px;line-height:70px}
+section.work{display:grid;grid-template-rows:56px 1fr;background:var(--desk);min-width:0;min-height:0}
+.bar{justify-self:center;align-self:center;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #0001;display:flex;align-items:center;gap:6px;padding:4px 8px;white-space:nowrap}.bar:empty{visibility:hidden}.bar button{border-color:transparent}
+.status{display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--line);font-size:13px}.status input{width:140px;min-height:0;border:0}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.stagewrap{display:grid;place-items:center;padding:20px;min-height:0;container-type:size}
+.stage{width:min(100cqw,177.7cqh);aspect-ratio:16/9;background:#dcefff;box-shadow:0 2px 14px #0002;position:relative;container-type:inline-size}
+.el{position:absolute;cursor:pointer}
+.title{left:5%;top:6%;font-weight:800;font-size:5.2cqw}
+.body{left:5%;top:28%;width:42%;height:62%;background:#fff;border-radius:12px;padding:3%;font-size:3cqw;font-weight:600}
+.pic{right:5%;top:28%;width:42%;height:62%;background:#fff;border-radius:12px;display:grid;place-items:center;font-size:14cqw}
+.sel{outline:2px solid var(--acc);outline-offset:2px}
+.float{position:absolute;display:none;gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px;box-shadow:0 4px 14px #0002;font-size:13px;z-index:2;white-space:nowrap}
+.zoom{display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:0 12px}
+footer{border-top:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px;overflow-x:auto}
+.thumb{flex:none;width:144px;height:81px;border-radius:8px;border:2px solid var(--line);position:relative;background:#fff;padding:8px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:4px}
+.thumb em{font-style:normal;font-size:30px;align-self:end}
+.thumb small{position:absolute;left:4px;bottom:3px;background:#1f2233;color:#fff;border-radius:6px;padding:0 6px;font-size:11px}
+.thumb.cur{border-color:var(--acc)}
+.menu{position:absolute;display:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 8px 24px #0002;z-index:3}
+.menu button{display:block;width:100%;text-align:left;border:0}
+</style>
+</head>
+<body>
+<header>
+  <button class="ghost" aria-label="Đóng">✕</button>
+  <div><b>Buổi vẽ chú cá nhỏ</b><br><span>Slide 1 / 15</span></div>
+  <button class="ghost push" aria-label="Hoàn tác">↶</button><button class="ghost" aria-label="Làm lại">↷</button>
+  <span>Đã lưu</span>
+  <button data-menu="file">Tệp ▾</button><button>▶ Trình chiếu</button><button class="pri">Lưu</button>
+</header>
+<main>
+  <nav>
+    <button data-tab="t">Mẫu</button><button data-tab="e">Thành phần</button><button data-tab="x">Văn bản</button><button data-tab="u">Tải lên</button><button data-tab="g" class="on">Hướng dẫn vẽ</button>
+  </nav>
+  <aside id="panel"></aside>
+  <section class="work">
+    <div class="bar" id="bar"></div>
+    <div class="stagewrap">
+      <div class="stage" id="stage">
+        <div class="el title" data-k="text">Vẽ con cá</div>
+        <div class="el body" data-k="text">Vẽ thân cá bầu dục, thêm đuôi, vây và bong bóng.</div>
+        <div class="el pic" data-k="img">🐠</div>
+        <div class="float" id="float"><button class="ghost">Khóa</button><button class="ghost">Nhân đôi</button><button class="ghost">Xóa</button><button class="ghost">⋯</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="strip"></footer>
+<div class="status"><button class="ghost">Ghi chú</button><input class="push" type="range" value="40" aria-label="Thu phóng"><span>68%</span><button class="ghost">Vừa khung</button><span>1 / 15</span><button class="ghost">Lưới</button><button class="ghost">Toàn màn hình</button></div>
+<div class="menu" id="menu"></div>
+<script>
+const $=s=>document.querySelector(s);
+const card=(i,n)=>`<div class="card" draggable="true"><i>${i}</i>${n}</div>`;
+const panels={
+ t:`<h2>Mẫu</h2><input placeholder="Tìm bài mẫu" aria-label="Tìm bài mẫu"><h3>Bài mẫu</h3><div class="grid">${card("🐱","Vẽ con mèo · 7")}${card("🐠","Vẽ con cá · 7")}${card("🏠","Vẽ ngôi nhà · 7")}${card("🌳","Vẽ cái cây · 7")}</div><h3>Bố cục slide</h3><div class="grid">${card("▤","Tiêu đề")}${card("◫","Ảnh và chữ")}</div>`,
+ x:`<h2>Văn bản</h2><button class="pri" style="width:100%">Thêm ô văn bản</button><button style="width:100%;margin-top:12px;min-height:56px;text-align:left;font-size:24px;font-weight:800">Thêm tiêu đề</button><button style="width:100%;margin-top:8px;min-height:46px;text-align:left;font-size:17px;font-weight:700">Thêm tiêu đề phụ</button><button style="width:100%;margin-top:8px;text-align:left;font-size:13px">Thêm một đoạn chữ</button>`,
+ e:`<h2>Thành phần</h2><h3>Hình khối</h3><div class="grid">${card("▭","Chữ nhật")}${card("◯","Elip")}${card("△","Tam giác")}${card("☆","Ngôi sao")}</div><h3>Học liệu</h3><div class="grid">${card("❓","Câu hỏi")}${card("🔤","Từ mới")}${card("⚠️","An toàn")}${card("📋","Danh sách")}</div>`,
+ u:`<h2>Tải lên</h2><button class="pri" style="width:100%">Tải ảnh lên</button><h3>Ảnh đã tải</h3><div class="grid">${card("🖼️","ca-vang.png")}</div><h3>Video YouTube / Vimeo</h3><input placeholder="Dán liên kết" aria-label="Liên kết video">`,
+ g:`<h2>Hướng dẫn vẽ</h2><div class="grid">${[["✈️","Máy bay"],["🚲","Xe đạp"],["⛵","Thuyền"],["🚗","Ô tô"],["🐱","Mèo"],["🐶","Chó"],["🐘","Voi"],["🐠","Cá"]].map(a=>card(...a)).join("")}</div>`};
+const bars={
+ none:"",
+ page:`<button>🟦 Màu nền</button><button>Áp dụng cho mọi slide</button>`,
+ text:`<button>Nunito ▾</button><button>−</button><button>48</button><button>+</button><button>A<span style="color:var(--acc)">▁</span></button><button><b>B</b></button><button><i>I</i></button><button>Căn lề</button><span class="sep"></span><button>Vị trí</button><button aria-label="Sao chép kiểu">🖌</button>`,
+ img:`<button>Thay ảnh</button><button>Mô tả ảnh</button><span class="sep"></span><button>Vị trí</button>`};
+function select(el){
+ document.querySelectorAll(".sel").forEach(x=>x.classList.remove("sel"));
+ const f=$("#float");
+ $("#bar").innerHTML=bars[el?el.dataset.k:"none"];
+ if(!el){f.style.display="none";return}
+ el.classList.add("sel");f.style.display="flex";f.style.left=el.offsetLeft+"px";
+ f.style.top=Math.max(0,el.offsetTop-48)+"px";
+}
+function openMenu(btn){
+ const m=$("#menu"),r=btn.getBoundingClientRect();
+ m.innerHTML=["Nhập PPTX…","Xuất PDF","Xuất PPTX"].map(x=>`<button>${x}</button>`).join("");
+ m.style.display="block";m.style.top=r.bottom+4+"px";m.style.left=Math.min(r.left,innerWidth-180)+"px";
+}
+document.addEventListener("click",e=>{
+ const menu=e.target.closest("[data-menu]");
+ $("#menu").style.display="none";
+ if(menu){openMenu(menu);return}
+ const tab=e.target.closest("[data-tab]");
+ if(tab){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b===tab));$("#panel").innerHTML=panels[tab.dataset.tab];return}
+ if(e.target.closest("#stage")&&!e.target.closest("#float"))select(e.target.closest(".el"));
+ if(e.target.id==="stage")$("#bar").innerHTML=bars.page;
+});
+$("#panel").innerHTML=panels.g;
+$("#strip").innerHTML=[["Vẽ con cá","🐠"],["Hôm nay mình vẽ cá","🎨"],["Quan sát cá","🔍"],["Thân của cá","🐟"],["Đuôi của cá","🐟"],["Mắt và miệng","👀"],["Vây trên","🐠"]].map(([t,i],n)=>`<div class="thumb${n?"":" cur"}"><span>${t}</span><em>${i}</em><small>${n+1}</small></div>`).join("")+`<button aria-label="Thêm slide">+</button>`;
+select(null);
+</script>
+</body>
+</html>
