@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CanvasBlock } from "./canvasTypes";
+import { normalizeCanvas, type CanvasBlock } from "./canvasTypes";
 import { thumbnailQueue } from "./thumbnailQueue";
 
 /** Edits come in bursts (typing commits per key): wait this long after the last commit before re-rendering. */
@@ -24,7 +24,7 @@ function hash(text: string): string {
 export function canvasRevisionKey(slideId: string, canvas: CanvasBlock): string {
   let key = contentKeys.get(canvas);
   if (key === undefined) {
-    const json = JSON.stringify(canvas);
+    const json = JSON.stringify(normalizeCanvas(canvas));
     key = `${hash(json)}:${json.length}`;
     contentKeys.set(canvas, key);
   }

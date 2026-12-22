@@ -1,58 +1,81 @@
-/**
- * Editor-only memory for canvas slides (FEAT-120 Task 20). Never serialised, never sent to the server, lost on reload.
- * No konva here: the slides page imports it to refuse a paste into a block slide without loading the editor.
- */
-import { STAGE_H, STAGE_W, type CanvasElement } from "./canvasTypes";
+import type { CanvasElement, CanvasImage, CanvasShape, CanvasText } from "./canvasTypes";
+import { clearElementClipboard, readClipboardPayload, readElementClipboard, writeElementClipboard, type ElementClipboardReason } from "./elementClipboard";
+export { ELEMENT_CLIPBOARD_TYPE } from "./elementClipboard";
 
-const PASTE_STEP = 16;
-/** Each time the offsets wrap back, the run shifts by this much, so a wrapped copy never sits exactly on an earlier one. */
-const WRAP_PHASE = 4;
-const PHASES = 4;
+const PASTE_STEP = 20;
+let copiedAt = 0;
+let cut = false;
+const counts = new Map<string, number>();
+type ElementStyle = Pick<CanvasText, "type" | "font" | "font_size" | "color" | "bold" | "italic" | "align" | "opacity"
+  | "font_family" | "underline" | "strike" | "uppercase" | "letter_spacing" | "line_height" | "effect" | "effect_color">
+  | Pick<CanvasShape, "type" | "fill" | "stroke" | "stroke_width" | "radius" | "opacity">
+  | Pick<CanvasImage, "type" | "stroke" | "stroke_width" | "radius" | "opacity">;
+let elementStyle: ElementStyle | null = null;
 
-/** `base` is the first step (0 after a cut, 1 after a copy); `counts` holds how many pastes each slide has had. */
-interface ClipboardState { elements: CanvasElement[]; base: number; counts: Map<string, number>; right: number; bottom: number }
-
-let clipboard: ClipboardState | null = null;
-const locks = new Map<string, Set<string>>();
-
-/** Keeps deep copies; shared by every slide of the page. A cut pastes in place first, a copy 16 further each time. */
-export function copyToClipboard(elements: CanvasElement[], options: { cut?: boolean; source?: string } = {}): void {
-  if (elements.length === 0) return;
-  clipboard = {
-    elements: structuredClone(elements), base: options.cut ? 0 : 1, counts: new Map(),
-    right: Math.max(...elements.map((el) => el.x + el.w)), bottom: Math.max(...elements.map((el) => el.y + el.h)),
-  };
+/** The look of an element, never its words, picture, crop, flip, place or size. */
+export function elementStyleOf(element: CanvasText | CanvasShape | CanvasImage): ElementStyle {
+  if (element.type === "TEXT") {
+    // Unset options are copied too (as undefined), so pasting also switches them off on the target.
+    const { type, font, font_size, color, bold, italic, align, opacity, font_family, underline, strike, uppercase, letter_spacing, line_height, effect, effect_color } = element;
+    return { type, font, font_size, color, bold, italic, align, opacity, font_family, underline, strike, uppercase, letter_spacing, line_height, effect, effect_color };
+  }
+  if (element.type === "IMAGE") {
+    const { type, stroke, stroke_width, radius, opacity } = element;
+    return { type, stroke, stroke_width, radius, opacity };
+  }
+  const { type, fill, stroke, stroke_width, radius, opacity } = element;
+  return { type, fill, stroke, stroke_width, radius, opacity };
 }
 
-const slideOf = (target: string | undefined) => target ?? "";
+export function copyElementStyle(element: CanvasText | CanvasShape | CanvasImage): void {
+  elementStyle = elementStyleOf(element);
+}
 
-/**
- * Offset of the n-th paste (n counted per slide, from `base`). Steps of 16 while the copies stay on the 1280×720
- * stage; then back to the first step, shifted 4 per wrap, so no paste lands exactly on an earlier one.
- */
-function offsetFor(state: ClipboardState, n: number): number {
-  const first = state.base * PASTE_STEP;
-  const room = Math.min(STAGE_W - state.right, STAGE_H - state.bottom) - (PHASES - 1) * WRAP_PHASE - first;
-  const steps = room >= 0 ? Math.floor(room / PASTE_STEP) + 1 : 1;
-  const i = n - state.base;
-  return first + (i % steps) * PASTE_STEP + (Math.floor(i / steps) % PHASES) * WRAP_PHASE;
+export const readElementStyle = () => elementStyle;
+const locks = new Map<string, Set<string>>();
+
+export function copyToClipboard(elements: CanvasElement[], options: { cut?: boolean; source?: string; occurrenceId?: string } = {}): void {
+  if (!elements.length) return;
+  const time = Math.max(Date.now(), copiedAt + 1);
+  writeElementClipboard({
+    v: 1, kind: "sketch2life-elements", occurrenceId: options.occurrenceId ?? "", slideId: options.source ?? "",
+    copiedAt: time, elements,
+  });
+  copiedAt = time;
+  cut = Boolean(options.cut);
+  counts.clear();
 }
 
 export function hasClipboard(): boolean {
-  return clipboard !== null && clipboard.elements.length > 0;
+  const result = readClipboardPayload();
+  return result.ok || result.reason !== "EMPTY";
 }
 
-/** A fresh deep copy and the offset for the next paste into `target` (a slide id). Call notePasted once the paste is in. */
-export function readClipboard(target?: string): { elements: CanvasElement[]; offset: number } | null {
-  if (!clipboard) return null;
-  const n = clipboard.counts.get(slideOf(target)) ?? clipboard.base;
-  return { elements: structuredClone(clipboard.elements), offset: offsetFor(clipboard, n) };
+export function clipboardRefusal(slideId = "", occurrenceId = ""): ElementClipboardReason | null {
+  const result = readElementClipboard({ slideId, occurrenceId });
+  return result.ok ? null : result.reason;
 }
 
-export function notePasted(target?: string): void {
-  if (!clipboard) return;
-  const key = slideOf(target);
-  clipboard.counts.set(key, (clipboard.counts.get(key) ?? clipboard.base) + 1);
+function syncOffsets(): void {
+  const result = readClipboardPayload();
+  if (!result.ok || result.payload.copiedAt === copiedAt) return;
+  copiedAt = result.payload.copiedAt;
+  cut = false;
+  counts.clear();
+}
+
+export function readClipboard(target = "", occurrenceId = ""): { elements: CanvasElement[]; offset: number } | null {
+  const result = readElementClipboard({ slideId: target, occurrenceId });
+  if (!result.ok) return null;
+  syncOffsets();
+  const count = counts.get(JSON.stringify([occurrenceId, target])) ?? 0;
+  return { elements: result.elements, offset: result.samePlace ? (count + (cut ? 0 : 1)) * PASTE_STEP : 0 };
+}
+
+export function notePasted(target = "", occurrenceId = ""): void {
+  syncOffsets();
+  const key = JSON.stringify([occurrenceId, target]);
+  counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
 const NONE: ReadonlySet<string> = new Set();
@@ -77,6 +100,10 @@ export function setLocked(slideId: string, ids: readonly string[], locked: boole
 
 /** For tests. */
 export function clearEditorMemory(): void {
-  clipboard = null;
+  clearElementClipboard();
+  copiedAt = 0;
+  cut = false;
+  counts.clear();
+  elementStyle = null;
   locks.clear();
 }

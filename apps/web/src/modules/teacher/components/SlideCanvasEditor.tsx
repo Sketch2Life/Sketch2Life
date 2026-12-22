@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2, X } from "lucide-react";
 import { SlideBlocksView } from "../../../shared/slides/SlideBlocksView";
@@ -52,7 +53,7 @@ function InlineText({ value, onChange, label, placeholder, className, single, ma
   );
 }
 
-export function SlideCanvasEditor({ slide, slideKey, referencePhotoId, disabled, onChange, onChangeMedia, hasMedia }: {
+export function SlideCanvasEditor({ slide, slideKey, referencePhotoId, disabled, onChange, onChangeMedia, hasMedia, toolbarHost }: {
   slide: SlideCanvasValue;
   /** Identifies the slide, so typing in one field merges into one undo step. */
   slideKey: string;
@@ -61,6 +62,7 @@ export function SlideCanvasEditor({ slide, slideKey, referencePhotoId, disabled,
   onChange: (patch: SlideCanvasPatch, mergeKey?: string) => void;
   onChangeMedia?: () => void;
   hasMedia?: boolean;
+  toolbarHost?: HTMLElement | null;
 }) {
   const blocks = slide.blocks ?? [];
   const layout = isSlideLayout(slide.layout) ? slide.layout : "TEXT";
@@ -190,6 +192,15 @@ export function SlideCanvasEditor({ slide, slideKey, referencePhotoId, disabled,
     <div key={index} className="sce-block" data-type={block.type}>{tools(index)}{editor(block, index)}</div>
   );
 
+  const addbar = (
+      <div className="sce-addbar" role="group" aria-label="Thêm vào slide">
+        {ADDABLE_BLOCKS.map((type) => (
+          <button key={type} type="button" disabled={disabled || blocks.length >= MAX_BLOCKS} onClick={() => add(type)}><Plus size={13} aria-hidden="true" />{ADD_LABELS[type] ?? BLOCK_LABELS[type]}</button>
+        ))}
+        {onChangeMedia && <button type="button" onClick={onChangeMedia}>{hasMedia ? "Đổi hình minh họa" : "Thêm hình minh họa"}</button>}
+      </div>
+  );
+
   return (
     <div ref={root} className="sce" data-testid="slide-canvas-editor">
       <h3 className="tp-slide-preview-title sce-title">
@@ -204,12 +215,7 @@ export function SlideCanvasEditor({ slide, slideKey, referencePhotoId, disabled,
           {media.length > 0 && <div className="sb-media">{media.map(row)}</div>}
           {rest.length > 0 && <div className="sb-body">{rest.map(row)}</div>}
         </div>}
-      <div className="sce-addbar" role="group" aria-label="Thêm vào slide">
-        {ADDABLE_BLOCKS.map((type) => (
-          <button key={type} type="button" disabled={disabled || blocks.length >= MAX_BLOCKS} onClick={() => add(type)}><Plus size={13} aria-hidden="true" />{ADD_LABELS[type] ?? BLOCK_LABELS[type]}</button>
-        ))}
-        {onChangeMedia && <button type="button" onClick={onChangeMedia}>{hasMedia ? "Đổi hình minh họa" : "Thêm hình minh họa"}</button>}
-      </div>
+      {toolbarHost === undefined ? addbar : toolbarHost ? createPortal(addbar, toolbarHost) : null}
     </div>
   );
 }

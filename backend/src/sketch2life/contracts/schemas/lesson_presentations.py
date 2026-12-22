@@ -110,6 +110,29 @@ CanvasCoord = Annotated[float, Field(ge=-1280, le=2560)]
 CanvasSize = Annotated[float, Field(gt=0, le=2560)]
 CanvasRotation = Annotated[float, Field(ge=-360, le=360)]
 MAX_CANVAS_ELEMENTS = 60
+# FEAT-121: every option below is optional; absent and null both mean "not set".
+CanvasFontFamily = Literal[
+    "BE_VIETNAM_PRO", "ROBOTO", "OPEN_SANS", "MONTSERRAT", "NUNITO", "LEXEND", "QUICKSAND",
+    "COMFORTAA", "BALOO_2", "LORA", "MERRIWEATHER", "PLAYFAIR_DISPLAY", "NOTO_SERIF",
+    "PATRICK_HAND", "MALI", "ITIM", "DANCING_SCRIPT", "PACIFICO",
+]
+CropSide = Annotated[float, Field(ge=0.05, le=1)]
+
+
+class CanvasCropV1(StrictPresentationModel):
+    """The part of a picture that shows, as fractions of the whole picture."""
+
+    x: Unit
+    y: Unit
+    w: CropSide
+    h: CropSide
+
+    @model_validator(mode="after")
+    def inside_the_picture(self) -> CanvasCropV1:
+        # Fractions such as 0.7 + 0.3 are not exact, hence the small allowance.
+        if self.x + self.w > 1 + 1e-9 or self.y + self.h > 1 + 1e-9:
+            raise ValueError("crop must stay inside the picture")
+        return self
 
 
 class CanvasElementBaseV1(StrictPresentationModel):
@@ -119,6 +142,7 @@ class CanvasElementBaseV1(StrictPresentationModel):
     w: CanvasSize
     h: CanvasSize
     rotation: CanvasRotation = 0
+    opacity: Unit | None = None
 
 
 class CanvasTextV1(CanvasElementBaseV1):
@@ -130,6 +154,15 @@ class CanvasTextV1(CanvasElementBaseV1):
     italic: bool = False
     align: Literal["left", "center", "right"] = "left"
     color: HexColor = "#000000"
+    # `font` stays the fallback an older client draws; this names the exact face.
+    font_family: CanvasFontFamily | None = None
+    underline: bool | None = None
+    strike: bool | None = None
+    uppercase: bool | None = None
+    letter_spacing: Annotated[float, Field(ge=-5, le=50)] | None = None
+    line_height: Annotated[float, Field(ge=0.8, le=3)] | None = None
+    effect: Literal["SHADOW", "HIGHLIGHT"] | None = None
+    effect_color: HexColor | None = None
 
 
 class CanvasShapeV1(CanvasElementBaseV1):
@@ -146,6 +179,12 @@ class CanvasImageV1(CanvasElementBaseV1):
     asset_ref: UploadRef | None = None
     photo_id: MediaId | None = None
     alt_text: Annotated[str, Field(max_length=300)] = ""
+    crop: CanvasCropV1 | None = None
+    flip_x: bool | None = None
+    flip_y: bool | None = None
+    radius: Annotated[float, Field(ge=0, le=200)] | None = None
+    stroke: FillColor | None = None
+    stroke_width: Annotated[float, Field(ge=0, le=24)] | None = None
 
     @model_validator(mode="after")
     def exactly_one_source(self) -> CanvasImageV1:

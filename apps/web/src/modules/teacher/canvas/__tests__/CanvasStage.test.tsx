@@ -6,9 +6,10 @@ import { Layer, Transformer } from "react-konva";
 const imageHook = vi.hoisted(() => ({ value: null as unknown }));
 vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => imageHook.value }));
 
-import { CanvasStage, redrawStage } from "../CanvasStage";
+import { CanvasStage, redrawStage, updateTextWrap, type CanvasStageProps } from "../CanvasStage";
+import { TextOverlay } from "../TextOverlay";
 import { resetFontsLoadedForTests } from "../useFontsReady";
-import type { CanvasBlock } from "../canvasTypes";
+import type { CanvasBlock, CanvasText } from "../canvasTypes";
 
 const base = { x: 100, y: 50, w: 200, h: 100, rotation: 30 };
 const canvas: CanvasBlock = {
@@ -23,7 +24,32 @@ const canvas: CanvasBlock = {
 
 const groups = (container: HTMLElement) => Array.from(container.querySelectorAll('[data-konva="Group"]'));
 
+describe("saved canvas text boxes", () => {
+  it.each([["uses words if both layouts fit", 150, "word"], ["keeps characters when word wrap clips the last line", 100, "char"]])("%s", (_, boxHeight, expected) => {
+    let height: number | "auto" = boxHeight;
+    let wrap = "word";
+    const node = {
+      getAttr: () => height,
+      height: (value?: number | "auto") => {
+        if (value !== undefined) height = value;
+        return height === "auto" ? (wrap === "word" ? 150 : 100) : height;
+      },
+      wrap: (value: string) => { wrap = value; },
+    };
+    updateTextWrap(node);
+    expect(wrap).toBe(expected);
+    expect(height).toBe(boxHeight);
+  });
+});
+
 describe("CanvasStage", () => {
+  it("lets the browser slant and embolden fonts with no such face (the page turns synthesis off)", () => {
+    const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} renderWidget={() => null} />);
+    expect((container.firstElementChild as HTMLElement).style.fontSynthesis).toBe("style weight");
+    const overlay = render(<TextOverlay element={canvas.elements[0] as CanvasText} scale={0.5} stageOrigin={{ left: 0, top: 0 }} onChange={() => {}} onDone={() => {}} />);
+    expect(overlay.container.querySelector("textarea")!.style.fontSynthesis).toBe("style weight");
+  });
+
   it("draws elements in order and sizes the stage 16:9", () => {
     const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} renderWidget={() => null} />);
     expect(groups(container).map((g) => g.getAttribute("data-id"))).toEqual(["t1", "s1"]);
@@ -50,7 +76,7 @@ describe("CanvasStage", () => {
   });
 
   it("reports widgets through renderWidget and draws nothing for them in Konva", () => {
-    const renderWidget = vi.fn(() => <span>widget-body</span>);
+    const renderWidget = vi.fn<NonNullable<CanvasStageProps["renderWidget"]>>(() => <span>widget-body</span>);
     const { container } = render(<CanvasStage canvas={canvas} occurrenceId="o" width={640} renderWidget={renderWidget} />);
     expect(renderWidget).toHaveBeenCalledTimes(1);
     expect(renderWidget.mock.calls[0][1]).toEqual({ x: 50, y: 25, w: 100, h: 50, scale: 0.5 });
@@ -228,4 +254,66 @@ describe("CanvasStage performance (Task 22)", () => {
     expect(tile.getAttribute("data-perfectdrawenabled")).toBe("false");
   });
 
+});
+
+describe("CanvasStage: text styling", () => {
+  const styled: CanvasText = { ...base, id: "t9", type: "TEXT", text: "vẽ đàn", font: "SANS", font_size: 40, bold: false, italic: true, align: "right", color: "#112233",
+    underline: true, strike: true, uppercase: true, letter_spacing: 4, line_height: 2, opacity: 0.5 };
+  const draw = (patch: Partial<CanvasText>) => render(<CanvasStage canvas={{ type: "CANVAS", background: "#FFFFFF", elements: [{ ...styled, ...patch }] }} occurrenceId="o" width={1280} />).container;
+
+  it("draws underline with strikethrough, capitals, spacing, line height and opacity", () => {
+    const text = draw({}).querySelector('[data-konva="Text"]')!;
+    expect(text.getAttribute("data-textdecoration")).toBe("underline line-through");
+    expect(text.getAttribute("data-text")).toBe("VẼ ĐÀN");
+    expect(text.getAttribute("data-letterspacing")).toBe("4");
+    expect(text.getAttribute("data-lineheight")).toBe("2");
+    expect(text.getAttribute("data-fontstyle")).toBe("italic normal");
+    expect(text.parentElement!.getAttribute("data-opacity")).toBe("0.5");
+  });
+
+  it("draws a shadow, or a highlight behind the text, only when asked", () => {
+    const shadow = draw({ effect: "SHADOW" });
+    expect(shadow.querySelector('[data-konva="Text"]')!.getAttribute("data-shadowoffsety")).toBe("4");
+    expect(shadow.querySelector('[data-konva="Shape"]')).toBeNull();
+    const highlight = draw({ effect: "HIGHLIGHT" });
+    expect(highlight.querySelector('[data-konva="Shape"]')).toBeTruthy();
+    expect(highlight.querySelector('[data-konva="Text"]')!.getAttribute("data-shadowoffsety")).toBeNull();
+  });
+});
+
+describe("TextOverlay: the same look while typing", () => {
+  it("shows decoration, capitals, spacing and the highlight behind the lines, without changing the text", () => {
+    const onGrow = vi.fn();
+    const element: CanvasText = { ...base, id: "t9", type: "TEXT", text: "vẽ", font: "SANS", font_size: 40, bold: false, italic: false, align: "left", color: "#112233", underline: true, uppercase: true, letter_spacing: 4, effect: "HIGHLIGHT" };
+    const { container } = render(<TextOverlay element={element} scale={0.5} stageOrigin={{ left: 0, top: 0 }} onChange={() => {}} onDone={() => {}} onGrow={onGrow} />);
+    const area = container.querySelector("textarea")!;
+    expect(area.value).toBe("vẽ");
+    expect(area.style.textTransform).toBe("uppercase");
+    expect(area.style.textDecoration).toBe("underline");
+    expect(area.style.letterSpacing).toBe("2px");
+    expect((area.previousElementSibling!.querySelector("span") as HTMLElement).style.background).toBe("rgb(254, 240, 138)");
+  });
+});
+
+describe("CanvasStage: picture styling", () => {
+  const picture = { naturalWidth: 800, naturalHeight: 400, width: 800, height: 400 };
+  const draw = (patch: object) => {
+    imageHook.value = picture;
+    const { container } = render(<CanvasStage canvas={{ type: "CANVAS", background: "#FFFFFF", elements: [{ id: "i9", type: "IMAGE", x: 0, y: 0, w: 400, h: 200, rotation: 0, photo_id: "p", alt_text: "", ...patch }] }} occurrenceId="o" width={1280} />);
+    imageHook.value = null;
+    return container;
+  };
+
+  it("draws the cropped part, mirrored, with rounded corners inside its border", () => {
+    const view = draw({ crop: { x: 0.25, y: 0.5, w: 0.5, h: 0.5 }, flip_x: true, radius: 30, stroke: "#DC2626", stroke_width: 10 });
+    const img = view.querySelector('[data-konva="Image"]')!;
+    expect(["data-x", "data-y", "data-width", "data-height", "data-scalex", "data-cornerradius"].map((a) => img.getAttribute(a))).toEqual(["390", "10", "380", "180", "-1", "20"]);
+    const border = [...view.querySelectorAll('[data-konva="Rect"]')].at(-1)!;
+    expect(["data-x", "data-width", "data-strokewidth", "data-cornerradius"].map((a) => border.getAttribute(a))).toEqual(["5", "390", "10", "25"]);
+  });
+
+  it("an untouched picture is drawn as before", () => {
+    const img = draw({}).querySelector('[data-konva="Image"]')!;
+    expect(["data-x", "data-width", "data-scalex"].map((a) => img.getAttribute(a))).toEqual(["0", "400", "1"]);
+  });
 });

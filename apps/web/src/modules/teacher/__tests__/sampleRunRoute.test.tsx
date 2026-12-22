@@ -21,7 +21,8 @@ it("routes the Teacher SVG catalog path", async () => {
     ok: true,
     status: 200,
     headers: new Headers(),
-    text: async () => JSON.stringify({ items: [] }),
+    // The guide gallery on this page reads lists of its own.
+    text: async () => JSON.stringify({ items: [], subjects: [], guides: [], topics: [] }),
   })));
   render(<MemoryRouter initialEntries={["/teacher/svg-catalog"]}><TeacherPortalApp /></MemoryRouter>);
   expect(await screen.findByRole("heading", { name: "Danh mục hình vẽ" })).toBeTruthy();

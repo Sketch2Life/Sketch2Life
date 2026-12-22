@@ -32,7 +32,7 @@ vi.mock('../src/parent/presentation/components/ui', () => ({
 }));
 
 import { CanvasSlide } from '../src/parent/presentation/components/CanvasSlide';
-import type { CanvasBlock, CanvasElement } from '../src/parent/domain/lessonBlocks';
+import { readLessonBlockSlides, type CanvasBlock, type CanvasElement } from '../src/parent/domain/lessonBlocks';
 import { createHost, type HostNode } from './support/hookHost';
 
 const base = { x: 100, y: 50, w: 400, h: 100, rotation: 0 };
@@ -162,5 +162,38 @@ describe('CanvasSlide', () => {
     expect(host.control('Đóng')?.props.accessibilityLabel).toBe('Đóng');
     await host.press('Đóng');
     expect(modal().props.visible).toBe(false);
+  });
+});
+
+describe('CanvasSlide optional styling (FEAT-121)', () => {
+  const label = (host: ReturnType<typeof createHost>, words = 'CON MÈO') => host.nodes().find((n) => n.type === 'Text' && host.textOf(n.children) === words)!;
+
+  it('draws the text options, scaled with the card', () => {
+    const { host } = mount(block({ ...TEXT, underline: true, strike: true, uppercase: true, letter_spacing: 4, line_height: 2, effect: 'SHADOW', opacity: 0.5 } as CanvasElement));
+    expect(flat(label(host).props.style)).toMatchObject({
+      textDecorationLine: 'underline line-through', letterSpacing: 2, lineHeight: 40,
+      textShadowColor: '#000000', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4,
+    });
+    expect(flat(byId(host, 'a').props.style).opacity).toBe(0.5);
+    const highlight = mount(block({ ...TEXT, effect: 'HIGHLIGHT' } as CanvasElement));
+    expect(flat(label(highlight.host, 'Con mèo').props.style).backgroundColor).toBe('#FEF08A');
+  });
+
+  it('crops, mirrors, rounds and frames a picture', async () => {
+    const { host } = mount(block({ ...GUIDE, crop: { x: 0.25, y: 0, w: 0.5, h: 1 }, flip_x: true, radius: 20, stroke: '#FF0000', stroke_width: 4 } as CanvasElement));
+    await host.settle();
+    const image = host.nodes().find((n) => n.type === 'Image')!;
+    expect(flat(image.props.style)).toMatchObject({ width: '200%', height: '100%', left: '-50%', top: '0%' });
+    expect(flat(host.nodes().find((n) => n.props.testID === 'canvas-picture-d')!.props.style)).toMatchObject({ borderRadius: 10, borderWidth: 2, borderColor: '#FF0000', overflow: 'hidden' });
+    expect(host.nodes().some((n) => JSON.stringify(flat(n.props.style).transform) === '[{"scaleX":-1},{"scaleY":1}]')).toBe(true);
+  });
+
+  it('reads nulls and wrong values as unset and keeps the element', () => {
+    const read = readLessonBlockSlides({ contract: 'ParentLessonSlidesV1', lesson_id: 'l', slides: [{ title: 't', layout: 'FREE', blocks: [block(
+      { ...TEXT, opacity: null, underline: 'yes', letter_spacing: 99, line_height: null, effect: 'GLOW', font_family: null } as unknown as CanvasElement,
+      { ...GUIDE, crop: { x: 0.9, y: 0, w: 0.5, h: 1 }, flip_x: null, radius: -1, stroke: 'red' } as unknown as CanvasElement,
+    )] }] })!;
+    const elements = (read.slides[0]!.blocks[0] as CanvasBlock).elements;
+    expect(elements).toEqual([TEXT, GUIDE]);
   });
 });

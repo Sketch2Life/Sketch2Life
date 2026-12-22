@@ -40,13 +40,13 @@ describe("EditorShell", () => {
     const { unmount } = setup();
     const root = shell();
     expect(root.parentElement).toBe(document.body);
-    expect(root.classList.contains("esh")).toBe(true);
+    expect(root).toBe(screen.getByTestId("editor-shell"));
     expect(document.body.style.overflow).toBe("hidden");
     expect(document.documentElement.style.overflow).toBe("hidden");
     // Top bar, workspace and the filmstrip at the bottom, in that order.
-    const parts = Array.from(root.querySelectorAll(".esh-top, .esh-body, .esh-strip"));
-    expect(parts.map((el) => el.className.split(" ")[0])).toEqual(["esh-top", "esh-body", "esh-strip"]);
-    expect(within(root.querySelector(".esh-strip") as HTMLElement).getByTestId("strip")).toBeTruthy();
+    const parts = Array.from(root.querySelectorAll('[data-testid="editor-topbar"], [data-testid="editor-body"], [data-testid="editor-filmstrip-slot"]'));
+    expect(parts.map((el) => el.getAttribute("data-testid"))).toEqual(["editor-topbar", "editor-body", "editor-filmstrip-slot"]);
+    expect(within(root.querySelector('[data-testid="editor-filmstrip-slot"]') as HTMLElement).getByTestId("strip")).toBeTruthy();
     expect(within(root).getByText("Buổi vẽ con mèo")).toBeTruthy();
     expect(within(root).getByText("Slide 2 / 5")).toBeTruthy();
     unmount();
@@ -61,7 +61,7 @@ describe("EditorShell", () => {
     fireEvent.click(within(root).getByRole("button", { name: /Hoàn tác/ }));
     expect(props.onUndo).toHaveBeenCalledTimes(1);
     expect((within(root).getByRole("button", { name: /Làm lại/ }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(within(root).getByRole("button", { name: "Lưu bản nháp mới" }));
+    fireEvent.click(within(root).getByRole("button", { name: "Lưu (Ctrl+S)" }));
     expect(props.onSave).toHaveBeenCalledTimes(1);
     const present = within(root).getByRole("button", { name: "Trình chiếu" });
     fireEvent.click(present);
@@ -71,7 +71,7 @@ describe("EditorShell", () => {
 
   it("shows the page's busy state on the save button and disables it", () => {
     setup({ dirty: true, saving: true });
-    const save = within(shell()).getByRole("button", { name: "Lưu bản nháp mới" }) as HTMLButtonElement;
+    const save = within(shell()).getByRole("button", { name: "Lưu (Ctrl+S)" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     expect(within(shell()).getByText("Đang lưu…")).toBeTruthy();
   });
@@ -169,7 +169,7 @@ describe("EditorShell", () => {
     const onClose = vi.fn();
     render(<Host />);
     fireEvent.click(screen.getByRole("button", { name: "Trình chiếu" }));
-    const root = document.querySelector(".esh") as HTMLElement;
+    const root = document.querySelector('[data-testid="editor-shell"]') as HTMLElement;
     expect(root.hidden).toBe(true);
     expect(document.body.style.overflow).toBe("hidden");
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -250,7 +250,7 @@ describe("EditorShell", () => {
     const tools = [{ id: "content", label: "Ghi chú" }, { id: "media", label: "Hình ảnh" }];
     const onTool = vi.fn();
     const clean = setup({ tools, onTool });
-    const button = within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" });
+    const button = within(shell()).getByRole("button", { name: "Thêm" });
     fireEvent.click(button);
     expect(button.getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Ghi chú" }));
@@ -270,13 +270,13 @@ describe("EditorShell", () => {
     cleanup();
 
     const dirty = setup({ tools, onTool: vi.fn(), dirty: true });
-    fireEvent.click(within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" }));
+    fireEvent.click(within(shell()).getByRole("button", { name: "Thêm" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Ghi chú" }));
     expect(dirty.props.onTool).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Ở lại" }));
     expect(dirty.props.onClose).not.toHaveBeenCalled();
     expect(dirty.props.onTool).not.toHaveBeenCalled();
-    fireEvent.click(within(shell()).getByRole("button", { name: "Ghi chú, ảnh, hướng dẫn vẽ…" }));
+    fireEvent.click(within(shell()).getByRole("button", { name: "Thêm" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Ghi chú" }));
     fireEvent.click(screen.getByRole("button", { name: "Đóng, chưa lưu" }));
     expect(dirty.props.onClose).toHaveBeenCalledTimes(1);

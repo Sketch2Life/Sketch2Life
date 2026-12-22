@@ -85,11 +85,6 @@ export function loadCanvasImage(src: CanvasImageSource, occurrenceId: string): P
   return job;
 }
 
-export function peekCanvasImage(src: CanvasImageSource, occurrenceId: string): CanvasPicture | null {
-  const key = imageKey(src, occurrenceId);
-  return key ? ready.get(key) ?? null : null;
-}
-
 /** Starts (or joins) the load of every picture on a canvas and waits until each has loaded or failed. */
 export async function preloadCanvasImages(canvas: CanvasBlock, occurrenceId: string): Promise<void> {
   const loads = (canvas.elements ?? []).flatMap((el) => (el.type === "IMAGE" ? [loadCanvasImage(el, occurrenceId)] : []));

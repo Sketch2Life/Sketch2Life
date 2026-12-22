@@ -27,7 +27,7 @@ const between = (value: number, lo: number, hi: number) => Math.min(hi, Math.max
 const pos = (value: number) => between(num(value, 0), POS_MIN, POS_MAX);
 
 const centred = (w: number, h: number, at?: { x: number; y: number }) =>
-  at ? { x: pos(at.x), y: pos(at.y) } : { x: pos(Math.round((STAGE_W - w) / 2)), y: pos(Math.round((STAGE_H - h) / 2)) };
+  at ? { x: pos(at.x - w / 2), y: pos(at.y - h / 2) } : { x: pos(Math.round((STAGE_W - w) / 2)), y: pos(Math.round((STAGE_H - h) / 2)) };
 
 const TEXT_BOX: Record<TextPreset, { w: number; h: number }> = {
   heading: { w: 800, h: 96 },
@@ -44,35 +44,35 @@ export function newText(at?: { x: number; y: number }, preset: TextPreset = "bod
   };
 }
 
-export function newShape(shape: CanvasShape["shape"]): CanvasShape {
+export function newShape(shape: CanvasShape["shape"], at?: { x: number; y: number }): CanvasShape {
   const linear = shape === "LINE" || shape === "ARROW";
   const w = linear ? 320 : 240;
   const h = linear ? MIN_SIZE : 160;
   return {
-    id: newId(), type: "SHAPE", shape, ...centred(w, h), w, h, rotation: 0,
+    id: newId(), type: "SHAPE", shape, ...centred(w, h, at), w, h, rotation: 0,
     fill: linear ? "none" : "#CCCCCC", stroke: linear ? "#1F2937" : "none", stroke_width: linear ? 6 : 0, radius: 0,
   };
 }
 
-export function newImage(source: { asset_ref: string } | { photo_id: string }, alt: string, aspect: number): CanvasImage {
+export function newImage(source: { asset_ref: string } | { photo_id: string }, alt: string, aspect: number, at?: { x: number; y: number }): CanvasImage {
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
   let w = 480;
   let h = w / ratio;
   if (h > 480) { h = 480; w = h * ratio; }
   w = Math.max(MIN_SIZE, Math.round(w));
   h = Math.max(MIN_SIZE, Math.round(h));
-  const base = { id: newId(), type: "IMAGE" as const, ...centred(w, h), w, h, rotation: 0, alt_text: alt ?? "" };
+  const base = { id: newId(), type: "IMAGE" as const, ...centred(w, h, at), w, h, rotation: 0, alt_text: alt ?? "" };
   return "asset_ref" in source ? { ...base, asset_ref: source.asset_ref } : { ...base, photo_id: source.photo_id };
 }
 
-export function newVideo(url: string): CanvasVideo {
+export function newVideo(url: string, at?: { x: number; y: number }): CanvasVideo {
   const w = 640, h = 360;
-  return { id: newId(), type: "VIDEO", ...centred(w, h), w, h, rotation: 0, url };
+  return { id: newId(), type: "VIDEO", ...centred(w, h, at), w, h, rotation: 0, url };
 }
 
-export function newWidget(block: CanvasWidget["block"]): CanvasWidget {
+export function newWidget(block: CanvasWidget["block"], at?: { x: number; y: number }): CanvasWidget {
   const w = 560, h = 400;
-  return { id: newId(), type: "WIDGET", ...centred(w, h), w, h, rotation: 0, block };
+  return { id: newId(), type: "WIDGET", ...centred(w, h, at), w, h, rotation: 0, block };
 }
 
 export function addElement(canvas: CanvasBlock, element: CanvasElement): CanvasBlock {
@@ -124,6 +124,33 @@ export function reorder(canvas: CanvasBlock, id: string, to: "FRONT" | "BACK" | 
   const [moved] = elements.splice(from, 1);
   elements.splice(target, 0, moved);
   return { ...canvas, elements };
+}
+
+/** Below this a drawing widget cannot show its picture and its two step arrows. */
+export function minSizeOf(element: CanvasElement): { w: number; h: number } | null {
+  return element.type === "WIDGET" && element.block?.type === "DRAW_STEPS" ? { w: 240, h: 200 } : null;
+}
+
+/** A resized box, no smaller than its element can be. */
+export function atLeast<Box extends { w: number; h: number }>(element: CanvasElement, box: Box): Box {
+  const min = minSizeOf(element);
+  return min ? { ...box, w: Math.max(min.w, box.w), h: Math.max(min.h, box.h) } : box;
+}
+
+export const OVERLAY_NOTICE = "Khung vẽ và video luôn nằm trên cùng";
+
+/**
+ * Widgets and videos are HTML above the drawn slide, whatever the order says: the sentence to show when a restacking
+ * would have no visible effect (a widget or video moved, or something raised over one that it lies on); else null.
+ */
+export function overlayNotice(elements: readonly CanvasElement[], ids: readonly string[], move: ArrangeMove): string | null {
+  const floats = (element: CanvasElement) => element.type === "WIDGET" || element.type === "VIDEO";
+  const moved = elements.filter((element) => ids.includes(element.id));
+  if (moved.some(floats)) return OVERLAY_NOTICE;
+  if (move !== "front" && move !== "forward") return null;
+  const above = elements.filter((element) => floats(element) && !ids.includes(element.id));
+  const lies = (a: CanvasElement, b: CanvasElement) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  return moved.some((element) => above.some((other) => lies(element, other))) ? OVERLAY_NOTICE : null;
 }
 
 export function clampBox(box: RotatedBox): RotatedBox {

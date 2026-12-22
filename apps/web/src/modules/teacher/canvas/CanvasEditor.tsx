@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { EDITOR_SELECTION_COLOR } from "./editorTokens";
+import { topLayer, useKeepInside } from "./useKeepInside";
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent } from "react";
 import { Layer, Line, Rect, Transformer } from "react-konva";
 import type Konva from "konva";
 import { CanvasStage, type CanvasStageProps } from "./CanvasStage";
 import { canvasCommands } from "./canvasCommands";
-import { hasClipboard } from "./canvasEditorMemory";
-import { clampBox, copyElements, elementsInRect, moveElementsBy, pasteElements, selectionBounds, snapBox, transformElements, updateElement, type RotatedBox } from "./canvasModel";
+import { ELEMENT_CLIPBOARD_TYPE, hasClipboard } from "./canvasEditorMemory";
+import { itemActionList } from "./itemActions";
+import { atLeast, clampBox, copyElements, elementsInRect, moveElementsBy, pasteElements, selectionBounds, snapBox, transformElements, updateElement, type RotatedBox } from "./canvasModel";
 import { CANVAS_FULL_NOTICE, LOCK_HINT, STAGE_H, STAGE_W, type CanvasBlock, type CanvasElement } from "./canvasTypes";
-import { useCanvasKeys } from "./useCanvasKeys";
+import { shortcutId } from "./shortcutMap";
+import { isTyping, useCanvasKeys } from "./useCanvasKeys";
 
 export interface CanvasEditorProps {
   canvas: CanvasBlock;
@@ -18,6 +22,7 @@ export interface CanvasEditorProps {
   onSelect: (ids: string[]) => void;
   renderWidget?: CanvasStageProps["renderWidget"];
   onEditText: (id: string) => void;
+  nativeClipboard?: boolean;
   /** Visible message, e.g. when the 60-element limit refuses a copy. */
   onNotice?: (message: string) => void;
   /** While the page is busy: no drag, resize or rotate, and a drop that was already under way goes back. */
@@ -31,18 +36,19 @@ export interface CanvasEditorProps {
   slideKey?: string;
   /** Task 25: the drawn part of the scaled slide (see CanvasStage `area`). */
   area?: CanvasStageProps["area"];
+  hiddenId?: string;
 }
 
 interface Guides { vertical: number[]; horizontal: number[] }
 interface Marquee { x0: number; y0: number; x1: number; y1: number; additive: boolean }
-interface Menu { x: number; y: number; ids: string[] }
+interface Menu { x: number; y: number; ids: string[]; at: { x: number; y: number } }
 interface GroupDrag { leader: string; ids: string[]; ended: boolean }
-type KonvaEvent = { target: Konva.Node; evt?: { altKey?: boolean; shiftKey?: boolean } };
+type KonvaEvent = { target: Konva.Node; evt?: Event & { altKey?: boolean; shiftKey?: boolean } };
 const NO_GUIDES: Guides = { vertical: [], horizontal: [] };
 const NO_LOCKS: ReadonlySet<string> = new Set();
 const KEEP_RATIO = new Set<CanvasElement["type"]>(["IMAGE", "WIDGET", "VIDEO"]);
 const HIT_FILL = "rgba(0,0,0,0.005)";
-const SELECTION = "#00A1FF";
+
 const MARQUEE_MIN = 3;
 /** Snap distance on screen, whatever the zoom. */
 const SNAP_PX = 5;
@@ -53,7 +59,7 @@ const MENU_H = 8 * 36 + 12;
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"];
 
 const isFull = (error: unknown) => error instanceof Error && error.message === "CANVAS_FULL";
-const EDIT_CSS = ".cvs [data-widget]{pointer-events:none}";
+const EDIT_CSS = ".ed-canvas [data-widget]{pointer-events:none}";
 const finite = (v: number, fallback: number) => (Number.isFinite(v) ? v : fallback);
 const centreOf = (box: RotatedBox) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 const key = (prefix: string, ids: readonly string[]) => `${prefix}:${[...ids].sort().join(",")}`;
@@ -66,8 +72,8 @@ const key = (prefix: string, ids: readonly string[]) => `${prefix}:${[...ids].so
  * While dragging or transforming, local preview boxes are drawn by the stage; onChange fires once at the end.
  */
 export function CanvasEditor({
-  canvas, occurrenceId, width, onChange, selectedIds, onSelect, renderWidget, onEditText, onNotice, disabled = false,
-  locked = NO_LOCKS, onLock, canPaste = true, slideKey, area,
+  canvas, occurrenceId, width, onChange, selectedIds, onSelect, renderWidget, onEditText, onNotice, hiddenId, disabled = false,
+  locked = NO_LOCKS, onLock, canPaste = true, slideKey, area, nativeClipboard,
 }: CanvasEditorProps) {
   const scale = width / STAGE_W;
   const height = (width * STAGE_H) / STAGE_W;
@@ -76,6 +82,7 @@ export function CanvasEditor({
   const [menu, setMenu] = useState<Menu | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  useKeepInside(menuRef, menu);
   const marqueeRef = useRef<Marquee | null>(null);
   const dragRef = useRef<GroupDrag | null>(null);
   const trRef = useRef<Konva.Transformer>(null);
@@ -91,8 +98,10 @@ export function CanvasEditor({
   }, [canvas, preview]);
 
   // One context for every command path (keys, context menu): the same slide key keeps one clipboard offset run.
-  const commandContext = { canvas, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock, slideKey };
-  const commands = canvasCommands({ ...commandContext, selectedIds });
+  const commandContext = {
+    occurrenceId, canvas, locked, change: onChange, select: onSelect, notice: onNotice, canPaste, lock: onLock, slideKey };
+  const commands = canvasCommands({
+    ...commandContext, selectedIds });
   const { selection, movable } = commands;
   const multi = movable.length > 1;
   const single = selection.length === 1 ? canvas.elements.find((e) => e.id === selection[0]) ?? null : null;
@@ -259,7 +268,7 @@ export function CanvasEditor({
     setPreview(null);
     if (disabled) { place(e.target, el); return; }
     // A clamped size or a normalised rotation can equal the old props: put the node on what was committed.
-    const clamped = clampBox(box);
+    const clamped = atLeast(el, clampBox(box));
     onChange(updateElement(canvas, el.id, clamped), `resize:${el.id}`);
     place(e.target, clamped);
   };
@@ -276,7 +285,7 @@ export function CanvasEditor({
   const groupTransformEnd = () => {
     if (!multi) return;
     const parts = groupNodes().map(({ id, node, el }) => {
-      const change = { id, box: scaledBox(el, node), scale: Math.abs(finite(node.scaleY(), 1)) };
+      const change = { id, box: atLeast(el, scaledBox(el, node)), scale: Math.abs(finite(node.scaleY(), 1)) };
       node.scaleX(1);
       node.scaleY(1);
       return { change, node, el };
@@ -286,7 +295,7 @@ export function CanvasEditor({
     const elements = transformElements(canvas.elements, parts.map((p) => p.change));
     onChange({ ...canvas, elements }, key("resize", movable));
     for (const p of parts) {
-      const next = elements.find((x) => x.id === p.id);
+      const next = elements.find((x) => x.id === p.change.id);
       if (next) place(p.node, next);
     }
   };
@@ -349,30 +358,15 @@ export function CanvasEditor({
   };
 
   /**
-   * Opens at a client point: flipped left/up when it would leave the window, then kept inside the stage. In the
-   * zoomable workspace (Task 25) it is kept inside the visible workspace instead: the slide may be tiny (10%) or
-   * mostly off screen (400%).
+   * Opens at a client point, flipped left/up when it would leave the window. The menu is in the top layer, so the
+   * slide, the workspace and the slide strip never cover or cut it.
    */
   const showMenuAt = (clientX: number, clientY: number, ids: string[]) => {
     const rect = rootRef.current?.getBoundingClientRect();
-    const left = rect?.left ?? 0;
-    const top = rect?.top ?? 0;
-    const work = rootRef.current?.closest(".cvs-work")?.getBoundingClientRect();
-    if (work && work.width > 0 && work.height > 0) {
-      const right = Math.min(work.right, window.innerWidth);
-      const bottom = Math.min(work.bottom, window.innerHeight);
-      let cx = clientX + MENU_W > right ? clientX - MENU_W : clientX;
-      let cy = clientY + MENU_H > bottom ? clientY - MENU_H : clientY;
-      cx = Math.max(work.left, Math.min(cx, right - MENU_W));
-      cy = Math.max(work.top, Math.min(cy, bottom - MENU_H));
-      setMenu({ x: cx - left, y: cy - top, ids });
-      return;
-    }
-    let x = clientX - left;
-    let y = clientY - top;
-    if (clientX + MENU_W > window.innerWidth) x -= MENU_W;
-    if (clientY + MENU_H > window.innerHeight) y -= MENU_H;
-    setMenu({ x: Math.max(0, Math.min(x, width - MENU_W)), y: Math.max(0, Math.min(y, height - MENU_H)), ids });
+    const at = { x: (clientX - (rect?.left ?? 0)) / scale, y: (clientY - (rect?.top ?? 0)) / scale };
+    const x = clientX + MENU_W > window.innerWidth ? clientX - MENU_W : clientX;
+    const y = clientY + MENU_H > window.innerHeight ? clientY - MENU_H : clientY;
+    setMenu({ x: Math.max(0, x), y: Math.max(0, y), ids, at });
   };
   const openMenu = (el: CanvasElement | null) => (e: { evt?: { preventDefault?: () => void; clientX: number; clientY: number } }) => {
     e.evt?.preventDefault?.();
@@ -402,15 +396,12 @@ export function CanvasEditor({
     rootRef.current?.focus({ preventScroll: true });
   };
   useEffect(() => { if (menu) menuRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true }); }, [menu]);
-  const menuCommands = menu ? canvasCommands({ ...commandContext, selectedIds: menu.ids }) : null;
+  const menuCommands = menu ? canvasCommands({
+    ...commandContext, selectedIds: menu.ids }) : null;
   const menuItems = menuCommands ? [
-    { label: "Sao chép", run: menuCommands.copy, off: menu!.ids.length === 0 },
-    { label: "Dán", run: menuCommands.paste, off: !hasClipboard() },
+    ...itemActionList(menuCommands, { hasClipboard: hasClipboard(), at: menu?.at }).map(({ label, run, disabled }) => ({ label, run, off: Boolean(disabled) })),
     { label: "Nhân đôi", run: menuCommands.duplicate, off: menu!.ids.length === 0 },
     { label: "Xóa", run: menuCommands.remove, off: menu!.ids.length === 0 },
-    { label: "Lên trên", run: () => menuCommands.arrange("forward"), off: menu!.ids.length === 0 },
-    { label: "Xuống dưới", run: () => menuCommands.arrange("backward"), off: menu!.ids.length === 0 },
-    { label: "Căn giữa trang", run: menuCommands.centerOnPage, off: menuCommands.movable.length === 0 },
     { label: menuCommands.allLocked ? "Mở khóa" : "Khóa", run: menuCommands.toggleLock, off: menu!.ids.length === 0 || !onLock },
   ] : [];
 
@@ -422,10 +413,22 @@ export function CanvasEditor({
     onDeselect: () => { const had = selectedIds.length > 0 || menu !== null; setMenu(null); commands.deselect(); return had; },
     onReorder: (to) => commands.arrange(to === "FRONT" ? "front" : to === "BACK" ? "back" : to === "FORWARD" ? "forward" : "backward"),
     onSelectAll: commands.selectAll,
-    onCopy: commands.copy,
-    onCut: commands.cut,
-    onPaste: commands.paste,
+    onCopy: nativeClipboard ? undefined : commands.copy,
+    onCut: nativeClipboard ? undefined : commands.cut,
+    onPaste: nativeClipboard ? undefined : commands.paste,
+    onEdit: single?.type === "TEXT" && !locked.has(single.id) ? () => onEditText(single.id) : undefined,
+    onToggleLock: selectedIds.length && onLock ? commands.toggleLock : undefined,
+    onCopyStyle: commands.copyStyle,
+    onPasteStyle: commands.pasteStyle,
   });
+
+  const writeElementClipboard = (event: ClipboardEvent<HTMLDivElement>, cut: boolean) => {
+    if (!nativeClipboard || disabled || isTyping(event.target) || !selectedIds.length) return;
+    event.clipboardData.setData(ELEMENT_CLIPBOARD_TYPE, "1");
+    event.preventDefault();
+    if (cut) commands.cut();
+    else commands.copy();
+  };
 
   const lockedShown = shown.elements.filter((el) => locked.has(el.id));
   const box = marquee ? { left: Math.min(marquee.x0, marquee.x1) * scale, top: Math.min(marquee.y0, marquee.y1) * scale, width: Math.abs(marquee.x1 - marquee.x0) * scale, height: Math.abs(marquee.y1 - marquee.y0) * scale } : null;
@@ -434,9 +437,9 @@ export function CanvasEditor({
     <div
       ref={rootRef}
       tabIndex={0}
-      className="cvs"
+      data-testid="editor-stage" className="ed-canvas"
       onKeyDown={(e) => {
-        if (!disabled && (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) && e.target === rootRef.current) {
+        if (!disabled && shortcutId(e) === "contextMenu" && e.target === rootRef.current) {
           e.preventDefault();
           openMenuFromKeys();
           return;
@@ -447,11 +450,13 @@ export function CanvasEditor({
         const t = e.target as HTMLElement;
         if (!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(t.tagName)) rootRef.current?.focus({ preventScroll: true });
       }}
+      onCopy={(event) => writeElementClipboard(event, false)}
+      onCut={(event) => writeElementClipboard(event, true)}
       onContextMenu={(e) => e.preventDefault()}
       style={{ position: "relative", width, height, outline: "none" }}
     >
       <style>{EDIT_CSS}</style>
-      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget} nodeRefs={groupRefs} area={area}>
+      <CanvasStage canvas={shown} occurrenceId={occurrenceId} width={width} selectedId={single?.id} renderWidget={renderWidget} nodeRefs={groupRefs} area={area} hiddenId={hiddenId}>
         <Layer>
           <Rect id="canvas-bg" x={0} y={0} width={STAGE_W} height={STAGE_H} fill={HIT_FILL} onMouseDown={startMarquee} onClick={clickBackground} onTap={() => onSelect([])} onContextMenu={openMenu(null)} />
           {canvas.elements.map((el) => (
@@ -476,13 +481,14 @@ export function CanvasEditor({
               onTransform={transforming(el)}
               onTransformEnd={transformEnd(el)}
               onContextMenu={openMenu(el)}
-              onDblClick={() => { if (el.type === "TEXT") onEditText(el.id); }}
-              onDblTap={() => { if (el.type === "TEXT") onEditText(el.id); }}
+              // A double click opens what the element holds: its words, or the picture to crop.
+              onDblClick={() => { if (el.type === "TEXT" || el.type === "IMAGE") onEditText(el.id); }}
+              onDblTap={() => { if (el.type === "TEXT" || el.type === "IMAGE") onEditText(el.id); }}
             />
           ))}
           {/* Locked elements are not in the Transformer: a dashed outline shows they are selected. */}
           {shown.elements.filter((el) => locked.has(el.id) && selection.includes(el.id)).map((el) => (
-            <Rect key={`lock:${el.id}`} x={el.x + el.w / 2} y={el.y + el.h / 2} offsetX={el.w / 2} offsetY={el.h / 2} width={el.w} height={el.h} rotation={el.rotation} stroke={SELECTION} strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />
+            <Rect key={`lock:${el.id}`} x={el.x + el.w / 2} y={el.y + el.h / 2} offsetX={el.w / 2} offsetY={el.h / 2} width={el.w} height={el.h} rotation={el.rotation} stroke={EDITOR_SELECTION_COLOR} strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]} listening={false} />
           ))}
           <Line id="guide-v" ref={guideV} points={[0, 0, 0, STAGE_H]} visible={false} stroke="#EC4899" strokeWidth={1 / scale} listening={false} perfectDrawEnabled={false} />
           <Line id="guide-h" ref={guideH} points={[0, 0, STAGE_W, 0]} visible={false} stroke="#EC4899" strokeWidth={1 / scale} listening={false} perfectDrawEnabled={false} />
@@ -491,11 +497,12 @@ export function CanvasEditor({
             rotateEnabled={!disabled}
             resizeEnabled={!disabled && !tinyOnScreen}
             keepRatio={keepRatio}
-            enabledAnchors={multi ? CORNERS : undefined}
+            // A picture is never stretched: corners only (Shift keeps the ratio too). "Cắt ảnh" changes its frame.
+            enabledAnchors={multi || (movable.length > 0 && movable.every((id) => canvas.elements.find((e) => e.id === id)?.type === "IMAGE")) ? CORNERS : undefined}
             ignoreStroke
             flipEnabled={false}
-            borderStroke={SELECTION}
-            anchorStroke={SELECTION}
+            borderStroke={EDITOR_SELECTION_COLOR}
+            anchorStroke={EDITOR_SELECTION_COLOR}
             onTransform={groupTransforming}
             onTransformEnd={groupTransformEnd}
             onContextMenu={(e: { evt?: { preventDefault?: () => void; clientX: number; clientY: number } }) => { e.evt?.preventDefault?.(); showMenuAt(e.evt?.clientX ?? 0, e.evt?.clientY ?? 0, selection); }}
@@ -507,7 +514,7 @@ export function CanvasEditor({
         <span
           key={`badge:${el.id}`}
           data-lock-badge={el.id}
-          className="cvs-lock"
+          className="ed-canvas-lock"
           role="img"
           aria-label={`Đã khóa. ${LOCK_HINT}`}
           title={LOCK_HINT}
@@ -517,13 +524,14 @@ export function CanvasEditor({
           🔒
         </span>
       ))}
-      {box && <div data-marquee="" className="cvs-marquee" style={box} />}
+      {box && <div data-marquee="" className="ed-canvas-marquee" style={box} />}
       {menu && (
         <div
           ref={menuRef}
+          popover={topLayer()}
           role="menu"
           aria-label="Thao tác phần tử"
-          className="cvs-menu"
+          className="ed-canvas-menu"
           style={{ left: menu.x, top: menu.y }}
           onKeyDown={(e) => {
             if (e.key === "Escape") { e.stopPropagation(); closeMenu(); return; }

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,12 +22,12 @@ import { forgetViews } from "../canvasZoom";
 import type { CanvasBlock, CanvasElement } from "../canvasTypes";
 
 /*
- * jsdom has no layout. The workspace (.cvs-work) is given a 1000x600 box at client (100, 50); the stage root (.cvs)
+ * jsdom has no layout. The workspace (editor workspace) is given a 1000x600 box at client (100, 50); the stage root (canvas stage)
  * sits where the slide box's translate() puts it, exactly as a browser would report it.
  */
 const WORK = { left: 100, top: 50, w: 1000, h: 600 };
 const panOf = () => {
-  const box = document.querySelector(".cvs-stagebox") as HTMLElement;
+  const box = document.querySelector('[data-testid="editor-stage-box"]') as HTMLElement;
   const m = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(box.style.transform);
   if (!m) throw new Error(`no pan in "${box.style.transform}"`);
   return { x: Number(m[1]), y: Number(m[2]) };
@@ -39,11 +39,11 @@ const saved = {
   ch: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight"),
 };
 beforeAll(() => {
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get(this: HTMLElement) { return this.classList?.contains("cvs-work") ? WORK.w : 0; } });
-  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.classList?.contains("cvs-work") ? WORK.h : 0; } });
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get(this: HTMLElement) { return this.dataset.testid === "editor-workspace" ? WORK.w : 0; } });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get(this: HTMLElement) { return this.dataset.testid === "editor-workspace" ? WORK.h : 0; } });
   Element.prototype.getBoundingClientRect = function (this: Element) {
-    if (this.classList.contains("cvs-work")) return rect(WORK.left, WORK.top, WORK.w, WORK.h);
-    if (this.classList.contains("cvs")) {
+    if (this.getAttribute("data-testid") === "editor-workspace") return rect(WORK.left, WORK.top, WORK.w, WORK.h);
+    if (this.getAttribute("data-testid") === "editor-stage") {
       const pan = panOf();
       const w = parseFloat((this as HTMLElement).style.width) || 0;
       const h = parseFloat((this as HTMLElement).style.height) || 0;
@@ -70,8 +70,8 @@ function mount(slide = SLIDE, layout: "fill" | "inline" = "fill") {
 }
 const stage = () => registry.stages.at(-1)!;
 const scale = () => stage().scaleX as number;
-const root = () => document.querySelector(".cvs") as HTMLElement;
-const work = () => document.querySelector(".cvs-work") as HTMLElement;
+const root = () => document.querySelector('[data-testid="editor-stage"]') as HTMLElement;
+const work = () => document.querySelector('[data-testid="editor-workspace"]') as HTMLElement;
 const wheel = (init: WheelEventInit) => {
   const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...init });
   act(() => { work().dispatchEvent(event); });
@@ -159,22 +159,22 @@ describe("CanvasSlideEditor zoom control (Task 25)", () => {
 });
 
 describe("CanvasSlideEditor wheel (Task 25)", () => {
-  it("ctrl+wheel zooms toward the cursor", () => {
+  it("ctrl+wheel zooms toward the cursor", async () => {
     mount();
     const at = { clientX: 380, clientY: 260 };
     const before = stageAt(at.clientX, at.clientY);
     const event = wheel({ deltaY: -100, ctrlKey: true, ...at });
     expect(event.defaultPrevented).toBe(true);
-    expect(scale()).toBeGreaterThan(952 / 1280);
+    await waitFor(() => expect(scale()).toBeGreaterThan(952 / 1280));
     const after = stageAt(at.clientX, at.clientY);
     expect(after.x).toBeCloseTo(before.x, 1);
     expect(after.y).toBeCloseTo(before.y, 1);
     // Many notches stop at 400%, the point still under the cursor (pan is clamped only when the slide would leave).
     for (let i = 0; i < 30; i += 1) wheel({ deltaY: -100, ctrlKey: true, ...at });
-    expect(scale()).toBe(4);
+    await waitFor(() => expect(scale()).toBe(4));
     expect(stageAt(at.clientX, at.clientY).x).toBeCloseTo(before.x, 0);
     for (let i = 0; i < 60; i += 1) wheel({ deltaY: 100, metaKey: true, ...at });
-    expect(scale()).toBe(0.1);
+    await waitFor(() => expect(scale()).toBe(0.1));
   });
 
   it("plain wheel pans, shift+wheel pans horizontally; the slide never leaves the reachable area", () => {
@@ -213,26 +213,26 @@ describe("CanvasSlideEditor pan tools (Task 25)", () => {
   it("space+drag and the hand tool pan and never move elements", () => {
     const { onChange } = mount();
     pickZoom("200%");
-    expect(document.querySelector(".cvs-panlayer")).toBeNull();
+    expect(document.querySelector('[data-testid="editor-pan-layer"]')).toBeNull();
     fireEvent.keyDown(root(), { key: " ", code: "Space" });
-    const layer = document.querySelector(".cvs-panlayer") as HTMLElement;
+    const layer = document.querySelector('[data-testid="editor-pan-layer"]') as HTMLElement;
     expect(layer).not.toBeNull();
     const start = panOf();
     drag(layer, [500, 300], [560, 320]);
     expect(panOf()).toEqual({ x: start.x + 60, y: start.y + 20 });
     fireEvent.keyUp(window, { key: " ", code: "Space" });
-    expect(document.querySelector(".cvs-panlayer")).toBeNull();
+    expect(document.querySelector('[data-testid="editor-pan-layer"]')).toBeNull();
 
     // H toggles the hand tool; so does its button.
     fireEvent.keyDown(root(), { key: "h", code: "KeyH" });
     const hand = screen.getByRole("button", { name: "Công cụ bàn tay (H)" });
     expect(hand.getAttribute("aria-pressed")).toBe("true");
     const mid = panOf();
-    drag(document.querySelector(".cvs-panlayer")!, [400, 400], [300, 350]);
+    drag(document.querySelector('[data-testid="editor-pan-layer"]')!, [400, 400], [300, 350]);
     expect(panOf()).toEqual({ x: mid.x - 100, y: mid.y - 50 });
     fireEvent.click(hand);
     expect(hand.getAttribute("aria-pressed")).toBe("false");
-    expect(document.querySelector(".cvs-panlayer")).toBeNull();
+    expect(document.querySelector('[data-testid="editor-pan-layer"]')).toBeNull();
     // H typed in the slide name is just a letter.
     fireEvent.keyDown(screen.getByLabelText("Tên slide"), { key: "h", code: "KeyH" });
     expect(hand.getAttribute("aria-pressed")).toBe("false");
@@ -246,6 +246,32 @@ describe("CanvasSlideEditor pan tools (Task 25)", () => {
     drag(work(), [600, 300], [640, 260], 1);
     expect(panOf()).toEqual({ x: start.x + 40, y: start.y - 40 });
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows the panning state during a middle-button drag and clears it on release", () => {
+    mount();
+    fireEvent.pointerDown(work(), { button: 1, clientX: 600, clientY: 300 });
+    expect(work().hasAttribute("data-panning")).toBe(true);
+    fireEvent.pointerUp(window, { button: 1, clientX: 600, clientY: 300 });
+    expect(work().hasAttribute("data-panning")).toBe(false);
+  });
+
+  it("ignores right-button drags on the hand layer", () => {
+    mount();
+    pickZoom("300%");
+    fireEvent.keyDown(root(), { key: "h" });
+    const start = panOf();
+    drag(document.querySelector('[data-testid="editor-pan-layer"]')!, [500, 300], [560, 320], 2);
+    expect(panOf()).toEqual(start);
+  });
+
+  it("prevents the browser context menu on the hand layer", () => {
+    mount();
+    fireEvent.keyDown(root(), { key: "h" });
+    const layer = document.querySelector('[data-testid="editor-pan-layer"]')!;
+    const event = createEvent.contextMenu(layer);
+    fireEvent(layer, event);
+    expect(event.defaultPrevented).toBe(true);
   });
 
   it("keeps the zoom and pan for the next slide, and fit re-centres", () => {
@@ -296,37 +322,53 @@ describe("CanvasSlideEditor hit-testing under zoom and pan (Task 25)", () => {
     act(() => { window.dispatchEvent(new MouseEvent("mousemove", { clientX: client.x + 20 * s + 10, clientY: client.y + 20 * s + 10 })); });
     act(() => { window.dispatchEvent(new MouseEvent("mouseup", { clientX: client.x + 20 * s + 10, clientY: client.y + 20 * s + 10 })); });
     expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" })).toBeTruthy();
-    expect(screen.getByLabelText("Độ dày viền")).toBeTruthy(); // a shape, so s1
+    expect(screen.getByLabelText("Viền")).toBeTruthy(); // a shape, so s1
 
     // The context menu opens at the pointer.
     act(() => (registry.props["hit:s1"].onContextMenu as (e: unknown) => void)({ evt: { preventDefault: () => {}, clientX: client.x, clientY: client.y } }));
     const menu = screen.getByRole("menu", { name: "Thao tác phần tử" });
-    const rootBox = root().getBoundingClientRect();
-    const menuClient = { x: rootBox.left + parseFloat(menu.style.left), y: rootBox.top + parseFloat(menu.style.top) };
-    // Kept inside the workspace (184x300 menu in a 1000x600 workspace at client 100,50).
-    expect(menuClient.x).toBeGreaterThanOrEqual(WORK.left);
-    expect(menuClient.x + 184).toBeLessThanOrEqual(WORK.left + WORK.w);
-    expect(menuClient.y).toBeGreaterThanOrEqual(WORK.top);
-    expect(menuClient.y + 300).toBeLessThanOrEqual(WORK.top + WORK.h);
-    if (client.x + 184 <= WORK.left + WORK.w && client.y + 300 <= WORK.top + WORK.h && client.x >= WORK.left && client.y >= WORK.top) {
-      expect(menuClient.x).toBeCloseTo(client.x, 6);
-      expect(menuClient.y).toBeCloseTo(client.y, 6);
+    // In the top layer, at the pointer in window coordinates; flipped left/up only at the window's edge.
+    const left = client.x + 184 > window.innerWidth ? client.x - 184 : client.x;
+    const top = client.y + 300 > window.innerHeight ? client.y - 300 : client.y;
+    expect(parseFloat(menu.style.left)).toBeCloseTo(Math.max(0, left), 6);
+    expect(parseFloat(menu.style.top)).toBeCloseTo(Math.max(0, top), 6);
+  });
+
+  it("focuses the canvas without scrolling and deselects on a grey workspace click", () => {
+    mount();
+    act(() => (registry.props["hit:t1"].onClick as (e: unknown) => void)({ evt: {} }));
+    expect(screen.getByRole("toolbar", { name: "Chỉnh phần tử đang chọn" })).toBeTruthy();
+    screen.getByLabelText("Tên slide").focus();
+    const focus = vi.spyOn(root(), "focus");
+    fireEvent.click(work());
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(document.activeElement).toBe(root());
+    expect(screen.queryByRole("toolbar", { name: "Chỉnh phần tử đang chọn" })).toBeNull();
+  });
+
+  it("focuses the text overlay without scrolling", () => {
+    mount();
+    const focus = vi.spyOn(HTMLTextAreaElement.prototype, "focus");
+    try {
+      act(() => (registry.props["hit:t1"].onDblClick as () => void)());
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(document.activeElement).toBe(screen.getByLabelText("Nội dung chữ"));
+    } finally {
+      focus.mockRestore();
     }
   });
 
-  it("the text overlay and the mini bar are placed in slide-box coordinates (they pan with the slide)", () => {
+  it("hides the mini bar when the selection is offscreen and shows it once visible", async () => {
     mount();
     pickZoom("400%");
     act(() => (registry.props["hit:t1"].onClick as (e: unknown) => void)({ evt: {} }));
-    const mini = screen.getByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement;
-    expect(mini.closest(".cvs-stagebox")).toBeTruthy();
-    // t1's centre (800px in the slide box) is left of the view (the slide box starts 2060px left of the workspace):
-    // the bar is kept at the workspace's left edge, half its 122px width in.
-    const pan = panOf();
-    expect(pan.x).toBe(-2060);
-    expect(parseFloat(mini.style.left)).toBe(2060 + 61);
+    expect(screen.queryByRole("toolbar", { name: "Thao tác nhanh" })).toBeNull();
+    wheel({ deltaX: -1600, deltaY: -950 });
+    const mini = await screen.findByRole("toolbar", { name: "Thao tác nhanh" });
+    expect(mini.closest('[data-testid="editor-stage-box"]')).toBeTruthy();
+    expect(parseFloat(mini.style.left)).toBe(800);
     act(() => (registry.props["hit:t1"].onDblClick as () => void)());
-    const overlay = document.querySelector(".cvs-stagebox textarea") as HTMLTextAreaElement;
+    const overlay = document.querySelector('[data-testid="editor-stage-box"] textarea') as HTMLTextAreaElement;
     expect(overlay).not.toBeNull();
     expect(parseFloat(overlay.style.left)).toBe(100 * 4);
     expect(parseFloat(overlay.style.top)).toBe(100 * 4);
@@ -338,5 +380,49 @@ describe("CanvasSlideEditor hit-testing under zoom and pan (Task 25)", () => {
     const small = screen.getByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement;
     expect(parseFloat(small.style.top)).toBeLessThan(0);
     expect(parseFloat(small.style.top)).toBeGreaterThanOrEqual(-panOf().y);
+  });
+});
+
+describe("floating mini bar placement (Task 33)", () => {
+  const MINI_HALF = 61; // three 36px buttons with padding, half of the 122px bar
+  const select = (id: string) => act(() => (registry.props[`hit:${id}`].onClick as (e: unknown) => void)({ evt: {} }));
+  const mini = () => screen.getByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement;
+  /** The visible workspace in slide-box px, as the editor computes it from the pan. */
+  const room = () => { const pan = panOf(); return { left: -pan.x, top: -pan.y, right: WORK.w - pan.x, bottom: WORK.h - pan.y }; };
+  const boxOf = (el: CanvasElement) => { const s = scale(); return { left: el.x * s, right: (el.x + el.w) * s, upper: el.y * s, lower: (el.y + el.h) * s }; };
+
+  it("sits above the selection at fit, and flips below it when there is no room above", () => {
+    const high = shape("high", 500, 300);
+    const edge = shape("edge", 500, 4);
+    mount(slideWith([high, edge]));
+    select("high");
+    expect(parseFloat(mini().style.top) + 46).toBeLessThan(boxOf(high).upper);
+    select("edge");
+    expect(parseFloat(mini().style.top)).toBeGreaterThan(boxOf(edge).lower);
+  });
+
+  it.each([["10%"], ["Vừa khung"], ["100%"], ["400%"]])("at %s the bar stays inside the visible workspace for an element at the left edge", async (label) => {
+    const corner = shape("corner", 0, 0);
+    const middle = shape("middle", 600, 300);
+    mount(slideWith([corner, middle]));
+    pickZoom(label);
+    const settle = () => act(async () => { await new Promise((resolve) => requestAnimationFrame(() => resolve(null))); });
+    if (label === "400%") { wheel({ deltaX: -4000, deltaY: -4000 }); await settle(); }
+    let checked = 0;
+    for (const element of [corner, middle]) {
+      if (label === "400%" && element === middle) { wheel({ deltaX: 4000, deltaY: 4000 }); await settle(); }
+      select(element.id);
+      const bar = screen.queryByRole("toolbar", { name: "Thao tác nhanh" }) as HTMLElement | null;
+      if (!bar) continue; // offscreen selections hide the bar (covered above)
+      checked += 1;
+      const now = room();
+      const left = parseFloat(bar.style.left);
+      const top = parseFloat(bar.style.top);
+      expect(left - MINI_HALF).toBeGreaterThanOrEqual(now.left - 0.01);
+      expect(left + MINI_HALF).toBeLessThanOrEqual(Math.max(now.right, now.left + 2 * MINI_HALF) + 0.01);
+      expect(top).toBeGreaterThanOrEqual(now.top - 0.01);
+      expect(top + 46).toBeLessThanOrEqual(Math.max(now.bottom, now.top + 46) + 0.01);
+    }
+    expect(checked).toBeGreaterThanOrEqual(1);
   });
 });

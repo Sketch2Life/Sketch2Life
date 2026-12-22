@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("react-konva", () => import("../../canvas/__mocks__/react-konva"));
@@ -7,7 +7,7 @@ vi.mock("../../canvas/useCanvasImage", () => ({ useCanvasImage: () => null, prel
 
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../../shared/api/teacherOccurrenceApi";
 import { teacherPresentationApi, type LessonPresentation, type PresentationRevision } from "../../../../shared/api/teacherPresentationApi";
-import type { CanvasBlock, CanvasText } from "../../canvas/canvasTypes";
+import type { CanvasText } from "../../canvas/canvasTypes";
 import { TeacherSlidesPage } from "../TeacherSlidesPage";
 
 const hash = "a".repeat(64);
@@ -17,31 +17,22 @@ type Slide = PresentationRevision["slides"][number];
 const blockSlide = (index = 0): Slide => ({ slide_id: `slide-${index + 1}`, position: index + 1, title: index ? `Trang ${index + 1}` : "Con mèo", body_text: "Cùng quan sát", media: null, media_state: null });
 const head = (slides: Slide[]): PresentationRevision => ({ contract: "LessonPresentationRevisionV1", revision_no: 1, base_revision_no: null, state: "DRAFT", aspect_ratio: "16:9", source_state: "CURRENT", stale_reasons: [], plan_revision_no: 2, plan_content_hash: hash, content_hash: hash, slides, created_at: "2026-11-25T00:00:00Z", readied_at: null });
 const deck = (slides: Slide[]): LessonPresentation => ({ contract: "LessonPresentationV1", presentation_id: "pres-1", occurrence_id: "occ-1", revision: 2, head_revision_no: 1, ready_revision_no: null, source_state: "CURRENT", stale_reasons: [], presentable: false, head: head(slides) });
-const many = (count: number) => Array.from({ length: count }, (_, index) => blockSlide(index));
 const DRAFT_KEY = "s2l.slides-draft.occ-1";
-const FULL = "Bài đã có đủ 100 slide. Hãy xóa bớt trước khi thêm.";
 
 const page = () => render(<MemoryRouter initialEntries={["/teacher/t02-presentation?occurrence=occ-1"]}><TeacherSlidesPage /></MemoryRouter>);
 const rail = () => screen.getByRole("complementary", { name: "Danh sách slide" });
 /** Slides listed: the page rail, or the full-screen editor's filmstrip once a free slide is opened (Phase 5). */
-const railCount = () => rail().querySelectorAll(".tsl-rail-item, .fst-tile").length;
+const railCount = () => rail().querySelectorAll('[data-testid^="editor-filmstrip-tile-"]').length;
 /** "Slide n / m" of the current slide: the page's heading, or the full-screen editor's top bar (Phase 5). */
-const position = () => document.querySelector(".esh-slide")?.textContent?.split(" · ")[0] ?? screen.getByRole("heading", { name: /^Slide \d+ \/ \d+$/ }).textContent;
-const saveButton = () => screen.getAllByRole("button", { name: "Lưu bản nháp mới" })[0] as HTMLButtonElement;
+const position = () => document.querySelector('[data-testid="editor-slide-position"]')?.textContent?.split(" · ")[0] ?? screen.getByRole("heading", { name: /^Slide \d+ \/ \d+$/ }).textContent;
+/** The name under the current filmstrip thumbnail. */
+const currentName = async () => (await screen.findByRole("button", { name: /^Slide \d+:/, current: true })).getAttribute("aria-label")!.replace(/^Slide \d+: /, "");
+const saveButton = () => screen.getAllByRole("button", { name: "Lưu (Ctrl+S)" })[0] as HTMLButtonElement;
 const ctrlZ = () => fireEvent.keyDown(document.body, { key: "z", ctrlKey: true });
-
-/** Opens "Thêm slide", then the first card "Bài học có sẵn"; the gallery closes and the deck dialog opens. */
-async function openDecks() {
-  fireEvent.click(within(rail()).getByRole("button", { name: "Thêm slide" }));
-  const gallery = await screen.findByRole("dialog", { name: "Thêm slide" });
-  fireEvent.click(within(gallery).getByRole("button", { name: "Bài học có sẵn" }));
-  const dialog = await screen.findByRole("dialog", { name: "Bài học có sẵn" });
-  expect(screen.queryByRole("dialog", { name: "Thêm slide" })).toBeNull();
-  return dialog;
-}
 
 beforeEach(() => {
   window.localStorage.removeItem(DRAFT_KEY);
+  sessionStorage.clear();
   window.sketch2lifeConfig = { organizationId: "org-1" };
   window.sketch2lifeAuth = { getIdToken: vi.fn(async () => "token") } as never;
   vi.spyOn(teacherOccurrenceApi, "get").mockResolvedValue({ data: occurrence, etag: '"1"', notModified: false });
@@ -50,135 +41,87 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); window.localStorage.removeItem(DRAFT_KEY); window.sketch2lifeAuth = undefined; window.sketch2lifeConfig = undefined; });
 
+// The media and AI drawing tools are off for teachers; these tests keep them working behind their switch.
+beforeEach(() => { vi.stubEnv("VITE_SLIDE_MEDIA_TOOLS", "1"); });
+
 describe("Teacher slides page: ready-made lesson decks", () => {
-  it("appends deck A as 8 free slides after the last one, selects the first, and one Ctrl+Z removes all 8", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide()]));
-    page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
-    fireEvent.change(within(dialog).getByLabelText("Tên bài vẽ"), { target: { value: "con mèo" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-
-    expect(screen.queryByRole("dialog", { name: "Bài học có sẵn" })).toBeNull();
-    expect(railCount()).toBe(9);
-    expect(position()).toBe("Slide 2 / 9");
-    expect(screen.getByText("Đã thêm 8 slide")).toBeTruthy();
-    expect((await screen.findByLabelText("Tên slide") as HTMLInputElement).value).toBe("Hôm nay chúng ta vẽ con mèo");
-    expect(within(rail()).getByRole("button", { name: "Slide 9: Giỏi lắm!" })).toBeTruthy();
-
-    ctrlZ();
-    expect(railCount()).toBe(1);
-    expect(position()).toBe("Slide 1 / 1");
-    expect(saveButton().disabled).toBe(true);
-  });
-
-  it("saves the insertion as one ADD_SLIDE per new slide, well inside 50 operations", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide()]));
-    const createRevision = vi.spyOn(teacherPresentationApi, "createRevision").mockResolvedValue(deck([blockSlide()]));
-    page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
-    fireEvent.change(within(dialog).getByLabelText("Tên bài vẽ"), { target: { value: "con mèo" } });
-    fireEvent.keyDown(within(dialog).getByLabelText("Tên bài vẽ"), { key: "Enter" });
-    fireEvent.click(saveButton());
-    await waitFor(() => expect(createRevision).toHaveBeenCalled());
-    const ops = createRevision.mock.calls[0][2].operations;
-    expect(ops).toHaveLength(8);
-    expect(ops.length).toBeLessThanOrEqual(50);
-    for (const op of ops) {
-      expect(op.op).toBe("ADD_SLIDE");
-      if (op.op !== "ADD_SLIDE") throw new Error("unexpected op");
-      expect(op.after_slide_id).toBe("slide-1");
-      expect(op.layout).toBe("FREE");
-      expect(op.blocks).toHaveLength(1);
-      expect(op.blocks?.[0].type).toBe("CANVAS");
-      expect(op.title.length).toBeLessThanOrEqual(80);
+  /** jsdom has no DragEvent: the library MIME type is put on the data transfer by hand. */
+  const dragCardTo = (card: Element, target: Element) => {
+    fireEvent.dragStart(card, { dataTransfer: { setData: () => {}, effectAllowed: "" } });
+    for (const kind of ["dragOver", "drop"] as const) {
+      const event = createEvent[kind](target);
+      Object.defineProperty(event, "dataTransfer", { value: { types: ["application/x-sketch2life-library"], dropEffect: "none" } });
+      fireEvent(target, event);
     }
-    const ids = ops.flatMap((op) => (op.op === "ADD_SLIDE" ? (op.blocks?.[0] as CanvasBlock).elements.map((el) => el.id) : []));
-    expect(new Set(ids).size).toBe(ids.length);
-  });
+  };
 
-  it("replace swaps the whole deck after the inline warning, and one Ctrl+Z restores it", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide(0), blockSlide(1)]));
+  it("a lesson card dropped on a filmstrip tile inserts its slides after that tile and one undo removes them all", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide(0), blockSlide(1), blockSlide(2)]));
     page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
-    fireEvent.click(within(dialog).getByRole("button", { name: /^Ôn tập vui/ }));
-    fireEvent.click(within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }));
-    expect(within(dialog).getByText("Các slide hiện có sẽ bị thay thế. Bạn có thể hoàn tác.")).toBeTruthy();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 6 slide" }));
-
-    expect(railCount()).toBe(6);
-    expect(position()).toBe("Slide 1 / 6");
-    expect(screen.queryByLabelText("Tiêu đề slide")).toBeNull();
-
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(screen.getByTestId("editor-leftpanel-tab-lessons"));
+    const library = screen.getByTestId("editor-leftpanel");
+    const card = within(library).getByRole("listitem", { name: "Vẽ con cá" });
+    expect(railCount()).toBe(3);
+    dragCardTo(card, screen.getByTestId("editor-filmstrip-tile-slide-1"));
+    expect(railCount()).toBe(10);
+    // jsdom has no layout, so the pointer is read as the right half: the lesson lands after the first tile.
+    const names = Array.from(rail().querySelectorAll('[data-testid^="editor-filmstrip-tile-"]')).map((el) => el.getAttribute("data-testid"));
+    expect(names[0]).toBe("editor-filmstrip-tile-slide-1");
+    expect(names.slice(1, 8).every((name) => name?.includes("-local-"))).toBe(true);
+    expect(names.at(-2)).toBe("editor-filmstrip-tile-slide-2");
+    expect(names.at(-1)).toBe("editor-filmstrip-tile-slide-3");
     ctrlZ();
-    expect(railCount()).toBe(2);
-    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
+    expect(railCount()).toBe(3);
   });
 
-  it("refuses to append to a 95-slide deck inside the open dialog, keeping the topic, and nothing changes", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck(many(95)));
+  it("a layout card dropped between filmstrip tiles adds one slide at that index with one undo", async () => {
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide(0), blockSlide(1), blockSlide(2)]));
     page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
-    fireEvent.change(within(dialog).getByLabelText("Tên bài vẽ"), { target: { value: "con mèo" } });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-    expect(within(dialog).getByRole("alert").textContent).toBe(FULL);
-    expect(screen.getByRole("dialog", { name: "Bài học có sẵn" })).toBe(dialog);
-    expect((within(dialog).getByLabelText("Tên bài vẽ") as HTMLInputElement).value).toBe("con mèo");
-    expect(railCount()).toBe(95);
-    expect(saveButton().disabled).toBe(true);
-    expect(screen.queryByText("Đã thêm 8 slide")).toBeNull();
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(screen.getByTestId("editor-leftpanel-tab-lessons"));
+    const card = within(screen.getByTestId("editor-leftpanel")).getByRole("button", { name: /^Hai cột/ });
+    expect(card.getAttribute("draggable")).toBe("true");
+    dragCardTo(card, screen.getByTestId("editor-filmstrip-tile-slide-2"));
+    expect(railCount()).toBe(4);
+    const names = Array.from(rail().querySelectorAll('[data-testid^="editor-filmstrip-tile-"]')).map((el) => el.getAttribute("data-testid"));
+    expect(names.slice(0, 2)).toEqual(["editor-filmstrip-tile-slide-1", "editor-filmstrip-tile-slide-2"]);
+    expect(names[2]).toContain("-local-");
+    expect(names[3]).toBe("editor-filmstrip-tile-slide-3");
+    ctrlZ();
+    expect(railCount()).toBe(3);
   });
 
-  it("offers no replace over too many saved slides, with the replace note", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck(many(45)));
-    page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
-    expect((within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }) as HTMLInputElement).disabled).toBe(true);
-    expect(within(dialog).getByText("Bài có quá nhiều slide đã lưu để thay thế một lần. Hãy xóa bớt slide cũ và lưu, hoặc chọn “Cuối bài”.")).toBeTruthy();
-    expect(railCount()).toBe(45);
-  });
-
-  it("refuses an append whose save would pass 50 operations inside the dialog, with the existing message", async () => {
+  it("inserts a complete library lesson, copies from the filmstrip and undoes each action as a group", async () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide()]));
-    const local = Array.from({ length: 43 }, (_, index) => ({ ...blockSlide(index + 1), slide_id: `local-${index}` }));
-    window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ baseRevision: 2, headRevisionNo: 1, savedAt: Date.now(), slides: [blockSlide(), ...local] }));
     page();
-    fireEvent.click(await screen.findByRole("button", { name: "Khôi phục" }));
-    expect(railCount()).toBe(44);
-    const dialog = await openDecks();
-    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-    expect(within(dialog).getByRole("alert").textContent).toMatch(/tối đa 50 thao tác/);
-    expect(railCount()).toBe(44);
-  });
-
-  it("replace over unsaved changes is one undo step back to the edited slides", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide(0), blockSlide(1)]));
-    page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    fireEvent.change(screen.getByLabelText("Tiêu đề slide"), { target: { value: "Mèo mướp" } });
-    const dialog = await openDecks();
-    fireEvent.click(within(dialog).getByRole("radio", { name: "Thay thế bài hiện tại" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
+    await screen.findByRole("dialog", { name: "Trình soạn slide toàn màn hình" });
+    fireEvent.click(screen.getByTestId("editor-leftpanel-tab-lessons"));
+    const library = screen.getByTestId("editor-leftpanel");
+    fireEvent.click(within(library).getByRole("button", { name: "Xem bài: Vẽ con cá" }));
+    fireEvent.click(within(library).getByRole("button", { name: /^Dùng cả bài/ }));
+    expect(railCount()).toBe(8);
+    const tile = within(rail()).getByRole("button", { name: "Slide 2: Vẽ con cá" });
+    fireEvent.keyDown(tile, { key: "c", ctrlKey: true });
+    fireEvent.keyDown(tile, { key: "v", ctrlKey: true });
+    expect(railCount()).toBe(9);
+    expect(within(rail()).getByRole("button", { name: "Slide 3: Vẽ con cá" })).toBeTruthy();
+    await waitFor(() => expect(window.localStorage.getItem(DRAFT_KEY)).not.toBeNull(), { timeout: 3000 });
+    ctrlZ();
     expect(railCount()).toBe(8);
     ctrlZ();
-    expect(railCount()).toBe(2);
-    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Mèo mướp");
-    expect(saveButton().disabled).toBe(false);
-    ctrlZ();
-    expect((screen.getByLabelText("Tiêu đề slide") as HTMLTextAreaElement).value).toBe("Con mèo");
+    expect(railCount()).toBe(1);
+    expect(saveButton().disabled).toBe(true);
+    expect(window.localStorage.getItem(DRAFT_KEY)).toBeNull();
+    window.localStorage.removeItem("sketch2life.slides.clipboard");
   });
-
   it("an empty topic builds “bài vẽ”", async () => {
-    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([blockSlide()]));
+    vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([]));
     page();
-    await screen.findByRole("heading", { name: "Chỉnh sửa bản nháp" });
-    const dialog = await openDecks();
+    fireEvent.click(await screen.findByRole("button", { name: "Vẽ theo từng bước · 8 slide" }));
+    const dialog = await screen.findByRole("dialog", { name: "Bài học có sẵn" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Thêm 8 slide" }));
-    expect((await screen.findByLabelText("Tên slide") as HTMLInputElement).value).toBe("Hôm nay chúng ta vẽ bài vẽ");
+    expect(await currentName()).toBe("Hôm nay chúng ta vẽ bài vẽ");
     const heading = document.querySelector('[data-konva="Text"][data-text="Hôm nay chúng ta vẽ bài vẽ"]');
     expect(heading).not.toBeNull();
     expect((heading as HTMLElement).getAttribute("data-text")).not.toMatch(/\{topic\}/);
@@ -188,7 +131,8 @@ describe("Teacher slides page: ready-made lesson decks", () => {
     vi.spyOn(teacherPresentationApi, "get").mockResolvedValue(deck([]));
     page();
     const empty = await screen.findByRole("region", { name: "Bắt đầu với bài học có sẵn" });
-    const cards = within(empty).getAllByRole("button");
+    expect(within(empty).getByRole("button", { name: "Bài mẫu" })).toBeTruthy();
+    const cards = within(empty).getAllByRole("button", { name: /· \d+ slide/ });
     expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual(["Vẽ theo từng bước · 8 slide", "Quan sát và gọi tên · 7 slide", "Ôn tập vui · 6 slide"]);
     fireEvent.click(cards[1]);
     const dialog = await screen.findByRole("dialog", { name: "Bài học có sẵn" });
@@ -198,8 +142,7 @@ describe("Teacher slides page: ready-made lesson decks", () => {
     expect(railCount()).toBe(7);
     expect(position()).toBe("Slide 1 / 7");
     expect(screen.getByText("Đã thêm 7 slide")).toBeTruthy();
-    const first = (await screen.findByLabelText("Tên slide")) as HTMLInputElement;
-    expect(first.value).toBe("Quan sát và gọi tên bài vẽ");
+    expect(await currentName()).toBe("Quan sát và gọi tên bài vẽ");
     const texts = Array.from(document.querySelectorAll('[data-konva="Text"]')).map((el) => el.getAttribute("data-text") ?? "");
     expect(texts.every((value) => (value as CanvasText["text"]).length <= 600)).toBe(true);
   });

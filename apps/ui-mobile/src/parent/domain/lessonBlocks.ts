@@ -17,10 +17,13 @@ export type CanvasFont = 'SANS' | 'ROUNDED' | 'SERIF';
 export type CanvasAlign = 'left' | 'center' | 'right';
 export type CanvasShapeKind = 'RECT' | 'ELLIPSE' | 'TRIANGLE' | 'STAR' | 'LINE' | 'ARROW';
 export type CanvasWidgetBlock = Extract<PlainLessonSlideBlock, { type: 'DRAW_STEPS' | 'QUESTIONS' | 'VOCAB' | 'CLIP' | 'PHOTO' }>;
-type CanvasBase = Readonly<{ id: string; x: number; y: number; w: number; h: number; rotation: number }>;
-export type CanvasText = CanvasBase & Readonly<{ type: 'TEXT'; text: string; font: CanvasFont; font_size: number; bold: boolean; italic: boolean; align: CanvasAlign; color: string }>;
+type CanvasBase = Readonly<{ id: string; x: number; y: number; w: number; h: number; rotation: number; opacity?: number }>;
+// FEAT-121: every styling option is optional. `font_family` is not read here: `font` is the face this app can draw.
+export type CanvasTextStyle = Readonly<{ underline?: boolean; strike?: boolean; uppercase?: boolean; letter_spacing?: number; line_height?: number; effect?: 'SHADOW' | 'HIGHLIGHT'; effect_color?: string }>;
+export type CanvasPictureStyle = Readonly<{ crop?: Readonly<{ x: number; y: number; w: number; h: number }>; flip_x?: boolean; flip_y?: boolean; radius?: number; stroke?: string; stroke_width?: number }>;
+export type CanvasText = CanvasBase & Readonly<{ type: 'TEXT'; text: string; font: CanvasFont; font_size: number; bold: boolean; italic: boolean; align: CanvasAlign; color: string }> & CanvasTextStyle;
 export type CanvasShape = CanvasBase & Readonly<{ type: 'SHAPE'; shape: CanvasShapeKind; fill: string; stroke: string; stroke_width: number; radius: number }>;
-export type CanvasImage = CanvasBase & Readonly<{ type: 'IMAGE'; asset_ref?: string; photo_id?: string; alt_text?: string }>;
+export type CanvasImage = CanvasBase & Readonly<{ type: 'IMAGE'; asset_ref?: string; photo_id?: string; alt_text?: string }> & CanvasPictureStyle;
 export type CanvasVideo = CanvasBase & Readonly<{ type: 'VIDEO'; url: string }>;
 export type CanvasWidget = CanvasBase & Readonly<{ type: 'WIDGET'; block: CanvasWidgetBlock }>;
 export type CanvasElement = CanvasText | CanvasShape | CanvasImage | CanvasVideo | CanvasWidget;
@@ -70,10 +73,34 @@ export function isCanvasElement(value: unknown): value is CanvasElement {
   }
 }
 
+const within = (value: unknown, min: number, max: number) => finite(value) && value >= min && value <= max;
+const isBool = (value: unknown) => typeof value === 'boolean';
+function isCrop(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  const { x, y, w, h } = value;
+  return within(x, 0, 1) && within(y, 0, 1) && within(w, 0.05, 1) && within(h, 0.05, 1)
+    && (x as number) + (w as number) <= 1 + 1e-9 && (y as number) + (h as number) <= 1 + 1e-9;
+}
+type Rules = Record<string, (value: unknown) => boolean>;
+const opacityRule: Rules = { opacity: (v) => within(v, 0, 1) };
+const TEXT_RULES: Rules = {
+  ...opacityRule, font_family: (v) => typeof v === 'string', underline: isBool, strike: isBool, uppercase: isBool, letter_spacing: (v) => within(v, -5, 50),
+  line_height: (v) => within(v, 0.8, 3), effect: (v) => v === 'SHADOW' || v === 'HIGHLIGHT', effect_color: hex,
+};
+const PICTURE_RULES: Rules = {
+  ...opacityRule, crop: isCrop, flip_x: isBool, flip_y: isBool, radius: (v) => within(v, 0, 200), stroke: hexOrNone, stroke_width: (v) => within(v, 0, 24),
+};
+
+/** Drops a styling option that is null or not valid; the element itself is always kept. */
+function cleanStyle(element: CanvasElement): CanvasElement {
+  const rules = element.type === 'TEXT' ? TEXT_RULES : element.type === 'IMAGE' ? PICTURE_RULES : opacityRule;
+  return Object.fromEntries(Object.entries(element).filter(([key, value]) => !(key in rules) || rules[key]!(value))) as CanvasElement;
+}
+
 /** A canvas block with only the elements this app can draw; a block with no element list is dropped. */
 function readCanvasBlock(block: Record<string, unknown>): CanvasBlock | null {
   if (!Array.isArray(block.elements)) return null;
-  return { type: 'CANVAS', background: hex(block.background) ? block.background : '#FFFFFF', elements: block.elements.filter(isCanvasElement) };
+  return { type: 'CANVAS', background: hex(block.background) ? block.background : '#FFFFFF', elements: block.elements.filter(isCanvasElement).map(cleanStyle) };
 }
 
 /** Reads the server's answer. A block it does not know (a newer server) is skipped, so an older app still shows the rest. */

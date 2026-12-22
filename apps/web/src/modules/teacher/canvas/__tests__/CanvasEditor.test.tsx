@@ -1,4 +1,4 @@
-import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,7 +32,7 @@ vi.mock("../useCanvasImage", () => ({ useCanvasImage: () => null }));
 vi.mock("../thumbnailRender", () => ({ renderSnapshot: async () => new Blob(["jpeg"], { type: "image/jpeg" }) }));
 
 import { CanvasEditor } from "../CanvasEditor";
-import { SlideRail } from "../SlideRail";
+import { Filmstrip } from "../Filmstrip";
 import { resetThumbnailQueueForTests, thumbnailQueue } from "../thumbnailQueue";
 import { clearEditorMemory, copyToClipboard } from "../canvasEditorMemory";
 import type { CanvasBlock } from "../canvasTypes";
@@ -165,12 +165,14 @@ describe("CanvasEditor", () => {
     expect(registry.transformer.keepRatio).toBe(false);
   });
 
-  it("double click on TEXT asks to edit; on others does nothing", () => {
+  it("double click on TEXT asks to edit and on IMAGE to crop; on others does nothing", () => {
     const { onEditText } = mount();
     hit("t1").onDblClick({});
     expect(onEditText).toHaveBeenCalledWith("t1");
-    hit("i1").onDblClick({});
+    hit("w1").onDblClick({});
     expect(onEditText).toHaveBeenCalledTimes(1);
+    hit("i1").onDblClick({});
+    expect(onEditText).toHaveBeenLastCalledWith("i1");
   });
 
   it("widgets are selected and dragged through their hit rect; HTML widget overlays do not eat pointer events", () => {
@@ -386,17 +388,17 @@ describe("CanvasEditor: many elements at once", () => {
     expect(onChange.mock.calls[1][0].elements[0].y).toBe(110);
   });
 
-  it("copy then paste keeps the size, moves the copy 16 and selects it; paste repeats 16 further", () => {
+  it("copy then paste keeps the size, moves the copy 20 and selects it; paste repeats 20 further", () => {
     const { container, onChange, onSelect } = mount(["t1"]);
     fireEvent.keyDown(root(container), { key: "c", ctrlKey: true });
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
     const next = onChange.mock.calls[0][0];
     expect(next.elements).toHaveLength(4);
-    expect(next.elements[3]).toMatchObject({ type: "TEXT", x: 116, y: 116, w: 200, h: 100 });
+    expect(next.elements[3]).toMatchObject({ type: "TEXT", x: 120, y: 120, w: 200, h: 100 });
     expect(onSelect).toHaveBeenLastCalledWith([next.elements[3].id]);
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
-    expect(onChange.mock.calls[1][0].elements[3].x).toBe(132);
+    expect(onChange.mock.calls[1][0].elements[3].x).toBe(140);
   });
 
   it("cut removes the selection in one change and pastes back in place", () => {
@@ -522,8 +524,8 @@ describe("CanvasEditor: many elements at once", () => {
     expect(preventDefault).toHaveBeenCalled();
     expect(onSelect).toHaveBeenLastCalledWith(["i1"]);
     const menu = container.querySelector('[role="menu"]') as HTMLElement;
-    expect(Array.from(menu.querySelectorAll('[role="menuitem"]')).map((b) => b.textContent)).toEqual(["Sao chép", "Dán", "Nhân đôi", "Xóa", "Lên trên", "Xuống dưới", "Căn giữa trang", "Khóa"]);
-    expect((menu.querySelector('[role="menuitem"]:nth-child(2)') as HTMLButtonElement).disabled).toBe(true);
+    expect(Array.from(menu.querySelectorAll('[role="menuitem"]')).map((b) => b.textContent)).toEqual(["Sao chép", "Cắt", "Dán", "Dán tại vị trí con trỏ", "Sao chép kiểu", "Dán kiểu", "Lên lớp trên", "Xuống lớp dưới", "Căn giữa trang", "Nhân đôi", "Xóa", "Khóa"]);
+    expect((within(menu).getByRole("menuitem", { name: "Dán" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(Array.from(menu.querySelectorAll('[role="menuitem"]')).find((b) => b.textContent === "Căn giữa trang")!);
     expect(onChange.mock.calls[0][0].elements[1]).toMatchObject({ x: 540, y: 310 });
     expect(container.querySelector('[role="menu"]')).toBeNull();
@@ -555,7 +557,8 @@ describe("CanvasEditor: review fixes", () => {
 
   it("keeps the ratio when what can be transformed is all images, widgets or video, even beside a locked text", () => {
     mount(["i1", "t1"], { locked: new Set(["t1"]) });
-    expect(registry.transformer.enabledAnchors).toBeUndefined();
+    // A picture alone: corners only, so it is never stretched.
+    expect(registry.transformer.enabledAnchors).toEqual(["top-left", "top-right", "bottom-left", "bottom-right"]);
     expect(registry.transformer.keepRatio).toBe(true);
     mount(["t1", "i1"], { locked: new Set(["i1"]) });
     expect(registry.transformer.keepRatio).toBe(false);
@@ -579,7 +582,7 @@ describe("CanvasEditor: review fixes", () => {
     act(() => hit("t1").onContextMenu({ evt: { preventDefault: vi.fn(), clientX: window.innerWidth - 10, clientY: window.innerHeight - 10 } }));
     const menu = container.querySelector('[role="menu"]') as HTMLElement;
     expect(parseFloat(menu.style.left)).toBe(window.innerWidth - 10 - 184);
-    expect(parseFloat(menu.style.top)).toBe(Math.min(window.innerHeight - 10 - 300, 720 - 300));
+    expect(parseFloat(menu.style.top)).toBe(window.innerHeight - 10 - 300); // the window decides, not the slide
   });
 
   it("opens the menu from the keyboard (ContextMenu key, Shift+F10) at the selection's centre", () => {
@@ -611,9 +614,9 @@ describe("CanvasEditor: one clipboard offset for menu and keyboard", () => {
     fireEvent.keyDown(root(container), { key: "c", ctrlKey: true });
     menuOnBackground(container, "Dán");
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
-    expect(pastedX(onChange)).toEqual([116, 132]);
+    expect(pastedX(onChange)).toEqual([120, 140]);
     menuOnBackground(container, "Dán");
-    expect(pastedX(onChange)).toEqual([116, 132, 148]);
+    expect(pastedX(onChange)).toEqual([120, 140, 160]);
   });
 
   it("menu copy, keyboard paste, menu paste: three different offsets", () => {
@@ -623,11 +626,11 @@ describe("CanvasEditor: one clipboard offset for menu and keyboard", () => {
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
     menuOnBackground(container, "Dán");
     fireEvent.keyDown(root(container), { key: "v", ctrlKey: true });
-    expect(pastedX(onChange)).toEqual([116, 132, 148]);
+    expect(pastedX(onChange)).toEqual([120, 140, 160]);
   });
 });
 
-describe("CanvasEditor with the slide rail (Task 22)", () => {
+describe("CanvasEditor with the filmstrip (Task 22)", () => {
   beforeEach(() => { registry.props = {}; registry.transformer = {}; registry.nodes = {}; registry.renders = {}; clearEditorMemory(); resetThumbnailQueueForTests(); });
 
   it("a drag enqueues no thumbnail until the drop commits, then exactly one", async () => {
@@ -640,13 +643,13 @@ describe("CanvasEditor with the slide rail (Task 22)", () => {
       const current = slides[0].blocks[0] as CanvasBlock;
       return (
         <>
-          <SlideRail slides={slides as never} selectedId="s1" occurrenceId="o" onSelect={noop} onMove={noop} onAdd={noop} onDuplicate={noop} onDelete={noop} />
+          <Filmstrip slides={slides as never} selectedId="s1" occurrenceId="o" onSelect={noop} onMove={noop} onAdd={noop} onDuplicate={noop} onDelete={noop} onRename={noop} />
           <CanvasEditor canvas={current} occurrenceId="o" width={1280} onChange={(next) => setSlides((list) => [{ ...list[0], blocks: [next] }])} selectedIds={["t1"]} onSelect={noop} onEditText={noop} />
         </>
       );
     }
     const { container } = render(<Harness />);
-    await waitFor(() => expect(container.querySelector("img.tsl-rail-snap")?.getAttribute("src")).toBe("blob:thumb1"));
+    await waitFor(() => expect(container.querySelector('[data-testid="editor-thumbnail"]')?.getAttribute("src")).toBe("blob:thumb1"));
     const enqueue = vi.spyOn(thumbnailQueue, "enqueue");
     act(() => hit("t1").onDragStart({ target: fakeNode({ x: 200, y: 150 }), evt: {} }));
     for (let i = 1; i <= 10; i += 1) act(() => hit("t1").onDragMove({ target: fakeNode({ x: 200 + i * 20, y: 150 + i * 10 }), evt: {} }));
@@ -654,7 +657,7 @@ describe("CanvasEditor with the slide rail (Task 22)", () => {
     expect(enqueue).not.toHaveBeenCalled();
     act(() => hit("t1").onDragEnd({ target: fakeNode({ x: 400, y: 250 }), evt: {} }));
     await waitFor(() => expect(enqueue).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(container.querySelector("img.tsl-rail-snap")?.getAttribute("src")).toBe("blob:thumb2"));
+    await waitFor(() => expect(container.querySelector('[data-testid="editor-thumbnail"]')?.getAttribute("src")).toBe("blob:thumb2"));
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:thumb1");
   });
 });

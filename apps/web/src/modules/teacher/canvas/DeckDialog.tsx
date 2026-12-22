@@ -1,4 +1,4 @@
-import "./canvas-editor.css";
+import "./editor-chrome.css";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CanvasStage } from "./CanvasStage";
 import { DECK_THEMES, LESSON_DECKS, type DeckThemeId } from "./canvasDecks";
@@ -95,39 +95,39 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, savedSlide
   const overflow = effectiveMode === "append" && slideCount + deck.slideCount > MAX_SLIDES;
 
   return (
-    <div className="dkd-overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div ref={dialogRef} className="dkd" role="dialog" aria-modal="true" aria-labelledby="dkd-title" tabIndex={-1} onKeyDown={trapTab}>
-        <header className="dkd__head">
-          <h2 id="dkd-title">Bài học có sẵn</h2>
+    <div className="ed-root ed-deck-overlay" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div ref={dialogRef} className="ed-deck" role="dialog" aria-modal="true" aria-labelledby="ed-deck-title" tabIndex={-1} onKeyDown={trapTab}>
+        <header className="ed-deck__head">
+          <h2 id="ed-deck-title">Bài học có sẵn</h2>
           <p>Chọn một bài, nhập tên bài vẽ. Mọi slide đều sửa được sau khi thêm.</p>
         </header>
-        <div className="dkd__body">
-          <ul className="dkd__decks" aria-label="Các bài học có sẵn">
+        <div className="ed-deck__body">
+          <ul className="ed-deck__decks" aria-label="Các bài học có sẵn">
             {strips.map(({ deck: d, slides }) => (
               <li key={d.id}>
-                <button type="button" className="dkd-card" aria-pressed={d.id === deck.id} aria-label={`${d.name} · ${d.slideCount} slide`} aria-describedby={`dkd-desc-${d.id}`} onClick={() => setDeckId(d.id)}>
-                  <span className="dkd-card__top"><strong>{d.name}</strong><span className="dkd-pill">{d.slideCount} slide</span></span>
-                  <span className="dkd-card__desc" id={`dkd-desc-${d.id}`}>{d.description}</span>
-                  <span className="dkd-strip" aria-hidden="true">
+                <button type="button" className="ed-deck-card" aria-pressed={d.id === deck.id} aria-label={`${d.name} · ${d.slideCount} slide`} aria-describedby={`ed-deck-desc-${d.id}`} onClick={() => setDeckId(d.id)}>
+                  <span className="ed-deck-card__top"><strong>{d.name}</strong><span className="ed-deck-pill">{d.slideCount} slide</span></span>
+                  <span className="ed-deck-card__desc" id={`ed-deck-desc-${d.id}`}>{d.description}</span>
+                  <span className="ed-deck-strip" aria-hidden="true">
                     {slides.map((slide, index) => (
-                      <span key={index} className="dkd-strip__tile" style={{ background: slide.background }}><span>{deckSlideName(slide)}</span></span>
+                      <span key={index} className="ed-deck-strip__tile" style={{ background: slide.background }}><span>{deckSlideName(slide)}</span></span>
                     ))}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
-          <form className="dkd__form" onSubmit={onSubmit}>
-            <div className="dkd-field">
-              <label className="dkd-label" htmlFor="dkd-topic">Tên bài vẽ</label>
+          <form className="ed-deck__form" onSubmit={onSubmit}>
+            <div className="ed-deck-field">
+              <label className="ed-deck-label" htmlFor="ed-deck-topic">Tên bài vẽ</label>
               <input
                 ref={topicRef}
-                id="dkd-topic"
+                id="ed-deck-topic"
                 type="text"
                 value={topic}
                 maxLength={40}
                 placeholder="con mèo"
-                aria-describedby="dkd-topic-hint"
+                aria-describedby="ed-deck-topic-hint"
                 autoComplete="off"
                 onChange={(event) => setTopic(event.target.value)}
                 onKeyDown={(event) => {
@@ -137,44 +137,44 @@ export function DeckDialog({ onPick, onClose, canReplace, slideCount, savedSlide
                   submit();
                 }}
               />
-              <span className="dkd-hint" id="dkd-topic-hint">Tối đa 40 ký tự. Để trống sẽ dùng “bài vẽ”.</span>
+              <span className="ed-deck-hint" id="ed-deck-topic-hint">Tối đa 40 ký tự. Để trống sẽ dùng “bài vẽ”.</span>
             </div>
-            <fieldset className="dkd-fieldset">
-              <legend className="dkd-label">Màu chủ đề</legend>
-              <div className="dkd-swatches">
+            <fieldset className="ed-deck-fieldset">
+              <legend className="ed-deck-label">Màu chủ đề</legend>
+              <div className="ed-deck-swatches">
                 {DECK_THEMES.map((theme) => (
-                  <label key={theme.id} className="dkd-swatch" title={theme.name}>
-                    <input type="radio" name="dkd-theme" value={theme.id} aria-label={theme.name} checked={themeId === theme.id} onChange={() => setThemeId(theme.id)} />
-                    <span className="dkd-swatch__dot" aria-hidden="true" style={{ background: theme.primary, borderColor: theme.accent }} />
+                  <label key={theme.id} className="ed-deck-swatch" title={theme.name}>
+                    <input type="radio" name="ed-deck-theme" value={theme.id} aria-label={theme.name} checked={themeId === theme.id} onChange={() => setThemeId(theme.id)} />
+                    <span className="ed-deck-swatch__dot" aria-hidden="true" style={{ background: theme.primary, borderColor: theme.accent }} />
                   </label>
                 ))}
               </div>
             </fieldset>
-            <fieldset className="dkd-fieldset">
-              <legend className="dkd-label">Thêm vào</legend>
-              <div className="dkd-modes">
-                <label className="dkd-mode"><input type="radio" name="dkd-mode" value="append" checked={effectiveMode === "append"} onChange={() => setMode("append")} />Cuối bài</label>
-                {canReplace && <label className="dkd-mode" data-disabled={replaceTooBig || undefined}><input type="radio" name="dkd-mode" value="replace" disabled={replaceTooBig} aria-describedby={replaceTooBig ? "dkd-replace-note" : undefined} checked={effectiveMode === "replace"} onChange={() => setMode("replace")} />Thay thế bài hiện tại</label>}
+            <fieldset className="ed-deck-fieldset">
+              <legend className="ed-deck-label">Thêm vào</legend>
+              <div className="ed-deck-modes">
+                <label className="ed-deck-mode"><input type="radio" name="ed-deck-mode" value="append" checked={effectiveMode === "append"} onChange={() => setMode("append")} />Cuối bài</label>
+                {canReplace && <label className="ed-deck-mode" data-disabled={replaceTooBig || undefined}><input type="radio" name="ed-deck-mode" value="replace" disabled={replaceTooBig} aria-describedby={replaceTooBig ? "ed-deck-replace-note" : undefined} checked={effectiveMode === "replace"} onChange={() => setMode("replace")} />Thay thế bài hiện tại</label>}
               </div>
-              {effectiveMode === "replace" && <p className="dkd-warn" role="note">Các slide hiện có sẽ bị thay thế. Bạn có thể hoàn tác.</p>}
-              {canReplace && replaceTooBig && <p className="dkd-warn" id="dkd-replace-note" role="note">{REPLACE_NOTICE}</p>}
-              {overflow && <p className="dkd-warn" role="note">{FULL_NOTICE}</p>}
+              {effectiveMode === "replace" && <p className="ed-deck-warn" role="note">Các slide hiện có sẽ bị thay thế. Bạn có thể hoàn tác.</p>}
+              {canReplace && replaceTooBig && <p className="ed-deck-warn" id="ed-deck-replace-note" role="note">{REPLACE_NOTICE}</p>}
+              {overflow && <p className="ed-deck-warn" role="note">{FULL_NOTICE}</p>}
             </fieldset>
-            <section className="dkd-preview" aria-label="Xem trước bộ slide">
-              <span className="dkd-label">Xem trước</span>
-              <div className="dkd-preview__row">
+            <section className="ed-deck-preview" aria-label="Xem trước bộ slide">
+              <span className="ed-deck-label">Xem trước</span>
+              <div className="ed-deck-preview__row">
                 {preview.map((slide, index) => (
-                  <span key={index} className="dkd-preview__stage" aria-hidden="true">
+                  <span key={index} className="ed-deck-preview__stage" aria-hidden="true">
                     <CanvasStage canvas={slide} occurrenceId="" width={PREVIEW_W} />
                   </span>
                 ))}
               </div>
-              <span className="dkd-hint">{`${Math.min(PREVIEW_COUNT, deck.slideCount)} slide đầu trong ${deck.slideCount} slide của bài.`}</span>
+              <span className="ed-deck-hint">{`${Math.min(PREVIEW_COUNT, deck.slideCount)} slide đầu trong ${deck.slideCount} slide của bài.`}</span>
             </section>
-            {refusal && <p className="dkd-refusal" role="alert">{refusal}</p>}
-            <div className="dkd__actions">
-              <button type="button" className="dkd-btn" onClick={onClose}>Đóng</button>
-              <button type="submit" className="dkd-btn dkd-btn--primary">{`Thêm ${deck.slideCount} slide`}</button>
+            {refusal && <p className="ed-deck-refusal" role="alert">{refusal}</p>}
+            <div className="ed-deck__actions">
+              <button type="button" className="ed-deck-btn" onClick={onClose}>Đóng</button>
+              <button type="submit" className="ed-deck-btn ed-deck-btn--primary">{`Thêm ${deck.slideCount} slide`}</button>
             </div>
           </form>
         </div>

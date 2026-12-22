@@ -1,6 +1,7 @@
 import type Konva from "konva";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { fontSpecs } from "./canvasFonts";
 import { CanvasStage } from "./CanvasStage";
 import type { CanvasBlock } from "./canvasTypes";
 import { preloadCanvasImages } from "./useCanvasImage";
@@ -16,7 +17,7 @@ const JPEG_QUALITY = 0.7;
  * stage is unmounted before this returns: at most one hidden stage exists while the queue runs.
  */
 export async function renderSnapshot(canvas: CanvasBlock, occurrenceId: string, width = SNAPSHOT_W): Promise<Blob | null> {
-  await Promise.all([preloadCanvasImages(canvas, occurrenceId), whenFontsLoaded()]);
+  await Promise.all([preloadCanvasImages(canvas, occurrenceId), whenFontsLoaded(fontSpecs(canvas.elements))]);
   const host = document.createElement("div");
   const root = createRoot(host);
   let stage: Konva.Stage | null = null;

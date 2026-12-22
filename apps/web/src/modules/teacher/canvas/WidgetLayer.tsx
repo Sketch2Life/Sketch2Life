@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from "react";
+import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
 import { BlockView } from "../../../shared/slides/SlideBlocksView";
 import { parseVideoUrl } from "../../../shared/slides/videoUrl";
 import type { CanvasElement, CanvasWidget } from "./canvasTypes";
@@ -11,6 +11,43 @@ export function embedUrlOf(raw: unknown): string | null {
   return parsed.provider === "YOUTUBE"
     ? `https://www.youtube-nocookie.com/embed/${parsed.video_id}`
     : `https://player.vimeo.com/video/${parsed.video_id}`;
+}
+
+export type DrawLayout = "wide" | "tall" | "small";
+
+/** How a drawing widget arranges itself, from its own box in slide units (never the screen's). */
+export function drawLayout(w: number, h: number): DrawLayout {
+  if (h >= w * 1.15 && h >= 420) return "tall";
+  return w >= 520 && h >= 240 ? "wide" : "small";
+}
+
+/** Text size in slide units, so that what a layout shows fits its height without scrolling. */
+const drawFont = (layout: DrawLayout, w: number, h: number) => Math.round(
+  layout === "wide" ? Math.min(24, h / 13, w / 36) : layout === "tall" ? Math.min(24, w / 14, h / 28) : Math.max(16, Math.min(24, h / 12)));
+
+/** Slide units: a list shrinks from the first to no smaller than the second, then scrolls. */
+const LIST_FONT = 24;
+const LIST_MIN_FONT = 16;
+
+/** The largest text size at which a list fits its box; looked for again when an answer opens or closes. */
+function useFitText() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return undefined;
+    const fit = () => {
+      let size = LIST_FONT;
+      box.style.fontSize = `${size}px`;
+      while (size > LIST_MIN_FONT && box.scrollHeight > box.clientHeight) box.style.fontSize = `${--size}px`;
+    };
+    fit();
+    void document.fonts?.ready.then(fit);
+    if (typeof MutationObserver === "undefined") return undefined;
+    const observer = new MutationObserver(fit);
+    observer.observe(box, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
+  });
+  return ref;
 }
 
 const note: React.CSSProperties = {
@@ -51,14 +88,25 @@ export function WidgetBody({ el, box, interactive, referencePhotoId }: {
   // The block is laid out at stage size, then shrunk with the stage so its text and pictures keep their proportions.
   const w = Math.max(1, el.w);
   const h = Math.max(1, el.h);
+  const layout = el.block.type === "DRAW_STEPS" ? drawLayout(w, h) : null;
+  const size = { width: w, height: h, transform: `scale(${box.scale})`, transformOrigin: "0 0", pointerEvents: interactive ? "auto" : "none", ["--sb-scale" as string]: 1 } as const;
+  if (el.block.type === "QUESTIONS" || el.block.type === "VOCAB") {
+    return <ListWidget style={size}><BlockBoundary><BlockView block={el.block} /></BlockBoundary></ListWidget>;
+  }
   return (
     <div
-      className="sb"
-      style={{ width: w, height: h, transform: `scale(${box.scale})`, transformOrigin: "0 0", overflow: "hidden", fontSize: 24, pointerEvents: interactive ? "auto" : "none", ["--sb-scale" as string]: 1 }}
+      className={`sb sb--widget${layout ? ` sb--draw-${layout}` : ""}`}
+      style={{ ...size, overflow: "hidden", fontSize: layout ? drawFont(layout, w, h) : 24 }}
     >
-      <BlockBoundary><BlockView block={el.block} photoId={referencePhotoId} /></BlockBoundary>
+      <BlockBoundary><BlockView block={el.block} photoId={referencePhotoId} compact={layout === "small"} /></BlockBoundary>
     </div>
   );
+}
+
+/** Questions and new words: shrunk to fit, then scrolled inside their own box. */
+function ListWidget({ style, children }: { style: React.CSSProperties; children: ReactNode }) {
+  const ref = useFitText();
+  return <div ref={ref} className="sb sb--widget sb--list" style={{ ...style, overflowX: "hidden", overflowY: "auto" }}>{children}</div>;
 }
 
 /** Draws widgets as HTML boxes in stage coordinates scaled by `scale`. The canvas editor uses `WidgetBody` through CanvasStage instead. */

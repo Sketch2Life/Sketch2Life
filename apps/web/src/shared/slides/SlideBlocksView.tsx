@@ -14,14 +14,36 @@ function PhotoBlockView({ block }: { block: Extract<SlideBlock, { type: "PHOTO" 
   useEffect(() => want(block.photo_id), [block.photo_id, want]);
   const url = urlOf(block.photo_id);
   const marks = block.marks ?? [];
+  const [loaded, setLoaded] = useState<{ url: string; width: number; height: number } | null>(null);
+  const dimensions = loaded?.url === url ? loaded : null;
   return (
     <figure className="sb-photo">
       <div className="sb-photo-frame" style={{ aspectRatio: String(block.aspect || 1) }}>
-        {url ? <img src={url} alt={block.caption || "Ảnh minh họa"} draggable={false} /> : <p className="sb-muted">Đang tải ảnh…</p>}
-        {url && marks.length > 0 && (
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {url ? (
+          <img
+            key={url}
+            src={url}
+            alt={block.caption || "Ảnh minh họa"}
+            draggable={false}
+            onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
+              if (width > 0 && height > 0) setLoaded({ url, width, height });
+            }}
+          />
+        ) : <p className="sb-muted">Đang tải ảnh…</p>}
+        {dimensions && marks.length > 0 && (
+          <svg viewBox={`0 0 ${dimensions.width} ${dimensions.height}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             {marks.map((mark, index) => (
-              <ellipse key={`${mark.label}-${index}`} cx={(mark.x + mark.w / 2) * 100} cy={(mark.y + mark.h / 2) * 100} rx={(mark.w / 2) * 100} ry={(mark.h / 2) * 100} fill="none" stroke={ringColor(mark, index)} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+              <ellipse
+                key={`${mark.label}-${index}`}
+                cx={(mark.x + mark.w / 2) * dimensions.width}
+                cy={(mark.y + mark.h / 2) * dimensions.height}
+                rx={mark.w * dimensions.width / 2}
+                ry={mark.h * dimensions.height / 2}
+                fill="none"
+                stroke={ringColor(mark, index)}
+                strokeWidth="1.6"
+                vectorEffect="non-scaling-stroke"
+              />
             ))}
           </svg>
         )}
@@ -63,7 +85,7 @@ function ReferencePhoto({ photoId }: { photoId: string }) {
 
 const REPLAY_MS = 15000;
 
-function DrawBlockView({ block, photoId }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }>; photoId?: string }) {
+function DrawBlockView({ block, photoId, compact }: { block: Extract<SlideBlock, { type: "DRAW_STEPS" }>; photoId?: string; compact?: boolean }) {
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const [replay, setReplay] = useState(0);
@@ -118,6 +140,18 @@ function DrawBlockView({ block, photoId }: { block: Extract<SlideBlock, { type: 
       <button type="button" onClick={() => setIndex(Math.min(last, at + 1))} disabled={at === last}>Bước tiếp</button>
     </div>
   );
+  if (compact) {
+    return (
+      <div className="sb-draw">
+        {picture}
+        <div className="sb-draw-mini">
+          <button type="button" aria-label="Bước trước" onClick={() => setIndex(Math.max(0, at - 1))} disabled={at === 0}><span className="sb-chev" data-dir="left" aria-hidden="true" /></button>
+          <span>Bước {at + 1}/{steps.length}</span>
+          <button type="button" aria-label="Bước tiếp" onClick={() => setIndex(Math.min(last, at + 1))} disabled={at === last}><span className="sb-chev" data-dir="right" aria-hidden="true" /></button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="sb-draw">
       {picture}
@@ -176,13 +210,14 @@ function QuestionListView({ block }: { block: Extract<SlideBlock, { type: "QUEST
   );
 }
 
-export function BlockView({ block, photoId }: { block: SlideBlock; photoId?: string }) {
+/** `compact`: a drawing with only its picture and two step arrows, for a box too small for the rest. */
+export function BlockView({ block, photoId, compact }: { block: SlideBlock; photoId?: string; compact?: boolean }) {
   switch (block.type) {
     case "TEXT": return <p className="sb-text">{block.text}</p>;
     case "BULLETS": return <ul className="sb-bullets">{block.items.map((item, i) => <li key={i}>{item}</li>)}</ul>;
     case "PHOTO": return <PhotoBlockView block={block} />;
     case "CLIP": return <ClipBlockView block={block} />;
-    case "DRAW_STEPS": return <DrawBlockView block={block} photoId={photoId} />;
+    case "DRAW_STEPS": return <DrawBlockView block={block} photoId={photoId} compact={compact} />;
     case "QUESTIONS": return <QuestionListView block={block} />;
     case "VOCAB": return (
       <dl className="sb-vlist">{block.items.map((item, i) => <div key={i}><dt>{item.term}</dt><dd>{item.plain}</dd></div>)}</dl>

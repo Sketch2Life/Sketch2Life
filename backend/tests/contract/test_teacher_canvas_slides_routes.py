@@ -76,3 +76,21 @@ def test_canvas_picture_is_served_by_the_image_route() -> None:
         response = client.get(f"{BASE_URL}/images/upl_upload-1")
     assert response.status_code == 200
     assert response.headers["cache-control"] == "private, no-store"
+
+
+@pytest.mark.parametrize(
+    ("styling", "status"),
+    [
+        ({"font_family": "LORA", "underline": True, "opacity": 0.5, "line_height": 2}, 201),
+        ({"opacity": None, "font_family": None, "effect": None}, 201),
+        ({"line_height": 9}, 400),
+        ({"font": "LORA"}, 400),
+    ],
+)
+def test_optional_text_styling_at_the_route(styling: dict[str, Any], status: int) -> None:
+    client, service = _client()
+    text = {"type": "TEXT", "id": "t", "text": "a", **BOX, **styling}
+    with client:
+        response = _send(client, "POST", f"{BASE_URL}/revisions", _canvas_revision(text))
+    assert response.status_code == status
+    assert service.calls == (["create_revision"] if status == 201 else [])

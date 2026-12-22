@@ -50,6 +50,25 @@ describe("slide blocks", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("fits photo markings to the actual image, even when the slide frame is a different shape", async () => {
+    const { container } = render(<SlideBlocksView layout="OBSERVE" blocks={[{
+      type: "PHOTO", photo_id: "ill_fish", caption: "Cá", aspect: 1,
+      marks: [{ label: "đuôi", x: 0.5, y: 0.25, w: 0.25, h: 0.25 }],
+    }]} />);
+    const image = await screen.findByRole("img", { name: "Cá" });
+    expect(container.querySelector("ellipse")).toBeNull();
+    Object.defineProperties(image, { naturalWidth: { value: 800 }, naturalHeight: { value: 400 } });
+    fireEvent.load(image);
+    const svg = container.querySelector(".sb-photo-frame svg");
+    expect(svg?.getAttribute("viewBox")).toBe("0 0 800 400");
+    expect(svg?.getAttribute("preserveAspectRatio")).toBe("xMidYMid meet");
+    const mark = svg?.querySelector("ellipse");
+    expect(mark?.getAttribute("cx")).toBe("500");
+    expect(mark?.getAttribute("cy")).toBe("150");
+    expect(mark?.getAttribute("rx")).toBe("100");
+    expect(mark?.getAttribute("ry")).toBe("50");
+  });
+
   it("steps through a drawing", () => {
     render(<SlideBlocksView layout="DRAW_STEPS" blocks={[{ type: "DRAW_STEPS", steps: [{ text: "Vẽ thân", strokes: [[[10, 10], [20, 20]]] }, { text: "Vẽ đầu", strokes: [[[30, 30], [40, 40]]] }] }]} />);
     expect(screen.getByText("Vẽ thân")).toBeTruthy();

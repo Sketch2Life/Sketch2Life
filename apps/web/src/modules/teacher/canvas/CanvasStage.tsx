@@ -1,7 +1,7 @@
 import type Konva from "konva";
 import { Component, memo, useEffect, useLayoutEffect, useRef, type MutableRefObject, type ReactNode } from "react";
-import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text } from "react-konva";
-import { CANVAS_LINE_HEIGHT, FONT_STACK } from "./canvasFonts";
+import { Arrow, Ellipse, Group, Image as KImage, Layer, Line, Rect, RegularPolygon, Stage, Star, Text, Shape } from "react-konva";
+import { FONT_STACK, effectColor, fontSpecs, konvaTextProps } from "./canvasFonts";
 import { useFontsReady } from "./useFontsReady";
 import { STAGE_H, STAGE_W } from "./canvasTypes";
 import type { CanvasBlock, CanvasElement, CanvasImage, CanvasShape, CanvasText, CanvasVideo, CanvasWidget } from "./canvasTypes";
@@ -26,6 +26,8 @@ export interface CanvasStageProps {
    * only the visible part (plus a margin) is drawn; the stage is shifted so stage units stay the same everywhere.
    */
   area?: { left: number; top: number; width: number; height: number };
+  /** Not drawn for now: the element being cropped is shown by the crop overlay. */
+  hiddenId?: string;
 }
 
 type Overlay = CanvasWidget | CanvasVideo;
@@ -72,14 +74,44 @@ function ShapeNode({ el }: { el: CanvasShape }) {
 }
 
 function TextNode({ el }: { el: CanvasText }) {
-  const style = `${el.italic ? "italic " : ""}${el.bold ? "bold" : "normal"}`;
-  return <Text text={el.text} width={el.w} height={el.h} fontFamily={(FONT_STACK[el.font] ?? FONT_STACK.SANS)} fontSize={el.font_size} fontStyle={style} align={el.align} fill={el.color} lineHeight={CANVAS_LINE_HEIGHT} wrap="char" />;
+  const props = konvaTextProps(el);
+  const ref = useRef<Konva.Text | null>(null);
+  useLayoutEffect(() => { if (ref.current?.getAttr) updateTextWrap(ref.current); }, [props.text, el.w, el.h, props.fontFamily, props.fontSize, props.fontStyle, props.lineHeight, props.letterSpacing]);
+  const decoration = [el.underline ? "underline" : "", el.strike ? "line-through" : ""].filter(Boolean).join(" ");
+  const shadow = el.effect === "SHADOW" ? { shadowColor: effectColor(el), shadowBlur: 8, shadowOffsetY: 4 } : null;
+  return <>
+    {/* Behind each line as it really wraps: read from the text node at draw time. */}
+    {el.effect === "HIGHLIGHT" && <Shape listening={false} sceneFunc={(context: Konva.Context) => {
+      const height = props.fontSize * props.lineHeight;
+      context.setAttr("fillStyle", effectColor(el));
+      ref.current?.textArr.forEach((line, i) => {
+        const x = el.align === "center" ? (el.w - line.width) / 2 : el.align === "right" ? el.w - line.width : 0;
+        if (line.width) context.fillRect(x, i * height, line.width, height);
+      });
+    }} />}
+    <Text ref={ref} {...props} width={el.w} height={el.h} align={el.align} fill={el.color} wrap="word" textDecoration={decoration} {...shadow} />
+  </>;
 }
 
 function ImageNode({ el, occurrenceId }: { el: CanvasImage; occurrenceId: string }) {
   const image = useCanvasImage(el, occurrenceId);
-  if (!image) return <Rect width={el.w} height={el.h} fill="#E5E7EB" />;
-  return <KImage image={image} width={el.w} height={el.h} />;
+  const half = Math.min(el.w, el.h) / 2;
+  const radius = Math.min(el.radius ?? 0, half);
+  if (!image) return <Rect width={el.w} height={el.h} fill="#E5E7EB" cornerRadius={radius} />;
+  // As on the phone: the border lies inside the box and the picture fills what is left.
+  const border = el.stroke && el.stroke !== "none" ? Math.min(el.stroke_width ?? 0, half) : 0;
+  const w = el.w - 2 * border;
+  const h = el.h - 2 * border;
+  const size = image as { naturalWidth?: number; naturalHeight?: number; width: number; height: number };
+  const sw = size.naturalWidth || size.width;
+  const sh = size.naturalHeight || size.height;
+  // The crop is a part of the source picture, so a flip mirrors the part that is kept.
+  const crop = el.crop ? { x: el.crop.x * sw, y: el.crop.y * sh, width: el.crop.w * sw, height: el.crop.h * sh } : undefined;
+  return <>
+    <KImage image={image} x={border + (el.flip_x ? w : 0)} y={border + (el.flip_y ? h : 0)} scaleX={el.flip_x ? -1 : 1} scaleY={el.flip_y ? -1 : 1}
+      width={w} height={h} crop={crop} cornerRadius={Math.max(0, radius - border)} />
+    {border > 0 && <Rect x={border / 2} y={border / 2} width={el.w - border} height={el.h - border} stroke={el.stroke} strokeWidth={border} cornerRadius={Math.max(0, radius - border / 2)} listening={false} />}
+  </>;
 }
 
 function videoProvider(url: string): string {
@@ -97,7 +129,52 @@ function VideoNode({ el }: { el: CanvasVideo }) {
   );
 }
 
+/** The first lines a question or new-word widget shows; empty when the data is not what a renderer reads. */
+function widgetLines(block: CanvasWidget["block"]): string[] {
+  const items: unknown = block.type === "QUESTIONS" || block.type === "VOCAB" ? block.items : null;
+  if (!Array.isArray(items)) return [];
+  return items.slice(0, 4).map((item: { text?: unknown; term?: unknown; plain?: unknown } | null) => (
+    block.type === "VOCAB" ? [item?.term, item?.plain].filter((part) => typeof part === "string" && part).join(": ") : typeof item?.text === "string" ? item.text : ""
+  )).filter(Boolean);
+}
+
+/** A still picture of a widget for the thumbnails (the editor and the slideshow draw the live one). */
 function WidgetPlaceholder({ el }: { el: CanvasWidget }) {
+  const { block, w, h } = el;
+  const side = Math.min(w, h);
+  const [ox, oy] = [(w - side) / 2, (h - side) / 2];
+  const strokes = block.type === "DRAW_STEPS" && Array.isArray(block.steps)
+    ? block.steps.flatMap((step) => (Array.isArray(step?.strokes) ? step.strokes : [])).filter(Array.isArray) : [];
+  const paper = <Rect width={w} height={h} fill="#FFFDF8" stroke="#C7D2E5" strokeWidth={2} cornerRadius={8} perfectDrawEnabled={false} />;
+  if (strokes.length) {
+    return (
+      <>
+        {paper}
+        {strokes.map((stroke, index) => (
+          <Line key={index} points={stroke.flatMap((point) => [ox + (point[0] * side) / 100, oy + (point[1] * side) / 100])}
+            stroke="#3B3B3B" strokeWidth={Math.max(2, side / 60)} lineCap="round" lineJoin="round" listening={false} perfectDrawEnabled={false} />
+        ))}
+      </>
+    );
+  }
+  const words = widgetLines(block);
+  if (words.length) {
+    return (
+      <>
+        {paper}
+        {words.map((line, index) => <Text key={index} text={line} x={24} y={24 + index * 48} width={w - 48} height={36} ellipsis wrap="none" fontSize={28} fontFamily={FONT_STACK.SANS} fill="#1F2937" />)}
+      </>
+    );
+  }
+  if (block.type === "CLIP") {
+    const r = side / 5;
+    return (
+      <>
+        {paper}
+        <Line closed points={[w / 2 - r / 2, h / 2 - r, w / 2 + r, h / 2, w / 2 - r / 2, h / 2 + r]} fill="#6B7280" listening={false} />
+      </>
+    );
+  }
   return (
     <>
       <Rect width={el.w} height={el.h} fill="#F3F4F6" stroke="#9CA3AF" strokeWidth={2} dash={[10, 6]} cornerRadius={8} perfectDrawEnabled={false} />
@@ -116,15 +193,43 @@ function Body({ el, occurrenceId }: { el: CanvasElement; occurrenceId: string })
   }
 }
 
+interface WrappableText {
+  getAttr(name: "height"): unknown;
+  height(): number;
+  height(value: number | "auto"): unknown;
+  wrap(value: "word" | "char"): unknown;
+}
+
+/** Retain the old wrapping for saved boxes that fitted by character but would lose a line by word. */
+export function updateTextWrap(node: WrappableText) {
+  const boxHeight = node.getAttr("height");
+  if (typeof boxHeight !== "number") return;
+  node.height("auto");
+  try {
+    node.wrap("word");
+    if (node.height() > boxHeight) {
+      node.wrap("char");
+      if (node.height() > boxHeight) node.wrap("word");
+    }
+  } finally {
+    node.height(boxHeight);
+  }
+}
+
 export interface RedrawableStage {
-  find?: (selector: string) => ArrayLike<{ _setTextData?: () => void }>;
+  find?: (selector: string) => ArrayLike<Partial<WrappableText> & { _setTextData?: () => void }>;
   batchDraw: () => void;
 }
 
 /** Re-measures text (wrapping used the fallback face) and repaints, without touching the node tree. */
 export function redrawStage(stage: RedrawableStage | null | undefined): void {
   if (!stage) return;
-  try { Array.from(stage.find?.("Text") ?? []).forEach((node) => node._setTextData?.()); } catch { /* repaint anyway */ }
+  try {
+    for (const node of Array.from(stage.find?.("Text") ?? [])) {
+      if (node.getAttr && node.height && node.wrap) updateTextWrap(node as WrappableText);
+      else node._setTextData?.();
+    }
+  } catch { /* repaint anyway */ }
   stage.batchDraw();
 }
 
@@ -144,6 +249,7 @@ const ElementNode = memo(function ElementNode({ el: raw, occurrenceId, selected,
       offsetY={el.h / 2}
       width={el.w}
       height={el.h}
+      opacity={el.opacity ?? 1}
       rotation={el.rotation}
     >
       <Body el={el} occurrenceId={occurrenceId} />
@@ -156,8 +262,8 @@ const ElementNode = memo(function ElementNode({ el: raw, occurrenceId, selected,
  * With editor children (the overlay layer): a static background layer and a content layer, neither listening (the
  * editor's hit rectangles take every pointer event), then the overlay: at most 3 layers.
  */
-export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget, nodeRefs, onStage, area }: CanvasStageProps) {
-  const fontsReady = useFontsReady();
+export function CanvasStage({ canvas, occurrenceId, width, selectedId, children, renderWidget, nodeRefs, onStage, area, hiddenId }: CanvasStageProps) {
+  const fontsReady = useFontsReady(fontSpecs(canvas.elements));
   const stageRef = useRef<Konva.Stage | null>(null);
   useEffect(() => { if (fontsReady > 0) redrawStage(stageRef.current as unknown as RedrawableStage | null); }, [fontsReady]);
   const onStageRef = useRef(onStage);
@@ -174,9 +280,11 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
   // Widget and video overlays are HTML above the Konva stage, regardless of array order (by design).
   const widgets = renderWidget ? all.filter(isOverlay) : [];
   const background = <Rect x={0} y={0} width={STAGE_W} height={STAGE_H} fill={canvas.background} listening={false} />;
-  const content = drawn.map((el) => <ElementNode key={el.id} el={el} occurrenceId={occurrenceId} selected={el.id === selectedId} nodeRefs={nodeRefs} />);
+  const content = drawn.filter((el) => el.id !== hiddenId).map((el) => <ElementNode key={el.id} el={el} occurrenceId={occurrenceId} selected={el.id === selectedId} nodeRefs={nodeRefs} />);
   return (
-    <div style={{ position: "relative", width, height, overflow: "hidden" }}>
+    // The portal turns font synthesis off and the Konva canvas inherits it, which leaves italic upright for fonts with
+    // no italic face.
+    <div style={{ position: "relative", width, height, overflow: "hidden", fontSynthesis: "style weight" }}>
       <Stage
         ref={stageRef}
         width={area ? area.width : width}
@@ -201,7 +309,7 @@ export function CanvasStage({ canvas, occurrenceId, width, selectedId, children,
         <div
           key={el.id}
           data-widget={el.id}
-          style={{ position: "absolute", left: el.x * scale, top: el.y * scale, width: el.w * scale, height: el.h * scale, transform: `rotate(${el.rotation}deg)`, overflow: "hidden" }}
+          style={{ position: "absolute", left: el.x * scale, top: el.y * scale, width: el.w * scale, height: el.h * scale, transform: `rotate(${el.rotation}deg)`, overflow: "hidden", opacity: el.opacity ?? 1 }}
         >
           <WidgetBoundary><WidgetSlot render={renderWidget!} el={el} box={{ x: el.x * scale, y: el.y * scale, w: el.w * scale, h: el.h * scale, scale }} /></WidgetBoundary>
         </div>
