@@ -1,7 +1,7 @@
 # Sketch2Life — Đặc tả yêu cầu phần mềm (SRS) và Kiến trúc đích
 
 **Feature:** FEAT-063 — Thiết kế lại kiến trúc toàn repository  
-**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
+**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06; Rev82 documentation update 2026-12-08; Rev83 owner decisions 2026-12-20, sign-off of Rev83 due), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
 **Phiên bản:** 2.7-final
 **Cập nhật:** 2026-12-06
 **Tài liệu kèm theo:** [DATA_TABLE_REGISTER.md](DATA_TABLE_REGISTER.md)  
@@ -50,6 +50,8 @@
 | 2.7-draft / Rev79 | 2026-11-29 | FEAT-063 team (consolidated) | Owner decision of 2026-11-29: LTX and per-scene image-to-video are removed from the video target. The Parent and Teacher story video is a composited video made from the child's own drawing, painted scenery and Vietnamese narration (section 31.22). | Unsigned draft; the safety gate and subtitles are open work |
 | 2.7-draft / Rev80 | 2026-12-01 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-01 (section 31.23): (1) BR-16 – marking a video unsuitable hides it at once and returns the run to script review; regeneration is optional. (2) MoMo is removed; VNPAY is the only payment method. (3) BR-13 – the internal story quality fix (max one round) creates no revision and does not count toward the three rewrites. (4) Exception to the Rev73 rule that safety errors are terminal: a safety failure on a rewrite keeps the previous checked story; the failed rewrite still counts. History rows and earlier decision records are marked, not rewritten. | Unsigned draft |
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
+| 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
+| 2.7-final / Rev83 | 2026-12-20 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-20 (section 31.25) on the story-video subject and sheets: the subject is a Gemini-redrawn 2D sheet of the child's drawing, built from one numbered character board per subject; scenery and props come from a picture library by tag. It replaces the "child's own pixels" and "painted scenery" wording of section 31.22. No other requirement changes. | Owner decision, 2026-12-20; the owner's sign-off of this revision is still due |
 
 | Vai trò sign-off | Người ký | Trạng thái |
 |---|---|---|

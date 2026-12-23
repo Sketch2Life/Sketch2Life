@@ -71,7 +71,8 @@ def test_the_head_counts_are_fourteen_and_ten_with_91_revisions() -> None:
     # 10 rows in alembic_version (the SVG submission branch adds the 20261204_sv_0002 leaf).
     graph = _graph()
     # FEAT-116 adds 20261208_sh_0002 after 20261126_dc_0001 (92 revisions, heads unchanged).
-    assert len(graph) == 92
+    # The parent group children migration (20261208_pgc_0001) makes it 93 (heads unchanged).
+    assert len(graph) == 93
     down_targets = {target for downs, _ in graph.values() for target in downs}
     dependency_targets = down_targets | {target for _, dep in graph.values() for target in dep}
     heads_down_only = {rev for rev in graph if rev not in down_targets}

@@ -79,6 +79,22 @@ export function DrawingSubjectScreen(props: Props): React.JSX.Element {
             </Pressable>
           );
         })}
+
+        {props.cards.length > 0 && props.cards.length % 2 === 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Đổi gợi ý khác"
+            disabled={props.loading}
+            onPress={props.onRefresh}
+            style={({ pressed }) => [styles.card, styles.refreshCard, pressed && styles.pressed]}
+          >
+            <View style={styles.refreshCircle} accessible={false}>
+              <Ionicons name="shuffle" size={28} color={palette.violet} accessible={false} />
+            </View>
+            <Text style={styles.refreshTitle}>Đổi gợi ý khác</Text>
+            <Text style={styles.cardSub}>Xem thêm chủ thể khác cùng chủ đề</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.customCard}>
@@ -86,8 +102,7 @@ export function DrawingSubjectScreen(props: Props): React.JSX.Element {
           label={needsCustomSubject ? 'Nhập thứ bé muốn vẽ' : 'Bé muốn vẽ thứ khác?'}
           value={props.customSubject}
           onChangeText={props.onCustomSubject}
-          maxLength={120}
-          showCount
+          maxLength={120} showCount
           placeholder={needsCustomSubject ? 'Ví dụ: con vật bé thích' : 'Ví dụ: con hươu'}
           returnKeyType="done"
         />

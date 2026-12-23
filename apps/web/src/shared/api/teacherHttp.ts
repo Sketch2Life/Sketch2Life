@@ -46,7 +46,6 @@ const CODE_MESSAGES: Record<string, string> = {
   GUIDE_SUBJECT_TEXTS_EMPTY: "Mỗi bước cần có tên phần và lời hướng dẫn.",
   GUIDE_SUBJECT_TEXTS_MISSING: "Hãy viết chữ cho từng bước và lưu trước khi gửi duyệt.",
   GUIDE_SUBJECT_REASON_MISSING: "Hãy ghi lý do từ chối.",
-  GUIDE_CUSTOM_NOT_IN_REVIEW: "Chủ thể này không còn ở trạng thái chờ duyệt.",
   GUIDE_TOPIC_EXISTS: "Đã có chủ đề tên này.",
   GUIDE_TOPIC_NOT_FOUND: "Không tìm thấy chủ đề này (chủ đề có sẵn không sửa hoặc xóa được).",
   GUIDE_TOPIC_IN_USE: "Còn chủ thể thuộc chủ đề này nên chưa xóa được.",

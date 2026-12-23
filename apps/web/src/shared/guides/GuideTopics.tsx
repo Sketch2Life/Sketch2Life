@@ -68,7 +68,7 @@ export function GuideTopics({ topics, subjects, builtin, busy, onChanged, onErro
                   {inside.map((item) => (
                     <li key={item.id}>
                       {item.open
-                        ? <button type="button" className="gs-chip" onClick={() => onOpenSubject(item.id)}>{item.label}{"status" in item && item.status ? <StatusBadge tone="neutral">{STATUS_LABELS[item.status]}</StatusBadge> : null}</button>
+                        ? <button type="button" className="gs-chip" onClick={() => onOpenSubject(item.id)}>{item.label}{"status" in item && item.status ? <StatusBadge tone="neutral">{STATUS_LABELS[item.status as keyof typeof STATUS_LABELS]}</StatusBadge> : null}</button>
                         : <span className="gs-chip is-fixed">{item.label}</span>}
                     </li>
                   ))}

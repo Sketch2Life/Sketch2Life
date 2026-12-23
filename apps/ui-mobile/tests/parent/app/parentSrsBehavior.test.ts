@@ -96,7 +96,6 @@ describe('R0 parent primitives accessibility contracts', () => {
     const drawing = readFileSync(new URL('../../../src/parent/presentation/screens/DrawingSubjectScreen.tsx', import.meta.url), 'utf8');
     expect(uiSource).toContain('{props.value?.length ?? 0}/{props.maxLength}');
     expect(ideaScreenSource).toContain('maxLength={500} showCount');
-    expect(topicScreenSource).toContain('maxLength={120} showCount');
     expect(drawing).toContain('maxLength={120} showCount');
     expect(understandingScreenSource).toContain('maxLength={160} showCount');
     expect(storyScreenSource).toContain('maxLength={400} showCount');

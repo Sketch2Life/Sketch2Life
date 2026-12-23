@@ -5,7 +5,6 @@ import { GuideGallery } from "./GuideGallery";
 import { GuideTopics } from "./GuideTopics";
 import { NewSubjectDialog } from "./NewSubjectDialog";
 import { NewSubjectView } from "./NewSubjectView";
-import { GuideSubjectReview } from "./GuideSubjectReview";
 import { GuideWorkbench } from "./GuideWorkbench";
 import { guideApi, type GuideDoc, type GuideMeta, type GuideStatus, type GuideWorkspace, type NewSubject, type NewSubjectMeta, type SubjectSummary, type SystemGuide, type Topic } from "./guideApi";
 import { STATUS_LABELS, VISIBILITY_LABELS, draftProblems, errorsOf, subjectName } from "./guideEditorLogic";

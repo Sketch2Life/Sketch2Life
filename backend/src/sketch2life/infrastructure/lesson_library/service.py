@@ -3766,7 +3766,7 @@ class LessonLibraryService:
             .order_by(PARENT_GROUP_MEMBER_CHILDREN.c.parent_profile_id)
         ).all()
         for membership_id, profile_id in rows:
-            found.setdefault(membership_id, []).append(profile_id)
+            found.setdefault(str(membership_id), []).append(str(profile_id))
         return found
 
     def _with_child_profile_ids(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:

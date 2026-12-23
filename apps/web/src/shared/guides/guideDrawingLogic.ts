@@ -7,7 +7,6 @@ export const MAX_STROKES_PER_STEP = 12;
 export const MAX_WORDS = 12;
 
 export const keyOf = (step: number, stroke: number) => `${step}:${stroke}`;
-const parse = (key: string): [number, number] => { const [a, b] = key.split(":").map(Number); return [a, b]; };
 
 /** Remove the selected strokes from every step and return them (in step order) with the rest. */
 function take(layer: DrawingLayer, selected: ReadonlySet<string>) {

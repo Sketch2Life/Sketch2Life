@@ -130,6 +130,23 @@ describe('parent family requests', () => {
     expect(new URL(requests[0].url).pathname).toBe('/api/lesson-library/v1/me/parent-groups/g%2F1/lessons');
   });
 
+  it('leaves a group through the membership route with the revision it read', async () => {
+    const { api, requests } = apiWith([{ ...membership, state: 'REVOKED', revision: 3 }]);
+    const left = await api.leaveParentGroup({ ...membership, state: 'ACTIVE', expires_at: null, accepted_at: membership.accepted_at } as never);
+    expect(left.state).toBe('REVOKED');
+    expect(`${requests[0].init?.method} ${new URL(requests[0].url).pathname}`)
+      .toBe('DELETE /api/lesson-library/v1/organizations/org-1/parent-groups/g-1/members/m-1');
+    const headers = requests[0].init?.headers as Record<string, string>;
+    expect(headers['If-Match']).toBe('"2"');
+    expect(headers['Idempotency-Key']).toMatch(/^[!-~]{1,128}$/);
+  });
+
+  it('reads the lessons of one group', async () => {
+    const { api, requests } = apiWith([{ contract: 'ParentLessonPageV1', items: [], next_cursor: null }]);
+    await api.listParentGroupLessons('g/1');
+    expect(new URL(requests[0].url).pathname).toBe('/api/lesson-library/v1/me/parent-groups/g%2F1/lessons');
+  });
+
   it('rejects an answer that is not what the contract promises', async () => {
     const { api } = apiWith([{ items: [{ nonsense: true }], next_cursor: null }]);
     await expect(api.listParentGroupMemberships()).rejects.toMatchObject({ code: 'INVALID_API_RESPONSE' });

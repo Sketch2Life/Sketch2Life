@@ -1,9 +1,9 @@
 # Sketch2Life — Software Requirements Specification (SRS) and Target Architecture
 
-> English translation of the current [SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md](SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md) (Rev81, SHA-256 `E862FC7E650B43D66C386C54E63E4F703AA02DD7136E6E3228604B2CE4AFDB51`). Machine-translated and not reviewed in full by a person. The Vietnamese file is the canonical SRS and prevails where the two differ.
+> English translation of the current [SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md](SKETCH2LIFE_SYSTEM_ARCHITECTURE_SRS.md) (Rev83, SHA-256 `CD7B00F076CAB211A863536497731EE1CED513D1B536B8C6C39468E83884EE25`). Machine-translated and not reviewed in full by a person. The Vietnamese file is the canonical SRS and prevails where the two differ.
 
 **Feature:** FEAT-063 — Repository-wide architecture redesign\
-**Document status:** Final v2.7 (Rev81, product owner sign-off 2026-12-06), based on Rev57 and documentation updates Rev58–Rev81; §§1–31 are target requirements, §32 is separate source/as-built evidence per baseline; signed off by the product owner (Person 2) on 2026-12-06
+**Document status:** Final v2.7 (Rev81, product owner sign-off 2026-12-06; Rev82 documentation update 2026-12-08; Rev83 owner decisions 2026-12-20, sign-off of Rev83 due), based on Rev57 and documentation updates Rev58–Rev81; §§1–31 are target requirements, §32 is separate source/as-built evidence per baseline; signed off by the product owner (Person 2) on 2026-12-06
 **Version:** 2.7-final
 **Updated:** 2026-12-06
 **Accompanying document:** [DATA_TABLE_REGISTER.md](DATA_TABLE_REGISTER.md)\
@@ -52,6 +52,8 @@
 | 2.7-draft / Rev79 | 2026-11-29 | FEAT-063 team (consolidated) | Owner decision of 2026-11-29: LTX and per-scene image-to-video are removed from the video target. The Parent and Teacher story video is a composited video made from the child's own drawing, painted scenery and Vietnamese narration (section 31.22). | Unsigned draft; the safety gate and subtitles are open work |
 | 2.7-draft / Rev80 | 2026-12-01 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-01 (section 31.23): (1) BR-16 – marking a video unsuitable hides it at once and returns the run to script review; regeneration is optional. (2) MoMo is removed; VNPAY is the only payment method. (3) BR-13 – the internal story quality fix (max one round) creates no revision and does not count toward the three rewrites. (4) Exception to the Rev73 rule that safety errors are terminal: a safety failure on a rewrite keeps the previous checked story; the failed rewrite still counts. History rows and earlier decision records are marked, not rewritten. | Unsigned draft |
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
+| 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
+| 2.7-final / Rev83 | 2026-12-20 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-20 (section 31.25) on the story-video subject and sheets: the subject is a Gemini-redrawn 2D sheet of the child's drawing, built from one numbered character board per subject; scenery and props come from a picture library by tag. It replaces the "child's own pixels" and "painted scenery" wording of section 31.22. No other requirement changes. | Owner decision, 2026-12-20; the owner's sign-off of this revision is still due |
 
 | Sign-off role | Signatory | Status |
 |---|---|---|
@@ -109,6 +111,8 @@
    - [Rev75 — optional FLUX guide picture for the Teacher Sketch Deck](#srs-31-21)
    - [Rev79 — no LTX; composited story video](#srs-31-22)
    - [Rev80 — unsuitable video, VNPAY only, story fix and rewrite safety](#srs-31-23)
+   - [Rev82 — as-built code structure](#srs-31-24)
+   - [Rev83 — 2D character sheets for the story video](#srs-31-25)
 32. [Current implementation status (as-built snapshot)](#srs-32)
    - [Code review and target reconciliation](#srs-32-5)
    - [Source review on the current origin/dev](#srs-32-6)
@@ -3167,7 +3171,92 @@ Rev80. **Precedence.** Where older text in this document says otherwise, this se
 
 **Open, not done.** The code does not yet count a failed rewrite toward the limit (item 4). The English version of this document and `SRS_AUTHORITY.md` must be updated in the same pass.
 
+<a id="srs-31-24"></a>
+
+### 31.24 As-built code structure (Rev82, 2026-12-08)
+
+Rev82. **Precedence.** This section replaces the proposed tree in section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3. The layer rules of section 9.1 (dependencies point inward; each module owns its tables; modules talk through application ports and versioned commands/events) are unchanged. Older text stays as history.
+
+**Apps.**
+
+    apps/
+      ui-mobile/                      Parent Android (React Native + Expo, TypeScript)
+        src/parent/domain/            profile rules, story draft, SVG guide, topic matching, subject roles
+        src/parent/application/       family, shares, quota, notifications, run uploads, run history, video wait; ports, use cases
+        src/parent/infrastructure/    auth (Firebase), device, http
+        src/parent/presentation/      ParentExpoApp, navigation, components
+        src/screens/modules/          Capture, Voice, AdultConfirm, SceneUnderstanding, StoryPreview, Completion, ...
+        src/services/                 API client (api.ts)
+        src/{components,config,context}, theme.ts, types.ts   shared
+      web/                            Teacher, School Manager and Platform Admin (React + Vite)
+        src/app/                      App, PortalEntryPage, role routing
+        src/modules/teacher/          classes, workbench, occurrence, API import/lesson, presentation/slides,
+                                      sample run, projection, activities, SVG catalog, history, feedback, profile
+        src/modules/school-manager/   ManagerScreens, be1 (managed profiles)
+        src/modules/platform-admin/   billing, content, directory, SVG catalog, users
+        src/shared/                   api, auth (Firebase SDK, web session), components, hooks, navigation,
+                                      notifications, settings, theme, ui
+
+**Backend** (`backend/src/sketch2life/`, one modular monolith):
+
+    domain/
+      lesson_library/ lesson_occurrences/ learning_content/ story_video/ understanding/
+      video_review/ video_failure/ ai_jobs/ ai_policy/ activity_execution/ knowledge_video/
+      recommendation/ preset_automation/ experience/ session/
+      + single-file domain modules for: billing (billing_capacity, billing_notice),
+        notifications (push_delivery, push_endpoints, story_run_reminder),
+        platform admin, Parent profiles and sharing (parent_profiles, profile_sharing,
+        parent_consent_policy), Teacher profiles (be1_profile_revisions, story_teacher),
+        input safety (drawing_input_safety, story_input_safety, safety_receipt),
+        and the layer video engine rules (layer_beats, layer_moves, layer_places,
+        layer_profiles, layer_rig, layer_scene, layer_stage)
+    application/
+      commands/ queries/ services/ ports/ video_pipeline/
+      + use-case modules per owner (ai_policy_*, learning_content_*, knowledge_video_*,
+        video_review_*, preset_*, activity_*, story_staging, video_playback, ...)
+    contracts/
+      http/ events/ schemas/
+    interfaces/
+      http/ (app, routers/, dependencies/, middleware/)   events/   cli/
+    infrastructure/
+      persistence/ db/                       SQLAlchemy
+      object_storage/ storage/ uploads/      S3-compatible client (MinIO)
+      identity/                              Firebase ID-token verification
+      queue/ ai_jobs/                        Redis / RQ dispatch
+      ai/                                    Modal clients (Qwen, Whisper, TTS); Lightning dev adapters kept from earlier slices
+      story_video/ (layers/, video_worker, sweep_worker)   layer renderer + FFmpeg; FLUX painting and SAM 3 part cutting on Modal
+      documents/                             ClamAV scanner (container or Modal), lesson parser
+      billing/                               VNPAY provider, capacity and quota commerce, reconciliation worker
+      notifications/                         inbox, push delivery (local fake sender only), notification worker
+      platform_admin/                        email worker (SMTP)
+      + one adapter package per domain owner (lesson_library, learning_content, video_review, ...)
+    backend/alembic/                         versioned migrations, grouped by table owner
+
+**Workers.** `video-worker`, `story-sweeper` and `email-worker` run as separate Compose services from the API image. The notification worker and the billing reconciliation worker exist in code but have no Compose service.
+
+**Modal apps** (`deployment/modal/srs_v23/`, development): language-audio (Whisper ASR, VieNeu-TTS), drawing VLM (Qwen3.8-27B-FP8), flux-image (FLUX image klein), part-segment / drawing-segment (SAM 3), malware-scan (ClamAV), video, scratch-purge, pipeline-trials, l4.
+
+**Not built, still target.** A real Web Push sender (only `LocalFakePushSender` exists); the Compose services `worker` (single RQ worker), `otel-collector`, `prometheus`, `grafana` and `mailpit` of section 25.2.
+
 <a id="srs-32"></a>
+
+<a id="srs-31-25"></a>
+
+### 31.25 Owner decisions — 2D character sheets for the story video (Rev83, 2026-12-20)
+
+Rev83. **Precedence.** Where section 31.22 says the video moves "the child's drawing from its own pixels", paints the scenery with an image model, or says the child's drawing is not repainted by a generative model, this section applies instead. The rest of section 31.22 (no LTX, narration, composition, safety gate) is unchanged.
+
+- **Subject.** The subject of the video is always a 2D sheet that an image model (Gemini) redraws from the child's drawing, never the child's own strokes. The child's drawing is only a reference: the redraw may differ in about 45% of the strokes and stays true to the drawing in about 55%, in one crayon style for every figure of the subject. Every sheet the model returns is used by the engine.
+- **Character board.** One numbered board per subject, one page, square. A living thing: band 1 is the turnaround of five views (front, three-quarter front, side facing left, three-quarter rear, rear); band 2 holds two poses. A made thing (boat, aeroplane, bicycle): the model, its turnaround and the frames of its own motion (a bicycle: a rocking motion). No oversized model figure. The figure numbers are written by the model and erased by code before use. A fish and a bicycle have their own board words (a fish keeps the child's smile in every view and has no legs).
+- **No motion sheet (amended 2026-12-20, before sign-off of Rev83).** No walk-cycle or rock sheet is drawn for any subject. The board is the only sheet call. Motion comes from an automatic skeleton and soft skinning built from the side-view model figure (see "Motion" below), for every living subject and for the vehicle families that have a rig. This replaces the earlier rule that a separate motion sheet is drawn when the board holds none.
+- **Call budget.** At most two paid Gemini calls per board: the board, then one call that redraws only a faulty figure (usually the side view). No retries. If the second call fails, the first board is kept. Typical total: one board call, plus one repair call when a figure is faulty. During development the boards were made through the Gemini web interface of a team account (no paid API call); the budget above is the rule for the production path.
+- **Motion (added 2026-12-20).** For each subject the engine finds the silhouette of the side-view model figure and builds a skeleton and a soft skin from it by code (CPU, no model call). Families: elephant (trunk, ears, legs, tail), dog and cat (four legs in diagonal gait, head, tail), person (the five careers: BVH-driven legs, arms and torso on the auto skeleton), fish (body wave, tail), bird (legs, wings, head). Motion comes from the story words of each scene (walk, sniff, bark, crow, stir, wave and so on). Vehicles (car, train, boat, aeroplane, bicycle) use their own mover with wheel, propeller or rocking motion and, for a bicycle, a stick-figure rider. `rig.json` stays the only source of joint positions.
+- **Third-party code and data (added 2026-12-20).** (1) The mesh-deformation code (`core/arap.py`) is a port of the as-rigid-as-possible rig of Meta AnimatedDrawings (MIT licence). (2) Walk and run clips from the CMU Graphics Lab motion capture database (BVH, free for any use with attribution) drive the person skeleton. Licences, sources and attribution are kept in `THIRD_PARTY.md` and `SOURCE.md` beside the files. Downloaded motion files are read as text data and never executed.
+- **Scope (added 2026-12-20).** The fixed set of 15 story topics is: car, aeroplane, train, boat, bicycle, dog, cat, chicken, elephant, fish, chef, teacher, doctor, police officer, firefighter. There is no truck. A chicken is a ground bird: feet always on the ground, wings flap in place.
+- **Scenery and props.** Backgrounds and props come from a picture library selected by tag; the CPU draws no scenery. A missing tag is reported as a library gap and is not drawn by code. This replaces the painted-scenery step and the code-drawn fallback picture of section 31.22.
+- **Consistency.** Narration and captions stay in step with the picture. The skeleton file (`rig.json`) is the only source of joint positions. A train runs only on rails.
+- **Data.** The image model receives the child's drawing cut to the subject for the sheets, which is a change from section 31.22 for sheet generation only. The privacy rules (BR-21 intent: no name, profile or voice; no raw media outside the video path) and the safety gate are unchanged and still apply to the finished video. The owner must confirm this data point when signing Rev83.
+- **Open.** Cost of a board per run, a library gap list (for example `prop.flower`, a far bank for the lake), and the safety review of the sheets before use. State at 2026-12-20 (final pass of Rev83): all 15 topic videos were built offline and accepted after a 30-frame review each; the as-built state and the known faults per topic are kept in the evidence (`tmp/approved-videos/INDEX.md`), not here. Known limits: (1) the five person careers mostly glide with little leg motion; (2) dog and cat ears and mouth do not move, and the ball is not carried; (3) a chicken does not walk out of the coop and its beak does not open; (4) the bicycle has no rider; (5) the aeroplane render is cleaner than the crayon style of the other videos; (6) the firefighter's hose lies beside him and the fire is not put out on screen; (7) licence review of the vendored third-party files before any release. These are tuning items, not changes of requirement.
 
 ## 32. Current Implementation Status (as-built snapshot — 2026-11-06)
 

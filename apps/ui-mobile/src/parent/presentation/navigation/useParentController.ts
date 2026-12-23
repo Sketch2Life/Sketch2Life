@@ -113,7 +113,6 @@ import {
   safeProfileFieldMessages,
   subjectRolesIssueMessage,
   selectProfileById,
-  hasWrittenDrawingGuide,
 } from './parentFlowV1';
 
 const consentState: ParentConsentUiState = createUnavailableParentConsentState('route-not-in-be-handoff');
@@ -555,6 +554,8 @@ export function useParentController(application: ParentApplicationModule) {
       const message = safeParentFlowErrorMessage({ code: 'ACTIVE_RUN_EXISTS' });
       setError(message);
       sessionStartBlockedMessage.current = message;
+      const owner = await resolveResumeProfile(profiles, preflight.activeRun.parent_profile_id, (id) => application.profiles.getV1(id));
+      offerCancelOfUnresumableRun(preflight.activeRun.run_id, owner);
       return false;
     }
     if (!ensureLearningProfileAllowed(target)) {
@@ -942,6 +943,43 @@ export function useParentController(application: ParentApplicationModule) {
     }
   }
 
+  async function openPreschoolPath(): Promise<void> {
+    setStep('preschool-path');
+    setPathLoading(true);
+    setPathError('');
+    try {
+      setPreschoolPath(await application.lessons.getLearningPath());
+    } catch (cause) {
+      setPreschoolPath(null);
+      setPathError(displayError(cause));
+    } finally { setPathLoading(false); }
+  }
+
+  async function choosePathLesson(item: PathLesson): Promise<void> {
+    if (pathLoading || !item.available || !item.lesson_id || !item.version_id || !item.topic_vi || !item.drawing_subject) return;
+    setPathLoading(true);
+    setPathError('');
+    try {
+      const entry = await loadPathLesson(item, (id) => application.lessons.get(id));
+      if (!entry) {
+        setPathError('Bài học đã thay đổi. Hãy tải lại lộ trình.');
+        return;
+      }
+      setPathLesson(item);
+      setLesson(entry.detail);
+      setTopic(entry.topic);
+      setIntendedDrawingSubject(entry.subject);
+      setIdea(entry.subject);
+      setAudioValue(null);
+      setGuideDraft(null);
+      setGuideBase64('');
+      setGuideError('');
+      setPathGuideEnabled(true);
+      setStep('idea');
+    } catch (cause) { setPathError(displayError(cause)); }
+    finally { setPathLoading(false); }
+  }
+
   /**
    * FEAT-117: a lesson picked for a session sets the session's topic and drawing subject from the lesson, so the topic
    * and subject screens are skipped. The parent goes to the idea screen (prefilled), then the lesson's slides.
@@ -950,6 +988,8 @@ export function useParentController(application: ParentApplicationModule) {
     const lessonTopic = detail.topic.trim() || detail.title.trim();
     const lessonSubject = detail.drawing_subject.trim();
     subjectSuggestionRequestId.current = '';
+    setPathLesson(null);
+    setGuideBase64('');
     setLesson(detail);
     setTopic(lessonTopic);
     setSelectedTopicId('');
@@ -1225,7 +1265,7 @@ export function useParentController(application: ParentApplicationModule) {
     setStep('capture');
   }
 
-  const hasDrawingGuide = hasWrittenDrawingGuide(lesson?.drawing_steps_text, pathLesson !== null);
+  const hasDrawingGuide = Boolean(lesson && !pathLesson);
 
   function openDrawingGuide(): void {
     if (!ensureLearningProfileAllowed(profile)) return;
@@ -3019,6 +3059,7 @@ export function useParentController(application: ParentApplicationModule) {
   }
 
   function resetWorkflow(): void {
+    pendingSessionLesson.current = null;
     setPathLesson(null);
     resumedProfile.current = null;
     activityWaitStopped.current = true;
@@ -3070,7 +3111,7 @@ export function useParentController(application: ParentApplicationModule) {
     subjectSuggestionSets, subjectSuggestions, subjectSuggestionBusy, subjectSuggestionError,
     intendedDrawingSubject, customDrawingSubject, subjectValidationMessage,
     beginTopicPath,
-    beginLessonPath: () => void openLessons('picker'),
+    beginLessonPath: () => { setPathLesson(null); void openLessons('picker'); },
     adoptLessonForSession,
     selectTopicCard, setCustomTopic, refreshTopicSuggestions, continueTopicSelection, skipTopicSelection,
     selectDrawingSubject, setCustomSubject, validateCustomDrawingSubject, refreshSubjectSuggestions,

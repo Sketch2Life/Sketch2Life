@@ -22,8 +22,11 @@ function shareError(cause: unknown, reading = false): string {
   return reading ? "Chưa thể đọc thông tin được chia sẻ." : "Chưa thể chấp nhận chia sẻ. Hãy thử lại sau.";
 }
 
-export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, onShared }: {
-  organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean; onShared?: () => void;
+export function TeacherParentSharePanel({ organizationId, classId, childId, canAccept, expanded = false, classAgeMonths, onShared }: {
+  organizationId: string; classId: string; childId: string; canAccept: boolean; expanded?: boolean;
+  /** Age on the class roster; when given, the panel says whether it fits the shared age or band. */
+  classAgeMonths?: number;
+  onShared?: () => void;
 }) {
   const touchedFields = useTouchedFields();
   const [shared, setShared] = useState<ParentSharedProfile | null>(null);
@@ -78,6 +81,8 @@ export function TeacherParentSharePanel({ organizationId, classId, childId, canA
     }
   };
 
+  // FEAT-116: the exact age, when the Parent chose to share it, replaces the band comparison.
+  const sharedAgeMonths = typeof shared?.fields.age_months === "number" ? shared.fields.age_months : null;
   const content = (
       <div className="tp-collapsible-body" role="region" aria-label="Chia sẻ từ phụ huynh">
         <p className="s2l-muted-copy" role="status">{status}</p>

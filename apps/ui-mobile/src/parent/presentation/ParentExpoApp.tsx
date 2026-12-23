@@ -31,6 +31,7 @@ import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
 import { LessonSlidesScreen } from './screens/LessonSlidesScreen';
 import { useLessonGuide, type LessonGuideState } from './navigation/useLessonGuide';
+import { useLessonBlockSlides, type LessonBlockSlidesState } from './navigation/useLessonBlockSlides';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
 import { LearningPathScreen } from './screens/LearningPathScreen';
 import { PreschoolPathScreen } from './screens/PreschoolPathScreen';
@@ -110,8 +111,12 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     application,
     parent.step === 'drawing-guide' ? parent.lesson : parent.step === 'lesson-library' ? slidesLesson : null,
   );
+  const lessonBlocks = useLessonBlockSlides(
+    application,
+    parent.step === 'drawing-guide' ? parent.lesson : parent.step === 'lesson-library' ? slidesLesson : null,
+  );
   const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
-  React.useEffect(() => { setFamilyScreen(null); setChildPageId(null); setGroupsChildId(null); setGroupsFromChild(false); }, [accountSubject]);
+  React.useEffect(() => { setFamilyScreen(null); setSlidesLesson(null); setChildPageId(null); setGroupsChildId(null); setGroupsFromChild(false); }, [accountSubject]);
   React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
   const [teacherReturnStep, setTeacherReturnStep] = React.useState<'home' | 'profile' | 'child'>('profile');
   const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
@@ -384,6 +389,9 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     return mainSection('lessons', <LessonSlidesScreen
       lesson={slidesLesson}
       guide={lessonGuide}
+      blocks={lessonBlocks}
+      photoSource={(photoId) => application.learning.guidePhotoSource(photoId)}
+      videoSource={(videoId) => application.learning.guideVideoSource(videoId)}
       finishLabel="Xong"
       onFinish={() => setSlidesLesson(null)}
       onBack={() => setSlidesLesson(null)}
@@ -494,7 +502,9 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }}>
       {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
         (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
-        videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide)}
+        videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide, lessonBlocks,
+        (photoId) => application.learning.guidePhotoSource(photoId),
+        (videoId) => application.learning.guideVideoSource(videoId))}
     </LearningHomeNavigation>
     <VideoWatcher connectionNotice={parent.videoConnectionNotice} run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
   </View>;
@@ -509,6 +519,9 @@ function renderLearningStep(
   quotaSummary: ParentVideoQuota | null,
   onOpenQuota: () => void,
   lessonGuide: LessonGuideState,
+  lessonBlocks: LessonBlockSlidesState,
+  guidePhotoSource: (photoId: string) => Promise<{ uri: string; headers: Record<string, string> }>,
+  guideVideoSource: (videoId: string) => Promise<{ uri: string; headers: Record<string, string> }>,
 ): React.JSX.Element {
   const step: AppStep = parent.step;
   const lessonPin = lessonVersionPinFromDetail(parent.lesson);
@@ -602,7 +615,7 @@ function renderLearningStep(
     onOpenSharedGuide={(item) => void parent.openSharedGuide(item)}
     onOpenLessons={() => void parent.openLessons('picker')}
     onContinue={parent.openDrawingGuide}
-    onBack={() => parent.setStep(parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
+    onBack={() => parent.setStep(parent.pathLesson ? 'preschool-path' : parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
   />;
   if (step === 'sketch-guide') return <SketchGuideScreen
     subjectId={parent.pathLesson?.subject_id}
@@ -625,6 +638,9 @@ function renderLearningStep(
   if (step === 'drawing-guide' && parent.lesson) return <LessonSlidesScreen
     lesson={parent.lesson}
     guide={lessonGuide}
+    blocks={lessonBlocks}
+    photoSource={guidePhotoSource}
+    videoSource={guideVideoSource}
     finishLabel="Xong · chụp tranh"
     onFinish={() => void parent.openContextReview()}
     skipLabel="Bỏ qua · chụp tranh"
