@@ -5,12 +5,12 @@ from __future__ import annotations
 import inspect
 import io
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 from sketch2life.application.video_pipeline.age_profile import FPS
 from sketch2life.application.video_pipeline.ports import VideoPipelineError
@@ -74,6 +74,7 @@ from sketch2life.infrastructure.story_video.layers.families.bird.wings import wi
 from sketch2life.infrastructure.story_video.layers.families.person import bend as person_bend
 from sketch2life.infrastructure.story_video.layers.families.person import poses, steps
 from sketch2life.infrastructure.story_video.layers.families.person.cut import person_cut
+from sketch2life.infrastructure.story_video.layers.families.person.profile import own_profile
 from sketch2life.infrastructure.story_video.layers.families.plant.cutout import plant_subject_mask
 from sketch2life.infrastructure.story_video.layers.families.plant.naming import (
     named_flower,
@@ -305,6 +306,31 @@ def _no_sheet(kind: str, what: str) -> VideoPipelineError:
     return VideoPipelineError(SHEET_UNAVAILABLE)
 
 
+def _turned_left(figures: list[Image.Image]) -> list[Image.Image]:
+    """A person's side views as the story is told, facing left. A sheet drawn the other way is
+    turned over whole (it would walk backwards); views that say nothing are left as they are."""
+
+    said = [own_profile(figure) for figure in figures]
+    if said.count("right") <= said.count("left"):
+        return figures
+    _LOG.info("layers_sheet_turned_left")
+    return [ImageOps.mirror(figure) for figure in figures]
+
+
+def _missing_sheets(
+    drawn: Collection[str], walked: list[steps.Steps] | None, armed: list[Image.Image] | None,
+) -> list[str]:
+    """What a profession's character still lacks: its turnaround and states sheets, its drawn
+    walk (``walked``) and its drawn arm poses (``armed``), where these are asked for."""
+
+    lacking = [name for name in ("turnaround", "states") if name not in drawn]
+    if walked is not None and not walked:
+        lacking.append("motion")
+    if armed is not None and not armed:
+        lacking.append("poses")
+    return lacking
+
+
 def _sheet_walker(
     self: LayersScenePreparation, art: SubjectArt, masks: list[PartMask], family: str,
     bent: list[Image.Image] | None = None, walked: list[steps.Steps] | None = None,
@@ -337,6 +363,8 @@ def _sheet_walker(
             drawn = cut_subject(picture, mask)
             if drawn.whole_card:
                 return False
+            if kind == "person":
+                drawn = replace(drawn, image=_turned_left([drawn.image])[0])
             model[:] = [(
                 replace(drawn, paper=(255, 255, 255)),
                 carried_masks(masks, art.image, drawn.image),
@@ -351,16 +379,20 @@ def _sheet_walker(
             return True
         cut = sheet_cells(picture, *SHEET_SHAPES[name], living_mask)
         if cut is None:
+            _LOG.warning("layers_sheet_uncut sheet=%s", name)
             return False
         if name == "poses":  # what the hands of a profession do, shown as drawn
             arms = poses.usable([_trimmed(rig_motion.cleaned_step(figure)) for figure in cut])
             if armed is None or arms is None:
                 _LOG.warning("layers_arm_poses_unusable")
                 return False
+            if poses.in_a_step(arms[0], figures.get("motion", ())):
+                _LOG.warning("layers_arm_poses_in_a_step")
+                return False  # the designer draws it again
             armed[:] = arms
             return True
         if name == "motion" and works:  # the walk of a profession is played as it is drawn
-            cut = [_trimmed(rig_motion.cleaned_step(figure)) for figure in cut]
+            cut = _turned_left([_trimmed(rig_motion.cleaned_step(figure)) for figure in cut])
             if steps.usable(cut) is None:
                 _LOG.warning("layers_walk_sheet_unusable")
                 return False
@@ -372,7 +404,7 @@ def _sheet_walker(
                 and repeats(aligned(steadied(cut)))):
             _LOG.warning("layers_walk_repeats")
             return False  # the designer draws it again
-        figures[name] = cut
+        figures[name] = _turned_left(cut) if name == "motion" and kind == "person" else cut
         return True
 
     wanted: dict[str, Any] = {}
@@ -400,6 +432,10 @@ def _sheet_walker(
         if walk is not None and stood is not None and walked is not None:
             walked[:] = [walk]
             model[:] = [(stood, carried_masks(masks, art.image, stood.image))]
+    # A profession is never played half drawn: with a sheet still missing after its attempts,
+    # no video is made.
+    if works and (lacking := _missing_sheets(figures, walked, armed)):
+        raise _no_sheet(kind, ",".join(lacking))
     if "motion" in figures and "states" in figures:
         if kind == "person" and "turnaround" in figures:
             # The turnaround's profile is drawn like the walk; the states sheet's often is not.

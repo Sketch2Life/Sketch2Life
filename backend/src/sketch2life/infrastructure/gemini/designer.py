@@ -453,8 +453,10 @@ _WALK_RULES: Final = {
 # What a person's hands do, drawn: an arm bent by code comes out of the chest as a stiff stick.
 _ARM_POSES: Final = (
     "Draw six arm poses of this same character in two rows of three, read left to right, every "
-    "one standing in true side view facing left with exactly the same legs, feet, body and head; "
-    "only the arms change. 1) standing at rest, arms hanging down; 2) waving, the near hand "
+    "one standing still in true side view facing left with both legs straight and both feet "
+    "flat side by side on the ground, never in a step, even if the picture shows one; all six "
+    "have exactly the same legs, feet, body and head; only the arms change. 1) standing at "
+    "rest, arms hanging down; 2) waving, the near hand "
     "raised beside the head in front of the face with the elbow bent, palm open, tilted forward; "
     "3) waving with the same near arm as pose 2, on the same side of the head, palm open, tilted "
     "back a little; 4) a stop sign, the near arm stretched forward at shoulder height with the "
@@ -581,6 +583,8 @@ def _aircraft_model(turnaround: bytes, model: bytes) -> bytes:
 
 class GeminiDrawingDesigner(Adapter):
     one_board = False  # True: model + turnaround + states come from one picture, not three
+    # Takes a board that was paid for and then not used, so it can be looked at (local runs).
+    keep: Callable[[str, bytes], None] | None = None
 
     def sheets(
         self, cut_png: bytes, *, kind: str,
@@ -835,14 +839,23 @@ class GeminiDrawingDesigner(Adapter):
         words = board.board_words(
             _STATE_WORDS[kind], rules + legs + _WALK_WORDS[kind],
             board.BEND_WORDS if bends else "")
-        picture = self._sheet(
-            model, "board", words, board.BOARD_ASPECT, run, lambda _name, found: (
-                board.split(found, bend=bends) is not None),
-        )
+        drawn: list[bytes] = []
+
+        def bands(_name: str, found: bytes) -> bool:
+            drawn[:] = [found]
+            return board.split(found, bend=bends) is not None
+
+        picture = self._sheet(model, "board", words, board.BOARD_ASPECT, run, bands)
         cut = board.split(picture, bend=bends) if picture is not None else None
-        if cut is None:
-            return {}
-        return {name: sheet for name, sheet in cut.items() if accept(name, sheet)}
+        kept = {name: sheet for name, sheet in (cut or {}).items() if accept(name, sheet)}
+        if drawn and (cut is None or len(kept) < len(cut)):
+            _LOG.warning(
+                "gemini_board_not_used split=%s lost=%s", cut is not None,
+                ",".join(sorted(set(cut or {}) - set(kept))) or "all",
+            )
+            if self.keep is not None:
+                self.keep("board", drawn[-1])
+        return kept
 
     def _sheet(
         self, source: bytes, name: str, words: str, aspect: str, run: str,

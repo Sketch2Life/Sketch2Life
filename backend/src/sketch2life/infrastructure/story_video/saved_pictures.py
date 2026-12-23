@@ -173,6 +173,8 @@ class SavedDrawingDesigner:
         wanted: dict[str, Any] = {"skip": skip} if skip else {}
         if bends and "bends" in inspect.signature(ask).parameters:
             wanted["bends"] = True
+        if hasattr(self._painter, "keep"):  # a board it does not use is kept to be looked at
+            self._painter.keep = lambda name, data: _save(own / "rejected" / f"{name}.png", data)
         painted: dict[str, bytes] = ask(cut_png, kind=kind, accept=accept, **wanted)
         self._chosen[key] = own
         for name, data in painted.items():

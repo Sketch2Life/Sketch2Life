@@ -41,6 +41,7 @@ _ALIKE: Final = (0.9, 1.12)  # of the resting figure's height: how high each oth
 _LEGS: Final = 0.3  # of the height: the lowest rows, where there are only legs
 _FEET: Final = 0.1  # of the height: ... and here only shoes, no ladle or hose hanging by them
 _LEGS_ALIKE: Final = 0.05  # of the height: legs of one stance are as wide as this
+_IN_A_STEP: Final = 0.7  # of its own walk's widest step: feet as far apart as this are walking
 _AHEAD: Final = 0.08  # of the height: an arm held out reaches at least this far before the body
 _SPREAD: Final = 0.012  # of the height: strokes of one body drawn twice are this near each other
 _TIP: Final = 0.05  # of the height: how much of the arm's end is its hand
@@ -77,6 +78,20 @@ def _reach(solid: np.ndarray) -> float:
     top, bottom = round(0.3 * solid.shape[0]), round(0.66 * solid.shape[0])
     columns = np.flatnonzero(solid[top:bottom].any(axis=0))
     return _legs(solid)[0] - float(columns[0]) if len(columns) else 0.0
+
+
+def _spread(figure: Image.Image) -> float:
+    """How wide the feet of ``figure`` are apart, of its height."""
+
+    left, right = _legs(_solid(figure))
+    return (right - left) / figure.height
+
+
+def in_a_step(rest: Image.Image, walk: Sequence[Image.Image]) -> bool:
+    """Is the resting pose drawn mid-step, measured against this person's own drawn walk? Such a
+    sheet would leave it standing still with its legs striding."""
+
+    return bool(walk) and _spread(rest) > _IN_A_STEP * max(map(_spread, walk))
 
 
 def usable(figures: Sequence[Image.Image]) -> tuple[Image.Image, ...] | None:
@@ -230,5 +245,5 @@ def waving(poses: Mapping[str, Pose], seconds: float, amount: float) -> Pose:
     return Pose(canvas, pose.legs + pad, hand, None)
 
 
-__all__ = ["DRAWN", "NAMES", "RAISED", "SHOWS", "STARTED", "Pose", "fitted", "shown_for", "usable",
-           "waving"]
+__all__ = ["DRAWN", "NAMES", "RAISED", "SHOWS", "STARTED", "Pose", "fitted", "in_a_step",
+           "shown_for", "usable", "waving"]

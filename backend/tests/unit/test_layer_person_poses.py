@@ -167,3 +167,10 @@ def test_refused_poses_cost_only_their_own_sheet(
     asked = len(client.asked)
     assert kept.sheets(b"cut", kind="person") == drawn  # and not in a later run
     assert len(client.asked) == asked
+
+
+def test_a_resting_pose_drawn_mid_step_is_told_from_one_that_stands() -> None:
+    walk = [_figure(None, stride=20), _figure(None, stride=140)]
+    assert poses.in_a_step(_figure(None, stride=120), walk)
+    assert not poses.in_a_step(_figure(None, stride=40), walk)
+    assert not poses.in_a_step(_figure(None, stride=120), ())  # no walk to measure against
