@@ -1,4 +1,4 @@
-"""The quiet bed under a told journey: the air of the place each scene is in, and two honks of a
+"""The quiet bed under a told journey: the small sounds of each scene's place, and two honks of a
 vehicle or one whole call of an animal.
 
 Made by code from the scene times and places; the horn is the lesson's own real sound, when there
@@ -24,11 +24,6 @@ _HORN_PEAK: Final = 0.5
 _CRY: Final = 0.5  # 6 dB under a horn
 _TWEET: Final = 0.028
 _CROSS: Final = RATE // 2  # one place's air turns into the next over this long
-# How loud each place's air is (RMS, full scale 1.0): all far under the voice.
-_LEVEL: Final = {
-    "meadow": 0.008, "sky": 0.014, "street": 0.011, "water": 0.018, "underwater": 0.020,
-    "rain": 0.012, "indoor": 0.0025, "kitchen": 0.007, "market": 0.012,
-}
 # Words that say where a scene is; the first that fits wins over the staged place.
 _SAID: Final = (
     ("rain", r"(?<!tránh )\bmưa (?:rơi|to)|trời (?:bỗng |lại )?mưa|cơn mưa|qua mưa"),
@@ -121,25 +116,11 @@ def _lay_air(
 
 
 def _air(kind: str, count: int, at: int) -> list[float]:
-    """``count`` samples of one place's air, at its own level."""
+    """``count`` samples of one place's air. No steady noise is laid under any place (it was heard
+    as a waterfall behind the voice): only the bubbles under water and over a kitchen pot."""
 
     chance = random.Random(f"{kind}:{at}")
-    soft = {"underwater": 0.012, "street": 0.02, "water": 0.12, "rain": 0.45,
-            "market": 0.07}.get(kind, 0.04)
-    turn = {"water": 2.9, "underwater": 5.1, "rain": 11.0, "market": 0.9}.get(kind, 7.3)
-    deep = {"water": 0.75, "market": 0.5, "rain": 0.12}.get(kind, 0.35)
-    low, out = 0.0, []
-    shift = chance.uniform(0, turn)
-    for i in range(count):
-        low += soft * (chance.uniform(-1, 1) - low)
-        second = (at + i) / RATE + shift
-        swell = 1 - deep + deep * math.sin(2 * math.pi * second / turn)
-        if kind == "market":  # many far voices: an uneven hum
-            swell *= 0.7 + 0.3 * math.sin(2 * math.pi * 3.7 * second) * math.sin(
-                2 * math.pi * 2.3 * second)
-        out.append(low * swell)
-    gain = _LEVEL[kind] / (math.sqrt(sum(v * v for v in out) / len(out)) or 1.0)
-    out = [v * gain for v in out]
+    out = [0.0] * count
     if kind in ("underwater", "kitchen"):  # bubbles, rising in pitch
         gap, base = (RATE, 340) if kind == "underwater" else (RATE // 4, 520)
         first = chance.randrange(gap)

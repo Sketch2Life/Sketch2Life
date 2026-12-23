@@ -7,9 +7,16 @@ from typing import TYPE_CHECKING, Final
 
 from PIL import Image, ImageFilter
 
+from sketch2life.domain.layer_moves import HOME_X
+from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.infrastructure.story_video.layers.core.setting import Placed
+from sketch2life.infrastructure.story_video.layers.families.person import held
+from sketch2life.infrastructure.story_video.layers.scene.gestures import _OUT_MS, amount_at
 
 if TYPE_CHECKING:
+    from sketch2life.infrastructure.story_video.layers.families.person.auto_person import (
+        AutoPersonRig,
+    )
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
@@ -116,6 +123,86 @@ def _picked_up(
     else:
         self._taken.discard(thing.name)
     return reached
+
+
+def _stood_anchor(
+    self: LayerRenderer, scene: LayerScene, limit: float, driver: AutoPersonRig | None,
+) -> None:
+    """Where the things a person's hand comes to stand in this scene (a flower that grows until
+    it is picked, the vase a flower is put in): at the hand, as it will be when it takes or puts.
+    Worked out once for a scene by posing the person at that moment, before the frame is drawn;
+    its walk is left as it was. A vase put down in a scene before stands where a person at home
+    in the picture reaches, which is where it was put."""
+
+    setting = self._setting
+    if setting is None or getattr(self, "_stood_for", None) is setting:
+        return
+    self._stood_for = setting
+    self._stood = {}
+    if driver is None:
+        return
+    spans = {name: (start, end) for start, end, name in setting.gestures}
+    # The frame draws a walker no taller than its walk's height: the hand is where that puts it.
+    small = 1.0
+    walks_tall: float | None = getattr(self, "_walker_height", None)
+    if walks_tall is not None:
+        small = min(1.0, walks_tall / max(1, self._subject.height))
+    wanted = {}
+    if "flower_grows" in spans:
+        wanted["flower_grows"] = spans["flower_grows"][1] - _OUT_MS  # the hand is down at it
+    if "vase_stands" in spans:
+        put = spans.get("vase_full", (0, 0))[0]
+        if put > 0:
+            wanted["vase_stands"] = put
+        else:
+            kept, told = driver.walk_state, driver.told
+            driver.told = {"put": 1.0}
+            layer = driver.frame(0.0, 0.0)
+            driver.walk_state, driver.told = kept, told
+            box = layer.getchannel("A").getbbox() or (0, 0, *layer.size)
+            side = -1.0 if self._turned(scene, 0.0) else 1.0
+            home = (1.0 - HOME_X if setting.mirrored else HOME_X) * self.size[0]
+            floor = setting.backdrop.ground_y * self.size[1]
+            self._stood["vase_stands"] = (
+                home + side * (driver.hand[0] - layer.width / 2) * small,
+                floor - (box[3] - driver.hand[1]) * small, floor, float(driver.size[1]) * small,
+            )
+    for name, at_ms in wanted.items():
+        kept = driver.walk_state
+        layer, x, y, _corner = self._pose(scene, float(at_ms), limit)
+        driver.walk_state = kept
+        box = layer.getchannel("A").getbbox() or (0, 0, *layer.size)
+        hand = driver.hand
+        centre, sole = x + layer.width / 2, float(y + box[3])
+        self._stood[name] = (
+            centre + (hand[0] - layer.width / 2) * small, sole - (box[3] - hand[1]) * small,
+            sole, float(driver.size[1]) * small,
+        )
+
+
+def _stood_drawn(self: LayerRenderer, picture: Image.Image, ms: float) -> None:
+    """Draw what stands where the person's hand comes to it (``_stood_anchor``), under the
+    person: the flower in the ground until it is picked, the vase on its table."""
+
+    setting = self._setting
+    if setting is None:
+        return
+    for name, (hand_x, hand_y, floor, tall) in getattr(self, "_stood", {}).items():
+        up = max(0.0, floor - hand_y)
+        if name == "flower_grows":
+            shown = amount_at(setting.gestures, ms, name)
+            if shown <= 0.02:
+                continue
+            thing, grip = held.growing(tall, up)
+            if shown < 1.0:
+                thing.putalpha(thing.getchannel("A").point(
+                    lambda v, share=shown: round(v * share)))
+        else:
+            thing, grip = held.vase_on_table(tall, up, amount_at(setting.gestures, ms, "vase_full"))
+        if not setting.mirrored:
+            thing = thing.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+            grip = (thing.width - grip[0], grip[1])
+        picture.paste(thing, (round(hand_x - grip[0]), round(hand_y - grip[1])), thing)
 
 
 def _carried(

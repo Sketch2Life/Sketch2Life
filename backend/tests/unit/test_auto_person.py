@@ -170,3 +170,125 @@ def test_the_arm_standing_out_of_the_body_is_marked_to_leave_its_place() -> None
     ids = np.nonzero(rig._ghost)[0]
     assert 0 < len(ids) <= len(rig._arm_ids)
     assert set(ids.tolist()) <= set(rig._arm_ids.tolist())
+
+
+def test_trousers_whose_legs_join_just_above_the_shoes_are_not_a_coat() -> None:
+    image = Image.new("RGBA", (300, 700), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    ink = (60, 140, 60, 255)
+    draw.ellipse((80, 10, 220, 190), fill=ink)
+    draw.rectangle((140, 190, 160, 215), fill=ink)
+    draw.rectangle((105, 215, 195, 400), fill=ink)
+    draw.rectangle((118, 400, 182, 650), fill=ink)  # one column of trousers, side view
+    draw.rectangle((100, 650, 135, 690), fill=ink)  # two shoes apart
+    draw.rectangle((165, 650, 200, 690), fill=ink)
+    rig = auto_person.build(image)
+    assert rig is not None
+    assert rig._hem is None  # the legs swing from the hips, the shoes do not slide off them
+
+
+def _coat_figure(
+    coat: tuple[int, int, int, int] = (120, 60, 160, 255),
+    legs: tuple[int, int, int, int] = (240, 190, 150, 255),
+) -> Image.Image:
+    """A figure in a coat seen from the front quarter: its two legs are drawn apart under the
+    hem, as in mid-step, and its shoes point left."""
+
+    image = Image.new("RGBA", (300, 700), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.ellipse((80, 10, 220, 190), fill=legs)
+    draw.rectangle((140, 190, 160, 215), fill=legs)
+    draw.polygon(((105, 215), (195, 215), (215, 540), (85, 540)), fill=coat)
+    draw.rectangle((95, 540, 120, 660), fill=legs)
+    draw.rectangle((180, 540, 205, 660), fill=legs)
+    draw.rectangle((70, 660, 120, 690), fill=(30, 30, 30, 255))
+    draw.rectangle((155, 660, 205, 690), fill=(30, 30, 30, 255))
+    return image
+
+
+def test_legs_drawn_apart_under_a_coat_step_out_and_close_and_never_slide() -> None:
+    rig = auto_person.build(_coat_figure(), facing="left")
+    assert rig is not None
+    assert rig._hem is not None and rig._reach_out > 0.0  # such legs lean to their steps
+    drawn = {tag: float(rig.bones[f"shin_{tag}"].b[0]) for tag in "ab"}
+    pace = rig._cycle / 30  # pixels a frame: a little under a step cycle a second
+    for frame in range(12):
+        rig.frame(frame / 24, 0.0)
+    distance = 0.0
+    walked = []  # per frame and foot: its place in the picture, over the ground, and its lift
+    for frame in range(12, 102):
+        distance += pace
+        rig.frame(frame / 24, distance)
+        if rig._paced is None or rig._walk < 0.95:
+            continue
+        walked.append({
+            tag: (drawn[tag] + aside, drawn[tag] + aside + rig._facing * distance, up)
+            for tag, (aside, up) in rig._paced.items()
+        })
+    assert len(walked) > 60
+    wide = drawn["b"] - drawn["a"]
+    gaps = [feet["b"][0] - feet["a"][0] for feet in walked]
+    assert min(gaps) > -1.0  # the leg drawn behind never passes the one in front
+    assert max(gaps) > 0.9 * wide  # they open as wide as they are drawn
+    assert min(gaps) < 0.25 * wide  # ... and close again
+    for tag in "ab":
+        assert max(feet[tag][2] for feet in walked) > 5.0  # each foot is lifted on its way
+    for before, now in zip(walked, walked[1:], strict=False):
+        stood = [ground for _, ground, up in before.values() if up < 0.5]
+        stands = [ground for _, ground, up in now.values() if up < 0.5]
+        # a foot that stood on the ground stands on the same spot a frame later
+        assert min(abs(a - b) for a in stood for b in stands) < 0.1 * pace
+
+
+def test_a_coat_a_shade_lighter_than_the_legs_under_it_is_still_a_coat() -> None:
+    pale = _coat_figure(coat=(243, 237, 236, 255), legs=(225, 225, 225, 255))
+    rig = auto_person.build(pale, facing="left")
+    assert rig is not None
+    assert rig._hem is not None  # a white coat over light grey legs stays whole, at any size
+
+
+def test_a_thin_crack_in_a_ring_of_ink_is_closed_but_the_air_outside_is_not() -> None:
+    image = Image.new("RGBA", (200, 300), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    ink = (30, 30, 30, 255)
+    draw.rectangle((40, 40, 160, 260), fill=ink)
+    draw.rectangle((90, 100, 110, 120), fill=(0, 0, 0, 0))  # a hollow
+    draw.rectangle((100, 40, 100, 100), fill=(0, 0, 0, 0))  # ... with a hairline out to the air
+    filled = np.asarray(auto_person.filled(image))
+    assert filled[110, 100, 3] > 200  # the hollow is cloth now
+    assert filled[10, 10, 3] == 0  # the air outside stays air
+
+
+def test_a_slow_glide_still_steps_and_a_still_figure_does_not() -> None:
+    rig = auto_person.build(_figure())
+    assert rig is not None
+    slow = 0.15 * rig._cycle  # a quarter of a full gait's pace
+    distance = 0.0
+    for step in range(48):
+        distance += slow / 12
+        rig.frame(step / 12, distance)
+    assert rig._walk >= 0.7
+    assert rig._gone > distance  # the feet keep a pace the ground alone would not give
+    still = auto_person.build(_figure())
+    assert still is not None
+    for step in range(48):
+        still.frame(step / 12, 0.0)
+    assert still._walk < 0.05
+
+
+def test_a_firefighter_who_sprays_holds_a_hose_and_has_room_for_the_water() -> None:
+    room = auto_person.SPRAY_ROOM
+    assert room > auto_person.ROOM
+    rig = auto_person.build(_figure(), room=room)
+    assert rig is not None
+    assert rig.skin.margin >= int(room * 700)
+    rig.frame(0.0, 0.0)
+    rig.told = {"spray": 1.0}
+    for step in range(1, 12):
+        rig.frame(step / 12, 0.0)
+    held = rig.frame(1.0, 0.0)
+    rig.told = {}
+    for step in range(12, 40):
+        rig.frame(step / 12, 0.0)
+    rest = rig.frame(3.5, 0.0)
+    assert not np.array_equal(np.asarray(held), np.asarray(rest))

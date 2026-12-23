@@ -41,6 +41,7 @@ _FULL_SPEED: Final = 0.015  # picture widths per second at which the gait is ful
 _PHASES: Final = (0.0, 0.5)  # front leg, back leg
 _BLEND: Final = 0.024  # width of the soft join between two bones, of the bird's height
 _PECK_HZ: Final = 2.0
+_PECK_LEAN: Final = 0.34  # radians the body tips forward over its feet as the beak goes down
 _FLAP_HZ: Final = 4.0
 _FLAP_HOLD: Final = 1.6  # seconds a told flap goes on beating
 _FLAP_TURN: Final = 1.15  # radians the wing lifts at its widest flap
@@ -345,17 +346,20 @@ class AutoBirdRig:
         down = 0.5 + 0.5 * math.cos(2 * math.pi * _FLAP_HZ * seconds)
         sink += _FLAP_BOB * self._span * beating * down
         breathe = 1 + 0.006 * math.sin(2 * math.pi * seconds / 2.6)
-        body = _shift(0.0, sink) @ _grow(breathe, np.array([self._centre[0], self._floor]))
+        # A peck starts at the hips: neck and head alone do not bring the beak to the ground.
+        peck = max(told.get("peck", 0.0), 0.0)
+        pulse = (0.5 - 0.5 * math.cos(2 * math.pi * _PECK_HZ * seconds)) ** 1.4
+        dip = peck * pulse
+        hips = np.mean([leg.hip for leg in self._legs], axis=0)
+        body = _shift(0.0, sink) @ _turn(-_PECK_LEAN * dip, hips)
+        body = body @ _grow(breathe, np.array([self._centre[0], self._floor]))
         poses: dict[str, Affine] = {"body": body}
         for i, (leg, (dx, lift)) in enumerate(zip(self._legs, gait, strict=True)):
             poses[f"u{i}"], poses[f"l{i}"], poses[f"f{i}"] = self._solve_leg(leg, body, dx, lift)
 
         # neck and head: the head bobs forward and back as the feet step, and keeps level
-        peck = max(told.get("peck", 0.0), 0.0)
         call = max(told.get("call", 0.0), 0.0)
         listen = max(told.get("listen", 0.0), 0.0)
-        pulse = (0.5 - 0.5 * math.cos(2 * math.pi * _PECK_HZ * seconds)) ** 1.4
-        dip = peck * pulse
         crow = call * (0.88 + 0.12 * math.sin(2 * math.pi * 1.3 * seconds))
         bob = 0.07 * math.sin(phase - 0.4) * walk
         idle = 0.02 * math.sin(2 * math.pi * seconds / 3.1)

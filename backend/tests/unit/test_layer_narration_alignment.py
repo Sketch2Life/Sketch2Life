@@ -7,6 +7,7 @@ from test_layer_boat_on_water import SIZE, plate
 from test_layer_renderer import _art, _scene
 from test_video_layers_engine import job, png
 
+from sketch2life.application.video_pipeline.ports import VideoPipelineError
 from sketch2life.domain.layer_scene import Event
 from sketch2life.domain.layer_stage import Proposal, SceneWords, Stage
 from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
@@ -53,13 +54,15 @@ def test_aquatic_dry_painting_leaves_plain_paper_not_drawn_water():
     assert len(setting.backdrop.layers) == 1  # nothing is drawn in code
 
 
-def test_airport_scene_cannot_use_the_unmentioned_beach():
+def test_airport_scene_keeps_the_scripted_beach_plate_but_stays_at_the_airport():
     assets = LayersScenePreparation(size=SIZE).prepare(job("airplane")).layers
     beach = ScenePictures(plate(), place="beach")
     words = (SceneWords(1, "Sân bay rộng ở phía dưới.", proposed=Proposal(place="beach")),)
     setting = setting_of(replace(assets, pictured=beach), words, 1, SIZE)
+    # The scene's scripted picture wins over the place its words suggest (engine._scenery_for):
+    # the stage still reads "airport" while the scripted plate is the one painted.
     assert setting.stage.place == setting.backdrop.place == "airport"
-    assert not setting.painted
+    assert setting.painted
     list(assets.renderer.frames(_scene(duration=500, motion="float"), setting))
     assert assets.renderer._altitude(_scene(duration=500, motion="float"), 450) == 1
     assert assets.renderer._shadow_patch is None
@@ -142,18 +145,21 @@ def test_named_gate_and_pupils_are_drawn_without_painted_props():
     assert all(thing.picture.getchannel("A").getbbox() for thing in setting.things)
 
 
-def test_untold_place_and_light_stay_put():
+def test_scripted_place_wins_over_the_place_the_words_suggest():
     assets = LayersScenePreparation(size=SIZE).prepare(job("girl")).layers
     assert assets.family == "person"
     words = (
         SceneWords(1, "Buổi chiều, bạn nhỏ đứng trong vườn."),
-        SceneWords(2, "Bạn nhỏ vẫy tay.", proposed=Proposal(place="room", light="day"), directed=True),
+        SceneWords(2, "Bạn nhỏ vẫy tay.",
+                   proposed=Proposal(place="room", light="day"), directed=True),
     )
     garden = Image.new("RGB", SIZE, (158, 191, 147))
     wrong = ScenePictures(plate(), place="classroom", day_places={"garden": (garden, "library")})
     setting = setting_of(replace(assets, pictured=wrong), words, 2, SIZE)
     assert (setting.stage.place, setting.stage.light) == ("garden", "evening")
-    assert setting.painted
+    # The scripted "classroom" picture wins over the garden the words suggest; no classroom
+    # picture exists for this subject, so nothing is painted (plain paper, reported as missing).
+    assert not setting.painted
     assert setting.backdrop.at(0).tobytes() != plate().tobytes()
 
 
@@ -171,14 +177,14 @@ class EchoDesigner:
         self.faithful = faithful
         self.calls = 0
 
-    def design(self, cut_png, *, accept, living):
+    def sheets(self, cut_png, *, kind, accept, skip=frozenset()):
         self.calls += 1
         with Image.open(BytesIO(cut_png)) as opened:
             clean = ImageOps.expand(opened, border=25, fill="white")
         if not self.faithful:
             clean = Image.new("RGB", clean.size, "white")
         result = png(clean)
-        return result if accept(result) else None
+        return {"model": result} if accept("model", result) else {}
 
 
 @pytest.mark.parametrize("label", ["airplane", "boat", "fish", "chicken", "train"])
@@ -189,10 +195,9 @@ def test_side_redraw_is_checked_and_works_from_saved_pictures(label, tmp_path):
     )
     request = job(label, drawing)
     rejecting = EchoDesigner(False)
-    original = LayersScenePreparation(size=SIZE).prepare(request).layers
-    rejected = LayersScenePreparation(size=SIZE, designer=rejecting).prepare(request).layers
-    assert rejecting.calls == 1 and rejected.design is None
-    assert rejected.art.image.tobytes() == original.art.image.tobytes()
+    with pytest.raises(VideoPipelineError, match="VIDEO_DRAWING_SHEET_UNAVAILABLE"):
+        LayersScenePreparation(size=SIZE, designer=rejecting).prepare(request)
+    assert rejecting.calls >= 1
     accepting = EchoDesigner(True)
     saved = SavedDrawingDesigner(tmp_path, accepting)
     redrawn = LayersScenePreparation(size=SIZE, designer=saved).prepare(request).layers

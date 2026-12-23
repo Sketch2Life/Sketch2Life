@@ -299,3 +299,65 @@ def test_a_failed_fish_redraw_keeps_the_first_board(monkeypatch: pytest.MonkeyPa
 
     assert {"model", "turnaround", "states"} <= set(instance.sheets(b"child", kind="fish"))
     assert asked == ["board", "board-redraw"]
+
+
+def test_a_person_model_is_drawn_first_with_two_separate_legs_even_on_the_one_board_path(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from sketch2life.infrastructure.gemini import designer
+
+    asked = []
+    instance = object.__new__(designer.GeminiDrawingDesigner)
+    instance.one_board = True
+
+    def sheet(
+        source: bytes, name: str, words: str, aspect: str, run: str, accept: Any,
+        attempts: int = 2,
+    ) -> bytes | None:
+        asked.append((name, words))
+        return b"picture" if name == "model" else None
+
+    monkeypatch.setattr(instance, "_sheet", sheet)
+    monkeypatch.setattr(instance, "_board", lambda *args, **kwargs: {})
+    instance.sheets(b"child", kind="person")
+
+    assert asked[0][0] == "model"  # the model comes first, not inside a one-call board
+    assert asked[0][1] == designer.PERSON_MODEL_SHEET[2]
+    assert "two separate legs" in asked[0][1]
+
+
+def test_a_person_model_prompt_does_not_ask_for_the_drawn_legs_and_new_legs_at_once() -> None:
+    from sketch2life.infrastructure.gemini import designer
+
+    words = designer.PERSON_MODEL_SHEET[2]
+
+    assert "two separate legs" in words and "ends above the knee" in words
+    assert "mid-step" in words and "true side view" in words
+    assert "still holds that same thing" in words  # a ladle or a book is not lost with the pose
+    # The general keep-the-drawing clause (same leg and foot shapes, nothing that is not drawn)
+    # contradicts the legs asked for; a person's model has its own.
+    assert designer._KEEP not in words
+    assert "leg and foot shapes" not in words
+    assert words.endswith(designer._KEEP_PERSON + designer._PAGE)
+    assert "Apart from that stance, those two legs and that garment length" in words
+
+
+def test_a_person_board_keeps_the_two_legs_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    from sketch2life.infrastructure.gemini import designer
+
+    asked = []
+    instance = object.__new__(designer.GeminiDrawingDesigner)
+
+    def sheet(
+        source: bytes, name: str, words: str, aspect: str, run: str, accept: Any,
+        attempts: int = 2,
+    ) -> bytes | None:
+        asked.append(words)
+        return None
+
+    monkeypatch.setattr(instance, "_sheet", sheet)
+    for kind in ("person", "animal"):
+        instance._board(b"model", kind, "run", lambda _name, _found: True)
+
+    assert "ends above the knee" in asked[0]
+    assert "ends above the knee" not in asked[1]

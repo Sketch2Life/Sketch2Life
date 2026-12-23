@@ -63,6 +63,8 @@ _LEGS_BOB: Final = 4.5  # a four-legged walker rises this much (pixels at 720 li
 _FOOT_SHADOW: Final = 90
 _FOOT_SHADOW_LIFT: Final = 14.0
 
+_PERSON_SEEN: Final = 0.5  # of a person's width still in the picture at the cut
+
 
 def _leg_length(self: LayerRenderer) -> float:
     """The length of the drawn legs, in pixels of the subject as it is shown."""
@@ -236,6 +238,11 @@ def _crossing(
         left, right = 0, cut_layer.width  # the wheels can turn past the resting silhouette
     edge_pixel = right if edge == 0 else left
     outside = edge + cut_layer.width / 2 - edge_pixel + (-1 if edge == 0 else 1)
+    if self._family == "person":
+        # A person is still seen at the cut, half in at the edge it leaves by and half in at the
+        # edge it comes by: the picture is never left empty between two scenes.
+        seen = _PERSON_SEEN * (right - left)
+        outside += seen if edge == 0 else -seen
     push = self._pushes[0 if enter else 1]
     if push is not None and push.ground and rig is not None and rig.family == "legs":
         # It walks on and the picture goes by: one walk through the cut, from where this

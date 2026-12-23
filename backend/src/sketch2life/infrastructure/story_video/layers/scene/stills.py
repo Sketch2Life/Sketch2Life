@@ -18,6 +18,7 @@ from sketch2life.application.video_pipeline.ports import VideoPipelineError, Vid
 from sketch2life.domain.layer_beats import scene_beats, scene_facts
 from sketch2life.domain.layer_scene import plan_scene
 from sketch2life.domain.layer_stage import scene_words
+from sketch2life.infrastructure.story_video.layers.families.person import bend as person_bend
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
     setting_of,
@@ -56,10 +57,14 @@ class LayersSceneStills:
     def _draw(self, source: VideoSource) -> tuple[tuple[int, bytes], ...]:
         main = next((item.entity_id for item in source.subjects if item.role == "main"), None)
         labels = {item.entity_id: item.label for item in source.subjects}
-        assets: LayerAssets = self._preparation.assets(
-            source.drawing_png, source.drawing_sha256, source.subject_boxes, labels, main
-        )[0]
         scenes = source.learning["scenes"]
+        # As the video's own preparation: a story that bends down asks the drawing's character
+        # sheet for the poses of bending, whichever of the two makes its layers first.
+        bends = any(person_bend.told(str(entry.get("narration", ""))) for entry in scenes)
+        assets: LayerAssets = self._preparation.assets(
+            source.drawing_png, source.drawing_sha256, source.subject_boxes, labels, main,
+            **({"bends": True} if bends else {}),
+        )[0]
         words = scene_words(source.learning)
         renderer = copy.copy(assets.renderer)
         found = []

@@ -19,7 +19,10 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _ease,
 )
 from sketch2life.infrastructure.story_video.layers.core.setting import Setting
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import stroke
+from sketch2life.infrastructure.story_video.layers.families.person import held
+from sketch2life.infrastructure.story_video.layers.scene.gestures import amount_at
 from sketch2life.infrastructure.story_video.layers.scene.transitions import overlap
 
 if TYPE_CHECKING:
@@ -31,6 +34,10 @@ _PERSON_LEG: Final = 0.3  # of a person's height, when its legs were not cut as 
 # Of the frame's width a second: a scene's picture goes by no faster. A way told at a walk
 # takes it at up to 0.65; a verb said in half a second would take it at over 1.
 _PAN_FASTEST: Final = 0.7
+# A person strides in full when it goes this fast along its way (of the picture's width a
+# second), read over this long before and after the frame.
+_STRIDES_AT: Final = 0.03
+PACE_MS: Final = 60
 _PAN_STEP: Final = 10  # milliseconds between two moments of a picture's way kept
 _LYING_ON_WAY: Final = ("puddle", "fallen_leaves", "dry_branch")  # stepped over, never rolled over
 
@@ -126,10 +133,21 @@ def _crossing(
     )
 
 
+def stride_share(gone: float) -> float:
+    """How much (0-1) a person strides that covers ``gone`` of the picture's width in the time
+    from ``PACE_MS`` before an instant to ``PACE_MS`` after it."""
+
+    return _ease(min(gone / (2 * PACE_MS / 1000) / _STRIDES_AT, 1.0))
+
+
 def _crossing_pose(
     self: LayerRenderer, crossing: _Crossing, ms: float,
 ) -> tuple[Image.Image, int, int, tuple[int, int]]:
     walk = crossing.walk
+    if self._family == "person" and self._setting is not None:
+        # What is in its hand goes through the cut with it (a flower picked is carried on).
+        self._gestures_now = {
+            kind: amount_at(self._setting.gestures, ms, kind) for kind in held.KINDS}
     elapsed = (ms - crossing.start) / 1000
     share = _ease((ms - crossing.start) / (crossing.end - crossing.start))
     distance = crossing.target - crossing.x
@@ -149,15 +167,30 @@ def _crossing_pose(
         fold, _ = stroke(elapsed, None)
         strength = min(1.0, 5 * share, 5 * (1 - share))
         layer = self._wings.flap(self._subject, fold * strength)
-    elif self._family == "person" and isinstance(self._rig, BendingRig):
+    elif (self._family == "person" and isinstance(self._rig, BendingRig)
+          and rig_motion.person_driver(self) is None):
         # One walk through the cut: the steps do not die down where the two scenes meet.
         gone = self._pan_share(crossing, ms) if crossing.way and walk is not None else share
         layer = self._rig.person_motion(ms / 1000, math.sin(math.pi * gone), 0.0)
     else:
+        # A person posed by its own joints walks through the cut as it walks in the scene: the
+        # same legs, and its hand with what it holds.
+        own_joints = self._family == "person" and rig_motion.person_driver(self) is not None
+        if own_joints:
+            # It strides as fast as it goes over the ground here too.
+            around = PACE_MS / 1000
+            if walk is not None:
+                gone = walk.body(elapsed + around) - walk.body(elapsed - around)
+            else:
+                length = (crossing.end - crossing.start) / 1000
+                now = (ms - crossing.start) / 1000
+                gone = distance * (_ease((now + around) / length) - _ease((now - around) / length))
+            self._striding_now = stride_share(abs(gone) / self.size[0])
         airborne = min(1.0, 5 * share, 5 * (1 - share)) if self._bird else 0.0
         layer = self._parts(
             None if walk is None else (walk, elapsed),
-            airborne, ms / 1000, dx, rise, float(self._bird), None, centre_x=centre_x,
+            airborne, ms / 1000, dx, rise, float(self._bird or own_joints), None,
+            centre_x=centre_x,
         )
     if self._family == "boat":
         # The same rolling about the keel as in the scene, so nothing jumps where they meet.

@@ -50,7 +50,7 @@ _PUFF_DRIFT: Final = (0.12, 0.12)  # how far it drifts back and up, of the drawi
 _FILLED: Final = 0.6  # share of a wheel's disc that is opaque in a filled-in wheel
 _CRANK_REACH: Final = 0.9  # of the wheel radius: how far the crank and pedals may reach
 _CRANK_COLOUR: Final = 40.0  # least RGB distance between a crank and its frame
-_CRANK_RATE: Final = 0.5  # crank turns per wheel turn
+_CRANK_RATE: Final = 1.5  # crank turns per wheel turn (a low gear: the pedalling must show)
 _PIN_AT: Final = 0.55  # of a wheel's radius: where its crank pin sits off the hub
 _PIN_ANGLE: Final = 0.35  # radians: where the pin stands when the wheel is as drawn
 _ROD_GREY: Final = (112, 114, 120, 255)
@@ -58,6 +58,7 @@ _TYRE: Final = (44, 44, 48, 255)  # a clean engine wheel: tyre, spokes, hub
 _FACE: Final = (214, 214, 216, 255)
 _PIN: Final = (96, 98, 104, 255)
 _SPOKES: Final = 6
+_TYRE_MOST: Final = 1.12  # of a wheel's radius: how far its drawn tyre may stand out of it
 _BIKE_SPOKES: Final = 14
 
 
@@ -75,6 +76,7 @@ class VehicleRig:
         self.sign = -1.0 if at.mirrored else 1.0
         self.pace = Pace(full_speed=4 * max(radii.values()))
         self.last = (0.0, 0.0)  # the way gone and the spring's lift of the latest frame
+        self.planted = 0.0  # 0 to 1: the rider has stopped and put a foot down on the ground
         self.worlds: dict[str, Any] = {}  # where each bone was in the latest frame
         self.centres: dict[str, tuple[float, float]] = {}  # the drawn tyres' own middles
         self.rail = 0.0  # the row the tyres stand on (the lowest tyre's foot)
@@ -285,18 +287,35 @@ def _clean_wheels(
         if dark.sum() > 50:
             cols, rows = np.nonzero(dark.any(axis=0))[0], np.nonzero(dark.any(axis=1))[0]
             centre = ((cols.min() + cols.max()) / 2, (rows.min() + rows.max()) / 2)
-            tyre = min(1.3 * radius, max(radius, (cols.max() - cols.min() + rows.max()
-                                                  - rows.min() + 2) / 4))
+            # The dark ink round a wheel takes in the frame's outline and the crayon's spill, so
+            # it overstates the tyre: the new disc is at most a tyre's thickness over the wheel's
+            # own radius, never the larger wheel the spill would make.
+            tyre = min(_TYRE_MOST * radius, max(radius, (cols.max() - cols.min() + rows.max()
+                                                         - rows.min() + 2) / 4))
+        if bike:
+            # A tyre drawn against the edge of the paper: the whole ring fits on the picture, it
+            # is never cut flat (the flat would turn with the wheel).
+            tyre = min(tyre, *(max(side, 0.9 * radius) for side in (
+                centre[0], centre[1], size[0] - centre[0], size[1] - centre[1])))
+            centre = (min(max(centre[0], tyre), size[0] - tyre),
+                      min(max(centre[1], tyre), size[1] - tyre))
         made[bone.name] = (centre, tyre)
         for other, held in list(skin.layers.items()):
-            if other == bone.name:
+            if other == bone.name or other in made:
+                # (a wheel already made clean is not wiped by the next wheel's circle: the two
+                # circles overlap, and it would be bitten where they do)
                 continue
             raw = np.asarray(held.convert("RGBA")).copy()
             rgb = raw[..., :3].astype(np.int16)
             plain = (rgb.max(axis=2) - rgb.min(axis=2)) < 36  # tyre and face: black or grey
             tone = rgb.mean(axis=2)
             faint = raw[..., 3] < 235
-            old = near & (raw[..., 3] > 0) & plain & ((tone < 105) | (tone > 165) | faint)
+            mid = (tone >= 105) & (tone <= 165)
+            # A bicycle's old tyre leaves dotted grey flecks of crayon inside the new ring: the
+            # mid greys go too, away from the hub where its own parts are.
+            rim = bike & (around > 0.35 * radius)
+            old = near & (raw[..., 3] > 0) & plain & ((tone < 105) | (tone > 165) | faint
+                                                      | (mid & rim))
             if old.any():
                 raw[old] = 0
                 skin.layers[other] = Image.fromarray(raw, "RGBA").convert(held.mode)

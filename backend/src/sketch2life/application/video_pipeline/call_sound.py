@@ -32,8 +32,15 @@ class LibraryCall:
     wav: bytes
     duration_ms: int
     bursts_ms: Spans
+    after_words: bool = False
 
     def offset_ms(self, speech_ms: int) -> int:
+        """When the call begins, from the start of its clause. Under an invitation to listen it
+        comes in with the voice; with any other words it waits until they are said, in the pause
+        that follows them, so it never covers a word."""
+
+        if self.after_words:
+            return speech_ms + _AFTER_WORDS_MS
         return min(180, speech_ms // 4)
 
 
@@ -47,6 +54,25 @@ def invitation_index(clauses: Sequence[str]) -> int | None:
     """Use the last invitation to listen."""
 
     return next((index for index in reversed(range(len(clauses))) if invites(clauses[index])), None)
+
+
+_AFTER_WORDS_MS = 120
+# The words that say the subject is making its sound: the call belongs with them.
+_SOUND_WORDS = re.compile(
+    r"\b(?:kêu|gáy|sủa|hót|rống|hú|rít|còi|chuông|tiếng|"
+    r"gâu gâu|meo meo|ò ó o|cục tác|tu tu|kính coong|reng reng|bíp bíp|bim bim|tút tút|ù ù)\b")
+
+
+def names_the_sound(text: str) -> bool:
+    """Whether the words say that the subject makes its sound ("gáy vang ò ó o")."""
+
+    return bool(_SOUND_WORDS.search(unicodedata.normalize("NFC", text).casefold()))
+
+
+def sound_index(clauses: Sequence[str]) -> int | None:
+    """The first clause that tells of the subject's sound."""
+
+    return next((index for index, clause in enumerate(clauses) if names_the_sound(clause)), None)
 
 
 def prepare_call(sound: bytes, voice_wav: bytes) -> LibraryCall | None:

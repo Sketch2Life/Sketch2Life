@@ -544,11 +544,20 @@ def _below_sill_seen(
     return seen
 
 
+def feeds_here(setting: Setting) -> bool:
+    """Whether the bird of this scene pecks: only then does it stand over the food, which is
+    drawn in front of it. In the scenes around, the heap lies behind a bird that walks by."""
+
+    return any(told in ("peck", "strike") for _begin, _end, told in setting.gestures)
+
+
 def _helpings(self: LayerRenderer, picture: Image.Image, ms: float) -> None:
     """Draw the food the subject eats, in front of it: what is left of each helping."""
 
     setting = self._setting
     assert setting is not None
+    if not feeds_here(setting):
+        return  # the scene does not eat it: the heap lies behind the bird that walks by
     for thing in setting.things:
         if thing.eaten is None:
             continue

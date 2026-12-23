@@ -50,6 +50,8 @@ class Backdrop:
     size: tuple[int, int]
     layers: tuple[Layer, ...]  # far to near
     front: Image.Image | None = None  # RGBA, the frame's size, laid over the feet
+    # Plain paper standing in for a picture nobody made; whoever shows it reports the gap.
+    unreported: bool = False
 
     def at(self, seconds: float) -> Image.Image:
         picture = Image.new("RGB", self.size, (255, 255, 255))
@@ -116,16 +118,27 @@ def _textured(image: Image.Image, texture: Image.Image) -> Image.Image:
     return image
 
 
-def drawn_backdrop(place: str, size: tuple[int, int], seed: int = 7) -> Backdrop:
-    """A place with no picture: plain paper, nothing drawn. Backgrounds are never drawn in code
-    (owner rule 2026-12-18): the library or the painter makes them. The gap is reported as a
-    missing ``background.<place>`` of the subject being prepared, so it is made and saved."""
+def report_missing_place(place: str) -> None:
+    """The NEEDS list gets ``background.<place>`` of the subject being prepared."""
 
     subject = current_subject()
     _LOG.warning("story_background_missing subject=%s place=%s", subject or "shared", place)
     PictureLibrary(subject=subject).note_missing(f"background.{place}")
+
+
+def drawn_backdrop(
+    place: str, size: tuple[int, int], seed: int = 7, *, report: bool = True,
+) -> Backdrop:
+    """A place with no picture: plain paper, nothing drawn. Backgrounds are never drawn in code
+    (owner rule 2026-12-18): the library or the painter makes them. The gap is reported as a
+    missing ``background.<place>`` of the subject being prepared, so it is made and saved.
+    ``report=False`` leaves that to whoever shows the paper (``Backdrop.unreported``): a stand-in
+    kept in reserve that no scene shows is not a missing picture."""
+
+    if report:
+        report_missing_place(place)
     paper = Image.new("RGBA", size, (*_PAPER, 255))
-    return Backdrop(place, _GROUND, size, (Layer(paper),), None)
+    return Backdrop(place, _GROUND, size, (Layer(paper),), None, unreported=not report)
 
 
 # ----------------------------------------------------------------- painted pictures
@@ -262,18 +275,21 @@ def backdrop_for(
     size: tuple[int, int],
     key: str,
     pictures: Mapping[str, Sequence[Picture]] | None = None,
+    *,
+    report: bool = True,
 ) -> Backdrop:
-    """An approved picture of the place, the same one for the same ``key``; else a drawn one."""
+    """An approved picture of the place, the same one for the same ``key``; else a drawn one
+    (``report`` as in ``drawn_backdrop``)."""
 
     choices = (pictures or {}).get(place)
     if choices:
         number = int.from_bytes(hashlib.sha256(key.encode("utf-8")).digest()[:4], "big")
         return choices[number % len(choices)].backdrop(size)
-    return drawn_backdrop(place, size)
+    return drawn_backdrop(place, size, report=report)
 
 
 __all__ = [
     "GROUND_HIGHEST", "GROUND_LOWEST", "Backdrop", "Layer", "Picture", "add_draft", "approve",
     "approved_entries", "backdrop_for", "drawn_backdrop", "keep_draft", "load_reviewed",
-    "painted_backdrop",
+    "painted_backdrop", "report_missing_place",
 ]

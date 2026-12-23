@@ -22,6 +22,14 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle import (
 from sketch2life.infrastructure.story_video.layers.families.vehicle.story import lamp_at
 from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
+
+@pytest.fixture(autouse=True)
+def _stick_riders(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests are of the stick rider; the parts rider has its own tests."""
+
+    monkeypatch.setenv("SKETCH2LIFE_RIDER_PARTS", "none")
+
+
 _K = 0.4  # the drawing is the rig's 0-1000 square at this size
 _PAD = 12
 
@@ -147,19 +155,19 @@ def _with_crank(kept: dict[str, Any], picture: Image.Image) -> Image.Image:
     drawn = picture.copy()
     draw = ImageDraw.Draw(drawn)
     x, y = _point(kept, "pedal")
-    draw.ellipse((x - 14, y - 14, x + 14, y + 14), outline=(130, 75, 50, 255), width=5)
-    draw.line([(x, y), (x - 10, y + 34)], fill=(130, 75, 50, 255), width=5)
+    draw.ellipse((x - 14, y - 14, x + 14, y + 14), outline=(130, 75, 50, 255), width=7)
+    draw.line([(x, y), (x - 10, y + 34)], fill=(130, 75, 50, 255), width=7)
     draw.rectangle((x - 22, y + 30, x + 2, y + 40), fill=(130, 75, 50, 255))
     return drawn
 
 
-def test_a_drawn_crank_turns_once_for_every_two_turns_of_the_wheels() -> None:
+def test_a_drawn_crank_turns_three_times_for_every_two_turns_of_the_wheels() -> None:
     kept, picture = _stick(_kept("bicycle"))
     rig = rig_vehicle.build(kept, _with_crank(kept, picture))
     assert rig is not None and rig.crank
     turns = rig.turns(300.0)
     wheel = max(rig.radii.values())
-    assert turns["crank"] == pytest.approx(0.5 * 300.0 / wheel * (1 if rig.sign < 0 else -1))
+    assert turns["crank"] == pytest.approx(1.5 * 300.0 / wheel * (1 if rig.sign < 0 else -1))
     x, y = (round(v + rig.skin.margin) for v in _point(kept, "pedal"))
     near = (x - 45, y - 45, x + 45, y + 45)
     still, turned = rig.frame(0.0, 0.0), rig.frame(0.0, wheel * math.pi)  # a half wheel turn
@@ -351,6 +359,9 @@ def test_the_stick_rider_is_drawn_in_a_darker_shade_of_the_vehicle_crayon() -> N
     pixels = np.asarray(grown).astype(int)
     head_rows = pixels[: max(1, grown.height - layer.height)]
     ink = head_rows[head_rows[..., 3] > 150][:, :3]
+    face = ink.sum(axis=1) >= 750
+    assert face.any()  # the face is white, not the scene behind it
+    ink = ink[~face]
     assert len(ink) > 20  # the head stands above the vehicle
     outline = np.array(seated.style.outline)
     assert np.median(ink.sum(axis=1)) < outline.sum()  # pressed harder: darker
@@ -361,7 +372,7 @@ def test_the_stick_rider_is_drawn_in_a_darker_shade_of_the_vehicle_crayon() -> N
 def test_the_hands_hold_the_grip_at_every_frame_of_a_pedal_turn() -> None:
     rig, seated, _ = _seated()
     assert seated is not None
-    turn = 4 * math.pi * max(rig.radii.values())  # one crank turn is two wheel turns
+    turn = 2 * math.pi * max(rig.radii.values()) / 1.5  # two thirds of a wheel turn
     for step in range(24):
         rig.frame(step / 24, turn * step / 24)
         _, shoulder, _, _ = seated.body()
@@ -435,14 +446,14 @@ def test_the_stick_child_keeps_its_proportions() -> None:
     hip, shoulder, head, radius = seated.body()
     unit = 2 * radius  # one head across
     assert unit >= 0.14 * rig.skin.picture.height - 1e-6
-    assert seated.torso == pytest.approx(2.2 * seated.unit)
+    assert seated.torso == pytest.approx(1.8 * seated.unit)
     # A hunched rider's shoulder sits on the curved back, short of the neck's base.
     if seated.posture() == "upright":  # a hunched child: a short back, a big head
         assert radius == pytest.approx(1.15 * seated.unit / 2)
         assert 1.0 * seated.unit <= math.dist(hip, shoulder) <= 1.6 * seated.unit
     unit = seated.unit
     assert math.dist(head, shoulder) >= radius  # a neck
-    assert (seated.upper, seated.forearm) == pytest.approx((1.3 * unit, 1.2 * unit))
+    assert (seated.upper, seated.forearm) == pytest.approx((1.1 * unit, 1.0 * unit))
     assert (seated.length, seated.shin, seated.shoe) == pytest.approx(
         (1.6 * unit, 1.6 * unit, 0.5 * unit))
     # The head looks ahead: it never leans back.
@@ -453,7 +464,7 @@ def test_the_stick_child_keeps_its_proportions() -> None:
 # Grips as the three ways children ride place them, from the saddle in body lengths: ahead and up.
 _POSTURES: dict[str, tuple[float, float]] = {
     "upright": (0.6, 0.35),  # close and a little over the saddle: sits up, elbows bent down
-    "lean": (1.5, 0.1),  # low and far ahead: bends over
+    "lean": (1.7, 0.1),  # low and far ahead: bends over
     "reach": (1.15, 0.45),  # high and far ahead: sits up, arms stretched forward
 }
 
@@ -662,11 +673,11 @@ def test_a_whistle_blows_a_big_burst_of_steam_that_trails_back() -> None:
     assert xs.min() > 300  # carried back, away from a left-facing nose
 
 
-def test_a_pedalled_vehicle_shows_no_stick_rider_and_keeps_its_own_size(
+def test_a_pedalled_vehicle_shows_its_stick_rider_only_when_it_is_in_the_scene(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    assert rig_motion.RIDER_SHOWN is False
-    monkeypatch.setattr(rig_motion, "_driver", lambda renderer: pytest.fail("rider asked"))
+    assert rig_motion.RIDER_SHOWN is True
+    monkeypatch.setattr(rig_motion, "_driver", lambda renderer: None)  # no rig: no rider
     layer = Image.new("RGBA", (40, 30))
 
     assert rig_motion.with_rider(SimpleNamespace(), layer, 3, 4) == (layer, 3, 4)

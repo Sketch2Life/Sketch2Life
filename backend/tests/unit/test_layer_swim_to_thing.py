@@ -86,16 +86,18 @@ def test_the_swimmer_travels_to_the_thing_and_stops_a_nose_short_of_it(facing) -
     assert gap == pytest.approx(_NOSE_GAP, abs=.004)
 
 
-def test_the_swimmer_goes_while_the_words_say_so() -> None:
+def test_the_swimmer_swims_all_through_the_scene_and_stays_beside_the_thing() -> None:
     assets = _assets()
     setting = replace(
         setting_of(assets, _told("A fish swims."), 1, SIZE), travel=((2000, 3000, "walk"),),
     )
     places, _scene = _swum(assets, setting)
     at = [round(ms / FRAME) for ms in (0, 2000, 3000, 4000)]
-    assert places[at[1]] == pytest.approx(places[at[0]], abs=1e-6)  # it waits for the word
-    assert places[at[2]] - places[at[1]] >= .08
-    assert places[at[3]] == pytest.approx(places[at[2]], abs=1e-6)  # and stays beside the thing
+    # The way is spread over the scene (the words only set how much of it is told), so the
+    # swimmer never hangs still on the far side until a word comes.
+    assert places[at[1]] - places[at[0]] >= .04
+    assert places[at[2]] - places[at[1]] >= .04
+    assert places[at[3]] == pytest.approx(places[-1], abs=1e-6)  # and stays beside the thing
 
 
 def test_a_way_told_over_two_scenes_is_shared_between_them() -> None:

@@ -86,6 +86,7 @@ _CROSS_EACH: Final = 0.08
 _CROSS_LONG: Final = 0.28
 _FIELD: Final = 484.0
 _AWAY_LEFT: Final = 60.0
+_BEHIND_PERSON: Final = 0.8  # of the biggest duck: how far a person's back is kept clear
 _NEAR_GRASS: Final = 682.0  # where their feet are on the near grass, still wholly in the picture
 _OUTLINE: Final = (104, 62, 30)  # the crayon line drawn round a walker
 _INTRO_MS: Final = 3_000  # the step out of the drawing; the rest of the first scene is on the road
@@ -173,7 +174,7 @@ class ToldStory:
 
     def _over(self, share: float, number: int, count: int) -> float:
         """How far the ``number``-th to cross has got: 0 on the near grass, 1 on the far verge,
-        2 gone into the field."""
+        2 standing in the field beyond; more than 2: not in the picture (yet)."""
 
         raise NotImplementedError
 
@@ -244,6 +245,9 @@ class ToldStory:
         # Where the row starts while the traveller stands: it ends just ahead of its nose.
         nose = X_TRAVELLER - self.traveller.width / 2 - _ROW_CLEAR
         first = nose - grown * walkers[0].width / 2 - row[0]
+        if getattr(self.traveller, "walks", False) and getattr(self, "person", False):
+            # A person who halts the traffic turns to it: the row passes clear of the back.
+            first -= _BEHIND_PERSON * walkers[0].width
         before = max(self.stops_at - s, 0.0)  # road still to go to the stop
         moved = s - self.stops_at if before <= 0 else -(1 - _ALONG) * before
         later: list[int] = []
@@ -253,7 +257,7 @@ class ToldStory:
                 continue
             gone = self._over(share, rank, len(walkers))
             over, away = min(gone, 1.0), max(gone - 1.0, 0.0)
-            if away >= 1.0:
+            if gone > 2.0:  # not in the picture yet
                 continue
             feet = lane + (verge - lane) * over - (verge - _FIELD) * away
             x = first + row[number] + moved - _AWAY_LEFT * away
@@ -271,7 +275,7 @@ class ToldStory:
             # The ground it has covered sets its steps: along the grass, then over the road.
             walked = _ALONG * before + (lane - verge) * (1 - over) + _AWAY_LEFT * away
             walked += (verge - _FIELD) * away
-            stepping = before > 0 or 0.0 < over < 1.0 or away > 0.0
+            stepping = before > 0 or 0.0 < over < 1.0 or 0.0 < away < 1.0
             if stepping:
                 step = math.pi * walked / (_STRIDE * shown.width)
                 shown = _stepping(shown, step)
@@ -280,10 +284,7 @@ class ToldStory:
             else:
                 sway, hop = 1.2 * math.sin(t * 2.4 + number), 0.0
             shown = shown.rotate(sway, Image.Resampling.BICUBIC, expand=True)
-            if away > 0.0:
-                fade = 1.0 - smooth(0.4, 1.0, away)
-                shown.putalpha(shown.getchannel("A").point(lambda a, fade=fade: round(a * fade)))
-            glow(frame, x, feet - 2, shown.width * 0.38, 6, (30, 28, 24), 0.32 * (1 - away), 5)
+            glow(frame, x, feet - 2, shown.width * 0.38, 6, (30, 28, 24), 0.32, 5)
             paste(frame, shown, x - shown.width / 2, feet - shown.height + 6 - hop)
         return later
 
@@ -337,10 +338,14 @@ class ToldStory:
                     k = (theirs[3] - theirs[1]) / (ours[3] - ours[1])
                     if not turned:
                         k = (k + (theirs[2] - theirs[0]) / (ours[2] - ours[0])) / 2
+                    # Grass drawn under it in its own colour is not it: the clean one is never
+                    # laid taller than the box the drawn one was found in, nor below it.
+                    k = min(k, (box[3] - box[1]) / max(traveller.height, 1.0))
                     x = whole[0] + (theirs[0] + theirs[2]) / 2 - ((ours[0] + ours[2]) / 2
                                                                     - W / 2) * k
                     ground = whole[1] + (theirs[1] + theirs[3]) / 2 - ((ours[1] + ours[3]) / 2
                                                                          - (H - 100.0)) * k
+                    ground = min(max(ground, box[1] + traveller.height * k), box[3])
                     if 0.3 < traveller.width * k / max(wide, 1.0) < 1.4:
                         self._home = (x, ground, traveller.width * k)
         return self._home
@@ -403,7 +408,8 @@ class ToldStory:
                                    mirrored=self.facing_right)
                     near = outline.getchannel("A").point(lambda v: 255 if v > 90 else 0)
                     near = near.filter(ImageFilter.MaxFilter(31))
-                self._rubbed = _erased(table, box, near, turned=turned, sheet=paper)
+                self._rubbed = _erased(table, box, near, turned=turned, sheet=paper,
+                                       drawn=self._drawn_box)
             clean = self._rubbed.convert("RGBA")
             traveller.draw(clean, x, ground, tall=tall, mirrored=self.facing_right,
                            travelled=rolled, **self._steps(_bump(move) ** 0.5, t))
@@ -524,6 +530,7 @@ def _rub_box(box: tuple[float, float, float, float]) -> tuple[float, float, floa
 def _erased(
     table: Image.Image, box: tuple[float, float, float, float], near: Image.Image | None = None,
     *, turned: bool = False, sheet: tuple[float, float, float, float] | None = None,
+    drawn: tuple[float, float, float, float] | None = None,
 ) -> Image.Image:
     """The paper with the drawn traveller rubbed out: its strokes inside ``box`` are filled from
     the paper round them, so the sheet stays a sheet and shows no hole. With ``near`` only what
@@ -550,6 +557,15 @@ def _erased(
         hole &= ours
         if turned:
             hole |= _running_on(np.asarray(grown) > 0, hole, box)
+        elif drawn is not None:
+            # The child's head, ear or tail that stands out past the clean one's outline is part
+            # of the same drawing: it goes with it, or a ghost of it stays on the sheet.
+            wide = (min(box[0], drawn[0]), min(box[1], drawn[1]),
+                    max(box[2], drawn[2]), max(box[3], drawn[3]))
+            own = np.zeros(hole.shape, bool)  # only inside the child's own box: a sun stays
+            own[max(round(drawn[1]) - 6, 0):round(drawn[3]) + 6,
+                max(round(drawn[0]) - 6, 0):round(drawn[2]) + 6] = True
+            hole |= _running_on(np.asarray(grown) > 0, hole, wide) & own
     if sheet is not None:
         on_sheet = np.zeros(hole.shape, bool)
         top, left, bottom, right = (round(v) for v in (sheet[1], sheet[0], sheet[3], sheet[2]))

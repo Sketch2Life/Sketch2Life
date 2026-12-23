@@ -23,10 +23,10 @@ from sketch2life.infrastructure.story_video.layers.families.swimmer.auto_rig imp
 
 _ROOM: Final = 0.30  # margin around the picture, of its height (and 0.12 of its width, at least)
 _SPINE: Final = 5  # bones from the mouth to the tail root
-_BEAT_HZ: Final = 1.2  # tail beats per second
+_BEAT_HZ: Final = 1.5  # tail beats per second
 _TRAVEL: Final = 0.5  # extra wave cycles per body length swum
 _WAVELENGTH: Final = 1.25  # of the body's length (mouth to tail root)
-_SWING: Final = 0.062  # the tail end's sideways swing, of the body's length
+_SWING: Final = 0.095  # the tail end's sideways swing, of the body's length
 _HEAD_STILL: Final = 0.30  # of the body's length from the mouth: the head is rigid out to here
 _HEAD_BLEND: Final = 0.22  # ...and blends into the body over this much more
 _FIN_PITCH: Final = 0.20  # radians the back and belly fins pitch at most

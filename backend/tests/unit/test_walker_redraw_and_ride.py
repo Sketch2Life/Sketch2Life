@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import base64
 import io
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
@@ -12,11 +10,10 @@ import numpy as np
 import pytest
 from motion_drawings import girl_drawing
 from PIL import Image, ImageDraw
-from test_vehicle_redraw_and_ride import Painter, design_picture, designer
 from test_video_layers_engine import Cutter, Reader, job, png, render_job
 
+from sketch2life.application.video_pipeline.ports import VideoPipelineError
 from sketch2life.domain.layer_stage import SceneWords
-from sketch2life.infrastructure.gemini.designer import LIVING_INSTRUCTION, LIVING_VIEWS
 from sketch2life.infrastructure.story_video.layers.core.picture_library import (
     PictureLibrary,
     clear_missing,
@@ -44,14 +41,20 @@ class Redrawer:
     def __init__(self, change: Any = None) -> None:
         self.change, self.asked = change, []
 
-    def design(self, cut_png: bytes, *, accept: Any, living: bool = False) -> bytes | None:
-        self.asked.append(("design", living))
+    def sheets(
+        self, cut_png: bytes, *, kind: str, accept: Any, skip: Any = frozenset(),
+    ) -> dict[str, bytes]:
+        self.asked.append(("sheets", kind))
         found = cut_png if self.change is None else png(self.change(_opened(cut_png)))
-        return found if accept(found) else None
+        return {"model": found} if accept("model", found) else {}
 
-    def views(self, cut_png: bytes, *, accept: Any, living: bool = False) -> dict[str, bytes]:
-        self.asked.append(("views", living))
-        return {name: cut_png for name in LIVING_VIEWS if accept(cut_png)}
+
+class NoSheets(Redrawer):
+    """A designer that asked twice and still has no usable model."""
+
+    def sheets(self, cut_png: bytes, *, kind: str, accept: Any, skip: Any = frozenset()) -> dict:
+        self.asked.append(("sheets", kind))
+        return {}
 
 
 COLOURS = tuple((60 + 17 * at, 90 + 11 * at, 120 + 7 * at) for at in range(len(WALKER_PLATE_NAMES)))
@@ -99,7 +102,7 @@ def ride(assets: Any, index: int, renderer: LayersSceneRenderer) -> Any:
 def test_a_faithful_redraw_takes_the_five_scene_journey_on_its_own_feet(made: Any) -> None:
     given = Redrawer()
     assets = made(given, Places())
-    assert given.asked == [("design", True), ("views", True)]
+    assert [name for name, _kind in given.asked] == ["sheets"]
     assert assets.design is not None and assets.walker is not None and assets.card is not None
     renderer = LayersSceneRenderer(asset_safety=lambda grid: "SAFE")
     stories = [ride(assets, index, renderer) for index in range(1, 6)]
@@ -183,23 +186,15 @@ def test_without_painted_places_the_journey_shows_plain_paper_and_reports_them()
     assert any(tag.endswith("background.walker_place") for tag in missing())
 
 
-def test_an_unfaithful_or_missing_redraw_leaves_the_video_as_it_was() -> None:
+def test_a_designer_with_no_usable_sheet_stops_the_run_with_a_clear_code() -> None:
     def frames(assets: Any) -> list[bytes]:
         drawn = LayersSceneRenderer().frames_of(render_job(assets, 2, count=5, words=WORDS))[1]
         return [frame.tobytes() for frame in drawn]
 
     plain = animal(None, None)
-    refused = animal(Redrawer(_green), Places())
-    assert refused.design is None and refused.walker is None and refused.plates is None
-    assert frames(refused) == frames(plain)
-
-
-def test_a_living_subject_is_asked_for_with_its_own_fixed_words(tmp_path: Path) -> None:
-    painter = Painter(design_picture())
-    designer(painter, tmp_path / "ledger.json").design(png(design_picture()), living=True)
-    parts = painter.sent[0]["contents"][0]["parts"]
-    assert parts[1] == {"text": LIVING_INSTRUCTION} and "vehicle" not in LIVING_INSTRUCTION
-    assert base64.b64decode(parts[0]["inlineData"]["data"]) == png(design_picture())
+    assert frames(plain)
+    with pytest.raises(VideoPipelineError, match="VIDEO_DRAWING_SHEET_UNAVAILABLE"):
+        animal(NoSheets(), Places())
 
 
 def test_a_walk_stops_at_the_words_that_stop_it_and_acts_them_out() -> None:

@@ -77,6 +77,7 @@ _LAND_MS: Final = (650, 2_250)
 _AWAY_MS: Final = (2_950, 4_650)
 _AWAY_HOLD_MS: Final = 300  # seen from behind, it waits a moment before it drives off
 _FLARE: Final = (255, 222, 158)
+_FLARE_PEAK: Final = 0.62  # the most the flare covers the picture (never a blank frame)
 _DRIFT: Final = 130.0  # the painted evening land still rolls this far once it is all seen
 # Each walker crosses straight over the road for this share of the stop scene, one after another.
 _CROSS_FROM: Final = 0.31
@@ -402,7 +403,7 @@ class RideStory(ToldStory):
 
         if land < 0.5:
             place = self.world.behind(s, t, self._dusk(at))
-            self.world.over(place, s)  # the near rail fades with the place it stands in
+            self.world.over(place, s)
         else:
             drift = _DRIFT * min(max((at - _LAND_MS[1]) / (_AWAY_MS[1] - _LAND_MS[1]), 0.0), 1.0)
             start = round(_DRIFT - drift)
@@ -476,7 +477,8 @@ def _flared(picture: Image.Image, centre: tuple[float, float], k: float) -> Imag
     ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
     reach = 160 + 900 * k
     core = np.clip(1 - np.hypot(xs - centre[0], ys - centre[1]) / reach, 0, 1)
-    alpha = np.clip(core ** 1.5 * 1.2 * k + k ** 4, 0, 1)
+    # Never quite opaque: a flat sheet of colour for a moment would read as a blank frame.
+    alpha = np.clip(core ** 1.5 * 1.2 * k + k ** 4, 0, _FLARE_PEAK)
     light = Image.new("RGBA", (W, H), (*_FLARE, 0))
     light.putalpha(Image.fromarray((alpha * 255).astype(np.uint8)))
     out = picture.convert("RGBA")

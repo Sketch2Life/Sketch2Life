@@ -8,16 +8,24 @@ on the runway and draws up into the body, behind it, as the plane climbs.
 from __future__ import annotations
 
 import math
+import random
+import zlib
 from typing import Final
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+from sketch2life.infrastructure.story_video.layers.families.vehicle.landing_gear import _pencil
 
 _DARK: Final = 110  # a wheel's tyre is darker than this
 _GREY: Final = 215  # a strut is a grey darker than this ...
 _PALE: Final = 0.10  # ... and hardly coloured: the plane's crayon is a saturated blue
 _REACH: Final = 1.1  # of a wheel's width: how far above it a strut is looked for
 _SIDE: Final = 0.25  # of a wheel's width: kept beside it
+_SMALL: Final = 0.9  # the wheels are drawn this much smaller than the sheet's
+_DROP: Final = 0.75  # of a wheel's height: the runway lies this far below where the belly leaves
+# the wheels; the rest of a leg's length is this and the wheel's smaller size
+_WING_SHOW: Final = 0.9  # of a wheel's height: a main wheel shows this much below a wing's edge
 _TUCK: Final = 0.02  # of the plane's width: the struts reach this far into the body
 _cuts: dict[int, tuple[Image.Image, tuple[Image.Image, int, int] | None]] = {}
 
@@ -126,6 +134,120 @@ def _spun(piece: Image.Image, angle: float) -> Image.Image:
     return out
 
 
+def _tyre_top(piece: Image.Image) -> int:
+    """The row where a wheel's tyre starts: above it only the cut-out strut shows (0: none)."""
+
+    solid = np.asarray(piece.getchannel("A")) > 40
+    wide = solid.sum(1) >= 0.7 * piece.width
+    return int(np.argmax(wide)) if wide.any() else 0
+
+
+def _filled(strut: Image.Image) -> Image.Image:
+    """``strut`` with its two pencil lines firm and the metal between them pale and solid: a
+    hollow one lets the runway through, and the wheel seems to hang free of the plane."""
+
+    rgba = np.array(strut.convert("RGBA"))
+    alpha = rgba[..., 3]
+    for row in range(rgba.shape[0]):
+        drawn = np.flatnonzero(alpha[row] > 40)
+        if len(drawn) < 2:
+            continue
+        inside = np.zeros(rgba.shape[1], dtype=bool)
+        inside[drawn[0] : drawn[-1] + 1] = True
+        rgba[row, inside & (alpha[row] <= 40)] = _LEG_FILL
+        rgba[row, drawn, 3] = 255
+    return Image.fromarray(rgba, "RGBA")
+
+
+def _legged(piece: Image.Image, top: int, length: int, angle: float | None) -> Image.Image:
+    """A wheel with the strut of its own sheet above it, drawn ``length`` pixels long: the
+    sheet's strut is stretched (or trimmed at its top, which hides in the belly) to reach the
+    belly, so the gear stays in the sheet's own crayon, not drawn by code."""
+
+    tyre = piece.crop((0, top, piece.width, piece.height))
+    if angle is not None:  # the sheet's own wheel turns; nothing is drawn on it
+        tyre = tyre.rotate(-math.degrees(angle), Image.Resampling.BICUBIC)
+    strut = _filled(piece.crop((0, 0, piece.width, max(1, top))))
+    out = Image.new("RGBA", (piece.width, length + tyre.height))
+    if length > 0:
+        if strut.height >= length:
+            strut = strut.crop((0, strut.height - length, strut.width, strut.height))
+        else:
+            strut = strut.resize((strut.width, length), Image.Resampling.BICUBIC)
+        out.alpha_composite(strut, (0, 0))
+    out.alpha_composite(tyre, (0, max(length, 0)))
+    return out
+
+
+_LEG: Final = (50, 60, 90)  # the strut's crayon outline: the tyre's navy
+_LEG_FILL: Final = (212, 218, 230, 255)
+_PISTON: Final = (150, 158, 176, 255)
+
+
+def _under_wing(layer: Image.Image, x: int, radius: float) -> bool:
+    """Does a main wheel in column ``x`` stand under the wing: is the plane's lowest edge there
+    the wing's, deeper than the belly along most of its length?"""
+
+    low = np.asarray(layer.getchannel("A")) > 60
+    rows = np.where(low.any(0), low.shape[0] - 1 - low[::-1].argmax(0), -1)
+    if not 0 <= x < rows.size or rows[x] < 0:
+        return False
+    return bool(rows[x] > float(np.median(rows[rows >= 0])) + 0.35 * radius)
+
+
+def nose_wheel_at(model: Image.Image, figure: Image.Image) -> float | None:
+    """How far along the plane (0 its left end, 1 its right) its nose wheel stands: the wheel
+    furthest from its middle. ``None`` when the sheet shows no gear."""
+
+    box = figure.getchannel("A").getbbox()
+    found = gear_of(figure)
+    if model.getchannel("A").getbbox() is None or box is None or found is None:
+        return None
+    gear, off_x, _ = found
+    wide = max(1, box[2] - box[0])
+    shares = [(off_x + at + strut) / wide for at, _, _, strut in _wheels(gear)]
+    return max(shares, key=lambda share: abs(share - 0.5)) if shares else None
+
+
+def _leg(page: Image.Image, centre: float, top: float, hub: float, radius: float,
+         chance: random.Random, brace: bool) -> None:
+    """A landing gear's leg in crayon: a hinge plate on the belly, a wide upper leg, a narrow
+    piston below it, a collar between them, a brace aslant for a main leg, and the axle cap."""
+
+    ink = ImageDraw.Draw(page)
+    half, thin = 0.44 * radius, 0.26 * radius
+    mid = top + 0.52 * (hub - top)
+    if brace:
+        back = [(centre + 0.1 * radius, mid), (centre + 2.1 * radius, top + 0.15 * radius)]
+        _pencil(page, back, _LEG, max(2.0, 0.2 * radius), chance, passes=2)
+    r = radius
+    plate = [(centre - 0.85 * r, top - 0.1 * r), (centre + 0.85 * r, top - 0.1 * r),
+             (centre + 0.6 * r, top + 0.28 * r), (centre - 0.6 * r, top + 0.28 * r)]
+    ink.polygon(plate, fill=_PISTON)
+    _pencil(page, plate, _LEG, max(2.0, 0.13 * radius), chance, closed=True)
+    upper = [(centre - half, top), (centre + half, top), (centre + half, mid), (centre - half, mid)]
+    ink.polygon(upper, fill=_LEG_FILL)
+    for k in range(1, 4):  # a few crayon strokes colouring the leg in
+        y = top + (mid - top) * k / 4
+        stroke = [(centre - half * .8, y + .25 * radius), (centre + half * .8, y - .25 * radius)]
+        _pencil(page, stroke, (120, 130, 160), max(1.5, 0.06 * radius), chance, passes=1)
+    _pencil(page, upper, _LEG, max(2.0, 0.14 * radius), chance, closed=True)
+    piston = [(centre - thin, mid), (centre + thin, mid),
+              (centre + thin, hub), (centre - thin, hub)]
+    ink.polygon(piston, fill=_PISTON)
+    _pencil(page, piston, _LEG, max(2.0, 0.12 * radius), chance, closed=True)
+    a, b = mid - 0.06 * radius, mid + 0.16 * radius
+    collar = [(centre - 0.5 * radius, a), (centre + 0.5 * radius, a),
+              (centre + 0.5 * radius, b), (centre - 0.5 * radius, b)]
+    ink.polygon(collar, fill=(96, 106, 134, 255))
+    _pencil(page, collar, _LEG, max(2.0, 0.1 * radius), chance, closed=True)
+    cap = 0.3 * radius
+    ink.ellipse((centre - cap, hub - cap, centre + cap, hub + cap), fill=(88, 98, 128, 255))
+    ring = [(centre + cap * math.cos(math.tau * i / 16), hub + cap * math.sin(math.tau * i / 16))
+            for i in range(16)]
+    _pencil(page, ring, _LEG, max(2.0, 0.1 * radius), chance, closed=True)
+
+
 def _belly(layer: Image.Image, x: float, band: int) -> int | None:
     """The lowest row of the plane's own body over column ``x`` (in the layer's pixels)."""
 
@@ -166,32 +288,55 @@ def with_gear(
     plain.paste(layer, (margin, margin))
     left = (layer.width - model.width) // 2 + bounds[0] + round(off_x * factor)
     top = (layer.height - model.height) // 2 + bounds[1] + round(off_y * factor)
-    wheels = _wheels(fitted)
-    hangs = []
-    for at, row, piece, strut in wheels:
-        belly = _belly(layer, left + at + strut, max(2, piece.width // 8))
+    wheels = [
+        (at, row, piece.resize((max(1, round(piece.width * _SMALL)),
+                                max(1, round(piece.height * _SMALL))), Image.Resampling.LANCZOS),
+         strut)
+        for at, row, piece, strut in _wheels(fitted)
+    ]
+    # Each wheel stands in its sheet's own column: the nose wheel under the nose, the main
+    # wheels at the wing's root (under the plane's weight, never bunched at the front).
+    columns = [left + at + strut for at, _, _, strut in wheels]
+    hangs, winged = [], []
+    for index, (x, (_, row, piece, _)) in enumerate(zip(columns, wheels, strict=True)):
+        belly = _belly(layer, x, max(2, piece.width // 8))
         hangs.append(top + row if belly is None else belly - tuck)
-    # A wing hangs lower than the belly: its wheel is tucked up into the wing, not given a leg as
-    # long as the wing is deep.
-    if hangs:
-        cap = min(hangs) + round(0.5 * max(piece.height for _, _, piece, _ in wheels))
-        hangs = [min(hang, cap) for hang in hangs]
-    # Every wheel's foot is on one line: the lowest one a wheel reaches from its belly.
-    floor = max((hang + piece.height for hang, (_, _, piece, _) in zip(hangs, wheels,
-                                                                       strict=True)), default=0)
+        winged.append(bool(index) and _under_wing(layer, x, piece.width / 2))
+    # Every wheel's foot is on one line: the lowest one a wheel reaches from where it hangs. A
+    # main wheel under the wing shows below the wing's edge, the rest of it behind the wing.
+    tops = [_tyre_top(piece) for _, _, piece, _ in wheels]
+    tyres = [piece.height - top for (_, _, piece, _), top in zip(wheels, tops, strict=True)]
+    floor = max(
+        (hang + (round(_WING_SHOW * tyre) if wing else max(top, round(_DROP * tyre)) + tyre)
+         for hang, top, tyre, wing in zip(hangs, tops, tyres, winged, strict=True)),
+        default=0,
+    )
     page = Image.new("RGBA", size)
-    ink = ImageDraw.Draw(page)
-    for hang, (at, _, piece, strut) in zip(hangs, wheels, strict=True):
+    chance = random.Random(zlib.crc32(b"gear"))
+    stand = zip(hangs, columns, wheels, tops, tyres, strict=True)
+    for index, (hang, x, (_, _, piece, _), top, tyre) in enumerate(stand):
+        radius = piece.width / 2
+        angle = rolled / max(1.0, radius) if rolled else None
+        if top >= 0.15 * piece.height:  # the sheet's own strut: stretched down from the belly
+            length = floor - tyre - hang + 2
+            if length < 2:  # the tyre itself reaches up behind the wing: no leg shows
+                tyre_only = piece.crop((0, top, piece.width, piece.height))
+                if angle is not None:
+                    tyre_only = _spun(tyre_only, angle)
+                page.alpha_composite(
+                    tyre_only, (margin + x - round(radius), margin + floor - tyre))
+                continue
+            shown = _legged(piece, top, length, angle)
+            page.alpha_composite(shown, (margin + x - round(radius), margin + hang))
+            continue
+        # a sheet without a strut cut out: the strut is drawn in crayon
         foot = floor - piece.height
-        post = max(2, round(0.09 * piece.width))
-        centre = margin + left + at + strut
-        reach = foot + round(0.3 * piece.height)
-        if reach > hang:  # the strut that carries it from the belly down to the wheel
-            ink.rectangle((centre - post, margin + hang, centre + post, margin + reach),
-                          fill=(120, 124, 134, 255), outline=(50, 60, 90, 255))
-        if rolled:
-            piece = _spun(piece, rolled / max(1.0, piece.width / 2))
-        page.alpha_composite(piece, (margin + left + at, margin + foot))
+        hub = margin + foot + piece.height - radius
+        if angle is not None:
+            piece = _spun(piece, angle)
+        page.alpha_composite(piece, (margin + x - round(radius), margin + foot))
+        if hub - radius * 0.4 > margin + hang:
+            _leg(page, margin + x, margin + hang, hub, radius, chance, brace=bool(index))
     up = round((1.0 - ground) * (floor - min(hangs, default=0) + tuck))
     if up:
         page = ImageChops.offset(page, 0, -up)

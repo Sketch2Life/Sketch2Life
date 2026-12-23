@@ -2,16 +2,23 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 import random
 import re
+import zlib
+from functools import lru_cache
+from typing import Final
 
 import numpy as np
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
+from sketch2life.infrastructure.story_video.layers.core.crayon import crayon
 from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
-from sketch2life.infrastructure.story_video.layers.core.render_shared import Rect
+from sketch2life.infrastructure.story_video.layers.core.render_shared import Rect, _ease
+from sketch2life.infrastructure.story_video.layers.families.vehicle.landing_gear import _pencil
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rigging import above_hull_point
+from sketch2life.infrastructure.story_video.layers.families.vehicle.stick_people import stick_person
 
 _DOCK = re.compile(r"\b(bến|cầu tàu|dock|pier|wharf|jetty)\b")
 _PEOPLE = re.compile(r"\b(người|hành khách|people|passengers?|crew|sailors?)\b")
@@ -170,17 +177,23 @@ def _sprite(
 
 
 def _load(picture: Image.Image, at: tuple[float, float], unit: float,
-          people: bool, boxes: bool) -> None:
+          people: bool, boxes: bool, *, ahead: int = 1, travelled: float = 0.0,
+          moving: bool = False, seconds: float = 0.0) -> None:
     x, y = at
     if boxes:
         _sprite(picture, "cargo", (x + 14 * unit, y), 30 * unit)
     if people:
-        # The boat's own group picture if the library has one, else two of the shared people.
-        if PictureLibrary(subject="boat").prop("passengers") is not None:
-            _sprite(picture, "passengers", (x - 22 * unit, y), 32 * unit)
-        else:
-            _sprite(picture, "mother", (x - 34 * unit, y), 32 * unit)
-            _sprite(picture, "father", (x - 6 * unit, y), 34 * unit)
+        # Two children, a small skeleton each: they walk with their feet planted, swing
+        # their arms, and stand with a small sway.
+        stick_person(picture, (x - 36 * unit, y), 44 * unit, ahead=ahead, travelled=travelled,
+                     moving=moving, seconds=seconds, who=0)
+        stick_person(picture, (x - 6 * unit, y), 47 * unit, ahead=ahead,
+                     travelled=travelled + 9 * unit, moving=moving, seconds=seconds, who=1)
+
+
+# Of the plane's height: how tall one who climbs its steps is. A plane that stands at the airport
+# is shown small, and one a seventh of it is a dot nobody sees.
+_CLIMBER = 0.25
 
 
 def boarding_of(words: str) -> bool:
@@ -189,68 +202,220 @@ def boarding_of(words: str) -> bool:
     return bool(_PEOPLE.search(words) and _GATE.search(words))
 
 
+_DOOR_AT: Final = 0.29  # of the plane's length from its nose: the door, ahead of the wing
+_STAIR_RUN: Final = 1.05  # how far the steps go along for what they rise
+_STEP_INK: Final = (74, 84, 112)
+_STEP_FILL: Final = (248, 206, 98)  # the yellow of an airport's steps
+_DOORWAY: Final = (64, 78, 116)  # the dark of the cabin seen through the open door
+_DOOR_EDGE: Final = (38, 118, 200)  # its frame, in the blue crayon of a drawn plane
+
+
+@lru_cache(maxsize=16)
+def _doorway(half: int, high: int, tall: int) -> Image.Image:
+    """A plane's open door in crayon: the dark of the cabin in a rounded blue frame."""
+
+    pad = max(4, round(0.08 * tall))
+    sheet = Image.new("RGBA", (2 * half + 2 * pad, high + 2 * pad), (0, 0, 0, 0))
+    round_ = 0.7 * half
+    left, top, right, bottom = pad, pad, pad + 2 * half, pad + high
+    arc = [(left + round_ * (1 - math.cos(math.pi / 2 * step / 4)),
+            top + round_ * (1 - math.sin(math.pi / 2 * step / 4))) for step in range(5)]
+    frame = [(left, bottom), *arc,
+             *[(2 * pad + 2 * half - x, y) for x, y in reversed(arc)], (right, bottom)]
+    crayon(sheet, frame, _DOORWAY, max(0.6, 0.022 * tall), seed=zlib.crc32(b"doorway"))
+    _pencil(sheet, frame, _DOOR_EDGE, max(2.4, 0.06 * tall),
+            random.Random(zlib.crc32(b"doorway")), closed=True)
+    return sheet
+
+
+def _fuselage(body: Image.Image, column: int) -> tuple[float, float] | None:
+    """The top and the belly of a plane's body about one column of its layer: the first solid
+    run from above (what hangs under it there, a wheel or a wing, is another run)."""
+
+    alpha = np.asarray(body.getchannel("A")) > 90
+    found = []
+    for at in range(column - 4, column + 5, 2):
+        if not 0 <= at < alpha.shape[1]:
+            continue
+        rows = np.flatnonzero(alpha[:, at])
+        if rows.size == 0:
+            continue
+        top = int(rows[0])
+        gaps = np.flatnonzero(~alpha[top:, at])
+        found.append((top, top + int(gaps[0]) - 1 if gaps.size else int(rows[-1])))
+    if not found:
+        return None
+    return float(np.median([top for top, _ in found])), float(np.median([low for _, low in found]))
+
+
+@lru_cache(maxsize=16)
+def _airstairs(rise: int, half: int, tall: int, nose_left: bool) -> tuple[Image.Image, int, int]:
+    """Boarding steps in crayon, wheeled up to a plane's door: their picture, and where the
+    middle of the door's sill is in it. They come down toward the plane's nose, clear of its
+    wing, from a small landing at the door; ``tall`` is the height of the people who climb."""
+
+    run = round(_STAIR_RUN * rise)
+    rail = round(0.5 * tall)
+    pad = max(6, round(0.12 * tall))
+    size = (2 * half + run + 2 * pad, rise + rail + 2 * pad)
+    sheet = Image.new("RGBA", size, (0, 0, 0, 0))
+    # Drawn for a nose that points left: the landing on the right, the foot on the left.
+    level, right = pad + rail, size[0] - pad
+    left, floor = right - 2 * half, pad + rail + rise
+    foot = left - run
+    count = max(4, min(9, round(rise / max(6.0, 0.17 * tall))))
+    steps: list[tuple[float, float]] = [(left, level)]
+    for step in range(count):
+        low = level + rise * (step + 1) / count
+        steps.append((left - run * step / count, low))
+        steps.append((left - run * (step + 1) / count, low))
+    wheel = max(3.0, 0.08 * tall)
+    under = floor - 1.3 * wheel  # the bottom of its side, which stands on small wheels
+    body = [(right, level), *steps[:-1], (foot, under), (right, under)]
+    crayon(sheet, body, _STEP_FILL, max(0.6, 0.022 * tall), seed=zlib.crc32(b"airstairs"))
+    draw = ImageDraw.Draw(sheet)
+    chance = random.Random(zlib.crc32(b"airstairs"))
+    wide = max(2.2, 0.055 * tall)
+    for x in (right - 0.6 * half, foot + 0.25 * run):
+        draw.ellipse((x - wheel, floor - 2 * wheel, x + wheel, floor), fill=(52, 58, 80, 255))
+        draw.ellipse((x - 0.35 * wheel, floor - 1.35 * wheel, x + 0.35 * wheel,
+                      floor - 0.65 * wheel), fill=(206, 211, 224, 255))
+    _pencil(sheet, body, _STEP_INK, wide, chance, closed=True)
+    hand: list[tuple[float, float]] = [
+        (right, level - rail), (left, level - rail), (foot, under - rail)]
+    _pencil(sheet, hand, _STEP_INK, wide, chance)
+    for x, y in ((right, level), (left, level), (left - 0.5 * run, level + 0.5 * rise),
+                 (foot, under)):
+        _pencil(sheet, [(x, y - rail), (x, y)], _STEP_INK, 0.8 * wide, chance, passes=2)
+    middle = round((left + right) / 2)
+    if not nose_left:
+        return ImageOps.mirror(sheet), size[0] - 1 - middle, level
+    return sheet, middle, level
+
+
 def boarding_party(
-    picture: Image.Image, shown: Rect, *, left: bool, share: float,
+    picture: Image.Image, shown: Rect, *, left: bool, stairs: float = 1.0, walk: float = 0.0,
+    seconds: float = 0.0, body: Image.Image | None = None, corner: tuple[int, int] = (0, 0),
+    ground: float | None = None,
 ) -> None:
-    """Steps up to the door of a plane that stands at the airport, and two people who climb
-    them (``share`` 0-1 of the scene): the line the words "people get on and off" tell."""
+    """A plane parked on the apron is boarded: its door stands open ahead of the wing, steps are
+    wheeled up to it (``stairs`` 0-1: how far they have come) and two people climb them and go
+    in (``walk`` 0-1). ``body`` is the plane's layer pasted at ``corner`` (its door is found on
+    it), ``ground`` the line its wheels stand on."""
 
     near, top, far, bottom = shown
     wide, high = far - near, bottom - top
-    unit = picture.height / 720
-    sign = -1.0 if left else 1.0  # the way its nose points: the steps are laid out that way
-    # Its door is at the tail end of the cabin, clear of the cockpit windows, the wings and the
-    # gear; the steps come down away from the nose on to the runway.
-    door = near + (0.76 if left else 0.24) * wide
-    sill = top + 0.47 * high  # the underside of the cabin there
-    foot = door - sign * 0.28 * wide
-    draw = ImageDraw.Draw(picture, "RGBA")
-    ink, plank = (70, 80, 110, 255), (176, 180, 190, 255)
-    count = 5
-    for step in range(count):
-        along = step / count
-        x0 = foot + (door - foot) * along
-        y0 = bottom - (bottom - sill) * (along + 1 / count)  # the top of this step
-        x1 = foot + (door - foot) * (along + 1 / count)
-        corners = [(x0, y0), (x1, y0), (x1, bottom), (x0, bottom)]
-        draw.polygon(corners, fill=plank, outline=ink, width=max(1, round(2 * unit)))
-    draw.line((foot, bottom - 0.08 * high, door, sill - 0.08 * high), fill=ink,
-              width=max(1, round(3 * unit)))
-    walk = min(max((share - 0.2) / 0.6, 0.0), 1.0)
-    for index, tag in enumerate(("mother", "father")):
-        at = min(max(walk * 1.25 - 0.25 * index, 0.0), 1.0)
-        start = foot - sign * 0.08 * wide * (1 + index)
-        x = start + (door - start) * at
-        y = bottom - (bottom - sill) * min(max((at - 0.1) / 0.9, 0.0), 1.0)
-        _sprite(picture, tag, (x, y), 0.14 * high)
+    floor = bottom if ground is None else ground
+    sign = -1.0 if left else 1.0  # the way its nose points: the steps come down that way
+    door = near + (_DOOR_AT if left else 1.0 - _DOOR_AT) * wide
+    span = None if body is None else _fuselage(body, round(door - corner[0]))
+    if span is None or not 0.08 * high < span[1] - span[0] < 0.6 * high:
+        roof, belly = top + 0.3 * high, top + 0.55 * high
+    else:
+        roof, belly = corner[1] + span[0], corner[1] + span[1]
+    thick = belly - roof
+    sill, lintel = belly - 0.1 * thick, belly - 0.66 * thick
+    half = max(4, round(0.15 * thick))
+    rise = round(floor - sill)
+    if rise < 8:
+        return
+    tall = round(max(0.24 * high, min(0.3 * high, 1.15 * (sill - lintel))))
+    opening = _doorway(half, round(sill - lintel), tall)
+    if stairs < 1.0:  # the door opens as the steps come
+        opening = opening.copy()
+        seen = _ease(min(stairs * 1.6, 1.0))
+        opening.putalpha(
+            opening.getchannel("A").point([round(value * seen) for value in range(256)]))
+    pad = (opening.width - 2 * half) // 2
+    picture.paste(opening, (round(door - half - pad), round(lintel - pad)), opening)
+    steps, middle, level = _airstairs(rise, half, tall, left)
+    # They are wheeled up from ahead of the nose, along the ground.
+    away = sign * (1.0 - _ease(stairs)) * 0.45 * wide
+    picture.paste(steps, (round(door - middle + away), round(sill - level)), steps)
+    if stairs < 1.0:
+        return
+    run = _STAIR_RUN * rise
+    foot = door + sign * (half + run)
+    for index in range(2):
+        # The first has gone in at the door when the other comes to it, as the scene ends.
+        at = min(max(walk * 1.42 - 0.42 * index, 0.0), 1.0)
+        if index == 0 and at >= 1.0:
+            continue
+        start = foot + sign * (0.9 + 0.8 * index) * tall
+        way = [(start, floor), (foot, floor), (door + sign * half, sill), (door, sill)]
+        spans = [math.dist(a, b) for a, b in itertools.pairwise(way)]
+        gone = at * sum(spans)
+        x, y = way[0]
+        for (ax, ay), (bx, by), length in zip(way, way[1:], spans, strict=False):
+            if gone <= length or (bx, by) == way[-1]:
+                share = min(gone / max(length, 1e-6), 1.0)
+                x, y = ax + (bx - ax) * share, ay + (by - ay) * share
+                break
+            gone -= length
+        stick_person(picture, (x, y), tall, ahead=int(-sign), travelled=at * sum(spans),
+                     moving=0.0 < at < 1.0, seconds=seconds, who=index, climbing=y < floor - 1)
 
 
-def dock_at(picture: Image.Image, bank: float, shift: int, *, people: bool, boxes: bool) -> None:
+def dock_at(
+    picture: Image.Image, bank: float, shift: int, *, people: bool, boxes: bool,
+    seconds: float = 0.0,
+) -> None:
     """The boat library's pier, reaching from the bank into the water."""
     width, height = picture.size
     unit = height / 720 * 2.5
     x, y = width * .13 + shift, bank * height
     end = y + 57 * unit
     _sprite(picture, "dock", (x, end + 15 * unit), 95 * unit)
-    _load(picture, (x + 5 * unit, end - 8 * unit), unit, people, boxes)
+    _load(picture, (x + 5 * unit, end - 8 * unit), unit, people, boxes, seconds=seconds)
+
+
+_RIM_WIDE: Final = 0.8  # of the hull's widest row: a row this wide is the hull, not its sail
+
+
+def hull_rim(body: Image.Image) -> float | None:
+    """How far down the boat's own picture its hull begins (its upper edge, in pixels): the first
+    row, from the top, that is about as wide as the hull's widest. ``None`` for an empty one."""
+
+    ink = np.asarray(body.getchannel("A")) > 110
+    rows = np.flatnonzero(ink.any(axis=1))
+    if not rows.size:
+        return None
+    low = ink[(rows[0] + rows[-1]) // 2:]  # the hull is in the lower half, a sail above it
+    widest = int(low.sum(axis=1).max())
+    wide = np.flatnonzero(ink.sum(axis=1) >= _RIM_WIDE * widest)
+    wide = wide[wide >= rows[0] + 0.35 * (rows[-1] - rows[0])]  # never a broad sail's foot
+    return float(wide[0]) if wide.size else None
 
 
 def on_deck(
     picture: Image.Image, shown: Rect, *, people: bool, boxes: bool, left: bool,
-    walk: float = 0.0, ground: float | None = None,
+    walk: float = 0.0, ground: float | None = None, seconds: float = 0.0,
+    body: Image.Image | None = None, corner: tuple[float, float] = (0.0, 0.0),
 ) -> None:
     """The load on the deck, on the side the boat faces away from. ``walk`` (0 to 1) takes it
     off the deck towards the pier, which lies on that side: bigger than a speck, in front of the
     sail, and stepping on to the planks."""
 
     near, top, far, bottom = shown
-    unit = picture.height / 720 * (3.4 if walk > 0 else 2.3)
+    unit = picture.height / 720 * (2.3 + 1.1 * walk)  # they grow as they come, never at once
     # A boat that faces left has its stern on the right: the load stands by the stern.
     stern = .78 if left else .22
     reach = (.5 if left else -.5) * (far - near) * walk
+    if ground is not None:
+        # At the pier they walk the other way: to the bow side, where the planks are, and a
+        # little past the hull so that they stand on the planks, not on the water.
+        reach = (-1.05 if left else 1.05) * (far - near) * walk
     feet = bottom - (.34 - .12 * math.sin(math.pi * walk)) * (bottom - top)
+    rim = hull_rim(body) if body is not None else None
+    if rim is not None:
+        # On the boat's own hull, where its picture has it: their feet just inside its edge,
+        # never in the air over it.
+        stand = corner[1] + rim + 0.02 * (bottom - top)
+        feet = stand - .12 * math.sin(math.pi * walk) * (bottom - top)
     if ground is not None:
         # ``ground`` is the picture's bank line (in pixels): the load steps on to it and stays
         # there, no longer riding the rocking boat.
         feet = feet * (1 - walk) + ground * walk
-    _load(picture, (near + stern * (far - near) + reach, feet), unit, people, boxes)
+    _load(picture, (near + stern * (far - near) + reach, feet), unit, people, boxes,
+          ahead=1 if left else -1, travelled=abs(reach), moving=0.0 < walk < 1.0,
+          seconds=seconds)

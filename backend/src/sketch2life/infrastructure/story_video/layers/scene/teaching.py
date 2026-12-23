@@ -120,6 +120,7 @@ def _ink_anchor(
     return int(xs[nearest]), int(ys[nearest])
 _RING_MS: Final = 2_000  # a ring points the eye, then goes
 _PART_FLOOR: Final = 0.82
+_ALONG_WING: Final = 0.5  # how far out from its root a line to a plane's near wing ends
 
 
 def _explain(
@@ -149,9 +150,9 @@ def _explain(
             circles = tip_circles(mask, self._subject, part, origin, self.size)
             if ms - event.start_ms < _RING_MS:
                 area = (left - pad, top - pad, right + pad, bottom + pad)
-                band = part.crop(area).filter(ImageFilter.MaxFilter(2 * pad + 1))
-                band.paste(0, mask=silhouette.crop(area).point(lambda v: 255 if v else 0))
-                draw.bitmap((ox + area[0], oy + area[1]), band, fill=_ORANGE)
+                halo = part.crop(area).filter(ImageFilter.MaxFilter(2 * pad + 1))
+                halo.paste(0, mask=silhouette.crop(area).point(lambda v: 255 if v else 0))
+                draw.bitmap((ox + area[0], oy + area[1]), halo, fill=_ORANGE)
                 elapsed = ms - event.start_ms
                 sweep = 360 * _ease(elapsed / min(420, (event.end_ms - event.start_ms) / 2))
                 for x, y, right_edge, base in circles:
@@ -176,6 +177,7 @@ def _explain(
             )
             return
     landmark = _landmark(event.label)
+    near_wing: tuple[float, float] | None = None
     if event.template == "part" and landmark == "mũi":
         u, v = self._face_landmark(landmark)
         if self._face_has_pink:
@@ -232,8 +234,16 @@ def _explain(
         return
     if self.taxis and event.template in ("part", "count") and landmark == "wing":
         # The wings of the plane shown, not of the child's picture.
-        found = wing_boxes(self._subject, rig_motion.aircraft_points(self))
-        if found:
+        joints = rig_motion.aircraft_points(self)
+        found = wing_boxes(self._subject, joints)
+        if found and joints is not None:
+            # The near wing runs from its root on the body out to its tip: a line to it ends
+            # well out along it, on the wing itself, never on the body over its root.
+            root, tip = joints["wing_root"], joints["wing_tip"]
+            near_wing = (
+                (root[0] + _ALONG_WING * (tip[0] - root[0])) / self._subject.width,
+                (root[1] + _ALONG_WING * (tip[1] - root[1])) / self._subject.height,
+            )
             if event.template == "count" and len(found) >= event.count:
                 event = replace(event, boxes=found[: event.count])
             else:
@@ -344,6 +354,7 @@ def _explain(
             ):
                 self.report.numbers_over_subject += 1
             self.report.number_places[number] = (x, y)
+            whole = False
             if side is None:
                 edge = bottom if y > bottom else top
                 start = (x, y - radius if y > edge else y + radius)
@@ -352,6 +363,9 @@ def _explain(
                     (box[0] + box[2]) / 2, box[3] if y > bottom else box[1],
                     corner, sources[number - 1],
                 )
+                if number == 1 and near_wing is not None:
+                    end = self._part_point(*near_wing, corner, sources[0])
+                    whole = True
             else:
                 across_at, down_at = self._tip(event.boxes[number - 1], side)
                 end = self._part_point(
@@ -359,14 +373,23 @@ def _explain(
                     sources[number - 1],
                 )
                 start = (x + radius if side == "left" else x - radius, y)
-            hit = _ink_anchor(silhouette, origin, parts[number - 1], end)
+            # The near wing of a plane is below its body: a line that passed behind the drawing
+            # would stop on the body, so this one is drawn whole and ends on a dot on the wing.
+            hit = end if whole else _ink_anchor(silhouette, origin, parts[number - 1], end)
             if hit is None:
                 continue
             end = hit
             self.report.number_points[number] = end
             self._leader(
-                draw, (*start, *end), max(1, self.size[1] // 240), (silhouette, origin),
+                draw, (*start, *end), max(1, self.size[1] // 240),
+                None if whole else (silhouette, origin),
             )
+            if whole and not self.hide_text:
+                dot = max(3, self.size[1] // 150)
+                draw.ellipse(
+                    (end[0] - dot, end[1] - dot, end[0] + dot, end[1] + dot),
+                    fill=_ORANGE, outline=(255, 255, 255), width=max(1, dot // 3),
+                )
             self._text_ellipse(
                 draw, (x - radius, y - radius, x + radius, y + radius),
                 fill=(255, 255, 255), width=stroke,

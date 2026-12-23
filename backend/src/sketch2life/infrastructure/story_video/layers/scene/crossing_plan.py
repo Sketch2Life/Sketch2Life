@@ -33,6 +33,9 @@ if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 _TRAVELLERS: Final = ("legs", "wheels", "person", "wings", "swim", "boat")
+# Whoever walks on foot over a cut walks out of the picture it is in, which stays still, and
+# then in at the edge of the next one: the scenery never slides by under its feet.
+_ON_FOOT: Final = ("legs", "person")
 _SAME_SIZE: Final = 0.03  # of its height: no more of a change in size is taken for none
 
 
@@ -299,9 +302,12 @@ def _prepare_crossings(
             new = replace(new, centre=old.centre, resting=True, joined=False, direction=0)
             pushes[i] = old, new
             continue
-        if (_assets_of(jobs[i]).family in ("person", "legs")
-                and _differ(a[2].backdrop.at(0), b[2].backdrop.at(0))):
-            continue  # a walker into another place: a clean cut, never two places side by side
+        if _assets_of(jobs[i]).family in _ON_FOOT and (
+            cuts[i] or _differ(a[2].backdrop.at(0), b[2].backdrop.at(0))
+        ):
+            # A walker leaves one still picture by its edge and comes into the next by its
+            # edge: a clean cut, never the scenery going by or two places side by side.
+            continue
         # Reserve room for all crossings and pushes on both sides of a scene.
         eligible = True
         for j in (i, i + 1):

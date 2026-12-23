@@ -6,6 +6,7 @@ Follow the teacher's lesson direction and primary activity over invented story d
 
 @@ fact_based_story
 Every thing named in each narration sentence must appear in the drawing, the scene background, or its listed props. Use the exact drawn subject and name in at least three scenes. The recorded facts are inserted verbatim, so do not paraphrase or repeat them. Write each story field as a short, complete Vietnamese statement about a new event or visible detail. Capitalize the first letter and end the sentence with a period. Keep within story_words.
+Tell it as one flowing story: start most sentences with a short linking phrase that follows from the sentence before (for example "Hằng ngày,", "Nhìn kìa,", "Nghe xong,", "Thế là"), and use a warm describing word where natural. Never add a new claim with it, and stay within the word limit.
 Set the story in a real place. Do not mention the drawing, paper, frame or audience. The subject cannot change posture, expression or grip, enter a building, touch objects, sit, sleep, jump or perform actions the renderer cannot show.
 
 @@ nonliving_subject
@@ -125,6 +126,7 @@ Tone
 
 Language
 - Write narration in Vietnamese with full diacritics. Avoid English words, emoji and stage directions in narration.
+- Tell it as one flowing story: start most sentences with a short linking phrase that follows from the sentence before (for example "Hằng ngày,", "Nhìn kìa,", "Nghe xong,", "Thế là"), and use a warm describing word where natural. Never add a new claim with it, and stay within the word limit.
 
 Sentence form
 - "narration" is an array of 2 or 3 strings. Each string is exactly one sentence that ends with "." or "!".

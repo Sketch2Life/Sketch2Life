@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 from PIL import Image, ImageDraw
+
 from sketch2life.infrastructure.gemini.designer import GEAR_WORDS, SHEET_SHAPES, sheet_instructions
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.scene import making
@@ -80,3 +81,17 @@ def test_aircraft_extra_sheet_uses_clean_turnaround_model(monkeypatch: pytest.Mo
     result = instance.sheets(b"child", kind="aircraft")
     assert result["model"] == b"clean"
     assert ("gear", b"clean") in seen
+
+
+def test_a_hollow_strut_is_filled_between_its_two_lines() -> None:
+    from PIL import Image
+
+    from sketch2life.infrastructure.story_video.layers.families.vehicle import gear_overlay
+
+    strut = Image.new("RGBA", (30, 10))
+    for row in range(10):
+        strut.putpixel((10, row), (60, 60, 60, 120))
+        strut.putpixel((18, row), (60, 60, 60, 120))
+    filled = gear_overlay._filled(strut).getchannel("A")
+    assert filled.crop((10, 0, 19, 10)).getextrema() == (255, 255)
+    assert filled.crop((0, 0, 10, 10)).getextrema() == (0, 0)

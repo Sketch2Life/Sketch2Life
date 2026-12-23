@@ -290,3 +290,12 @@ def test_a_tail_that_runs_on_past_the_box_goes_with_the_body_and_the_table_is_no
     assert rubbed[115, 222].min() > 190  # the tail is gone
     assert rubbed[40, 350, 2] < 100  # the sun stays
     assert (rubbed[285:, :200] == (120, 80, 50)).all()  # the table below the sheet is as it was
+
+
+def test_a_persons_walk_is_asked_with_knees_and_arms_and_an_animals_as_before() -> None:
+    person = sheet_instructions("person")["motion"][1]
+    animal = sheet_instructions("animal")["motion"][1]
+    assert "arms swing against the legs" in person and "bends at the knee" in person
+    assert "holds the same thing" in person  # a ladle stays in the hand in all eight
+    for words in ("no toes", "no knees", "tail", "Only the legs", "short natural stride"):
+        assert words not in person and words in animal

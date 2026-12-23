@@ -135,7 +135,7 @@ class _NoCutter:
 
 class _FlatPlace(PictureStudio):
     def __init__(self) -> None:  # nothing is painted: no painter and no checker
-        pass
+        self._library = None
 
     def ahead(self, drawing_sha256, direction, light, subject=None):
         return None
@@ -335,7 +335,13 @@ def test_the_tail_and_the_head_move_when_the_words_say_so(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(_SHAPES))
 def test_going_home_walks_off_and_ends_whole_in_the_picture(name: str) -> None:
     frames, _ = _story(name)
-    first, last = frames[5][0], frames[5][-1]
+    # It walks in over the edge of the still picture at the cut: the scene's first frames may
+    # hold no body yet, so it is measured from where it is first all there.
+    last = frames[5][-1]
+    first = next(
+        frame for frame in frames[5]
+        if _count(frame, _BODY) >= 0.9 * _count(last, _BODY)
+    )
     # The story does not end on an empty picture: it stops by the side of it, head and all.
     for part in (_BODY, _HEAD, _LEG, _TAIL):
         assert _count(last, part) >= 0.9 * _count(first, part), part

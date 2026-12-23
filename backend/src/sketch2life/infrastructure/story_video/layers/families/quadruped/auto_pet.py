@@ -39,10 +39,13 @@ from sketch2life.infrastructure.story_video.layers.families.quadruped.auto_rig i
 _ALPHA: Final = 40  # alpha above which a pixel is part of the animal
 _TAIL_LINKS: Final = 4  # the tail bends at this many places, from its root to its tip
 _SNIFF: Final = 0.32  # radians the head dips to the ground to sniff, to eat, to drink
+_NOSE_IN: Final = 0.12  # from the front of the muzzle to the middle of the head: the nose
+_NOSE_DOWN: Final = 1.0  # radians the head goes down when the nose is put to the ground
 _CALL: Final = 0.2  # radians the head lifts to bark or to mew
 _LOOK: Final = 0.1  # radians it lifts to look up or to listen
 _WAG: Final = 0.42  # radians each tail joint swings, at most, when the words tell it to wag
 _WAG_HZ: Final = 3.2
+_FLAT: Final = 0.85  # how much of the leg's turn the foot gives back, to stay flat on the ground
 _IDLE_TAIL: Final = 0.1  # radians it sways on its own
 
 
@@ -171,6 +174,23 @@ class AutoPetRig(AutoQuadrupedRig):
         self._reach = float(np.mean(self._leg_length)) * math.sin(_SWING)
         self._cycle = 2 * self._reach / _DUTY
         self._floor = float(max(leg[3][1] for leg in self._legs))
+        self._head_now: Affine = _shift(np.array([0.0, 0.0]))
+        # Where its nose is now, as shares of its box when it faces left (``None``: not posed yet).
+        self.nose_spot: tuple[float, float] | None = None
+
+    def posed(self, seconds: float, travel: float, walk: float) -> Image.Image:
+        image = super().posed(seconds, travel, walk)
+        box = image.getchannel("A").getbbox()
+        if box is not None:
+            # A little inside the front of the muzzle, so a mark there is on the nose itself.
+            inside = self._head_tip + _NOSE_IN * (self._head_centre - self._head_tip)
+            nose = _apply(self._head_now, inside) + self.skin.margin
+            across = float(nose[0] - box[0]) / (box[2] - box[0])
+            self.nose_spot = (
+                across if self._forward < 0 else 1.0 - across,
+                float(nose[1] - box[1]) / (box[3] - box[1]),
+            )
+        return image
 
     def _bones(self) -> dict[str, tuple[np.ndarray, np.ndarray]]:
         bones: dict[str, tuple[np.ndarray, np.ndarray]] = {
@@ -257,6 +277,30 @@ class AutoPetRig(AutoQuadrupedRig):
         self._passes = [np.flatnonzero((self._layers == layer) & (mesh.rank[mesh.quad] == rank))
                         for layer in range(4) for rank in range(int(mesh.rank.max()) + 1)]
 
+    @staticmethod
+    def _lower_and_foot(upper: Affine, hip_turn: float, knee_turn: float, knee: np.ndarray,
+                        ankle: np.ndarray) -> tuple[Affine, Affine]:
+        """The lower leg and the foot of a leg hung from ``upper``. The foot turns about the
+        ankle against the leg, most of the way back to flat."""
+
+        lower = upper @ _turn(knee_turn, knee)
+        return lower, lower @ _turn(-_FLAT * (hip_turn + knee_turn), ankle)
+
+    def _fold_to_lift(self, upper: Affine, hip_turn: float, knee: np.ndarray, ankle: np.ndarray,
+                      toe: np.ndarray, up: float, knee_turn: float) -> float:
+        """The knee turn (folding back, at most a little past the gait's own) that brings the
+        toe of the leg hung from ``upper`` up to ``up`` above the floor.
+
+        A slanted leg lifts its foot far more than the gait's fixed fold assumes; the foot was then
+        put back on the floor by hand and the leg stretched. Folding only as far as needed keeps
+        the leg its own length."""
+
+        turns = np.linspace(0.0, 1.6 * knee_turn, 33)
+        heights = np.array([
+            _apply(self._lower_and_foot(upper, hip_turn, a, knee, ankle)[1], toe)[1]
+            for a in turns])
+        return float(turns[int(np.abs(heights - (self._floor - up)).argmin())])
+
     def _poses(self, seconds: float, travel: float, walk: float) -> dict[str, Affine]:
         told = self._ease(seconds)
         phase = 2 * math.pi * travel / self._cycle
@@ -273,21 +317,29 @@ class AutoPetRig(AutoQuadrupedRig):
         look = max(told.get("look", 0.0), told.get("listen", 0.0))
         snuffle = 0.05 * down * math.sin(2 * math.pi * 2.2 * seconds)
         bark = 0.06 * call * max(0.0, math.sin(2 * math.pi * 2.4 * seconds))
-        lift = (-_SNIFF * down + _CALL * call + _LOOK * look * (1 - down)
+        # Its nose put to the ground goes further down than a nod to eat or to drink does.
+        nosing = told.get("nose_down", 0.0)
+        lift = (-(_SNIFF * down + (_NOSE_DOWN - _SNIFF) * nosing) + _CALL * call
+                + _LOOK * look * (1 - down)
                 + 0.03 * math.sin(phase) * walk + 0.025 * math.sin(1.1 * seconds) + snuffle
                 + bark)
         # Turned with y down, a positive angle turns clockwise: the head goes down on its side.
         head = body @ _turn(-self._forward * lift, self._neck)
-        poses["head"] = head
+        poses["head"] = self._head_now = head
 
-        for i, ((hip_turn, knee_turn, up), (hip, knee, _ankle, toe)) in enumerate(
+        for i, ((hip_turn, knee_turn, up), (hip, knee, ankle, toe)) in enumerate(
                 zip(self._gait(travel, walk), self._legs, strict=True)):
             upper = body @ _turn(hip_turn, hip)
-            lower = upper @ _turn(knee_turn, knee)
+            if up > 0.0:
+                knee_turn = self._fold_to_lift(upper, hip_turn, knee, ankle, toe, up, knee_turn)
+            lower, foot = self._lower_and_foot(upper, hip_turn, knee_turn, knee, ankle)
             poses[f"u{i}"], poses[f"l{i}"] = upper, lower
-            to = _apply(lower, toe)
-            foot = _shift(np.array([to[0] - toe[0], self._floor - up - toe[1]]))
-            poses[f"f{i}"] = foot @ _turn(0.5 * (hip_turn + knee_turn) * min(up, 1.0), toe)
+            # The foot hangs from the ankle and turns about it, so it stays on the lower leg; a
+            # foot pulled away from the folded leg would stretch it. Only a few pixels of ground
+            # contact are left to take up.
+            reach = 0.03 * self._leg_length[i]
+            drop = min(max(self._floor - up - _apply(foot, toe)[1], -reach), reach)
+            poses[f"f{i}"] = _shift(np.array([0.0, drop])) @ foot
 
         # The tail: each joint turns a little more than the one before, so it waves along its
         # length; wide and quick when the words tell it to wag.

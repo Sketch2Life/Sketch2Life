@@ -4,6 +4,8 @@ and a market stall the train comes to."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import numpy as np
 from PIL import Image
 
@@ -12,7 +14,7 @@ from sketch2life.infrastructure.story_video.layers.core.things import job_prop
 from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks import beyond_tracks
 from sketch2life.infrastructure.story_video.layers.families.walker import company, journey
 from sketch2life.infrastructure.story_video.layers.scene import ride_sound
-from sketch2life.infrastructure.story_video.layers.scene.engine import rains_now
+from sketch2life.infrastructure.story_video.layers.scene.engine import rains_now, without_own_hose
 
 
 def _solid_share(picture: Image.Image) -> float:
@@ -72,6 +74,11 @@ def test_a_puddle_is_not_drawn_where_a_fire_is_put_out() -> None:
     assert journey.shows_prop("garden", "puddle", fire=False)
 
 
+def test_the_hose_of_the_place_is_not_drawn_where_the_person_holds_the_hose() -> None:
+    assert not journey.shows_prop("street_smoke", "hose_water", fire=True)
+    assert journey.shows_prop("street_smoke", "hose_water", fire=False)
+
+
 def test_the_walker_does_not_draw_what_its_plate_or_its_effects_show() -> None:
     assert not journey.shows_prop("village_market", "market_stall")
     assert not journey.shows_prop("street", "raindrops")
@@ -98,8 +105,8 @@ def test_rain_goes_on_in_its_own_place_but_not_at_the_next_one() -> None:
     assert not rains_now("chợ kia rồi!", "village_market", raining=True, rained_at="meadow")
 
 
-def test_the_rain_bed_stays_under_the_voice() -> None:
-    assert ride_sound._LEVEL["rain"] <= 0.012
+def test_rain_lays_no_steady_noise_under_the_voice() -> None:
+    assert not any(ride_sound._air("rain", 2_000, 0))
 
 
 def test_a_market_stall_beyond_the_rails_is_large_whole_and_grounded() -> None:
@@ -168,3 +175,11 @@ def test_evening_waits_for_its_own_sentence() -> None:
     assert journey.dusk_at(said, heard, 0.45) == 0.0
     assert journey.dusk_at(said, heard, 1.0) == 1.0
     assert 0.0 < journey.dusk_at(said, heard, 0.7) < 1.0
+
+
+def test_a_person_that_sprays_leaves_the_scene_no_hose_of_its_own() -> None:
+    things = [SimpleNamespace(name="small_fire"), SimpleNamespace(name="hose_water")]
+    said = ["Chú phun nước thật mạnh để dập lửa."]
+    assert [t.name for t in without_own_hose(things, "person", said)] == ["small_fire"]
+    assert len(without_own_hose(things, "person", ["Chú chạy ra ngay."])) == 2
+    assert len(without_own_hose(things, "legs", said)) == 2

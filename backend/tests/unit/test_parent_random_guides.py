@@ -11,6 +11,15 @@ from sketch2life.infrastructure.svg import guide_customization_store as store
 from sketch2life.infrastructure.svg import guide_subject_store as subjects
 
 
+@pytest.fixture(autouse=True)
+def _guide_sources():
+    """The HTTP layer hands the guide library and store to the application service; register
+    them as the app does."""
+
+    pytest.importorskip("fastapi")
+    import sketch2life.interfaces.http.routers.parent_topic_suggestions  # noqa: F401
+
+
 @pytest.fixture()
 def guides(tmp_path, monkeypatch):
     monkeypatch.setenv(store.CUSTOM_DIRECTORY_ENV, str(tmp_path))

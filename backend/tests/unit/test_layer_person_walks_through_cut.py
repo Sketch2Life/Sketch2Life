@@ -135,8 +135,9 @@ def test_a_person_stands_while_one_place_gives_way_to_another() -> None:
         if not frames:
             cut = len(scene_frames)
             leaving = renderer._pushes[1]
-            # Another place: it does not walk in place across a seam of two places.
-            assert leaving is not None and not leaving.joined
+            # Another place: nothing slides across a seam of two places; a walker is cut
+            # clean, the way it is in a place of its own (it walks out and in by the edges).
+            assert leaving is None
         frames.extend(scene_frames)
     near = frames[cut - FPS // 2:cut + FPS // 2]
     boxes = [_figure(frame) for frame in near]

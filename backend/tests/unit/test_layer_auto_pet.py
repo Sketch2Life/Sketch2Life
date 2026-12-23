@@ -86,6 +86,9 @@ def test_sniffing_lowers_the_muzzle_and_calling_lifts_it() -> None:
     rest = muzzle_rows(_posed(rig, {}))
     assert muzzle_rows(_posed(rig, {"nose_down": 1.0})) > rest + 8
     assert muzzle_rows(_posed(rig, {"call": 1.0})) < rest - 4
+    # its nose put to the ground goes lower than its head does to drink
+    assert (muzzle_rows(_posed(rig, {"nose_down": 1.0}))
+            > muzzle_rows(_posed(rig, {"drink": 1.0})) + 4)
 
 
 def test_wagging_swings_the_tail_and_leaves_the_body() -> None:
@@ -112,3 +115,25 @@ def test_walking_moves_the_legs_and_keeps_the_feet_on_the_floor() -> None:
     for mask in (one, two):
         lowest = int(np.flatnonzero(mask.any(axis=1)).max())
         assert abs(lowest - floor) <= 4
+
+
+def test_the_nose_spot_is_on_the_muzzle_and_follows_the_head() -> None:
+    rig = build(_dog())
+    assert rig is not None
+    _posed(rig, {})
+    assert rig.nose_spot is not None
+    across, down = rig.nose_spot
+    assert across < 0.15 and 0.1 < down < 0.5, "at the front of the face, not on the forehead"
+    _posed(rig, {"nose_down": 1.0})
+    assert rig.nose_spot[1] > down + 0.05, "it goes down with the head"
+
+
+def test_the_nose_spot_reads_the_same_for_a_pet_facing_the_other_way() -> None:
+    spots = []
+    for facing_left in (True, False):
+        rig = build(_dog(facing_left))
+        assert rig is not None
+        _posed(rig, {})
+        assert rig.nose_spot is not None
+        spots.append(rig.nose_spot)
+    assert np.allclose(spots[0], spots[1], atol=0.05), "told as if it faced left"

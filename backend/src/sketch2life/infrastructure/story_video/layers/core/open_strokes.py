@@ -74,12 +74,14 @@ def is_line_drawing(image: Image.Image, paper: np.ndarray) -> bool:
     return bool(cores.sum() <= _THIN_SHARE * stroke.sum())
 
 
-def open_strokes(image: Image.Image, solid: bool = False) -> Image.Image:
+def open_strokes(image: Image.Image, solid: bool = False, line: bool = False) -> Image.Image:
     """``image`` (RGBA) with its paper made see-through, if it is a line drawing; else as is.
-    A ``solid`` vehicle keeps the paper inside its outline, all but its wheels' holes."""
+    A ``solid`` vehicle keeps the paper inside its outline, all but its wheels' holes. A
+    ``line`` drawing is known to be one (a bicycle from a character sheet, whose crayon is thick
+    and dark): its paper is opened without the check."""
 
     paper = paper_of(image)
-    if paper is None or not is_line_drawing(image, paper):
+    if paper is None or not (line or is_line_drawing(image, paper)):
         return image
     data = np.asarray(image.convert("RGBA")).astype(np.float32)
     rgb, alpha = data[..., :3], data[..., 3] / 255

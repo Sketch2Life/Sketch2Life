@@ -70,10 +70,17 @@ def find_legs(
         points: list[Point] = []
         for f in (belly + 0.3 * (bottom - belly), belly + 0.7 * (bottom - belly), bottom - 6):
             row = int(f)
+            # At the toes a paw that points aside may end above the row: the run found there
+            # must then be this leg's own, not the next leg's paw.
+            reach = typical if f < bottom - 6 else 0.5 * typical
             near = [(p, q) for p, q in body_runs(row)
-                    if p <= centre + typical and q >= centre - typical]
+                    if p <= centre + reach and q >= centre - reach]
             if near:
                 p, q = min(near, key=lambda t: abs((t[0] + t[1]) / 2 - centre))
+                if q - p > 1.7 * typical:
+                    # Paws side by side have run into one: this leg owns its own share of it,
+                    # not the middle of them all (its toe would then lie under the next leg).
+                    p, q = round(max(p, centre - typical)), round(min(q, centre + typical))
                 centre = (p + q) / 2
             points.append((centre, float(row)))
         (x1, y1), (x2, y2) = points[0], points[1]

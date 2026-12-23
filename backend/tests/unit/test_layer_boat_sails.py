@@ -9,27 +9,34 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import _dock_pla
 from sketch2life.infrastructure.story_video.layers.scene.route import _sail_x
 
 
-def _boat(action: str, *, mirrored: bool = False, dock: bool = False):
+def _boat(action: str, *, mirrored: bool = False, dock: bool = False, scene_no: int = 0):
     setting = SimpleNamespace(mirrored=mirrored, stage=SimpleNamespace(action=action))
-    renderer = SimpleNamespace(_last_ms=lambda scene: 10_000.0, _at_dock=dock)
+    renderer = SimpleNamespace(
+        _last_ms=lambda scene: 10_000.0, _at_dock=dock, _scene_count=5 if scene_no else 0,
+        text_scene=scene_no,
+    )
     scene = LayerScene(10_000, "rest", "none", ())  # a real scene: its fields are checked
     return renderer, scene, setting
 
 
-def test_a_boat_sent_across_the_lake_crosses_it_in_the_way_it_looks():
+def test_a_boat_sails_across_the_lake_the_way_it_looks():
     for mirrored in (False, True):
-        boat, scene, setting = _boat("go_to", mirrored=mirrored)
-        start, end = (_sail_x(boat, scene, ms, setting) for ms in (0, 10_000))
-        assert abs(end - start) > 0.15  # a long sail, not a rock in the middle
-        assert (end > start) is (not mirrored)
+        xs = [
+            _sail_x(*_boat("go_to", mirrored=mirrored, scene_no=n)[:2],
+                    ms, _boat("go_to", mirrored=mirrored, scene_no=n)[2])
+            for n in (1, 2, 3, 4) for ms in (0, 10_000)
+        ]
+        assert abs(xs[-1] - xs[0]) > 0.35  # a long sail, not a rock in the middle
+        assert (xs[-1] > xs[0]) is (not mirrored)
+        assert xs == sorted(xs, reverse=mirrored)  # one way, never back
 
 
 def test_a_boat_is_left_where_it_has_sailed_to_for_the_scene_after():
-    boat, scene, setting = _boat("go_to")
-    end = _sail_x(boat, scene, 10_000, setting)
-    later, after, still = _boat("stay")
-    later.__dict__.update(_boat_to=boat._boat_to)
-    assert _sail_x(later, after, 0, still) == end
+    for n in (1, 2, 3):
+        boat, scene, setting = _boat("go_to", scene_no=n)
+        end = _sail_x(boat, scene, 10_000, setting)
+        later, after, still = _boat("stay", scene_no=n + 1)
+        assert abs(_sail_x(later, after, 0, still) - end) < 1e-9
 
 
 def test_a_boat_that_only_floats_stays_in_the_middle():

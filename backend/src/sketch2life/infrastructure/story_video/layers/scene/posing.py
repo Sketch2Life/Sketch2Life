@@ -33,9 +33,11 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.rendering import perch_breath
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import stroke
+from sketch2life.infrastructure.story_video.layers.families.person.held import KINDS as HELD_KINDS
 from sketch2life.infrastructure.story_video.layers.families.plant.sway import STAY_SWAY, bowing
 from sketch2life.infrastructure.story_video.layers.families.swimmer.rendering import STAY_CALM
 from sketch2life.infrastructure.story_video.layers.families.vehicle.gear_overlay import with_gear
+from sketch2life.infrastructure.story_video.layers.scene.crossing import PACE_MS, stride_share
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     BIRD_LEANS,
     NOSE_DOWN_DEGREES,
@@ -70,10 +72,8 @@ _TURN_LEAST: Final = 0.004  # of the picture's width in one step: less is standi
 _BREATH: Final = 0.014  # share of its height a standing subject sinks and rises as it breathes
 _BREATH_SECONDS: Final = 1.9
 _WITH_PICTURE: Final = ("use", "change", "compare")
-# A person strides in full when it goes this fast along its way (of the picture's width a
-# second), read over this long before and after the frame.
-_STRIDES_AT: Final = 0.03
-_PACE_MS: Final = 60
+_SETTLES: Final = 0.3  # of a plane's climb: lower than this it steadies for its wheels
+_HANDS_MS: Final = 520  # a person's hands come up over this long once it stands, and go down
 
 
 def _plane_sheet(layer: Image.Image, model: Image.Image, figures: tuple[Image.Image, ...],
@@ -112,8 +112,10 @@ def _pose(
     if way is not None and self._family == "person":
         # How fast it goes along its way just now: a person strides as it goes and stands
         # when it has come to where it is going.
-        gone = abs(self._way(scene, ms + _PACE_MS)[0] - self._way(scene, ms - _PACE_MS)[0])
-        self._striding_now = _ease(min(gone / (2 * _PACE_MS / 1000) / _STRIDES_AT, 1.0))
+        gone = abs(self._way(scene, ms + PACE_MS)[0] - self._way(scene, ms - PACE_MS)[0])
+        self._striding_now = stride_share(gone)
+    if getattr(self.ride, "introducing", lambda _ms: False)(ms):
+        self._striding_now = 0.0  # it is held up on its paper: it goes nowhere yet
     held = max(
         (_window(ms, e.start_ms, e.end_ms)
          for e in scene.events if e.template not in ("move", "name")),
@@ -139,6 +141,8 @@ def _pose(
         across, up, turn = self._gesture(moving.motion, seconds, unit, mix * envelope)
         dx, dy, angle = dx + across, dy + up, angle + turn
     motion = moving.motion if moving is not None and moving.motion == "sway" else scene.motion
+    if self._family == "person" and rig_motion.person_driver(self) is not None:
+        dx = 0.0  # a person on its own joints stands on its feet: it is not slid from side to side
     aside = max(
         (
             _window(ms, e.start_ms + _RAMP_MS, e.end_ms - _RAMP_MS)
@@ -174,6 +178,12 @@ def _pose(
         rolled = self._train_way(scene, ms)
     elif setting is not None and self.taxis:
         rolled = -setting.shift(self._scenery_progress(scene, ms))
+        if way is not None and getattr(self, "_gate", None) is not None:
+            rolled += (way[0] - 0.5) * self.size[0]  # its own way along the ground turns them
+    elif setting is not None and self._family == "wheels" and rig_motion.rider_on(self):
+        # The road that goes by under a pedalled one is ground it has covered: its wheels and
+        # its pedals turn by that too, never a rider with still legs on a moving road.
+        rolled -= setting.shift(self._scenery_progress(scene, ms))
     stage_action = None if setting is None else setting.stage.action
     if self._limb is not None:
         lain = 0.0 if setting is None else lying_at(setting.gestures, ms)
@@ -250,10 +260,20 @@ def _pose(
     self._ground_now = (1.0 - self._altitude(scene, ms)) if self.taxis and not lifting else None
     # What the words tell the subject to do now, for the fixed joints' drivers: a wag, a flap,
     # a call is shown wide by the part that does it (rig_motion passes it on).
+    # A person's hands are at its body while it walks in or out of the picture: told a gesture
+    # all that while, they come up once it stands and are down again before it leaves, and are
+    # not there at full in one frame. What it holds, it holds on the way too.
+    hands = 1.0
+    if self._family == "person":
+        if self._entry_end:
+            hands = _ease((ms - self._entry_end) / _HANDS_MS)
+        if self._exit_start is not None:
+            hands *= _ease((self._exit_start - ms) / _HANDS_MS)
     self._gestures_now = {} if setting is None else {
-        name: amount_at(setting.gestures, ms, name)
+        name: amount_at(setting.gestures, ms, name) * (1.0 if name in HELD_KINDS else hands)
         for name in ("wag", "flap", "call", "listen", "peck", "wave", "ears", "trunk", "graze",
-                     "nose_down", "creep", "look", "stir", "write", "hold", "pick", "spray", "has_book", "has_flower", "has_vase")
+                     "nose_down", "creep", "look", "stir", "write", "hold", "pick", "put", "spray",
+                     "examine", "has_book", "has_flower", "has_vase")
     }
     if settling and isinstance(rig, BendingRig) and not rig_motion.drives(self) and any(
         piece.kind == "tail" for piece in rig.pieces
@@ -450,7 +470,11 @@ def _pose(
             dy = angle = 0.0
             if stage_action == "land_on" and self._resumed() is None:
                 dy = self._landing_dip(scene, ms) * envelope * amount
-    if self._family == "person" and stage_action == "stay":
+    if self._family == "person" and (
+        stage_action == "stay" or rig_motion.person_driver(self) is not None
+    ):
+        # One that stays stands still. One on its own joints is moved by them: rocked as one
+        # stiff piece about its middle, its feet would skate over the ground.
         angle = 0.0
     if self._family == "swim" and stage_action == "stay":
         dy *= STAY_CALM
@@ -479,8 +503,12 @@ def _pose(
                 layer = self._breathing(layer, 0.45 * limit, seconds + self._start_seconds)
         else:
             clock = seconds + self._start_seconds
-            angle += 3 * limit * math.sin(math.tau * clock / 2.4)
-            angle += limit * plane_tilt(self, scene, ms, stage_action or "stay")
+            # Low over the runway it flies steady: no bob, sway or lean is left when its wheels
+            # come down on to the ground (or leave it), so it never drops or jolts there.
+            steady = _ease(self._altitude(scene, ms) / _SETTLES) if self._on_ground else 1.0
+            dy *= steady
+            angle = steady * (angle + 3 * limit * math.sin(math.tau * clock / 2.4)
+                              + limit * plane_tilt(self, scene, ms, stage_action or "stay"))
     self._part_angle = angle if self._family in ("person", "swim", "wings", "boat") or self.taxis else 0.0
     wide, height = self._subject.size
     base_y = feet + dy
@@ -538,6 +566,8 @@ def _pose(
     # Leave room for a beak ring outside the silhouette on either perch side.
     side = max(margin + 18 if margin else 0, math.ceil(_SAFE * self.size[0]))
     across = _held(x + box[0], x + box[2], side, self.size[0] - side)
+    if self.taxis and getattr(self, "_gate", None) is not None:
+        across = 0  # it rolls out of the runway's picture and in on to the apron's
     down = 0
     if departing and setting is not None and away > 0:
         across = 0  # it is leaving the picture
@@ -546,6 +576,11 @@ def _pose(
         down = _held(y + box[1], y + box[3], edge, self.size[1] - edge)
         if self._on_ground and not perched:
             down = min(down, 0)  # feet stay on the ground line; only a low pose is raised
+    # A boat sailing the lake goes out of the picture's edge (and comes in at the other): it is
+    # not held back at the edge, which would park it there for the rest of the story.
+    sails = self._family == "boat" and way is not None and getattr(self, "_scene_count", 0) > 1
+    if sails:
+        across = 0
     # Where the walk has got to, before it is kept in the picture: the way home is measured
     # along it, and the home puts the subject in the picture itself.
     self._walked_centre = x + layer.width / 2
@@ -564,7 +599,7 @@ def _pose(
         if self._family == "boat":
             middle = x + (box[0] + box[2]) / 2
             hull = min((box[2] - box[0]) / 2, (right - left) / 2)
-            across_water = _held(middle - hull, middle + hull, left, right)
+            across_water = 0 if sails else _held(middle - hull, middle + hull, left, right)
             waterline = y + box[3] - .1 * (box[3] - box[1])
             correction = round(min(max(waterline, top), bottom) - waterline)
         else:
@@ -599,6 +634,12 @@ def _turned(self: LayerRenderer, scene: LayerScene, ms: float) -> bool:
     """
 
     setting = self._setting
+    if (
+        self._walking_bird and self._goes_home and setting is not None
+        and self._facing in ("left", "right")
+    ):
+        # The home stands behind it while it pecks about; it turns round to go in.
+        return (self._facing == "left") != setting.mirrored
     if (
         setting is None or self._family != "legs" or self._bird
         or self._facing not in ("left", "right") or scene.reveal or scene.invitation

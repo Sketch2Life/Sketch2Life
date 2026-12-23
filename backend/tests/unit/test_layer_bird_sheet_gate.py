@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 from PIL import Image
 
+from sketch2life.application.video_pipeline.ports import VideoPipelineError
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.scene import making
 
@@ -25,7 +26,10 @@ def _run(monkeypatch: pytest.MonkeyPatch, kind: str, living: float, board: float
         taken.append(accept("model", b"model"))
 
     preparation: Any = SimpleNamespace(_designer=SimpleNamespace(sheets=sheets))
-    making._sheet_subject(preparation, SubjectArt(model), [], kind)
+    try:
+        making._sheet_subject(preparation, SubjectArt(model), [], kind)
+    except VideoPipelineError:  # a refused model leaves no sheet: the run stops with its code
+        assert not taken[0]
     return taken[0]
 
 

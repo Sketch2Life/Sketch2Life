@@ -24,7 +24,7 @@ def _pet(things: list[SimpleNamespace], goal: str, *, said: str = "", name: str 
         traveller=SimpleNamespace(width=300, height=200), _walker_height=lambda: 200.0,
     )
     for own in ("_ball_prop", "_ball_walk", "_goal_stop", "_named_from", "_pickup_at",
-                "_visitor_scene"):  # its own methods, on this stand-in
+                "_visitor_scene", "_ahead"):  # its own methods, on this stand-in
         setattr(pet, own, partial(getattr(WalkStory, own), pet))
     return pet
 
@@ -37,10 +37,11 @@ def test_a_pet_told_to_go_to_a_prop_walks_the_ground_up_to_it():
     assert 100 + 200 < stop < 100 + 200 + 300  # by the prop's near edge, nose first
 
 
-def test_a_prop_behind_the_pet_gives_no_walk_to_it():
+def test_a_goal_prop_the_place_put_behind_the_pet_is_laid_ahead_of_it():
     pet = _pet([_prop("fallen_leaves", 1000)], "fallen_leaves")
     with reading_as("cat"):
-        assert WalkStory._goal_stop(pet) is None
+        start, stop = WalkStory._goal_stop(pet)
+    assert start > stop + 300  # the pile is moved to the pet's front, so it still walks to it
 
 
 def test_sound_tag_is_up_only_while_the_sound_is_told():

@@ -18,7 +18,7 @@ from sketch2life.infrastructure.story_video.layers.families.swimmer.body_wave im
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
-STAY_CALM: Final = .18  # a swimmer told to stay keeps this share of its bob and its tilt
+STAY_CALM: Final = .45  # a swimmer told to stay keeps this share of its bob and its tilt
 _DRIFT: Final = 40  # how far a swimmer in a place swims to and fro, in units
 
 

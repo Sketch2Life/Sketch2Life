@@ -34,6 +34,9 @@ SHARED: Final = "shared"
 _LOG: Final = logging.getLogger(__name__)
 _NAME: Final = re.compile(r"^[a-z0-9_]+$")
 _TRAIN: Final = ("train", "tàu hỏa", "tàu hoả", "tàu cao tốc", "tàu hơi nước")
+# The drawing recipes (FEAT-113) name a job ``police``; the story library keeps it as
+# ``police_officer``.
+_RECIPE_TO_FOLDER: Final = {"police": "police_officer"}
 _missing: set[tuple[str, str]] = set()
 _lock = threading.Lock()
 
@@ -50,6 +53,8 @@ def subject_folder(label: str | None, folder: Path = LIBRARY) -> str | None:
     if found is None:
         recipe = find_recipe([label])
         found = None if recipe is None else recipe.subject_id
+    if found is not None and not (folder / found).is_dir():
+        found = _RECIPE_TO_FOLDER.get(found, found)
     if found is None or found == SHARED or not _NAME.match(found):
         return None
     return found if (folder / found).is_dir() else None

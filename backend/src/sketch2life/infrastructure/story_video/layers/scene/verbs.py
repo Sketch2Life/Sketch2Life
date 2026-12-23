@@ -34,6 +34,8 @@ TRAVEL_VERBS: Final = {
     "đi mãi": "walk", "bước tới": "walk", "bước ra": "walk", "bước vào": "walk",
     "bước qua": "walk", "bước lên": "walk", "rảo bước": "walk", "tìm đến": "walk",
     "bước vòng": "walk", "bơi": "walk", "bay": "walk", "lăn bánh": "walk",
+    # whoever pedals is riding: the wheels go round from the first push on the pedal
+    "đạp bàn đạp": "walk", "đạp xe": "walk", "pedals": "walk",
     "chạy": "run", "phóng": "run", "đi nhanh": "run", "bơi nhanh": "run", "bay nhanh": "run",
     "bay lên": "-", "máy bay": "-", "bể bơi": "-", "hồ bơi": "-", "áo bơi": "-", "đồ bơi": "-",
     "strolls": "stroll", "wanders": "stroll", "crawls": "stroll", "glides": "stroll",

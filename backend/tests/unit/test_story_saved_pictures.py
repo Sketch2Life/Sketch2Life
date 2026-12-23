@@ -27,15 +27,6 @@ def _folder(root: Path) -> Path:
     return root
 
 
-def test_the_redraw_the_engine_accepts_is_taken_with_its_own_other_sides(tmp_path: Path) -> None:
-    designer = SavedDrawingDesigner(_folder(tmp_path))
-    assert designer.views(b"cut") == {}  # no redraw was taken for this cut yet
-    found = designer.design(b"cut", accept=lambda data: data.startswith(b"elephant"), living=True)
-    assert found == b"elephant-side"
-    assert designer.views(b"cut", living=True) == {"front": b"elephant-front"}
-    assert designer.design(b"other", accept=lambda data: False) is None
-
-
 def test_plates_are_read_by_name(tmp_path: Path) -> None:
     scenery = SavedRideScenery(_folder(tmp_path))
     assert scenery.places(("meadow", "pond")) == {"pond": b"pond"}
@@ -64,14 +55,6 @@ class Painter:
     def __init__(self, works: bool = True) -> None:
         self.works, self.asked = works, []
 
-    def design(self, cut_png, *, accept, living=False):
-        self.asked.append("side")
-        return b"painted-side" if self.works and accept(b"painted-side") else None
-
-    def views(self, cut_png, *, accept, living=False, only=None):
-        self.asked.append(tuple(only))
-        return {name: f"painted-{name}".encode() for name in only} if self.works else {}
-
     def plates(self, only=None):
         self.asked.append(tuple(only))
         return {name: b"painted" for name in only} if self.works else {}
@@ -84,35 +67,21 @@ def test_a_missing_picture_is_painted_saved_and_then_read_from_the_folder(
 ) -> None:
     caplog.set_level(logging.INFO)
     painter = Painter()
-    designer, scenery = SavedDrawingDesigner(tmp_path, painter), SavedRideScenery(tmp_path, painter)
-    assert designer.design(b"cut", living=True) == b"painted-side"
-    assert designer.views(b"cut", living=True)["rear"] == b"painted-rear"
+    scenery = SavedRideScenery(tmp_path, painter)
     assert scenery.places(("meadow", "pond")) == {"meadow": b"painted", "pond": b"painted"}
-    assert painter.asked == ["side", ("front", "three_quarter_front", "rear"), ("meadow", "pond")]
-    assert "source=gemini item=side" in caplog.text and "source=cache" not in caplog.text
+    assert painter.asked == [("meadow", "pond")]
+    assert "source=gemini item=pond" in caplog.text and "source=cache" not in caplog.text
 
     again = Painter()
-    designer, scenery = SavedDrawingDesigner(tmp_path, again), SavedRideScenery(tmp_path, again)
-    assert designer.design(b"cut") == b"painted-side"
-    assert len(designer.views(b"cut")) == 3 and len(scenery.places(("meadow", "pond"))) == 2
+    scenery = SavedRideScenery(tmp_path, again)
+    assert len(scenery.places(("meadow", "pond"))) == 2
     assert again.asked == [] and "source=cache item=pond" in caplog.text
-
-
-def test_only_what_the_folder_lacks_is_asked_for(tmp_path: Path) -> None:
-    painter = Painter()
-    root = _folder(tmp_path)
-    designer = SavedDrawingDesigner(root, painter)
-    designer.design(b"cut", accept=lambda data: data == b"elephant-side")
-    assert designer.views(b"cut")["front"] == b"elephant-front"
-    SavedRideScenery(root, painter).places(("pond", "meadow"))
-    assert painter.asked == [("three_quarter_front", "rear"), ("meadow",)]
 
 
 @pytest.mark.parametrize("painter", [None, Painter(works=False)], ids=["off", "failing"])
 def test_without_a_painter_the_engine_keeps_its_fallback(
     tmp_path: Path, painter: Painter | None,
 ) -> None:
-    assert SavedDrawingDesigner(tmp_path, painter).design(b"cut") is None
     assert SavedRideScenery(tmp_path, painter).places(("meadow",)) == {}
     assert SavedRideScenery(tmp_path, painter).plates() == {}
     assert list(tmp_path.rglob("*.png")) == []
@@ -141,7 +110,8 @@ def test_only_the_car_has_the_car_road_plates() -> None:
     for subject in ("elephant", "police_officer", "bicycle", "boat", "airplane", "cat", None):
         with reading_as(subject):
             assert LibraryScenery().plates() == {}, subject
-            assert LibraryScenery().places(("road",)) == {}, subject
+            if subject != "bicycle":  # it has a road picture of its own
+                assert LibraryScenery().places(("road",)) == {}, subject
 
 
 def _still_png() -> bytes:

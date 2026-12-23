@@ -30,6 +30,7 @@ from sketch2life.application.video_pipeline.call_sound import (
     LibraryCall,
     invitation_index,
     prepare_call,
+    sound_index,
 )
 from sketch2life.application.video_pipeline.caption_plan import (
     CLAUSE_GAP_MS,
@@ -84,6 +85,7 @@ from sketch2life.application.video_pipeline.timeline_planner import (
     VideoTimelineGeneratorPort,
     plan_timeline,
 )
+from sketch2life.application.video_pipeline.told_rooms import in_told_rooms
 from sketch2life.application.video_pipeline.video_plan import (
     ScenePlan,
     VideoPlan,
@@ -116,7 +118,7 @@ SENTENCE_PAUSE_MS = 60
 MAX_MOTION_SCENE_SECONDS = 12
 # The narration is slowed to about this many letters a second when the 30 s would otherwise hold
 # long silences; the pause between clauses it leaves room for.
-_PACE_LETTERS_PER_SECOND = 9.0
+_PACE_LETTERS_PER_SECOND = 10.0
 _PACE_BREATH_MS = 700
 FRAME_WAIT_SECONDS = 90  # a cold checking model is not worth more waiting than this
 # FEAT-094 phase 5 (FR-AI-06): a scene the check rejects is rendered again with a new seed at most
@@ -363,6 +365,9 @@ class VideoPipeline:
     ) -> PipelineResult:
         if text_free_check and not drawn_text_check:
             raise VideoPipelineError(G4_TEXT_FREE_MISMATCH)
+        if source.learning:
+            # Words that put the subject inside a room of the story show that room.
+            source = replace(source, learning=in_told_rooms(source.learning))
         def report(stage: str, scene: int | None, count: int) -> None:
             if progress is not None:
                 progress(stage, scene, count)
@@ -732,8 +737,14 @@ class VideoPipeline:
             for scene in plan.scenes for line in scene.lines for clause in voice_chunks(line.text)
         ]
         called_at = None
+        invited = True
         if source.call_sound:
             called_at = invitation_index([clause or "" for _, clause in eligible])
+            invited = called_at is not None
+            if called_at is None:
+                # The call is heard where the words tell of it, never over a line about
+                # something else.
+                called_at = sound_index([clause or "" for _, clause in eligible])
             if called_at is None:
                 # Prefer an outdoor scene. The opening can still be on the drawing paper.
                 called_at = next((i for i, (scene, clause) in enumerate(eligible) if scene > 1 and clause), None)
@@ -752,6 +763,8 @@ class VideoPipeline:
                     if number == called_at and source.call_sound:
                         try:
                             call = prepare_call(source.call_sound, chunk[0])
+                            if call is not None and not invited:
+                                call = replace(call, after_words=True)
                         except ValueError:
                             _LOG.warning("call_sound_skipped code=CALL_SOUND_UNREADABLE")
                     chunks.append(chunk)
@@ -817,7 +830,7 @@ class VideoPipeline:
         letters = sum(char.isalnum() for line in lines for char in line.line.text)
         # Leave a breath between clauses and keep the resulting pace conversational. A voice that
         # is left short spreads the rest of the 30 s as silences over 1.2 s: a slower, still
-        # conversational pace (about 9 letters a second) keeps every pause near a breath.
+        # conversational pace (about 10 letters a second) keeps every pause near a breath.
         wanted = min(
             MIN_TOTAL_SECONDS * 1000 - _PACE_BREATH_MS * (len(chunks) + 1),
             letters * 1000 / _PACE_LETTERS_PER_SECOND,

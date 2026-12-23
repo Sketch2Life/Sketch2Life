@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
+from sketch2life.application.video_pipeline.ports import VideoPipelineError
 from sketch2life.infrastructure.gemini import board, designer
 from sketch2life.infrastructure.gemini.designer import (
     SHEET_SHAPES,
@@ -207,13 +208,15 @@ def test_the_locomotive_comes_from_the_sheet_not_from_the_childs_strokes() -> No
     assert abs(int(black[-1]) + 1 - bottom) <= 2  # the lowest wheel ink is the picture's foot
 
 
-def test_without_sheets_the_old_path_is_kept_and_the_gap_reported(
+def test_without_sheets_the_run_stops_with_a_clear_code_and_the_gap_is_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     preparation = SimpleNamespace(_designer=SimpleNamespace(sheets=lambda *a, **k: {}))
-    with caplog.at_level(logging.WARNING):
-        assert _sheet_train(preparation, _art(_toy_art()), []) is None  # type: ignore[arg-type]
-    assert "train_sheet_missing" in caplog.text
+    with caplog.at_level(logging.WARNING), pytest.raises(
+        VideoPipelineError, match="VIDEO_DRAWING_SHEET_UNAVAILABLE",
+    ):
+        _sheet_train(preparation, _art(_toy_art()), [])  # type: ignore[arg-type]
+    assert "layers_sheet_unavailable kind=train" in caplog.text
     assert making._sheet_train is _sheet_train
 
 

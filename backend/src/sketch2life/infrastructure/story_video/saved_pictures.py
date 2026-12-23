@@ -10,6 +10,7 @@ logged as ``cache`` or ``gemini``. Local/test only.
 from __future__ import annotations
 
 import hashlib
+import inspect
 import logging
 from collections.abc import Callable, Collection
 from pathlib import Path
@@ -22,12 +23,15 @@ from sketch2life.infrastructure.story_video.layers.core.picture_library import (
 )
 
 _LOG: Final = logging.getLogger(__name__)
-_VIEWS: Final = ("front", "three_quarter_front", "rear")
 _SHEETS: Final = (
     "turnaround", "states", "motion", "drink", "swim", "flap", "rock", "bank", "gear", "smoke",
+    "bend", "poses",
 )
 _PLATES: Final = "plates"
 _ROAD: Final = ("road", "bridge", "house", "sunset", "road_to_sun", "tree", "cloud", "obstacle")
+
+
+_VIEWS: Final = ("front", "three_quarter_front", "rear")  # of a redrawn road vehicle
 
 
 def _read(path: Path) -> bytes | None:
@@ -69,8 +73,9 @@ class SavedDrawingDesigner:
 
     def design(
         self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
-        living: bool = False,
     ) -> bytes | None:
+        """The clean redraw of a road vehicle: the saved one, else painted once and saved."""
+
         key = hashlib.sha256(cut_png).hexdigest()[:32]
         own = self._folder / key
         for subject in self._subjects(own):
@@ -81,13 +86,38 @@ class SavedDrawingDesigner:
                 return found
         if self._painter is None:
             return None
-        painted: bytes | None = self._painter.design(cut_png, accept=accept, living=living)
+        painted: bytes | None = self._painter.design(cut_png, accept=accept)
         if painted is None:
             return None
         _save(own / "side.png", painted)
         self._chosen[key] = own
         _source("gemini", "side")
         return painted
+
+    def views(
+        self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
+    ) -> dict[str, bytes]:
+        """The other sides of the vehicle ``design`` gave, from the same saved folder."""
+
+        subject = self._chosen.get(hashlib.sha256(cut_png).hexdigest()[:32])
+        if subject is None:
+            return {}
+        views: dict[str, bytes] = {}
+        missing: list[str] = []
+        for name in _VIEWS:
+            found = _read(subject / f"{name}.png")
+            if found is None:
+                missing.append(name)
+            elif accept(found):
+                views[name] = found
+                _source("cache", name)
+        if missing and self._painter is not None:
+            painted = self._painter.views(cut_png, accept=accept, only=missing)
+            for name, data in painted.items():
+                _save(subject / f"{name}.png", data)
+                views[name] = data
+                _source("gemini", name)
+        return views
 
     def wagon(
         self, cut_png: bytes, *, kind: str, accept: Callable[[bytes], bool],
@@ -113,10 +143,12 @@ class SavedDrawingDesigner:
         self, cut_png: bytes, *, kind: str,
         accept: Callable[[str, bytes], bool] = lambda name, found: True,
         skip: frozenset[str] = frozenset(),
+        bends: bool = False,
     ) -> dict[str, bytes]:
         """The saved character sheet (``model.png`` and the sheets drawn from it) that the
         engine accepts for a cut, else a new one from ``painter``; never the sheets in
-        ``skip``."""
+        ``skip``. The ``bend`` sheet (three poses of bending down) is read, and asked of a
+        painter that can draw it, only for a story that ``bends``."""
 
         key = hashlib.sha256(cut_png).hexdigest()[:32]
         own = self._folder / key
@@ -126,7 +158,7 @@ class SavedDrawingDesigner:
                 continue
             found = {"model": model}
             for name in _SHEETS:
-                if name in skip:
+                if name in skip or (name == "bend" and not bends):
                     continue
                 picture = _read(subject / f"{name}.png")
                 if picture is not None and accept(name, picture):
@@ -138,8 +170,10 @@ class SavedDrawingDesigner:
         ask = getattr(self._painter, "sheets", None)
         if ask is None:
             return {}
-        painted: dict[str, bytes] = (ask(cut_png, kind=kind, accept=accept, skip=skip) if skip
-                                     else ask(cut_png, kind=kind, accept=accept))
+        wanted: dict[str, Any] = {"skip": skip} if skip else {}
+        if bends and "bends" in inspect.signature(ask).parameters:
+            wanted["bends"] = True
+        painted: dict[str, bytes] = ask(cut_png, kind=kind, accept=accept, **wanted)
         self._chosen[key] = own
         for name, data in painted.items():
             _save(own / f"{name}.png", data)
@@ -179,30 +213,6 @@ class SavedDrawingDesigner:
             _save(kept / "walk.png", painted)
             _source("gemini", "walk")
         return painted
-
-    def views(
-        self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
-        living: bool = False,
-    ) -> dict[str, bytes]:
-        subject = self._chosen.get(hashlib.sha256(cut_png).hexdigest()[:32])
-        if subject is None:
-            return {}
-        views: dict[str, bytes] = {}
-        missing: list[str] = []
-        for name in _VIEWS:
-            found = _read(subject / f"{name}.png")
-            if found is None:
-                missing.append(name)
-            elif accept(found):
-                views[name] = found
-                _source("cache", name)
-        if missing and self._painter is not None:
-            painted = self._painter.views(cut_png, accept=accept, living=living, only=missing)
-            for name, data in painted.items():
-                _save(subject / f"{name}.png", data)
-                views[name] = data
-                _source("gemini", name)
-        return views
 
 
 class SavedRideScenery:

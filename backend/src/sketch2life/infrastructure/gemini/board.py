@@ -26,21 +26,39 @@ BANDS_ALL: Final = ("model", "turnaround", "states")
 BANDS_LIVING: Final = ("turnaround", "states")
 BOARD_ALL_ASPECT: Final = "1:1"
 _MADE_FIGURES: Final = {"model": 1, "turnaround": 5, "states": 4}  # figures in each band
+# A fifth band, asked only of a person whose story has it bend down: the three poses of bending,
+# drawn as whole figures, where code could only tip the whole body over from the hip.
+BEND_WORDS: Final = (
+    "three figures in one row, in true side view facing left, left to right: standing "
+    "upright, arms down; half bent, knees bent, hips back, the near hand reaching down; "
+    "crouched low, knees fully bent, the hand near the ground. Both shoes stay flat on the "
+    "ground in all three. The three are drawn at the same scale as the walk frames: a bent "
+    "figure is lower, never smaller."
+)
+_BAND_LEAST: Final = 0.45  # of the usual band's height: a shorter one is a piece of a band
 
 
-def board_words(states: str, walk: str) -> str:
-    """The fixed words of the board for a kind whose states and walk words are given."""
+def board_words(states: str, walk: str, bend: str = "") -> str:
+    """The fixed words of the board for a kind whose states and walk words are given. With
+    ``bend`` (``BEND_WORDS``) the same page holds a fifth band: no other call is made for it."""
 
+    if bend:
+        return _board_text("five", states, walk + " Band 5: " + bend)
+    return _board_text("four", states, walk)
+
+
+def _board_text(bands: str, states: str, walk: str) -> str:
     return (
         "The picture is a character from a child's drawing. Draw its character board on one "
-        "page as exactly four horizontal bands, one under the other, with a wide empty white "
+        "page as exactly " + bands + " horizontal bands, one under the other, with a wide "
+        "empty white "
         "space between bands. Band 1: its turnaround, five figures in one row, left to right: "
         "straight from the front; three-quarter front; true side view facing left; three-quarter "
         "rear; straight from behind. Band 2: three figures in one row, left to right: "
         + states + " Band 3: the first four frames of its walk cycle in one row, in true side "
         "view facing left. Band 4: the last four frames of the walk cycle in one row. Walk "
         "frames in order: contact, down, passing, up, then contact with the other leg, down, "
-        "passing, up. Only the legs change place. " + walk + " Inside a band every figure is "
+        "passing, up. " + walk + " Inside a band every figure is "
         "centred in an equal cell, all drawn at the same size, feet on the same level, never "
         "touching each other. Every figure keeps the child's own drawing: the same rough "
         "wax-crayon scribbles with white gaps, wobbly outlines, proportions, leg and foot "
@@ -552,36 +570,46 @@ def _side_view(turnaround: Image.Image) -> bytes:
     return out.getvalue()
 
 
-def split(board_png: bytes) -> dict[str, bytes] | None:
+def split(board_png: bytes, *, bend: bool = False) -> dict[str, bytes] | None:
     """The ``turnaround``, ``states`` and ``motion`` sheets cut from ``board_png``, or ``None``
-    when the picture does not hold exactly the four bands."""
+    when the picture does not hold exactly the four bands. With ``bend`` the board was asked
+    for a fifth band: it is cut as the ``bend`` sheet when it is there, and a board of four
+    bands is still a whole board (the bending is then done by code)."""
 
     picture = Image.open(io.BytesIO(board_png))
     picture.load()
     pixels = np.asarray(picture.convert("RGBA"))
+    if bend:
+        five = _bands(pixels, len(BANDS) + 1)
+        tall = sorted(bottom - top for top, bottom in five)
+        if len(five) == len(BANDS) + 1 and tall[0] >= _BAND_LEAST * tall[len(tall) // 2]:
+            sheets = split_bands(picture, five[: len(BANDS)])
+            sheets["bend"] = _band_png(picture, five[-1])
+            return sheets
     bands = _bands(pixels, len(BANDS))
     if len(bands) != len(BANDS):
         return None
     return split_bands(picture, bands)
 
 
+def _band_png(picture: Image.Image, band: tuple[int, int]) -> bytes:
+    pad = round(_PAD * picture.height)
+    crop = picture.convert("RGB").crop(
+        (0, max(0, band[0] - pad), picture.width, min(picture.height, band[1] + pad)))
+    out = io.BytesIO()
+    crop.save(out, format="PNG")
+    return out.getvalue()
+
+
 def split_bands(picture: Image.Image, bands: list[tuple[int, int]]) -> dict[str, bytes]:
     """Cut four bands into the turnaround, states and motion sheets."""
 
-    pad = round(_PAD * picture.height)
     cuts = {
         "turnaround": bands[0],
         "states": bands[1],
         "motion": (bands[2][0], bands[3][1]),  # both rows, as the 2 x 4 grid they were
     }
-    sheets: dict[str, bytes] = {}
-    for name, (top, bottom) in cuts.items():
-        crop = picture.convert("RGB").crop(
-            (0, max(0, top - pad), picture.width, min(picture.height, bottom + pad)))
-        out = io.BytesIO()
-        crop.save(out, format="PNG")
-        sheets[name] = out.getvalue()
-    return sheets
+    return {name: _band_png(picture, band) for name, band in cuts.items()}
 
 
 _TRACED: Final = 0.52  # a figure this alike to the child's cut, pixel for pixel, is a trace

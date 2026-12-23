@@ -6,6 +6,7 @@ import array
 import io
 import math
 import wave
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +15,7 @@ from sketch2life.application.video_pipeline.call_sound import (
     LONGEST_CALL_MS,
     invitation_index,
     prepare_call,
+    sound_index,
 )
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.infrastructure.story_video.layers.scene.engine import _heard_things
@@ -44,6 +46,15 @@ def test_the_call_uses_the_last_invitation_to_listen() -> None:
     assert invitation_index(["Vàng đi về."]) is None
 
 
+def test_the_call_goes_with_the_words_that_tell_of_the_sound() -> None:
+    clauses = ["Bạn nhìn xem, đây là chú gà Cồ.", "", "Cồ gáy vang ò ó o!", "Cồ lại gáy ò ó o."]
+
+    assert sound_index(clauses) == 2
+    assert sound_index(["Kính coong, kính coong!"]) == 0
+    assert sound_index(["Tu tu! Tàu chạy rồi."]) == 0
+    assert sound_index(["Bạn nhìn xem.", "Xe chạy trên đường."]) is None
+
+
 def test_the_call_keeps_its_bursts_on_its_own_track() -> None:
     voice = _tone([(100, 1_100)], 1_400, 24_000)
     bark = _tone([(0, 250), (450, 700)], 900, 44_100, channels=2)
@@ -59,7 +70,9 @@ def test_the_call_keeps_its_bursts_on_its_own_track() -> None:
     first, second = effect.bursts_ms
     assert first[0] == pytest.approx(0, abs=20)
     assert second[0] == pytest.approx(450, abs=20)
-    assert effect.offset_ms(1_000) < 1_000
+    assert effect.offset_ms(1_000) < 1_000  # under an invitation to listen
+    later = replace(effect, after_words=True)
+    assert 1_000 <= later.offset_ms(1_000) < 1_300  # else in the pause after the words
 
 
 def test_an_unreadable_sound_is_refused() -> None:

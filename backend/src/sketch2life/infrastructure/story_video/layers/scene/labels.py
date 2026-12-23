@@ -5,6 +5,7 @@ lines, number rows and text masking.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Final
 
@@ -33,6 +34,7 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     Rect,
     _landmark,
 )
+from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rigging import above_hull_point
 from sketch2life.infrastructure.story_video.layers.scene import label_crayon
 from sketch2life.infrastructure.story_video.typography import (
@@ -60,6 +62,24 @@ _WORN_ON: Final = {"đồng phục": "body", "áo": "body", "áo khoác": "body"
 _WORN_JOINT: Final = {"body": "chest", "leg": "knee_near"}  # the fixed joint of that part
 _WORN_SPOT: Final = {"body": (0.5, 0.45), "leg": (0.5, 0.78)}  # shares of a standing figure's box
 _KEPT_COVER: Final = 0.02  # the most of a kept word's spot the drawing may come to cover
+
+
+def told_until(
+    word: str, start_ms: float, heard: Sequence[tuple[str, float, float]],
+) -> float:
+    """When the sentence that says ``word`` ends, of the lines ``heard`` (each with its start and
+    end): a word named in it does not stay over what the next sentence shows. Endless when no
+    line says it at ``start_ms`` or after."""
+
+    for text, start, end in heard:
+        if end <= start_ms or word not in text.lower():
+            continue
+        at = text.lower().index(word)
+        stop = re.search(r"[.!?]", text[at:])
+        if stop is None or not text.strip():
+            return end
+        return start + (end - start) * (at + stop.end()) / len(text.rstrip())
+    return math.inf
 
 
 def _count_label(part: str, count: int) -> str:
@@ -371,18 +391,27 @@ def _label_landmark(
 # Where a word with nothing cut out for it points, as a share of the subject's box (facing left).
 LESSON_WORD_SPOTS = {
     "tai": (0.18, 0.05), "mũi": (0.07, 0.33), "bánh": (0.2, 0.85),
-    "mũ": (0.5, 0.06), "ống nghe": (0.5, 0.45), "đồng phục": (0.5, 0.5), "áo": (0.5, 0.45), "sách": (0.3, 0.6),
+    "mũ": (0.5, 0.06), "ống nghe": (0.5, 0.45), "đồng phục": (0.5, 0.5), "áo": (0.5, 0.45),
+    # A book is held out ahead of the body, at the hand: outside the box of who holds it.
+    "sách": (-0.06, 0.44),
     # The wagons are drawn behind the engine, outside the drawing's own box.
-    "toa": (1.2, 0.7),
+    "toa": (1.51, 0.7),  # the second one: clear of what stands behind the first
 }
 
 
+# What a hand holds out is beside the body whichever way the figure is said to face: its word
+# must not be moved to the middle of the figure, where the head and the chest are.
+_HELD_OUT: Final = frozenset({"sách"})
 _BIG_EAR_SPOT: Final = (0.36, 0.21)  # an elephant's ear, as shares of its box (facing left)
 
 
 def _word_spot(self: LayerRenderer, text: str) -> tuple[float, float]:
     if text == "tai" and self.big_ears:
         return _BIG_EAR_SPOT
+    if text == "mũi":
+        nose = rig_motion.nose_spot(self)
+        if nose is not None:
+            return nose
     return LESSON_WORD_SPOTS.get(text, (0.5, 0.0))
 
 
@@ -400,7 +429,7 @@ def _part_pill(
     # A moving tail must not pull an estimated landmark on the head along with it.
     front = self._facing in ("left", "right")
     across, down = _word_spot(self, text)
-    if not front:
+    if not front and text not in _HELD_OUT:
         across = 0.5
     elif self._facing == "right":
         across = 1 - across
@@ -448,6 +477,9 @@ def _part_pill(
     w, h = box[2] - box[0] + 2 * pad, box[3] - box[1] + 2 * pad
 
     above = self._inside_picture((x - w / 2, top - h - pad, x + w / 2, top - pad))
+    if text == "toa":  # low behind the engine: its word stands right over it
+        low = y - 0.22 * tall
+        above = self._inside_picture((x - w / 2, low - h, x + w / 2, low))
     free, spot = above, 0
     ground_part = concept_of_part(text) in _GROUND_PARTS
     if ground_part:

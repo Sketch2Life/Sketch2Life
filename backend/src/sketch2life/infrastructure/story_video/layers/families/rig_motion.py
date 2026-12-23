@@ -88,6 +88,15 @@ def _cached(owner: Any, picture: Image.Image, make: Any) -> Any:
 PROFESSIONS: Final = ("chef", "teacher", "doctor", "police_officer", "firefighter")
 
 
+def cleaned_step(picture: Image.Image) -> Image.Image:
+    """A drawn step of a person as it is shown: its white coat whole, no paper in its hair."""
+
+    whole = auto_person.coated(picture)
+    mended: Image.Image = (auto_person.cleaned(whole) if auto_person.black_haired(whole)
+                           else auto_person.detached(auto_person.filled(whole)))
+    return mended
+
+
 def cleaned_person(picture: Image.Image) -> Image.Image:
     """A profession's drawing without the white paper in its hair and the copy of its tool drawn
     apart from it, wherever it is shown (standing, walking in, walking out), not only when posed."""
@@ -137,10 +146,25 @@ def _driver(renderer: LayerRenderer) -> Any:
             _LOG.warning("rig_driver pet: no skeleton found on the silhouette, old motion")
         # The human professions: the same, a person's skeleton read off the silhouette.
         if _is_profession(rig):
-            # A firefighter runs to the fire; the others walk: the mocap clip the gait follows.
-            gait = "run" if current_subject() == "firefighter" or (
-                rig and rig.get("subject") == "firefighter") else "walk"
-            person = auto_person.build(picture, gait, getattr(renderer, "_facing", None))
+            # Every profession walks, a firefighter too: the run clip pinched the trouser column
+            # and gave a small stride. The mocap clip the gait follows.
+            gait = "walk"
+            # A firefighter's water is shot well ahead of the hand: the picture has room for it.
+            spraying = current_subject() == "firefighter"
+            room = auto_person.SPRAY_ROOM if spraying else auto_person.ROOM
+            person = auto_person.build(picture, gait, getattr(renderer, "_facing", None), room)
+            drawn = getattr(renderer, "bend_figures", ())
+            if person is not None and drawn and not person.bends_with(drawn):
+                _LOG.warning("rig_driver profession: bend poses not usable, it leans instead")
+            walk_sheet = getattr(renderer, "walk_steps", None)
+            if person is not None and walk_sheet is not None:
+                person.walks_with(walk_sheet)
+                _LOG.info("rig_driver profession: walks by its drawn sheet step=%.2f",
+                          walk_sheet.step)
+            arms = getattr(renderer, "arm_poses", ())
+            if person is not None and arms:
+                person.gestures_with(arms)
+                _LOG.info("rig_driver profession: gestures by its drawn arm poses")
             if person is not None:
                 _LOG.info("rig_driver class=auto_person subject=%s posed=True bvh_gait=%s "
                           "greeting=wave_hello", current_subject(), gait)
@@ -227,11 +251,11 @@ def chimney(renderer: LayerRenderer) -> tuple[float, float] | None:
     return driver.chimney() if isinstance(driver, rig_vehicle.VehicleRig) else None
 
 
-# A pedalled vehicle shows no rider for now: the child drew none, and the stick rider of
-# ``rider.py`` still ghosts over the paper drawing, is oversized and stays seated when the bike
-# stops. Turn it on only once it shows only with the bike in the scene, at about 75% size, and
-# is hidden when the bike stops.
-RIDER_SHOWN: Final = False
+# A pedalled vehicle carries the stick rider of ``rider.py`` (hands on the bar, legs on the
+# turning pedals): the sheet's model is what the rig is placed on, so the rider no longer
+# ghosts over a paper drawing, and it is drawn on the posed layer, so it is there only while
+# the bike is in the scene.
+RIDER_SHOWN: Final = True
 
 
 def rider_room(subject: str | None, picture: Image.Image | None = None) -> float:
@@ -292,11 +316,21 @@ def with_rider(
         held = (driver, rider.seat(driver))
         renderer.__dict__["_rider"] = held
     seated = held[1]
+    driver.planted = float(renderer.__dict__.get("_planted", 0.0))
     posed = driver.skin.picture.size
     margin = 2 * driver.skin.margin
     if seated is None or layer.size != (posed[0] + margin, posed[1] + margin):
         return layer, x, y
     return seated.on(layer, x, y)
+
+
+def rider_on(renderer: LayerRenderer) -> bool:
+    """Is the scene's subject a vehicle posed by its fixed joints that is pedalled (a saddle, a
+    handlebar and a pedal among them)?"""
+
+    driver = _driver(renderer)
+    return isinstance(driver, rig_vehicle.VehicleRig) and all(
+        driver.at.get(name) is not None for name in rider.JOINTS)
 
 
 def consist_of(renderer: LayerRenderer) -> wagons.Consist | None:
@@ -326,7 +360,7 @@ def draw_consist(
         return False
     held = renderer.__dict__.get("_consist")
     if held is None or held[0] is not driver:
-        # As long as the library wagons were: a ninth of the picture at most.
+        # As long as the library wagons were: a small share of the picture at most.
         held = (driver, wagons.build(driver, renderer._subject, "train",
                                      longest=renderer.size[0] / wagons.IN_PICTURE,
                                      room=renderer.size[0]))
@@ -338,6 +372,21 @@ def draw_consist(
     turn = -driver.sign * distance / (consist.small or consist.radius)
     consist.draw(picture, corner, faces_left, turn, lift)
     return True
+
+
+def nose_spot(renderer: LayerRenderer) -> tuple[float, float] | None:
+    """Where the nose of a dog or a cat posed by its fixed joints is now, as shares of its box
+    when it faces left, or ``None`` for any other subject."""
+
+    driver = _driver(renderer)
+    return driver.nose_spot if isinstance(driver, auto_pet.AutoPetRig) else None
+
+
+def person_driver(renderer: LayerRenderer) -> auto_person.AutoPersonRig | None:
+    """The skeleton that poses the scene's person, or ``None`` when no person is posed by one."""
+
+    driver = _driver(renderer)
+    return driver if isinstance(driver, auto_person.AutoPersonRig) else None
 
 
 def posed(
@@ -358,6 +407,17 @@ def posed(
     if isinstance(driver, rig_aircraft.AircraftRig):
         aircraft: Image.Image = driver.frame(clock, dx, calm=calm, ground=ground)
         return aircraft
+    if isinstance(driver, auto_person.AutoPersonRig):
+        # The fire its hose is turned on, as the scene shows it now (``None``: no fire seen).
+        aim = getattr(renderer, "_spray_to", None)
+        shown = getattr(renderer, "_pose_scale", 1.0)
+        if aim is not None and 0 < shown < 1:
+            # It is shown smaller than it is posed: the way to the fire is as much longer.
+            aim = (aim[0] / shown, aim[1] / shown)
+        driver.spray_to = aim
+        driver.going = getattr(renderer, "_striding_now", 0.0)
+        driver.shown = shown if 0 < shown <= 1 else 1.0
+        driver.water_off = bool(getattr(renderer, "_fire_out", False))
     posed_now: Image.Image = driver.frame(clock, dx, calm=calm)
     return posed_now
 
@@ -395,7 +455,11 @@ def walker_pose(
         # a person on the move shows what the words tell now (a book carried), not what the last
         # standing frame left behind
         driver.told = dict(getattr(mover.renderer, "_gestures_now", None) or {})
+    if isinstance(driver, auto_person.AutoPersonRig):
+        driver.patient_at = getattr(mover, "patient_at", None)
+        driver.going = getattr(mover, "going", 0.0)
     layer = driver.frame(seconds, distance)
+    mover.nose_spot = driver.nose_spot if isinstance(driver, auto_pet.AutoPetRig) else None
     bounds = stand.getchannel("A").getbbox()
     sole = (stand.height if bounds is None else bounds[3]) + driver.skin.margin
     return layer, float(sole)

@@ -24,14 +24,14 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.rig_vehicle 
     turning_marks,
 )
 
-COUNT: Final = 4  # at least this many wagons; one more when the picture has room
+COUNT: Final = 3  # at least this many wagons; one more when the picture has room
 MOST: Final = 5
 ROOM: Final = 0.9  # the whole train is at most this share of its picture wide
 _WHEEL_OF: Final = 0.28  # a wagon wheel's radius, of the wagon's length at most
-_WIDE: Final = 0.42  # a wagon's length, of the engine's
+_WIDE: Final = 0.5  # a wagon's length, of the engine's
 _SQUAT: Final = 0.8  # a wagon is at most this tall, of its length
-IN_PICTURE: Final = 9  # a wagon is at most this share (1/n) of its picture's width
-_TALL: Final = 0.5  # a wagon's body height, of the engine's height above its wheel line
+IN_PICTURE: Final = 7.5  # a wagon is at most this share (1/n) of its picture's width
+_TALL: Final = 0.6  # a wagon's body height, of the engine's height above its wheel line
 _TUCK: Final = 0.8  # how far the wheels reach up into the body, of their radius
 _GAP: Final = 0.45  # between two cars, of a wheel's radius
 _ACCENT: Final = 120.0  # RGB distance from the outline colour of a second colour

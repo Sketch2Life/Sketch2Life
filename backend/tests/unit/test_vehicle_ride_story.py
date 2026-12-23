@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import numpy as np
 from PIL import Image, ImageDraw
 
-from sketch2life.infrastructure.story_video.layers.core.ride_world import ROAD_BOTTOM, _road_rows
+from sketch2life.infrastructure.story_video.layers.core.ride_world import (
+    ROAD_BOTTOM,
+    ROAD_TOP,
+    RideWorld,
+    _bared,
+    _painted_bridge,
+    _road_rows,
+)
 from sketch2life.infrastructure.story_video.layers.families.vehicle.mover import VehicleMover
 from sketch2life.infrastructure.story_video.layers.families.vehicle.redraw import (
     design_mask,
@@ -102,3 +110,38 @@ def test_tyres_standing_apart_in_white_arches_are_still_the_wheels() -> None:
     assert wheels is not None and len(wheels) == 2
     first, second = (wheel.mask.getbbox() for wheel in wheels)
     assert first[0] < 250 < second[0]
+
+
+def _bridge() -> Image.Image:
+    """A road over water with a brown rail on each side, and a brown bank behind the far one."""
+
+    plate = Image.new("RGB", (1280, 720), (100, 180, 90))
+    draw = ImageDraw.Draw(plate)
+    draw.rectangle((0, 440, 1279, 550), fill=(110, 110, 112))
+    draw.rectangle((400, 551, 880, 719), fill=(60, 120, 220))
+    for top, foot in ((408, 440), (500, 542)):
+        draw.rectangle((400, top, 880, top + 6), fill=(130, 80, 40))
+        for left in range(400, 880, 60):
+            draw.rectangle((left, top, left + 8, foot), fill=(130, 80, 40))
+    draw.rectangle((430, 415, 440, 428), fill=(130, 80, 40))  # the bank
+    return plate
+
+
+def test_no_rail_of_the_painted_bridge_lies_on_the_road() -> None:
+    built = _painted_bridge(_bridge())
+    assert built is not None
+    alpha = built[0][..., 3]
+    left = 1280 // 2 - 415
+    assert not alpha[ROAD_TOP:ROAD_BOTTOM].any()  # the road is the world's own, with no rail on it
+    assert alpha[ROAD_TOP - 15, 520 + 4 - left] > 0  # the far rail still has its posts
+    assert not alpha[ROAD_TOP - 20 : ROAD_TOP - 13, 435 - left].any()  # and no bank between them
+
+    road = np.full((40, 90, 3), 100, np.uint8)
+    road[30:, 40:46] = (60, 140, 60)  # a tuft of the verge
+    _bared(road)
+    assert (road == 100).all()
+
+    world = RideWorld({"road": _road(), "bridge": _bridge()}, 4000, 2000)
+    frame = Image.new("RGBA", (1280, 720), "white")
+    world.over(frame, 2000)
+    assert frame.getextrema()[:3] == ((255, 255),) * 3  # nothing goes over the wheels

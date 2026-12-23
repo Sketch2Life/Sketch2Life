@@ -18,10 +18,11 @@ from __future__ import annotations
 import hashlib
 import io
 import logging
+import re
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 
 from PIL import Image, ImageChops, ImageDraw
@@ -92,6 +93,54 @@ class ScenePictures:
 
 
 _PictureKey = tuple[str, str, str, str]
+
+# What the words of a scene put into it though its script lists no such thing: (the library's
+# prop, the places it belongs in, the words). A cook picks vegetables into a basket and stirs
+# the soup in a pot on its stove.
+_TOLD_THINGS: Final = (
+    ("basket", frozenset({"village_market", "kitchen"}),
+     re.compile(r"(?<!\w)(giỏ|rổ)(?!\w)", re.IGNORECASE)),
+    ("cooking_pot", frozenset({"kitchen"}), re.compile(r"(?<!\w)khuấy(?!\w)", re.IGNORECASE)),
+)
+
+
+def told_things(
+    scenes: Sequence[ScenePictures], said: Sequence[str], library: PictureLibrary | None,
+) -> list[ScenePictures]:
+    """The scenes with the things their words tell of and their script left out, as far as the
+    library has a picture of them (one it lacks is reported missing, never drawn in code)."""
+
+    told = list(scenes)
+    if library is None:
+        return told
+    for index, (scene, words) in enumerate(zip(scenes, said, strict=False)):
+        for code, places, spoken in _TOLD_THINGS:
+            if (scene.place not in places or not spoken.search(words)
+                    or any(prop.name == code for prop in scene.props)):
+                continue
+            picture = library.prop(code)
+            if picture is None:
+                library.note_missing(f"prop.{code}")
+                continue
+            told[index] = scene = replace(
+                scene, props=(*scene.props, PaintedProp(code, "middle", "small", picture)))
+    return told
+
+
+def burning_before(scenes: list[ScenePictures]) -> list[ScenePictures]:
+    """A fire does not start with the words that put it out: it already burns in the scenes just
+    before, as long as they show the same place (the firefighter comes to a fire that is there).
+    Those scenes get the same picture of the fire; nothing else of theirs changes."""
+
+    told = list(scenes)
+    for index in range(len(told) - 1, 0, -1):
+        fire = next((prop for prop in told[index].props if "fire" in prop.name), None)
+        before = told[index - 1]
+        if (fire is None or not told[index].place or before.place != told[index].place
+                or any("fire" in prop.name for prop in before.props)):
+            continue
+        told[index - 1] = replace(before, props=(*before.props, fire))
+    return told
 
 
 @dataclass(frozen=True, slots=True)
@@ -326,7 +375,7 @@ class PictureStudio:
             )
             self._log(scene)
             scenes.append(scene)
-        return scenes
+        return burning_before(scenes)
 
     @staticmethod
     def _keep(library: PictureLibrary, stem: str, picture: Image.Image) -> None:
@@ -365,7 +414,7 @@ class PictureStudio:
             )
             self._log(scene)
             scenes.append(scene)
-        return scenes
+        return burning_before(scenes)
 
     def _pictures(self, wanted: list[_Wanted]) -> dict[_PictureKey, Image.Image | None]:
         mine: dict[_PictureKey, _Wanted] = {}

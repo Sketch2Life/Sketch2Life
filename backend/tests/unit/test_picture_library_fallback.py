@@ -214,9 +214,14 @@ def test_studio_without_painter_uses_the_library(library: PictureLibrary) -> Non
     assert [prop.picture.size for prop in scene.props] == [(20, 10)]
 
 
-def test_missing_light_has_no_library_background(library: PictureLibrary) -> None:
+def test_missing_light_takes_the_day_plate_to_be_lit_later(library: PictureLibrary) -> None:
+    # ``painted._plate``: a place kept only by day stands in for its night, and the engine
+    # grades it; a place the library does not hold at all has no background.
     studio = PictureStudio(None, _Checker(), library=library)
-    assert studio.scene("d", _direction("yard"), "night").background is None
+    night = studio.scene("d", _direction("yard"), "night")
+    assert night.background is not None and night.background.getpixel((0, 0)) == KEPT
+    assert night.background_source == "library"
+    assert studio.scene("d", _direction("kitchen"), "night").background is None
 
 
 def test_library_background_comes_before_a_nearby_scene(tmp_path: Path) -> None:

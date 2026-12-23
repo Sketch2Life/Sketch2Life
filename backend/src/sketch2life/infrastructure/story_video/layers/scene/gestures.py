@@ -69,10 +69,13 @@ TRUNK_GESTURE_WORDS: Final = {
 # stands: stirs, reaches down to pick, holds a thing up, writes, listens with a tube, greets, sings.
 PERSON_GESTURE_WORDS: Final = {
     "khuấy": "stir", "đảo": "stir", "quấy": "stir",
-    "hái": "pick", "nhặt": "pick", "cắm": "pick", "chọn": "pick", "bỏ vào": "pick",
+    "hái": "pick", "nhặt": "pick", "cắm": "put", "chọn": "pick", "bỏ vào": "pick",
     "giơ lên": "hold", "giơ cao": "hold", "nâng": "hold", "cầm lên": "hold", "nhấc": "hold",
     "viết": "write", "ghi chép": "write",
     "nghe tim": "listen", "ống nghe": "listen", "nghe nhịp": "listen",
+    # What a doctor says while the tube is on the patient: the arm is out to whoever is examined.
+    "tim bạn đập": "examine", "hít thật sâu": "examine", "thở thật sâu": "examine",
+    "hít vào thật sâu": "examine", "thở ra thật sâu": "examine",
     "vẫy tay": "wave", "giơ tay": "wave", "chào": "wave", "tạm biệt": "wave",
     "hát": "call", "ca hát": "call", "cất tiếng": "call",
     "phun nước": "spray", "phun": "spray", "dập lửa": "spray", "xịt": "spray",
@@ -99,7 +102,7 @@ _FIRST: Final = (
 # Shown with one part and not with the whole body: a clause may tell several, one after another.
 _PART_GESTURES: Final = (
     "look", "wag", "flap", "ears", "wave", "trunk", "graze",
-    "stir", "pick", "hold", "write", "listen", "spray",
+    "stir", "pick", "put", "hold", "write", "listen", "spray", "examine",
 )
 # How far the body sinks at its back and its front end, as a share of the legs' length; below
 # zero it rises.
@@ -179,6 +182,8 @@ def _heard(
                 spoken = spoken[: at + 1] + "·" * len(phrase) + spoken[at + 1 + len(phrase):]
                 if words[phrase] == "-" or (before and before[-1] in _NOT_NOW):
                     continue
+                if person and words[phrase] in _ONE_REACH and before and before[-1] in _SETS_OUT:
+                    continue  # "đi hái": it sets out to pick, it does not bend for it here
                 # An elephant is often called by a name that is also a thing ("Bông"): its own
                 # ear and trunk gestures are only someone else's after the wind or a plant.
                 if person:
@@ -241,6 +246,8 @@ def gesture_spans(
             end = last if number == len(names) - 1 else round(first + (number + 1) * share)
             if name == "lie":
                 end = duration_ms + (_OUT_MS if last_scene else 0)
+            if person and name in _ONE_REACH:
+                end = min(end, start + _REACH_MS)  # one bend down and up, however long the words
             if spans and spans[-1][2] == "lie":
                 continue  # it stays down
             if spans and spans[-1][2] == name and start - spans[-1][1] <= _HELD_ON_MS:
@@ -270,7 +277,35 @@ _HOLDS_BOOK: Final = re.compile(r" (cầm|bưng|ôm|mang|đọc|mở)\b[^,;.!?]*
 _PICKS_FLOWER: Final = re.compile(r" (hái|nhặt)\b[^,;.!?]*\b(hoa|bông)\b")
 _HOLDS_FLOWER: Final = re.compile(r" (cầm|ngắm|ôm)\b[^,;.!?]*\b(hoa|bông)\b")
 _VASES_FLOWER: Final = re.compile(r" cắm\b[^,;.!?]*\b(hoa|lọ)\b|\blọ hoa\b")
+_TELLS_STORY: Final = re.compile(r" (kể chuyện|đọc sách|đọc truyện)\b")  # the book is in the hand
+# Going to pick: not yet in the hand.
+_WILL_PICK: Final = re.compile(r" (đi|muốn|sẽ|để) (hái|nhặt)\b")
 _AFTER_REACH_MS: Final = 900  # a picked flower is in the hand this long after the words begin
+_ONE_REACH: Final = frozenset({"pick", "put"})
+_SETS_OUT: Final = ("đi", "để")  # before a reach: what it goes to do, not what its hand does now
+_REACH_MS: Final = 1_500
+_ARRIVED_MS: Final = 1_700  # a walker that came in through the cut stands in the scene by then
+# A thing in the hand is there this long past a scene's ends: no fade at a cut.
+_CUT_MS: Final = 4_000
+# Not in the hand: what stands where the hand comes to it. A flower grows in the ground until it
+# is picked; a vase stands on a table, empty until the flower brought is put in it.
+_STANDS: Final = frozenset({"flower_grows", "vase_stands", "vase_full"})
+
+
+def held_kind(text: str) -> str | None:
+    """What the words put in a person's hand (``has_vase``, ``has_book``, ``has_flower``), or
+    ``None`` when they put nothing there."""
+
+    spoken = f" {' '.join(_normal(text).split())} "
+    if _VASES_FLOWER.search(spoken):
+        return "has_vase"
+    if _HOLDS_BOOK.search(spoken) or _TELLS_STORY.search(spoken):
+        return "has_book"
+    if _PICKS_FLOWER.search(spoken) and not _WILL_PICK.search(spoken):
+        return "has_flower"
+    if _HOLDS_FLOWER.search(spoken):
+        return "has_flower"
+    return None
 
 
 def held_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[Gesture, ...]:
@@ -278,22 +313,102 @@ def held_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[Gesture, ...]:
 
     spans: list[Gesture] = []
     for beat in sorted(beats, key=lambda item: item.start_ms):
-        spoken = " ".join(_normal(beat.text).split())
-        spoken = f" {spoken} "
         first = max(0, beat.start_ms)
-        kind, start = None, first
-        if _VASES_FLOWER.search(spoken):
-            kind = "has_vase"
-        elif _HOLDS_BOOK.search(spoken):
-            kind = "has_book"
-        elif _PICKS_FLOWER.search(spoken):
-            kind, start = "has_flower", first + _AFTER_REACH_MS
-        elif _HOLDS_FLOWER.search(spoken):
-            kind = "has_flower"
+        kind = held_kind(beat.text)
+        picked = kind == "has_flower" and bool(_PICKS_FLOWER.search(
+            f" {' '.join(_normal(beat.text).split())} "))
+        start = first + (_AFTER_REACH_MS if picked else 0)
         if kind is None or duration_ms - start < _SHORTEST_MS:
             continue
-        spans.append((start, duration_ms, kind))
+        spans.append((start, duration_ms + _CUT_MS, kind))
+        if picked and not any(name == "flower_grows" for _start, _end, name in spans):
+            # It grew in the ground before the hand, and is seen there until the hand has it.
+            spans.append((-_CUT_MS, start + _OUT_MS, "flower_grows"))
     return tuple(spans)
+
+
+def vase_scene(told: Sequence[str]) -> int | None:
+    """Which of the scenes ``told`` (their words, in order) puts a flower brought in the hand
+    into a vase, or ``None``: the vase stands in that place from then on, the flower in it."""
+
+    brought = False
+    for index, words in enumerate(told):
+        now = held_kind(words)
+        if now == "has_vase" and brought:
+            return index
+        brought = brought or now == "has_flower"
+    return None
+
+
+def vase_kept(spans: Sequence[Gesture], duration_ms: int) -> tuple[Gesture, ...]:
+    """A scene in the place where the flower was put in the vase: it still stands there."""
+
+    whole = (-_CUT_MS, duration_ms + _CUT_MS)
+    return tuple(sorted((*spans, (*whole, "vase_stands"), (*whole, "vase_full"))))
+
+
+_HELD: Final = frozenset({"has_book", "has_flower", "has_vase"})
+_CLOSING_FROM: Final = 0.72  # of the last scene: from here a person ends on something it does
+
+
+def carried_on(
+    spans: Sequence[Gesture], earlier: Sequence[str], duration_ms: int,
+) -> tuple[Gesture, ...]:
+    """What a person still has in its hand from the scenes ``earlier`` (their words, in order)
+    stays there until the words of this scene put something else in it, or all the scene."""
+
+    kind = None
+    for told in earlier:
+        now = held_kind(told)
+        # A flower put in a vase is in no hand after: the vase stands where it was put.
+        kind = None if now == "has_vase" and kind == "has_flower" else now or kind
+    own = sorted(span for span in spans if span[2] in _HELD)
+    first = own[0][0] if own else duration_ms
+    if (own and own[0][2] == "has_vase" and vase_scene(earlier) is None
+            and "has_flower" in map(held_kind, earlier)):
+        kind = "has_flower"  # picked before she read from her book: she has it with her still
+    if kind == "has_flower" and own and own[0][2] == "has_vase":
+        # The flower it brings goes into the vase that stands there: it is in the hand until the
+        # words put it in, and in the vase from then on. No vase is carried about.
+        # It has walked in with the flower before its hand goes out to the vase.
+        reach = min(max(own[0][0], _ARRIVED_MS), max(duration_ms - _REACH_MS, 0))
+        put = min(reach + _AFTER_REACH_MS, duration_ms)
+        rest = [s for s in spans if s is not own[0] and s[2] != "put"]
+        rest = [s for s in rest if s[0] >= reach + _REACH_MS or s[1] <= reach]
+        return tuple(sorted((
+            *rest,
+            (reach, reach + _REACH_MS, "put"),
+            (-_CUT_MS, put + _OUT_MS, "has_flower"),
+            (-_CUT_MS, duration_ms + _CUT_MS, "vase_stands"),
+            (put, duration_ms + _CUT_MS, "vase_full"),
+        )))
+    if kind is None or first < _SHORTEST_MS:
+        return tuple(spans)
+    if own and own[0][2] == "has_flower":
+        return tuple(spans)  # it goes to pick with its hands free: nothing is laid down midway
+    if own:
+        # The words of this scene put another thing in the hand: it holds that one from the
+        # scene's start, never one thing and then another (a pop) inside one scene.
+        return tuple(sorted((*(s for s in spans if s is not own[0]),
+                             (-_CUT_MS, own[0][1], own[0][2]))))
+    return tuple(sorted((*spans, (-_CUT_MS, first, kind))))
+
+
+def done_by_hand(spans: Sequence[Gesture]) -> tuple[Gesture, ...]:
+    """What it does, without what it only has in its hand meanwhile."""
+
+    return tuple(span for span in spans if span[2] not in _HELD and span[2] not in _STANDS)
+
+
+def closing_act(spans: Sequence[Gesture], duration_ms: int, act: str) -> tuple[Gesture, ...]:
+    """The last scene of a person's story ends on something it does (``act``): where its hands do
+    nothing in the end of it and hold nothing, it does that then."""
+
+    from_ms = round(_CLOSING_FROM * duration_ms)
+    if any(end > from_ms and start < duration_ms - _SHORTEST_MS
+           for start, end, name in spans if name not in _STANDS):
+        return tuple(spans)
+    return tuple(sorted((*spans, (from_ms, duration_ms, act))))
 
 
 def sound_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[tuple[int, int], ...]:
@@ -420,6 +535,14 @@ def _ease(value: float) -> float:
     return value * value * (3 - 2 * value)
 
 
+def reach_over(spans: Sequence[Gesture], ms: float) -> float | None:
+    """When the one bend down and up (a picking, a putting down) that is under way at ``ms`` is
+    over, or ``None`` when there is none: a person is up again before it walks on."""
+
+    return max((float(end) for start, end, told in spans
+                if told in _ONE_REACH and start < ms < end), default=None)
+
+
 def amount_at(spans: Sequence[Gesture], ms: float, name: str) -> float:
     """How fully the gesture ``name`` is shown at this moment: 0 not at all, 1 wholly."""
 
@@ -428,6 +551,38 @@ def amount_at(spans: Sequence[Gesture], ms: float, name: str) -> float:
          for start, end, told in spans if told == name and start <= ms <= end),
         default=0.0,
     )
+
+
+_DOUSE_LAG_MS: Final = 1_200  # the water reaches the fire this long after the hose is raised
+_DOUSE_MS: Final = 1_800  # ... and it dies down over this long
+_SPRAY_REST_MS: Final = 500  # the hose comes down this long before the scene ends
+
+
+def fire_left(spans: Sequence[Gesture], ms: float, since: float = 0.0) -> float:
+    """How much of a fire is still burning at this moment (1 whole, 0 out): it burns until the
+    hose is on it, then dies down and stays out. With no spraying told, it burns on. ``since``
+    is when the one with the hose stands before it: told to spray while it still walks in, its
+    hose is on the fire no sooner."""
+
+    sprayed = [(start, end) for start, end, told in spans if told == "spray"]
+    if not sprayed:
+        return 1.0
+    start = max(min(first for first, _last in sprayed), since)
+    # A long spraying puts it out as it ends, not at once with the hose still on a dead fire.
+    takes = max(_DOUSE_MS, max(last for _first, last in sprayed) - start - _DOUSE_LAG_MS)
+    return 1.0 - _ease((ms - start - _DOUSE_LAG_MS) / takes)
+
+
+def sprayed_on(spans: Sequence[Gesture], duration_ms: int) -> tuple[Gesture, ...]:
+    """A fire is not out with the first words: the hose stays on it for the rest of its scene
+    while the hands are told nothing else, and the person does not stand idle before it."""
+
+    last = max((span for span in spans if span[2] == "spray"), default=None)
+    until = duration_ms - _SPRAY_REST_MS
+    if last is None or last[1] >= until or any(
+            start >= last[1] and name in _PART_GESTURES for start, _end, name in spans):
+        return tuple(spans)
+    return tuple(sorted((*(span for span in spans if span != last), (last[0], until, "spray"))))
 
 
 def lying_at(spans: Sequence[Gesture], ms: float) -> float:
@@ -1017,8 +1172,12 @@ def beak_opened(
 
 __all__ = [
     "BIRD_GESTURE_WORDS", "BIRD_LEANS", "GESTURE_WORDS", "NOSE_DOWN_DEGREES",
-    "PERSON_GESTURE_WORDS", "Gesture", "held_spans",
-    "amount_at", "beak_opened", "drops_at", "flap_at", "gesture_of", "gesture_spans",
+    "PERSON_GESTURE_WORDS", "Gesture", "carried_on", "closing_act", "held_kind", "held_spans",
+    "reach_over",
+    "vase_kept", "vase_scene",
+    "amount_at", "beak_opened", "done_by_hand", "drops_at", "fire_left", "flap_at", "gesture_of",
+    "gesture_spans",
+    "sprayed_on",
     "gestures_of", "head_lowest", "head_turned", "leaned", "look_at",
     "lying_at", "nod_at", "part_turned", "posed", "said_spans", "strike_at", "strike_spans",
     "turned_at", "turned_round", "wing_raised",

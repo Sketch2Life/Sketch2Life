@@ -42,7 +42,9 @@ PEOPLE: Final = {
 }
 _DUCKS_WIDE: Final = 520
 _CHILD_TALL: Final = 0.62  # of the walker's height
-_THROUGH: Final = 0.22  # of a leg under water that still shows
+_THROUGH: Final = 0.16  # of a leg deep under water that still shows
+_THROUGH_TOP: Final = 0.6  # ... and right under the waterline, where the water is thin
+_THROUGH_DEEP: Final = 0.07  # of the picture's height: this far down it is deep
 HUG_TALL: Final = 1.22 * _CHILD_TALL  # the two of them: the child in it as tall as standing
 COMPANIONS: Final = ("lost_child", "mother", *PEOPLE)
 _WALK_FRAMES: Final = 4  # drawn in one row, facing as the still picture does
@@ -246,14 +248,15 @@ def trunk_tip(walker: Image.Image) -> tuple[int, int] | None:
     return box[0] + (row[0] + row[2]) // 2, box[1] + top[1]
 
 
-def trunk_end(walker: Image.Image) -> tuple[int, int] | None:
-    """The lowest point at the front of a walker that faces left: a hanging trunk's end."""
+def trunk_end(walker: Image.Image, share: float = 0.1) -> tuple[int, int] | None:
+    """The lowest point at the front (``share`` of its width) of a walker that faces left: a
+    hanging trunk's end."""
 
     solid = walker.getchannel("A").point(lambda v: 255 if v > 90 else 0)
     box = solid.getbbox()
     if box is None:
         return None
-    front = solid.crop((box[0], box[1], box[0] + max(1, (box[2] - box[0]) // 10), box[3]))
+    front = solid.crop((box[0], box[1], box[0] + max(1, int((box[2] - box[0]) * share)), box[3]))
     low = front.getbbox()
     if low is None:
         return None
@@ -300,7 +303,10 @@ def wade(
     under = Image.fromarray((((alpha > 0) & (rows >= line)) * 255).astype(np.uint8), "L")
     if under.getbbox() is None:
         return
-    seen = Image.blend(behind.convert("RGBA"), picture, _THROUGH)
+    deep = np.clip((rows - line) / (_THROUGH_DEEP * alpha.shape[0]), 0.0, 1.0)
+    shows = _THROUGH_TOP + (_THROUGH - _THROUGH_TOP) * np.sqrt(deep)
+    seen = Image.composite(picture, behind.convert("RGBA"),
+                           Image.fromarray((shows * 255).astype(np.uint8), "L"))
     picture.paste(seen, (0, 0), under.filter(ImageFilter.GaussianBlur(1.2)))
     water = Image.new("RGBA", picture.size)
     draw = ImageDraw.Draw(water)

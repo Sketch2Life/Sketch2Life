@@ -339,6 +339,9 @@ class WalkerMover:
     frames are played and nothing of the drawing is bent."""
 
     walks = True
+    # Where the nose is on the frame last drawn, for its label; only a pet's rig knows it.
+    nose_spot: tuple[float, float] | None = None
+    going = 0.0  # how full its stride is on the frame now drawn
 
     def __init__(
         self, renderer: LayerRenderer, views: Mapping[str, Image.Image] | None = None,
@@ -426,6 +429,7 @@ class WalkerMover:
         no lamps and no engine, so ``head``, ``tail``, ``beam`` and ``bob`` are not for it."""
 
         tall = self.height if tall is None else tall
+        self.going = moving
         scale = tall / self.height
         strides = travelled / (self._stride() * scale)
         picture = self.views.get(view) if view != "side" else None

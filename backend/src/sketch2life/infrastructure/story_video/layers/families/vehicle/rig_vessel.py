@@ -8,7 +8,8 @@ import math
 from collections.abc import Mapping
 from typing import Any, Final
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.rig_drive import Pace, Placed, has, laid
 from sketch2life.infrastructure.story_video.layers.core.rig_skin import Bone, Skin
@@ -17,6 +18,7 @@ KIND: Final = "vessel"
 REQUIRED: Final = ("bow", "stern", "keel")
 _SAIL: Final = math.radians(4)
 _FLAG: Final = math.radians(9)
+_SEAM: Final = 9  # px: a thin gap in the sail narrower than this is a seam, and is closed
 
 
 def usable(kept: Mapping[str, Any] | None) -> bool:
@@ -37,7 +39,39 @@ class VesselRig:
             "sail": self.sign * _SAIL * wind * math.sin(2 * math.pi * seconds / 2.4),
             "flag": self.sign * _FLAG * (0.5 + 0.5 * going) * math.sin(2 * math.pi * seconds * 1.6),
         }
-        return self.skin.posed(self.skin.worlds(turns))
+        return _closed(self.skin.posed(self.skin.worlds(turns)))
+
+
+def _closed(frame: Image.Image) -> Image.Image:
+    """Close the hairline gaps that the lean of the sail opens in it (the drawing's own pale
+    creases too): a gap too thin to be a part of the drawing is filled with the colour beside it."""
+
+    if frame.mode != "RGBA":
+        return frame
+    alpha = frame.getchannel("A")
+    shut = alpha.filter(ImageFilter.MaxFilter(_SEAM)).filter(ImageFilter.MinFilter(_SEAM))
+    gap = (np.asarray(shut) > 200) & (np.asarray(alpha) < 128)
+    if not gap.any():
+        return frame
+    pixels = np.asarray(frame).astype(np.float32)
+    have = np.asarray(alpha) >= 128
+    todo = gap.copy()
+    for _ in range(_SEAM):
+        near = np.zeros_like(pixels[..., :3])
+        count = np.zeros(have.shape, np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                shifted = np.roll(np.roll(have, dy, 0), dx, 1)
+                near += np.roll(np.roll(pixels[..., :3], dy, 0), dx, 1) * shifted[..., None]
+                count += shifted
+        now = todo & (count > 0)
+        if not now.any():
+            break
+        pixels[..., :3][now] = near[now] / count[now][:, None]
+        have |= now
+        todo &= ~now
+    pixels[..., 3][gap & have] = 255
+    return Image.fromarray(pixels.astype(np.uint8), "RGBA")
 
 
 def build(kept: Mapping[str, Any] | None, picture: Image.Image) -> VesselRig | None:

@@ -34,14 +34,14 @@ if TYPE_CHECKING:
 
 JOINTS: Final = ("saddle", "handlebar", "pedal")
 _CRANK_ARM: Final = 0.32  # a pedal's reach from the crank, of the largest wheel's radius
-_CRANK_RATE: Final = 0.5  # crank turns for each wheel turn (as the rig turns it)
+_CRANK_RATE: Final = 1.5  # crank turns for each wheel turn (as the rig turns it)
 _CRANK_MOST: Final = 1.0  # the longest crank, a share of the wheel radius
 _STRETCH: Final = 0.95  # the farthest a leg reaches, of thigh and shin: the knee never locks
 # The stick child's proportions, in head diameters (the head is one unit across).
 _NECK: Final = 0.3
-_TORSO: Final = 2.2  # shoulder to hip
-_UPPER_ARM: Final = 1.3
-_FOREARM: Final = 1.2
+_TORSO: Final = 1.8  # shoulder to hip
+_UPPER_ARM: Final = 1.1
+_FOREARM: Final = 1.0
 _THIGH: Final = 1.6
 _SHIN: Final = 1.6
 _SHOE: Final = 0.5
@@ -398,7 +398,10 @@ class Rider:
         ground = at.get("ground")
         floor = (float(ground[1]) + margin) if ground is not None else pedal[1] + drawn_reach
         room = max(floor - pedal[1], 1.0)
-        self.crank = self._crank(min(drawn_reach, _CRANK_ROOM * room), room, drawn)
+        longest = min(drawn_reach, _CRANK_ROOM * room)
+        if self.CRANK_OF_DRAWN is not None:  # pedals on the drawn crank circle
+            longest = self.CRANK_OF_DRAWN * drawn_reach
+        self.crank = self._crank(longest, room, drawn)
         self.ring = _CHAINRING * drawn_reach
         self.crank_colour = _crank_colour(rig) or style.outline
         self.unit = self._unit(self.crank, drawn)
@@ -421,12 +424,15 @@ class Rider:
             front = saddle + np.array([self.forward * _SEAT_AHEAD[0], -_SEAT_AHEAD[1]]) * unit
             self.sit = front - self.saddle
 
+    CRANK_OF_DRAWN: float | None = None  # the pedals' orbit, of the drawn pedal's reach
+    STRETCH = _STRETCH  # the farthest a leg reaches, of thigh and shin
+
     def _unit(self, crank: float, drawn: float) -> float:
         """One head diameter: the whole child is as large as its legs need to reach the lowest
         pedal of a ``crank`` that long, and no smaller than its least size."""
 
         lowest = float(np.hypot(*(self.pedal - self.saddle))) + crank
-        return max(_UNIT * drawn, lowest / (_STRETCH * (_THIGH + _SHIN)))
+        return max(_UNIT * drawn, lowest / (self.STRETCH * (_THIGH + _SHIN)))
 
     def _crank(self, longest: float, room: float, drawn: float) -> float:
         """The longest crank, to ``longest``, about which the knees never rise over the hip (a
@@ -745,6 +751,9 @@ class Rider:
                 neck = head - reach / max(float(np.hypot(*reach)), 1e-6) * radius  # on the rim
                 self._stroke(layer, [*self.back(hip, shoulder), neck], corner, chance, 1.0)
             ring = [np.array(p) for p in _circle((float(head[0]), float(head[1])), radius, 28)]
+            ImageDraw.Draw(layer).polygon(  # a white face, not the scene behind it
+                [(float(p[0] + corner[0]), float(p[1] + corner[1])) for p in ring],
+                fill=(255, 255, 255, 255))
             self._stroke(layer, ring, corner, chance, 1.0, closed=True)
             self._pedal(layer, corner, hub, near[2] + [0.0, 0.5 * self.wide], chance, 1.0)
             self._limb(layer, corner, near, chance, 1.0, hub, _LEG)
@@ -762,7 +771,10 @@ def seat(rig: VehicleRig) -> Rider | None:
         return None
     picture = rig.skin.picture
     style = style_of(picture, "rider") or plain(picture, "rider")
-    seated = Rider(rig, style)
+    from sketch2life.infrastructure.story_video.layers.families.vehicle import rider_parts
+
+    cut = rider_parts.parts()
+    seated = Rider(rig, style) if cut is None else rider_parts.PartsRider(rig, style, cut)
     if seated.drawn_pedal is not None:
         _ring_only(rig, seated.pedal - rig.skin.margin, seated.ring)
     return seated

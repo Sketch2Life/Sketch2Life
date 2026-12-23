@@ -64,6 +64,8 @@ _PROP_AT: Final = {"left": 0.16, "right": 0.82, "middle": 0.68}
 _PAINTED_GROUND: Final = 0.79
 # ...but where a plate's ground is a line the wheels run on, they stand on it: the near rail's top.
 _PAINTED_GROUNDS: Final = {"railway": 0.8}
+# Where a thing lies on the bed of the water a plate shows: lower than the swimmer's own ground.
+_WATER_BEDS: Final = {"lake_bottom": 0.9}
 # An approved prop code has its own height (``PROP_PLACE``), the same in every scene.
 _SKY_AT: Final = 0.07  # the top of a thing of the sky, as a share of the frame's height
 _OBSTACLE_SUBJECT_AT: Final = 0.45  # where the subject stands beside a lying thing
@@ -78,6 +80,10 @@ _LANDING_TALL: Final = 0.48  # what a flyer lands on: far larger than anything p
 _GOAL_TALL: Final = 0.42  # what the subject goes to: large enough to be read as the thing named
 _LANDING_AT: Final = 0.72  # with room for the open wings over it
 _LANDING_FOOT: Final = 0.05  # it stands this far in front of the ground line
+# A thing set down at the feet of whoever fills it (a cook's basket): small, on the ground just
+# ahead of where the subject stands, whatever else the scene shows.
+# (where across the frame, how tall of it). A pot on its stove stands under the cook's ladle.
+_SET_DOWN: Final = {"basket": (0.5, 0.17), "cooking_pot": (0.475, 0.2)}
 _BESIDE_AT: Final = 0.70  # where a standing prop is while the subject stays: close beside it
 # Of the frame: the room kept between the thing the subject comes to and the picture's edge, so
 # it is seen whole and the subject stops beside it inside the picture.
@@ -110,6 +116,7 @@ class Placed:
     emerges: tuple[float, float, int, int] | None = None
     carried: bool = False  # the subject carries it (at its mouth), not lying on the ground
     picked: bool = False  # it is carried from when the subject's mouth reaches it
+    hung: bool = False  # it stands on no ground (a fire at a window): no shadow under it
     kept_clear: bool = False  # what the story comes to: kept _EDGE_ROOM off the edge all scene
 
 
@@ -136,6 +143,9 @@ class Setting:
     # A swimmer that the scene before sent to a thing and that this scene does not send anywhere
     # else keeps its place beside that thing (its name) until the words name another.
     beside: str | None = None
+
+    plate: str = ""  # the place code of the picture behind it, whatever place the stage names
+    rides_in: bool = False  # a pedalled vehicle still rolling at the cut into this scene
 
     # When the words say what it does where it stands (lies down, listens, calls): ``gestures``.
     gestures: tuple[tuple[int, int, str], ...] = ()
@@ -455,6 +465,8 @@ def _standing(
         if toy and world is None:  # a toy of the world table keeps its one world size
             tall = max(tall, min(max(round(tall * _TOY_SCALE), round(height * _TOY_SHORTEST)),
                                  round(height * _TOY_TALLEST)))
+        if prop.name in _SET_DOWN:
+            tall = max(8, round(height * _SET_DOWN[prop.name][1]))
         wide = max(1, round(art.width * tall / art.height))
         obstacle = code in ("puddle", "fallen_leaves", "dry_branch")
         # In the sky the subject flies through, a cloud of the story is met on its way: large,
@@ -516,6 +528,8 @@ def _standing(
                 subject_width + wide) / (2 * width) + (_OBSTACLE_GAP if prop.painted else 0.0)
         elif code == "seaweed" and stage.action == "go_to" and not is_goal(prop):
             across = 0.53
+        if prop.name in _SET_DOWN:
+            across = _SET_DOWN[prop.name][0]
         bounds = picture.getchannel("A").getbbox() or (0, 0, wide, tall)
         is_ball = any(word in prop.name.casefold() for word in ("ball", "b\u00f3ng"))
         on_line = is_ball or (stage.action == "play" and prop.name == stage.goal)
@@ -669,6 +683,7 @@ def setting_for(
     round_goal: bool = False,
     rolls: bool = False,
     swims: bool = False,
+    to_scenery: bool = False,
 ) -> Setting:
     """The surroundings of one scene. ``key`` keeps one video's pictures the same from scene to
     scene; approved paintings (``pictures``, ``painted_things``) take the place of drawn ones.
@@ -686,11 +701,15 @@ def setting_for(
     if (
         painting and not perch and stage.action in _WITHOUT_GOAL
         and (not props or stage.goal is None)
+        # (``to_scenery``: it goes to a thing the painting itself shows, and stops by it)
+        and not (to_scenery and stage.action == "go_to")
     ):
         stage = replace(stage, action=_WITHOUT_GOAL[stage.action], goal=None)
     if painting:
         backdrop = painted_backdrop(painted.background,
-                                    _PAINTED_GROUNDS.get(stage.place, _PAINTED_GROUND), size,
+                                    _PAINTED_GROUNDS.get(
+                                        (painted.place if painted else None) or stage.place,
+                                        _PAINTED_GROUND), size,
                                     stage.place)
         if stage.place in _NO_STRIP:
             backdrop = replace(backdrop, front=None)
@@ -722,9 +741,11 @@ def setting_for(
     placed: list[Placed] = []
     goal = None
     if props:
+        behind = painted.place if painting and painted else ""
+        bed = _WATER_BEDS.get(behind, backdrop.ground_y)
         standing, goal = _standing(
-            props, stage, size, backdrop.ground_y, mirrored, subject_width, landing,
-            round_goal, rolls, swims, plate=painted.place if painting and painted else "",
+            props, stage, size, bed, mirrored, subject_width, landing,
+            round_goal, rolls, swims, plate=behind,
         )
         # Water plants grow within the water, not on the shore's ground line.
         if stage.place in ("water", "pond", "beach", "open_water"):

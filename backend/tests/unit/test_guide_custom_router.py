@@ -270,6 +270,8 @@ def _post_subject(api, who, *, name="Con rùa", topic="animals", scope="PLATFORM
 
 
 def test_an_admin_adds_renames_and_removes_topics_and_nobody_else_can(api) -> None:
+    # A subject is created from a picture, which needs the line-art libraries.
+    pytest.importorskip("skimage")
     api.as_("t1")
     assert api.post(f"{BASE}/topics", json={"name_vi": "Thực vật"}).status_code == 403
     assert [t["topic_id"] for t in api.get(f"{BASE}/topics").json()["topics"]] == ["animals", "transport", "professions"]

@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 
 _LOG = logging.getLogger(__name__)
 ATTEMPTS: Final = 2  # the first redraw and one retry when it is not faithful enough
+# A road vehicle (a car, a bus, a truck) has no character sheet: its cut is redrawn clean once.
 INSTRUCTION: Final = (
     "Redraw this cut-out vehicle as one clean 2D children's crayon illustration. Stay faithful "
     "to it: at least 85% the same. Keep exactly the same hues and where each colour is, the "
@@ -56,30 +57,6 @@ VIEWS: Final = {
         "Draw the vehicle in this picture seen straight from behind, with two red rear lamps. "
         + _SAME
     ),
-}
-LIVING_INSTRUCTION: Final = (
-    "Redraw this cut-out figure as one clean 2D children's crayon illustration. Stay faithful "
-    "to it: at least 85% the same. Keep exactly the same hues and where each colour is, the "
-    "same silhouette and proportions, the same pose, face, clothes, markings and number of "
-    "limbs. Do not restyle, add or remove anything. Facing the same way, the whole figure "
-    "visible and centred, feet level at the bottom, every leg and arm clearly apart. Closed "
-    "outline, clean even crayon fill. Plain pure white background. No ground line, no shadow, "
-    "no scenery, no other figures, no text, no border, no white sticker outline."
-)
-_SAME_LIVING: Final = (
-    "It is the same character: exactly the same hues and where each colour is, the same face, "
-    "clothes and markings, the same head size against the body and the same line weight and "
-    "crayon strokes as the picture. The whole figure standing, feet level at the bottom. "
-    "Closed outline. Plain pure white background. No ground line, no shadow, no "
-    "scenery, no other figures, no text, no border."
-)
-LIVING_VIEWS: Final = {
-    "front": "Draw the character in this picture seen straight from the front. " + _SAME_LIVING,
-    "three_quarter_front": (
-        "Draw the character in this picture in a three-quarter front view, turned towards the "
-        "left. " + _SAME_LIVING
-    ),
-    "rear": "Draw the character in this picture seen straight from behind. " + _SAME_LIVING,
 }
 _STYLE: Final = (
     "Children's crayon illustration, flat soft colours. No vehicles, no people, no animals, "
@@ -184,6 +161,9 @@ _GRID: Final = (
     "same size, feet on the same level, figures never touching each other. "
 )
 _OF: Final = "The picture is a character from a child's drawing. "
+# The arm poses of a person (a grown-up at work) open this way: Gemini has refused them under
+# ``_OF``, which it seems to read as a picture of a child.
+_OF_A_GROWN_UP: Final = "The picture is a crayon cartoon of a grown-up character. "
 # The character sheet, in the order it is asked for. The first is drawn from the cut; every
 # other one from that first picture, so the character stays the same across them.
 MODEL_SHEET: Final = (
@@ -191,10 +171,45 @@ MODEL_SHEET: Final = (
     "Draw this cut-out character once more as its clean 2D animation model, whole and "
     "centred, in the same pose and facing the same way. " + _KEEP + _PAGE,
 )
+# What a person's model keeps of the drawing. Not ``_KEEP``: that one asks for the same leg and
+# foot shapes and proportions and for nothing that is not drawn, which the stance asked for
+# below (two whole legs, a long garment ended above the knee) cannot also obey.
+_KEEP_PERSON: Final = (
+    "Apart from that stance, those two legs and that garment length, keep the child's own "
+    "drawing: the same rough wax-crayon scribbles with white gaps, the same wobbly outlines, "
+    "head and body proportions, shoe shapes, face, colours and markings. Do not improve or "
+    "restyle it and add nothing else that is not drawn: no shading, joints, wrinkles, nails, "
+    "solid fills or smooth lines. "
+)
+# A person's model is drawn ready to walk: both legs whole and apart, so the code that works the
+# legs out of the picture (and swings them with a mocap walk) finds two legs, never one column
+# under a long coat or dress, which is what makes a far leg shear or cross the near one.
+PERSON_MODEL_SHEET: Final = (
+    "model", "1:1",
+    "Draw this cut-out character once more as its clean 2D animation model, whole and "
+    "centred, in true side view facing the same way. Same head, face, hair, colours, clothes, "
+    "crayon strokes and size. Only the stance and what it shows of the legs change: it "
+    "stands in mid-step, the near foot "
+    "a half step ahead of the far foot, so the two shoes are clearly apart on the same ground "
+    "level with white paper showing between them. Both legs are drawn whole from hip to shoe "
+    "as two separate legs, the far leg partly behind the near one but its trousers, knee and "
+    "shoe plainly visible. A coat, dress or apron ends above the knee, so no garment hides "
+    "the legs and the legs are never one column. Trousers or tights are crayoned in one "
+    "colour with a clear closed outline, no frayed or torn edges. Arms hang down relaxed, "
+    "the near arm in front of the body. A hand that holds something in the picture (a ladle, "
+    "a book, a hose, a tool) still holds that same thing, drawn whole in the same hand: never "
+    "leave out, shrink or redraw what the character holds. " + _KEEP_PERSON + _PAGE,
+)
+# Said again in a person's turnaround: the model's short garment stays short in every view.
+_PERSON_LEGS: Final = (
+    "Keep the same garment length as the picture: the coat, dress or apron ends above the "
+    "knee and both legs show in every view. "
+)
 SHEET_SHAPES: Final = {
     "turnaround": (1, 5), "states": (1, 3), "motion": (2, 4), "drink": (1, 1),
     "swim": (2, 4), "flap": (1, 4), "rock": (1, 4), "bank": (1, 4), "gear": (1, 3),
-    "side": (1, 1), "smoke": (1, 2),
+    "side": (1, 1), "smoke": (1, 2), "bend": (1, 3),
+    "poses": (2, 3),
 }
 GEAR_WORDS: Final = (
     'The picture is a toy aeroplane in side view, drawn in clean pencil-crayon lines with '
@@ -353,7 +368,8 @@ _STATE_WORDS: Final = {
         "profile (one eye, one ear showing), never a face turned toward the viewer."
     ),
     "person": (
-        "1) standing still in true side view facing left; 2) seen from the front, one hand "
+        "1) standing still in true side view facing left, both feet flat side by side on the "
+        "ground, the same short garment, both legs showing; 2) seen from the front, one hand "
         "raised high waving; 3) seen from the front, smiling broadly."
     ),
 }
@@ -413,6 +429,43 @@ _WALK_WORDS: Final = {
 }
 
 
+# What a walk sheet keeps still, and how its legs are drawn. A person walks with the whole body: a
+# leg with a knee, a shoe that lifts at the heel, arms that swing against the legs.
+_WALK_RULES: Final = {
+    "animal": (
+        "Only the legs change place; head, face and tail stay the same in all eight. Take the "
+        "legs and feet exactly from the picture: the same scribble strokes with a rough broken "
+        "edge and the same foot shapes and fill. No clean outline round a leg, no toes, no "
+        "knees. Legs never spread wide or cross each other: each step is a short natural "
+        "stride. "
+    ),
+    "person": (
+        "Legs and arms move, and the body dips a little in frames 2 and 6; head, face, hair, hat "
+        "and clothes stay the same in all eight, with both shoes drawn whole. Each leg bends "
+        "at the knee as a walking person's does. The arms swing against the legs, bent a little "
+        "at the elbow. A hand that holds something in the picture holds the same thing in the "
+        "same way in all eight frames, and that arm stays up with it: only the free arm swings. "
+        "An empty hand stays empty. "
+    ),
+}
+
+
+# What a person's hands do, drawn: an arm bent by code comes out of the chest as a stiff stick.
+_ARM_POSES: Final = (
+    "Draw six arm poses of this same character in two rows of three, read left to right, every "
+    "one standing in true side view facing left with exactly the same legs, feet, body and head; "
+    "only the arms change. 1) standing at rest, arms hanging down; 2) waving, the near hand "
+    "raised beside the head in front of the face with the elbow bent, palm open, tilted forward; "
+    "3) waving with the same near arm as pose 2, on the same side of the head, palm open, tilted "
+    "back a little; 4) a stop sign, the near arm stretched forward at shoulder height with the "
+    "palm upright and the fingers up; 5) reaching, the near arm forward at waist height with the "
+    "hand open; 6) the near hand holding the thing the character holds, or both hands in front "
+    "of the chest if it holds nothing. Each arm grows from the shoulder, never from the middle "
+    "of the chest, with a natural elbow, and the hand never covers the face. A thing held in the "
+    "picture stays in the hand. "
+)
+
+
 # Somebody who shares a story with the walker (a lost child, a parent): a picture of the
 # library, never of the child's drawing, asked to take steps.
 COMPANION_WALK: Final = (
@@ -465,7 +518,8 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
             "21:9",
             _OF + "Draw its turnaround, five figures in one row, left to right: straight from "
             "the front; three-quarter front; true side view facing left; three-quarter rear; "
-            "straight from behind. " + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
+            "straight from behind. " + (_PERSON_LEGS if kind == "person" else "")
+            + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
         ),
         "states": (
             "21:9",
@@ -477,14 +531,14 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
             _OF + "Draw its walk cycle: eight key frames in two rows of four, read left to "
             "right, in true side view facing left. Frames: contact, down, passing, up, then "
             "contact with the other leg, down, passing, up. The legs swing and lift from the "
-            "body and every part stays joined to it. Only the legs change place; head, face and "
-            "tail stay the same in all eight. Take the legs and feet exactly from the picture: the "
-            "same scribble strokes with a rough broken edge and the same foot shapes and fill. No "
-            "clean outline round a leg, no toes, no knees. Legs never spread wide or cross each "
-            "other: each step is a short natural stride. " + _WALK_WORDS[kind] + _GRID
+            "body and every part stays joined to it. " + _WALK_RULES[kind]
+            + _WALK_WORDS[kind] + _GRID
             + _MATCH + _KEEP_SHEET + _PAGE,
         ),
     }
+    if kind == "person":
+        sheets["poses"] = (
+            "16:9", _OF_A_GROWN_UP + _ARM_POSES + _GRID + _MATCH + _KEEP_SHEET + _PAGE)
     if kind == "animal":  # the trunk at the mouth, a pose no frame of the others draws
         sheets["drink"] = (
             "1:1",
@@ -532,15 +586,22 @@ class GeminiDrawingDesigner(Adapter):
         self, cut_png: bytes, *, kind: str,
         accept: Callable[[str, bytes], bool] = lambda name, found: True,
         skip: frozenset[str] = frozenset(),
+        bends: bool = False,
     ) -> dict[str, bytes]:
         """The character sheet of a living subject: the model, then the sheets drawn from it.
         Empty without a model; any other sheet that fails is left out. The sheets named in
-        ``skip`` are never asked for (a subject whose motion is worked out by code)."""
+        ``skip`` are never asked for (a subject whose motion is worked out by code). ``bends``
+        says the story has a person bend down: its one board then holds a band of three
+        bending poses too (the ``bend`` sheet), in the same picture, with no call more."""
 
         run = "sheet-" + hashlib.sha256(cut_png).hexdigest()[:32]
         if kind == "train":
             return self._train_sheets(cut_png, run, accept)
-        if self.one_board and (kind in _STATE_WORDS or kind in _MADE_STATES or kind == "fish"):
+        # A person's model is drawn on its own first (two separate legs, see PERSON_MODEL_SHEET);
+        # its states come from that model afterwards, so the one-call board never replaces it.
+        if kind != "person" and self.one_board and (
+            kind in _STATE_WORDS or kind in _MADE_STATES or kind == "fish"
+        ):
             if kind == "bicycle":
                 whole = self._bicycle_board(cut_png, run, accept)
             elif kind == "fish":
@@ -557,14 +618,14 @@ class GeminiDrawingDesigner(Adapter):
                     if picture is not None:
                         found[name] = picture
                 return found
-        name, aspect, words = MODEL_SHEET
+        name, aspect, words = PERSON_MODEL_SHEET if kind == "person" else MODEL_SHEET
         model = self._sheet(cut_png, name, words, aspect, run, accept)
         if model is None:
             return {}
         found = {name: model}
         if self.one_board and kind in _STATE_WORDS:
-            found.update({name: data for name, data in self._board(model, kind, run, accept).items()
-                          if name not in skip})
+            drawn = self._board(model, kind, run, accept, bends=bends and kind == "person")
+            found.update({name: data for name, data in drawn.items() if name not in skip})
         for name, (aspect, words) in sheet_instructions(kind).items():
             if name in found or name in skip:
                 continue
@@ -738,7 +799,8 @@ class GeminiDrawingDesigner(Adapter):
     ) -> dict[str, bytes]:
         """The model, turnaround and states sheets cut from ONE picture drawn from the cut-out
         (one Gemini call instead of three). Empty when the picture has not the bands asked
-        (two for a living character, three for a made thing) or a cut is not accepted: the caller then asks the sheets one by one."""
+        (two for a living character, three for a made thing) or a cut is not accepted: the caller
+        then asks the sheets one by one."""
 
         made = kind in _MADE_STATES
         words = board.board_all_words(
@@ -759,17 +821,25 @@ class GeminiDrawingDesigner(Adapter):
 
     def _board(
         self, model: bytes, kind: str, run: str, accept: Callable[[str, bytes], bool],
+        *, bends: bool = False,
     ) -> dict[str, bytes]:
         """The turnaround, states and walk sheets cut from ONE picture (one Gemini call instead
         of three). Empty when the picture has not exactly four bands or a cut is not accepted:
-        the caller then asks for the missing sheets one by one."""
+        the caller then asks for the missing sheets one by one. With ``bends`` the same picture
+        is asked for a fifth band, the three poses of bending down (the ``bend`` sheet); a
+        board that comes without it is kept as it is, and the bending is then done by code."""
 
-        words = board.board_words(_STATE_WORDS[kind], _WALK_WORDS[kind])
+        # A person's board keeps the two-legs rule its own turnaround sheet is asked with.
+        legs = _PERSON_LEGS if kind == "person" else ""
+        rules = _WALK_RULES[kind] if kind == "person" else "Only the legs change place. "
+        words = board.board_words(
+            _STATE_WORDS[kind], rules + legs + _WALK_WORDS[kind],
+            board.BEND_WORDS if bends else "")
         picture = self._sheet(
             model, "board", words, board.BOARD_ASPECT, run, lambda _name, found: (
-                board.split(found) is not None),
+                board.split(found, bend=bends) is not None),
         )
-        cut = board.split(picture) if picture is not None else None
+        cut = board.split(picture, bend=bends) if picture is not None else None
         if cut is None:
             return {}
         return {name: sheet for name, sheet in cut.items() if accept(name, sheet)}
@@ -796,18 +866,14 @@ class GeminiDrawingDesigner(Adapter):
 
     def design(
         self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
-        living: bool = False,
     ) -> bytes | None:
-        """The first redraw ``accept`` keeps, or ``None``. ``cut_png`` must be the cut subject
-        alone on white."""
+        """The first clean redraw of a road vehicle that ``accept`` keeps, or ``None``.
+        ``cut_png`` must be the cut subject alone on white."""
 
         run = "redraw-" + hashlib.sha256(cut_png).hexdigest()[:32]
         for attempt in range(ATTEMPTS):
             try:
-                found = as_png(*self.client.redraw(
-                    cut_png, LIVING_INSTRUCTION if living else INSTRUCTION, run=run,
-                    attempt=attempt,
-                ))
+                found = as_png(*self.client.redraw(cut_png, INSTRUCTION, run=run, attempt=attempt))
             except RetryablePaintingError:
                 continue
             except Exception:  # noqa: BLE001 - never log provider data; the cut is kept
@@ -817,6 +883,27 @@ class GeminiDrawingDesigner(Adapter):
                 return found
             _LOG.warning("gemini_redraw_not_faithful attempt=%d", attempt)
         return None
+
+    def views(
+        self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
+        only: Collection[str] | None = None,
+    ) -> dict[str, bytes]:
+        """The other sides of the same road vehicle. A view that fails is left out; like
+        ``design`` it is sent the cut alone on white."""
+
+        run = "views-" + hashlib.sha256(cut_png).hexdigest()[:32]
+        found: dict[str, bytes] = {}
+        for number, (name, instruction) in enumerate(VIEWS.items()):
+            if only is not None and name not in only:
+                continue
+            try:
+                picture = as_png(*self.client.redraw(cut_png, instruction, run=run, attempt=number))
+            except Exception:  # noqa: BLE001 - never log provider data; the side view serves
+                _LOG.warning("gemini_view_unavailable view=%s", name)
+                continue
+            if accept(picture):
+                found[name] = picture
+        return found
 
     def wagon(
         self, cut_png: bytes, *, kind: str, accept: Callable[[bytes], bool],
@@ -848,29 +935,6 @@ class GeminiDrawingDesigner(Adapter):
             if accept(picture):
                 return picture
         return None
-
-    def views(
-        self, cut_png: bytes, *, accept: Callable[[bytes], bool] = lambda found: True,
-        living: bool = False, only: Collection[str] | None = None,
-    ) -> dict[str, bytes]:
-        """The other sides of the same cut subject. A view that fails is left out; like
-        ``design`` it is sent the cut alone on white."""
-
-        run = "views-" + hashlib.sha256(cut_png).hexdigest()[:32]
-        found: dict[str, bytes] = {}
-        for number, (name, instruction) in enumerate((LIVING_VIEWS if living else VIEWS).items()):
-            if only is not None and name not in only:
-                continue
-            try:
-                picture = as_png(*self.client.redraw(
-                    cut_png, instruction, run=run, attempt=number,
-                ))
-            except Exception:  # noqa: BLE001 - never log provider data; the side view serves
-                _LOG.warning("gemini_view_unavailable view=%s", name)
-                continue
-            if accept(picture):
-                found[name] = picture
-        return found
 
 
 class GeminiRideScenery(Adapter):
@@ -920,7 +984,7 @@ class GeminiRideScenery(Adapter):
 
 
 __all__ = [
-    "ATTEMPTS", "INSTRUCTION", "LIVING_INSTRUCTION", "LIVING_VIEWS", "SCENERY", "VIEWS",
+    "ATTEMPTS", "SCENERY",
     "SHEET_SHAPES", "STATE_NAMES", "SUBJECT_MOTION", "TRAIN_BOARD_WORDS", "TRAIN_SIDE_WORDS",
     "TRAIN_STAGES", "GeminiDrawingDesigner", "GeminiRideScenery",
     "sheet_instructions",

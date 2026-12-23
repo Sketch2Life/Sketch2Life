@@ -97,8 +97,8 @@ def _homes_of(
         if origin is None or kind_of(thing.name) != "home" or thing.name in homes:
             continue
         art, corner, doorway = home_placed(
-            origin.picture, origin.way_in, first.size, first.backdrop.ground_y, first.mirrored,
-            goer,
+            origin.picture, origin.way_in, first.size, first.backdrop.ground_y,
+            not first.mirrored, goer,
         )
         if first.stage.light != "day":
             art = graded(art, first.stage.light)

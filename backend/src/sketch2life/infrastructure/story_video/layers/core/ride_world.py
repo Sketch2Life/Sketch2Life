@@ -23,6 +23,7 @@ X_TRAVELLER: Final = 640.0
 GROUND: Final = 606  # where the wheels or feet stand: above the captions at the bottom
 ROAD_TOP: Final = 515
 ROAD_BOTTOM: Final = 630
+_RAIL_TALL: Final = 38  # rows of the far rail over the road; higher up is the river's bank
 _ARCH_PRESS: Final = 0.84  # the bridge's underside keeps this much of its height
 _ROAD_GREY: Final = (134, 132, 136)
 HUMP: Final = 58
@@ -126,6 +127,24 @@ def _road_rows(rgb: np.ndarray) -> tuple[int, int]:
     return best
 
 
+def _bared(road: np.ndarray) -> None:
+    """Take the verge's grass off this piece of road, in place: none grows on a bridge. Every
+    blade is covered with the road beside it, row by row, so its edge lines run on."""
+
+    red, green, blue = (road[..., i].astype(np.int16) for i in range(3))
+    blades = ((green > red + 8) & (green > blue + 8)).astype(np.uint8) * 255
+    grass = np.asarray(Image.fromarray(blades).filter(ImageFilter.MaxFilter(7))) > 0
+    for row in np.flatnonzero(grass.any(axis=1)):
+        clean = np.flatnonzero(~grass[row])
+        if clean.size:
+            grown = np.flatnonzero(grass[row])
+            # Mirrored about the edge of the blade, so the crayon grain is not smeared.
+            after = np.minimum(np.searchsorted(clean, grown), clean.size - 1)
+            mirrored = np.clip(2 * clean[after] - grown, 0, road.shape[1] - 1)
+            source = np.where(grass[row][mirrored], clean[after], mirrored)
+            road[row, grown] = road[row, source]
+
+
 def fitted_road(plate: Image.Image) -> np.ndarray:
     """The road picture with its road moved to where this world's road lies."""
 
@@ -186,10 +205,11 @@ def _land_alpha(rgb: np.ndarray) -> np.ndarray:
     return np.asarray(Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(1.2)))
 
 
-def _painted_bridge(plate: Image.Image) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+def _painted_bridge(plate: Image.Image) -> tuple[np.ndarray, np.ndarray] | None:
     """The bridge of a painted picture, moved so its road lies on this world's road: what goes
-    into the road layer, the near rail that goes over the traveller, and where the water is.
-    All are ``(H, width, ...)`` with the bridge's middle at the middle column."""
+    into the road layer, and where the water is. Its near rail is left out: standing on this
+    world's road it ran across the road and over the wheels. Both are ``(H, width, ...)`` with
+    the bridge's middle at the middle column."""
 
     rgb = np.asarray(plate.convert("RGB").resize((W, H), Image.Resampling.LANCZOS))
     top, bottom = _road_rows(rgb)
@@ -219,16 +239,15 @@ def _painted_bridge(plate: Image.Image) -> tuple[np.ndarray, np.ndarray, np.ndar
     far = over & np.asarray(
         Image.fromarray((wood & over).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))
     ).astype(bool) & (wood | (seg.max(axis=2) < 110))  # the rail alone, no river behind it
+    rail_top = ROAD_TOP - _RAIL_TALL
+    far[:rail_top] = False
+    # Between the posts nothing is left but the hand rail: the river's banks are brown as well.
+    posts = far[ROAD_TOP - 26 : ROAD_TOP - 4].mean(axis=0) > 0.7
+    posts &= far[ROAD_TOP - 5 : ROAD_TOP].mean(axis=0) > 0.7  # and it stands on the road
+    far[ROAD_TOP - 26 :] &= np.convolve(posts, np.ones(5), "same")[None, :] > 0
     alpha = np.where(under | far, 1.0, 0.0) * edge[None, :]
-    near = (rows >= bottom + shift - 65) & (rows < bottom + shift - 8)
-    grown = np.asarray(
-        Image.fromarray((wood & near).astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5))
-    ) > 0
-    span = np.clip(np.minimum(np.arange(width) - 60, width - 60 - np.arange(width)) / 20, 0, 1)
-    rail = ((wood | ((seg.max(axis=2) < 95) & grown)) & near) * span[None, :]
     deck = np.dstack([seg, (alpha * 255).astype(np.uint8)])
-    front = np.dstack([seg, (rail * 255).astype(np.uint8)])
-    return deck, front, water & under & (edge[None, :] > 0.5)
+    return deck, water & under & (edge[None, :] > 0.5)
 
 
 class Strip:
@@ -290,23 +309,21 @@ class RideWorld:
         )
         data = self._road.data
         data[ROAD_TOP:ROAD_BOTTOM, :, 3] = 255  # the plate's own road, not one drawn by code
-        self._front: np.ndarray | None = None
         self._water: np.ndarray | None = None
         painted = plates.get("bridge")
         built = None if bridge is None or painted is None else _painted_bridge(painted)
         if built is not None and bridge is not None:
-            deck, front, water = built
+            deck, water = built
             j = self._road.start(bridge)  # column drawn at the left edge when at the crest
             j += int(X_TRAVELLER) - deck.shape[1] // 2
             wide = deck.shape[1]
             if j >= 0 and j + wide <= data.shape[1]:
+                _bared(data[ROAD_TOP:ROAD_BOTTOM, j : j + wide, :3])
                 share = deck[..., 3:].astype(np.float32) / 255
                 under = data[:, j : j + wide].astype(np.float32)
                 under[..., :3] = under[..., :3] * (1 - share) + deck[..., :3] * share
                 under[..., 3] = np.maximum(under[..., 3], deck[..., 3])
                 data[:, j : j + wide] = under.astype(np.uint8)
-                self._front = np.zeros_like(data)
-                self._front[:, j : j + wide] = front
                 self._water = np.zeros(data.shape[:2], bool)
                 self._water[:, j : j + wide] = water
         chance = random.Random(5)
@@ -389,14 +406,7 @@ class RideWorld:
         return lifted
 
     def over(self, frame: Image.Image, s: float) -> None:
-        """What of the world stands in front of the traveller: the near rail of the bridge."""
-
-        if self._front is None:
-            return
-        j = min(max(self._road.start(s), 0), self._front.shape[1] - W)
-        front = self._lifted(self._front[:, j : j + W], s)
-        if front[..., 3].any():
-            frame.alpha_composite(Image.fromarray(front, "RGBA"))
+        """What of the world stands in front of the traveller: nothing on a road."""
 
     def _sky_things(self, frame: Image.Image, s: float, t: float, dusk: float = 0.0) -> None:
         if self._cloud is not None:

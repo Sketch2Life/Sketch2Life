@@ -13,12 +13,11 @@ def test_the_words_name_the_air_before_the_staged_place() -> None:
     assert air_of("Cá quẫy đuôi.", "water", under_water=True) == "underwater"
 
 
-def test_each_place_has_its_own_bed() -> None:
+def test_no_place_lays_a_steady_noise_under_the_voice() -> None:
     scenes = [(0, 4_000), (4_000, 8_000)]
     roles = ("intro", "sunset")
-    beds = [
-        bed(scenes, roles, None, airs=(air, air))
-        for air in ("meadow", "indoor", "water", "underwater", "rain")
-    ]
-
-    assert len(set(beds)) == len(beds)
+    silent = bed(scenes, roles, None, airs=("indoor", "indoor"))
+    for air in ("water", "rain", "sky", "street", "market"):
+        assert bed(scenes, roles, None, airs=(air, air)) == silent
+    heard = {bed(scenes, roles, None, airs=(air, air)) for air in ("meadow", "underwater")}
+    assert len(heard) == 2 and silent not in heard  # birds and bubbles stay
