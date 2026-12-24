@@ -65,7 +65,7 @@ def test_the_worker_gives_the_adapters_its_session_factory(monkeypatch) -> None:
     settings = SimpleNamespace(
         story_video_renderer="modal_dev", log_level="info", s3_access_key=None, s3_secret_key=None,
         s3_bucket="bucket", s3_endpoint=None, s3_region="region",
-        story_video_text_free_check=False,
+        story_video_text_free_check=False, story_video_picture_store=False,
     )
     monkeypatch.setattr(video_worker, "get_settings", lambda: settings)
     monkeypatch.setattr(video_worker, "create_core_engine", lambda: SimpleNamespace(dispose=lambda: None))

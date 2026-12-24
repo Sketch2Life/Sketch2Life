@@ -29,23 +29,21 @@ _LOG = logging.getLogger(__name__)
 ATTEMPTS: Final = 2  # the first redraw and one retry when it is not faithful enough
 # A road vehicle (a car, a bus, a truck) has no character sheet: its cut is redrawn clean once.
 INSTRUCTION: Final = (
-    "Redraw this cut-out vehicle as one clean 2D children's crayon illustration. Stay faithful "
-    "to it: at least 85% the same. Keep exactly the same hues and where each colour is, the "
-    "same silhouette and proportions, the same number and layout of windows, doors, wheels and "
-    "lights. Do not restyle, add or remove anything. Exact side view, facing the same way, whole "
-    "vehicle visible and centred. Clean even crayon fill, round dark tyres, evenly coloured "
+    "Redraw this cut-out vehicle from a child's drawing. " + board.CLEAN_REDRAW
+    + "Keep the same number and layout of windows, doors, wheels and lights. Exact side view, "
+    "facing the same way, whole vehicle visible and centred, round dark tyres, evenly coloured "
     "windows. Plain pure white background. No road, no ground line, no shadow, no sky, no "
     "people, no text, no border, no white sticker outline."
 )
 
 
 _SAME: Final = (
-    "It is the same vehicle: exactly the same hues and where each colour is, the same windows "
-    "and lights, the same wheel size and the same rough crayon strokes and line weight as the "
-    "picture, never a smoother or realistic render: draw it as the same young child would, with "
-    "wobbly uneven lines, not straight or exact ones. Round dark tyres, white paper inside the "
-    "wheels and between the spokes, no grey wash. Plain pure white background. No "
-    "road, no ground line, no shadow, no sky, no people, no text, no border."
+    "It is the same vehicle: the same colours and where each colour is, the same windows and "
+    "lights and the same wheel size, drawn clean with tidy confident outlines and even crayon "
+    "fill in a child-like crayon look, about 45% different from the child's picture, never a "
+    "trace of it and never a realistic render. Round dark tyres, white inside the wheels "
+    "between the spokes. Plain pure white background. No road, no ground line, no shadow, no "
+    "sky, no people, no text, no border."
 )
 VIEWS: Final = {
     "front": "Draw the vehicle in this picture seen straight from the front. " + _SAME,
@@ -141,12 +139,6 @@ _MATCH: Final = (
     "the body, the same leg and arm length and thickness, the same line weight and crayon "
     "pressure. Do not trace it cleaner, rounder or more lifelike than the picture. "
 )
-_KEEP: Final = (
-    "Keep the child's own drawing: the same rough wax-crayon scribbles with white gaps, the same "
-    "wobbly outlines, proportions, leg and foot shapes, face, colours and markings. Do not "
-    "improve or restyle it and add nothing that is not drawn: no shading, joints, wrinkles, "
-    "nails, solid fills or smooth lines. "
-)
 _KEEP_SHEET: Final = (
     "Keep the picture's own drawing: the same pencil and crayon strokes, the same outlines, "
     "proportions, leg and foot shapes, face, colours and markings. Do not improve or restyle it "
@@ -169,11 +161,10 @@ _OF_A_GROWN_UP: Final = "The picture is a crayon cartoon of a grown-up character
 MODEL_SHEET: Final = (
     "model", "1:1",
     "Draw this cut-out character once more as its clean 2D animation model, whole and "
-    "centred, in the same pose and facing the same way. " + _KEEP + _PAGE,
+    "centred, in the same pose and facing the same way. " + board.CLEAN_REDRAW + _PAGE,
 )
-# What a person's model keeps of the drawing. Not ``_KEEP``: that one asks for the same leg and
-# foot shapes and proportions and for nothing that is not drawn, which the stance asked for
-# below (two whole legs, a long garment ended above the knee) cannot also obey.
+# What a person's model keeps of the drawing. A person is not redrawn as an animal or a vehicle
+# is (``board.CLEAN_REDRAW``): its own words, with the stance asked for below.
 _KEEP_PERSON: Final = (
     "Apart from that stance, those two legs and that garment length, keep the child's own "
     "drawing: the same rough wax-crayon scribbles with white gaps, the same wobbly outlines, "
@@ -243,11 +234,6 @@ _CELLS: Final = (
     "Make a strict grid of equal cells with one whole figure centred in each, all drawn at the "
     "same size, figures never touching each other. "
 )
-_KEEP_MADE: Final = (
-    "Keep the child's own drawing: the same rough wax-crayon strokes with white gaps, the same "
-    "wobbly outline, proportions, colours, windows and markings. Do not improve or restyle it "
-    "and add nothing that is not drawn: no shading, no water, no sky, no people. "
-)
 _SUBJECT_WORDS: Final = {
     "swim": (
         "Draw it swimming: eight key frames in two rows of four, read left to right, in true "
@@ -280,56 +266,51 @@ _SUBJECT_WORDS: Final = {
 # side view, but its three-quarter front is a fresh drawing; stage 2 is drawn from that figure
 # alone and gives a true fresh side view with the two smoke states.
 TRAIN_BOARD_WORDS: Final = (
-    "The picture is a character from a child's drawing. Draw its character board on one page "
-    "as exactly two horizontal bands, one under the other, with a wide empty white space "
-    "between them, the whole page filled evenly, none cut off. Band 1: its turnaround, five "
-    "figures in one row, left to right: straight from the front; three-quarter front; true "
-    "side view facing left; three-quarter rear; straight from behind. Band 2: two figures in "
-    "one row, left to right: 1) a small puff of grey smoke rising from the chimney; 2) a big "
-    "round cloud of grey smoke rising from the chimney. Both in exact side view facing left, "
-    "the same size and build as the side view in band 1, all wheels visible on one level. "
-    "Inside a band every figure is centred in an equal cell, all drawn at the same size, feet "
-    "on the same level, never touching each other. All figures on the page share exactly one "
-    "crayon style: the same stroke texture, line weight, scribble density and colour; only "
-    "the view or pose changes. Draw every figure fresh in that style, so none looks pasted "
-    "from the picture and none is cleaner, lighter or smoother than another. Every figure "
-    "keeps the child's own drawing: the same rough wax-crayon scribbles with white gaps, "
-    "wobbly outlines, proportions, leg and foot shapes, face, colours and markings. Keep the "
-    "uneven, wobbly look: do not tidy, smooth or neaten it, do not make it cuter, rounder or "
-    "more cartoon-like, do not add fur detail or fine lines the child did not draw. But do "
-    "not trace or copy the picture's strokes: redraw every figure by hand with new strokes, "
-    "as if the same child drew it again from memory, so the strokes fall in new places and "
-    "the outline wobbles a little differently (about 45% of it differs from the picture and "
-    "about 55% stays true to it); a child must believe they drew every figure themselves. "
-    "Fill every body, in every view and pose, with the child's own scribble: the same loose "
-    "criss-cross strokes, the same direction and spacing, the same white gaps between them, "
-    "like the child's colouring of the first picture; never a smooth blend, gradient or soft "
-    "shading, and no shadow on the ground. The picture is already a plain side view, so "
-    "figures 3, 6 and 7 are the ones most likely to come out as a copy of it: do NOT "
-    "reproduce the picture's side view. Draw figures 3, 6 and 7 as a fresh side view of the "
-    "same train, tilted a little (seen from slightly above, front end a touch nearer), with "
-    "every wheel, spoke, window and scribble redrawn in new places, the smoke puffs in new "
-    "shapes, so no part of them can be laid over the picture and match; the colours, parts "
-    "and wobbly look stay the same. Number the figures: a small plain digit in black pencil, "
-    "about one twentieth of a figure's height, written close under the feet of each figure, "
-    "centred below it and clear of it: 1 to 5 under band 1 from left to right, then 6 and 7 "
-    "under band 2 from left to right. Plain pure white background, no other text or labels, "
-    "no borders, no ground line. Make the picture square, 1:1."
+    "The picture is a character from a child's drawing. Draw its character board on one page as "
+    "exactly two horizontal bands, one under the other, with a wide empty white space between "
+    "them, the whole page filled evenly, none cut off. Band 1: its turnaround, five figures in "
+    "one row, left to right: straight from the front; three-quarter front; true side view facing "
+    "left; three-quarter rear; straight from behind. Band 2: two figures in one row, left to "
+    "right: 1) a small puff of grey smoke rising from the chimney; 2) a big round cloud of grey "
+    "smoke rising from the chimney. Both in exact side view facing left, the same size and build "
+    "as the side view in band 1, all wheels visible on one level. Inside a band every figure is "
+    "centred in an equal cell, all drawn at the same size, feet on the same level, never touching"
+    " each other. All figures on the page share exactly one clean crayon style: the same outline "
+    "weight, fill and colour; only the view or pose changes. Redraw every figure by hand as a "
+    "new, clean 2D animation model, clearly improved over the child's drawing (about 45% of it "
+    "differs from the picture and about 55% stays true to it): tidy confident outlines, even "
+    "crayon fill, no loose scribbles outside the outline and no white gaps, every part well "
+    "shaped and solidly joined. Keep the same colours and where each is, the same windows, "
+    "wheels, chimney and every part that is drawn, and the same child-like crayon look, so the "
+    "child still recognises their own drawing. Do not trace or copy the picture's strokes, and do"
+    " not add what is not drawn; never a smooth blend, gradient or soft shading, and no shadow on"
+    " the ground. The picture is already a plain side view, so figures 3, 6 and 7 are the ones "
+    "most likely to come out as a copy of it: do NOT reproduce the picture's side view. Draw "
+    "figures 3, 6 and 7 as a fresh side view of the same train, tilted a little (seen from "
+    "slightly above, front end a touch nearer), with every wheel, spoke, window redrawn in new "
+    "places, the smoke puffs in new shapes, so no part of them can be laid over the picture and "
+    "match; the colours, parts and crayon look stay the same. Number the figures: a small plain "
+    "digit in black pencil, about one twentieth of a figure's height, written close under the "
+    "feet of each figure, centred below it and clear of it: 1 to 5 under band 1 from left to "
+    "right, then 6 and 7 under band 2 from left to right. Plain pure white background, no other "
+    "text or labels, no borders, no ground line. Make the picture square, 1:1."
 )
 TRAIN_SIDE_WORDS: Final = (
     "The picture is a toy steam train drawn in crayon, seen from the front-left (three-quarter "
-    "view). Draw its side views on one page as exactly two horizontal bands, one under the "
-    "other, with a wide empty white space between them, nothing cut off. Band 1: one figure, "
-    "centred: the same train in true side view facing left, all wheels on one level, drawn "
-    "fresh. Band 2: two figures in one row: 1) the same side view with a small puff of grey "
-    "smoke rising from the chimney; 2) the same side view with a big round cloud of grey smoke "
-    "rising from the chimney. All three figures have the same size and build and are centred "
-    "in equal cells, never touching. Keep the picture's own crayon drawing: the same colours, "
-    "the same rough wax-crayon criss-cross scribble with white gaps, the same wobbly outlines; "
-    "do not tidy, smooth, shade or add detail. Redraw the side view by hand with new strokes, "
-    "do not copy the picture: it is a different view, so every part falls in a new place. "
-    "Number them: a small plain black pencil digit close under each figure, 1 under band 1, "
-    "then 2 and 3 under band 2. Plain pure white background, no other text, no borders, no "
+    "view). Draw its side views on one page as exactly two horizontal bands, one under the other,"
+    " with a wide empty white space between them, nothing cut off. Band 1: one figure, centred: "
+    "the same train in true side view facing left, all wheels on one level, drawn fresh. Band 2: "
+    "two figures in one row: 1) the same side view with a small puff of grey smoke rising from "
+    "the chimney; 2) the same side view with a big round cloud of grey smoke rising from the "
+    "chimney. All three figures have the same size and build and are centred in equal cells, "
+    "never touching. Draw it as a new, clean 2D animation model, clearly improved over the "
+    "picture (about 45% differs and about 55% stays true): tidy confident outlines, even crayon "
+    "fill, no loose scribbles outside the outline and no white gaps, every part well shaped and "
+    "solidly joined. Keep the same colours and every part, and the same child-like crayon look; "
+    "do not shade and add nothing that is not drawn. Redraw the side view by hand with new "
+    "strokes, do not copy the picture: it is a different view, so every part falls in a new "
+    "place. Number them: a small plain black pencil digit close under each figure, 1 under band "
+    "1, then 2 and 3 under band 2. Plain pure white background, no other text, no borders, no "
     "ground line, no shadow. Make the picture square, 1:1."
 )
 # The two boards of a train, in order: the sheet's name, its fixed words and its aspect.
@@ -434,10 +415,9 @@ _WALK_WORDS: Final = {
 _WALK_RULES: Final = {
     "animal": (
         "Only the legs change place; head, face and tail stay the same in all eight. Take the "
-        "legs and feet exactly from the picture: the same scribble strokes with a rough broken "
-        "edge and the same foot shapes and fill. No clean outline round a leg, no toes, no "
-        "knees. Legs never spread wide or cross each other: each step is a short natural "
-        "stride. "
+        "legs and feet exactly from the picture: the same outline, fill and foot shapes. Add "
+        "no toes and no knees. Legs never spread wide or cross each other: each step is a "
+        "short natural stride. "
     ),
     "person": (
         "Legs and arms move, and the body dips a little in frames 2 and 6; head, face, hair, hat "
@@ -496,7 +476,7 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
     """Each sheet after the model, as its name, aspect and fixed words."""
 
     if kind in SUBJECT_MOTION:
-        keep = _KEEP_MADE if kind in _MADE else _MATCH + _KEEP_SHEET
+        keep = board.KEEP_MODEL + ("No water, no sky, no people. " if kind in _MADE else _MATCH)
         motion = SUBJECT_MOTION[kind]
         move = _KIND_MOTION_WORDS.get(kind, _SUBJECT_WORDS[motion])
         found = {
@@ -515,18 +495,20 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
         if kind == "aircraft":
             found["gear"] = ("21:9", GEAR_WORDS)
         return found
+    # A person's sheets keep their own words; an animal's repeat its clean model.
+    keeps = _KEEP_SHEET if kind == "person" else board.KEEP_MODEL
     sheets = {
         "turnaround": (
             "21:9",
             _OF + "Draw its turnaround, five figures in one row, left to right: straight from "
             "the front; three-quarter front; true side view facing left; three-quarter rear; "
             "straight from behind. " + (_PERSON_LEGS if kind == "person" else "")
-            + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
+            + _GRID + _MATCH + keeps + _PAGE,
         ),
         "states": (
             "21:9",
             _OF + "Draw three figures in one row, left to right: " + _STATE_WORDS[kind] + " "
-            + _GRID + _MATCH + _KEEP_SHEET + _PAGE,
+            + _GRID + _MATCH + keeps + _PAGE,
         ),
         "motion": (
             "16:9",
@@ -535,7 +517,7 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
             "contact with the other leg, down, passing, up. The legs swing and lift from the "
             "body and every part stays joined to it. " + _WALK_RULES[kind]
             + _WALK_WORDS[kind] + _GRID
-            + _MATCH + _KEEP_SHEET + _PAGE,
+            + _MATCH + keeps + _PAGE,
         ),
     }
     if kind == "person":
@@ -549,7 +531,7 @@ def sheet_instructions(kind: str) -> dict[str, tuple[str, str]]:
             "no trunk, do NOT give it one: the head is lowered with the nose down close to the "
             "ground and the mouth a little open, as when lapping water or sniffing the ground. "
             "Nothing else about the body changes. "
-            + _KEEP_SHEET + _PAGE,
+            + board.KEEP_MODEL + _PAGE,
         )
     return sheets
 
@@ -809,11 +791,21 @@ class GeminiDrawingDesigner(Adapter):
         made = kind in _MADE_STATES
         words = board.board_all_words(
             _MADE_STATES[kind] if made else _PAIR_WORDS[kind], made=made)
-        picture = self._sheet(
-            cut_png, "board", words, board.BOARD_ALL_ASPECT, run, lambda _name, found: (
-                board.split_all(found, made=made) is not None
-                and (made or not board.traced_figures(found, cut_png))),
-        )
+        drawn: list[bytes] = []
+
+        def whole(_name: str, found: bytes) -> bool:
+            drawn[:] = [found]
+            if board.split_all(found, made=made) is None:
+                _LOG.warning("gemini_board_all_not_split")
+                return False
+            traced = [] if made else board.traced_figures(found, cut_png)
+            if traced:
+                _LOG.warning("gemini_board_all_traced figures=%s", ",".join(map(str, traced)))
+            return not traced
+
+        picture = self._sheet(cut_png, "board", words, board.BOARD_ALL_ASPECT, run, whole)
+        if picture is None and drawn and self.keep is not None:
+            self.keep("board-all", drawn[-1])  # paid for, so it can be looked at
         cut = board.split_all(picture, made=made) if picture is not None else None
         if cut is not None and kind == "aircraft":
             cut["model"] = _aircraft_model(cut["turnaround"], cut["model"])
@@ -838,7 +830,7 @@ class GeminiDrawingDesigner(Adapter):
         rules = _WALK_RULES[kind] if kind == "person" else "Only the legs change place. "
         words = board.board_words(
             _STATE_WORDS[kind], rules + legs + _WALK_WORDS[kind],
-            board.BEND_WORDS if bends else "")
+            board.BEND_WORDS if bends else "", clean=kind != "person")
         drawn: list[bytes] = []
 
         def bands(_name: str, found: bytes) -> bool:
@@ -930,8 +922,8 @@ class GeminiDrawingDesigner(Adapter):
             else "a short wooden freight wagon with two visible dark rail wheels"
         )
         prompt = (
-            f"Draw only {carriage} for this locomotive. Use the same palette, rough "
-            "children's crayon strokes and uneven weight as the cut drawing. Exact side "
+            f"Draw only {carriage} for this locomotive. Use the same palette as the cut "
+            "drawing, with tidy outlines and even crayon fill in a child-like look. Exact side "
             "view, whole wagon centred with white margin. Keep the wheels on one level. "
             "Plain pure white background. No locomotive, other carriages, track, shadow, "
             "smoke, scenery, text, sticker outline or border."

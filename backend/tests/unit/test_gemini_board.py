@@ -72,7 +72,7 @@ def test_the_board_words_ask_for_no_walk_rows() -> None:
 def test_every_figure_shares_one_style_and_none_is_a_copy() -> None:
     words = board.board_all_words("1) standing still.")
     assert "do not trace or copy the picture's strokes" in words
-    assert "All figures on the page share exactly one crayon style" in words
+    assert "All figures on the page share exactly one clean crayon style" in words
     assert "Band 1: its model" not in words
 
 
@@ -127,10 +127,10 @@ def test_both_boards_ask_for_about_45_percent_new_and_55_percent_true() -> None:
         assert "one seventh" not in words
 
 
-def test_a_made_thing_board_numbers_its_figures_and_asks_for_one_thick_style() -> None:
+def test_a_made_thing_board_numbers_its_figures_and_asks_for_one_clean_style() -> None:
     words = board.board_all_words("1) level; 2) tipped up.", made=True)
     assert "1 under band 1; 2 to 6 under band 2" in words and "7 to 10 under band 3" in words
-    assert "thick, wobbly wax-crayon style" in words and "never neat, thin" in words
+    assert "that same clean crayon style" in words and "never pen-like lines" in words
 
 
 def test_the_digits_under_a_made_things_figures_are_rubbed_out_of_every_band() -> None:
@@ -165,7 +165,7 @@ def test_the_bicycle_board_words_are_the_owners_chosen_prompt() -> None:
     assert "exactly two horizontal bands" in words and "sails" not in words.lower()
     assert "(riding over a bump)" in words and "Band 2: four figures" in words
     assert "The wheels, basket, handlebar, saddle and every part stay the same" in words
-    assert "the proportions shift (about 45% of it differs" in words and "about 55%" in words
+    assert "about 45% of it differs" in words and "about 55%" in words
     assert "1 to 5 under band 1 from left to right, then 6 to 9 under band 2" in words
     assert words.endswith("Make the picture square, 1:1.")
     assert "Keep figures 1, 2, 4 and 5 exactly" in board.BICYCLE_REDRAW_WORDS
@@ -336,7 +336,7 @@ def test_a_person_model_prompt_does_not_ask_for_the_drawn_legs_and_new_legs_at_o
     assert "still holds that same thing" in words  # a ladle or a book is not lost with the pose
     # The general keep-the-drawing clause (same leg and foot shapes, nothing that is not drawn)
     # contradicts the legs asked for; a person's model has its own.
-    assert designer._KEEP not in words
+    assert designer.board.CLEAN_REDRAW not in words
     assert "leg and foot shapes" not in words
     assert words.endswith(designer._KEEP_PERSON + designer._PAGE)
     assert "Apart from that stance, those two legs and that garment length" in words
@@ -361,3 +361,13 @@ def test_a_person_board_keeps_the_two_legs_rule(monkeypatch: pytest.MonkeyPatch)
 
     assert "ends above the knee" in asked[0]
     assert "ends above the knee" not in asked[1]
+
+
+def test_no_board_of_a_thing_or_an_animal_asks_to_keep_the_scribbles() -> None:
+    from sketch2life.infrastructure.gemini import designer
+
+    for words in (board.BICYCLE_BOARD_WORDS, board.FISH_BOARD_WORDS, designer.TRAIN_BOARD_WORDS,
+                  designer.TRAIN_SIDE_WORDS, board.BICYCLE_REDRAW_WORDS, board.FISH_REDRAW_WORDS):
+        lowered = words.lower()
+        assert not any(old in lowered for old in (
+            "do not tidy", "rough criss-cross", "rough wax", "wobbly", "child's own scribble"))

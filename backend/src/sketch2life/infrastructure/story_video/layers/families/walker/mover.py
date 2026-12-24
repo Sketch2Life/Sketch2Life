@@ -159,6 +159,20 @@ class WalkerFrames:
     states: Mapping[str, Image.Image]
     idle: tuple[Image.Image, ...] = ()  # standing with the tail swaying and a blink, on a loop
 
+    def shows(self, moving: float, seconds: float, acts: Mapping[str, float]) -> bool:
+        """Whether these frames have the picture for this moment. Without walk frames (the steps
+        are worked out by code) they have only the states the words tell, and an elephant's
+        idle ear flick; everything else is left to the code."""
+
+        if self.walk or (acts.get("call") and "trunk" in self.states):
+            return True
+        if moving > _WALKING:
+            return False
+        if any(acts.get(name, 0.0) > 0.5 for name in self.states if name != "stand"):
+            return True
+        return (current_subject() == "elephant" and "ears" in self.states
+                and seconds % _ELEPHANT_FLICK[0] < _ELEPHANT_FLICK[1])
+
     def picture(
         self, strides: float, moving: float, seconds: float, acts: Mapping[str, float],
     ) -> tuple[Image.Image, float]:
@@ -436,7 +450,11 @@ class WalkerMover:
         hop = moving * abs(math.sin(2 * math.pi * strides)) * 0.025 * tall
         lean = 0.0
         fixed = None
-        if picture is None and self.frames is not None:
+        frames = self.frames
+        if frames is not None and not frames.shows(
+                moving, seconds, gestures if gestures is not None else {"wave": act}):
+            frames = None
+        if picture is None and frames is not None:
             acts = gestures if gestures is not None else {"wave": act}
             if (moving > _WALKING and all(weight <= 0.2 for weight in acts.values())
                     and "stand" in self.frames.states
@@ -447,7 +465,7 @@ class WalkerMover:
                 fixed = rig_motion.walker_pose(
                     self, stand, travelled / max(scale * high, 1e-6), seconds,
                 )
-        elif (picture is None and self.frames is None and self.jointed is None
+        elif (picture is None and frames is None and self.jointed is None
               and self._own_joints()):
             # No drawn frames and no cut-out rig: the joints kept for this subject, laid on its
             # picture, pose it standing (ears, trunk, tail) and walking (legs).
@@ -464,7 +482,7 @@ class WalkerMover:
                 Image.Resampling.LANCZOS,
             )
             sole, hop = sole * high, 0.0
-        elif picture is None and self.frames is not None:
+        elif picture is None and frames is not None:
             acts = gestures if gestures is not None else {"wave": act}
             held = self.__dict__.get("_fixed_rig")
             cycle = float(getattr(held[1], "cycle_length", 0.0) or 0.0) if held else 0.0

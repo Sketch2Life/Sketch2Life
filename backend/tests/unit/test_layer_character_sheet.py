@@ -299,3 +299,15 @@ def test_a_persons_walk_is_asked_with_knees_and_arms_and_an_animals_as_before() 
     assert "holds the same thing" in person  # a ladle stays in the hand in all eight
     for words in ("no toes", "no knees", "tail", "Only the legs", "short natural stride"):
         assert words not in person and words in animal
+
+
+def test_states_without_walk_frames_are_shown_only_when_the_words_tell_them() -> None:
+    stand, trunk, drink = (Image.new("RGBA", (10, 10), (n, 0, 0, 255)) for n in (1, 2, 3))
+    frames = WalkerFrames((), {"stand": stand, "trunk": trunk, "drink": drink})
+
+    assert not frames.shows(1.0, 0.2, {})  # walking is left to the code
+    assert not frames.shows(0.0, 0.2, {})  # and so is standing
+    assert not frames.shows(1.0, 0.2, {"drink": 1.0})
+    for moving, told, shown in ((0.0, "drink", drink), (0.0, "call", trunk), (1.0, "call", trunk)):
+        assert frames.shows(moving, 0.2, {told: 1.0})
+        assert frames.picture(0.0, moving, 0.2, {told: 1.0})[0] is shown

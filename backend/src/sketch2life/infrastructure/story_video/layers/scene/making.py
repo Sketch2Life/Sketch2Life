@@ -5,6 +5,7 @@ from __future__ import annotations
 import inspect
 import io
 import logging
+import math
 from collections.abc import Collection, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
@@ -436,7 +437,10 @@ def _sheet_walker(
     # no video is made.
     if works and (lacking := _missing_sheets(figures, walked, armed)):
         raise _no_sheet(kind, ",".join(lacking))
-    if "motion" in figures and "states" in figures:
+    # A pet or an elephant is walked by code, and its board has no motion sheet: its states are
+    # still shown.
+    by_code = current_subject() in rig_motion.CODE_MOTION_SUBJECTS
+    if "states" in figures and ("motion" in figures or by_code):
         if kind == "person" and "turnaround" in figures:
             # The turnaround's profile is drawn like the walk; the states sheet's often is not.
             figures["states"][0] = _as_tall(figures["turnaround"][2], figures["states"][0])
@@ -444,6 +448,8 @@ def _sheet_walker(
         if "drink" in figures:  # drawn on its own, so brought to the size of the standing one
             names.append("drink")
             stills.append(_as_tall(figures["drink"][0], stills[0]))
+        if current_subject() in rig_motion.PET_RIG_SUBJECTS:  # one animal, one size
+            stills = [_same_bulk(still, stills[0]) for still in stills]
         placed = aligned(stills)
         if current_subject() in SHEET_WALK_SUBJECTS:
             placed = [_solid(still) for still in placed]
@@ -452,7 +458,7 @@ def _sheet_walker(
             # standing picture with fixed joints (rig.json) is posed by them as it walks.
             # A pet's own drawn walk (the model's motion sheet) is played; code bends the
             # standing picture's legs only when the sheet is not usable or for the others.
-            _stouter(tuple(_mended_walk(aligned(
+            () if "motion" not in figures else _stouter(tuple(_mended_walk(aligned(
                 steadied(figures["motion"]) if (current_subject() in DRAWN_WALK_SUBJECTS
                                                  or current_subject() in SHEET_WALK_SUBJECTS
                                                  or kind == "person")
@@ -461,6 +467,22 @@ def _sheet_walker(
             (),
         )
     return (*model[0], views, frames)
+
+
+def _same_bulk(figure: Image.Image, stand: Image.Image) -> Image.Image:
+    """``figure`` brought to the size of the standing one by the paper each covers: a turned head
+    changes the height and the width of a figure, not how much of it there is. A sheet now and
+    then draws one of its figures a third bigger than the rest."""
+
+    def bulk(picture: Image.Image) -> int:
+        return sum(picture.getchannel("A").histogram()[128:])
+
+    covered = bulk(figure)
+    if not covered or not bulk(stand):
+        return figure
+    scale = math.sqrt(bulk(stand) / covered)
+    size = (max(1, round(figure.width * scale)), max(1, round(figure.height * scale)))
+    return figure.resize(size, Image.Resampling.LANCZOS)
 
 
 def _trimmed(figure: Image.Image) -> Image.Image:

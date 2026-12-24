@@ -6,6 +6,7 @@ import base64
 import http.client
 import importlib.util
 import json
+import logging
 import math
 import os
 import re
@@ -27,6 +28,8 @@ from .guard import require_synthetic
 Transport = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
 _LIMIT = 32 * 1024 * 1024
+
+_LOG = logging.getLogger(__name__)
 
 
 class GeminiError(RuntimeError):
@@ -235,6 +238,8 @@ class GeminiClient:
                 usage = answer.get("usageMetadata") if isinstance(answer, dict) else None
                 self.ledger.finish(ticket, True, usage)
         self.ledger.finish(ticket, False)
+        # The status alone: the provider's answer is never logged.
+        _LOG.warning("gemini_http_refused status=%d", status)
         if (
             status not in (429, 500, 503)
             or attempt == 2

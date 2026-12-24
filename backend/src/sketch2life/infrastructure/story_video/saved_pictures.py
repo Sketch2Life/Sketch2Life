@@ -57,10 +57,14 @@ def _source(source: str, item: str) -> None:
 class SavedDrawingDesigner:
     """The saved redraw that the engine accepts for a cut, else a new one from ``painter``."""
 
-    def __init__(self, folder: Path, painter: Any | None = None) -> None:
-        self._folder = folder
+    def __init__(self, folder: Path | Callable[[], Path], painter: Any | None = None) -> None:
+        self._root = folder  # a function when the folder is chosen per render (``PictureStore``)
         self._painter = painter
         self._chosen: dict[str, Path] = {}
+
+    @property
+    def _folder(self) -> Path:
+        return self._root() if callable(self._root) else self._root
 
     def _subjects(self, own: Path) -> list[Path]:
         """Where a saved picture of this cut is looked for: its own directory, the one kept under

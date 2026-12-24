@@ -222,6 +222,8 @@ class Settings(BaseSettings):
     gemini_one_board: bool = True
     # Local/test only: a folder that caches redraws and plates; only a missing one asks Gemini.
     story_video_saved_pictures: Path | None = None
+    # FEAT-122: keep generated pictures in object storage, so making a video again is not paid again.
+    story_video_picture_store: bool = False
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     gemini_image_price_usd: Decimal = Field(default=Decimal("0.034"), gt=0)
     # No cap by default: a cap is a testing budget, set it in the tester's environment
@@ -405,6 +407,8 @@ class Settings(BaseSettings):
     def enforce_deployment_provider_policy(self) -> Self:
         if self.story_video_saved_pictures and self.env not in {"local", "test"}:
             raise ValueError("saved story pictures are available only in local/test")
+        if self.story_video_saved_pictures and self.story_video_picture_store:
+            raise ValueError("use saved story pictures or the picture store, not both")
 
         # FEAT-107: checked on the configured values, before a per-process key is generated.
         if self.staging_synthetic_profiles_enabled:
