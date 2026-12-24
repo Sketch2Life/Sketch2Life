@@ -940,6 +940,10 @@ class LayerRenderer:
         # is drawn whole (over the drawing too) and ends on its dot.
         silhouette = Image.new("L", (wide, tall), 0)
         for event in active:
+            if renderer_labels._guessed_face_part(
+                    self, event.label, nose_told=nose is not None):
+                self.report.dropped_labels.add(event)
+                continue
             across, down = (nose if nose is not None and event.label == "m\u0169i"
                             else renderer_labels._word_spot(self, event.label))
             if facing_right:

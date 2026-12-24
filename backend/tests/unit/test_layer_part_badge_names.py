@@ -74,4 +74,4 @@ def test_a_swim_badge_shows_only_while_its_word_is_heard() -> None:
 
     heard = tuple((index * 300, index * 300 + 250) for index in range(11))
     by_voice = _word_window(Beat(text, 1_000, 5_000, words_ms=heard), "bơi", 9_000)
-    assert by_voice == (1_000 + 5 * 300 - 150, 1_000 + 5 * 300 - 150 + 1_000)
+    assert by_voice == (1_000 + 5 * 300 - 150, 1_000 + 5 * 300 - 150 + 1_200)

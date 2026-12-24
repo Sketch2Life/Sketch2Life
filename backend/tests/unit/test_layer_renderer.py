@@ -244,7 +244,7 @@ def test_a_taught_part_keeps_its_halo_ring_and_label(monkeypatch) -> None:
 
     assert ImageChops.difference(shown[12], plain[12]).getbbox() is not None
     assert renderer.report.rings == renderer.report.frames
-    assert renderer.report.labels == renderer.report.frames
+    assert 0 < renderer.report.labels < renderer.report.frames  # read, then it leaves
 
 
 def test_a_part_ring_goes_after_two_seconds() -> None:

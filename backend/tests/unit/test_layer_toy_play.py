@@ -6,6 +6,8 @@ from sketch2life.domain.layer_stage import SceneWords, Stage
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene import label_crayon
+from sketch2life.infrastructure.story_video.layers.scene import renderer as renderer_module
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     setting_of,
@@ -68,14 +70,15 @@ def test_nose_pixels_override_inaccurate_part_box(monkeypatch):
         SubjectArt(image), parts={"đầu": ((0.075, 0.08, 0.425, 0.64),)}, facing="left"
     )
     lines = []
-    line = ImageDraw.ImageDraw.line
+    line = label_crayon.line
 
-    def record(draw, xy, *args, **kwargs):
-        if kwargs.get("fill") == (214, 100, 0) and len(xy) == 2:
-            lines.append(xy)
-        return line(draw, xy, *args, **kwargs)
+    def record(draw, start, end, width, colour, mark):
+        if colour == (214, 100, 0):
+            lines.append((start, end))
+        return line(draw, start, end, width, colour, mark)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "line", record)
+    monkeypatch.setattr(renderer_module, "_TAG_MS", 10**9)  # the tag stays to the last frame
+    monkeypatch.setattr(label_crayon, "line", record)
     event = _event("part", label="mũi", boxes=((0.20, 0.18, 0.30, 0.25),))
     setting = setting_for(Stage("garden"), 1, renderer.size, key="cat")
     frame = renderer.last_frame(_scene(event), setting)

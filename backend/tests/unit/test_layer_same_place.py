@@ -41,10 +41,12 @@ def test_scenes_in_one_place_show_the_same_things_at_the_same_places() -> None:
     first, second, third = shared_views(_three(), [True, True])
 
     assert first is not None and second is not None and third is not None
-    assert [(t.name, t.corner, t.picture.size) for t in first.things] == [
-        (t.name, t.corner, t.picture.size) for t in second.things
-    ] == [(t.name, t.corner, t.picture.size) for t in third.things]
-    assert first.things == second.things  # the same light: the very same pictures
+    # A thing is there from the scene that names it, at the place the shared view gives it.
+    assert [t.name for t in first.things] == ["flower_bush"]
+    assert first.things[0] == second.things[0]  # the same light: the very same pictures
+    assert [(t.name, t.corner, t.picture.size) for t in second.things] == [
+        (t.name, t.corner, t.picture.size) for t in third.things
+    ]
     assert (first.zoom, first.pan, first.camera) == (second.zoom, second.pan, second.camera)
     assert (third.zoom, third.pan) == (first.zoom, first.pan)
 
@@ -62,10 +64,10 @@ def test_a_later_scene_adds_a_thing_and_never_swaps_one() -> None:
 
 
 def test_the_flower_to_land_on_grows_in_the_bush_that_is_there() -> None:
-    first, _, _ = shared_views(_three(), [True, True])
+    _, second, _ = shared_views(_three(), [True, True])
 
-    assert first is not None
-    bush, flower = first.things
+    assert second is not None
+    bush, flower = second.things
     assert bush.corner[0] <= flower.corner[0]
     assert flower.corner[0] + flower.picture.width <= bush.corner[0] + bush.picture.width
     assert bush.corner[1] <= flower.corner[1]

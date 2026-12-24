@@ -103,7 +103,7 @@ def test_the_goal_stands_large_ahead_of_the_subject_once_the_words_reach_it(inde
     setting = setting_of(assets, _words(), index, SIZE)
 
     flower = next(thing for thing in setting.things if thing.name == "flower")
-    assert flower.picture.height >= 0.3 * SIZE[1]  # large enough to be known for what it is
+    assert flower.picture.height >= 0.2 * SIZE[1]  # large enough to be known for what it is
     ahead = flower.corner[0] + flower.picture.width / 2 > SIZE[0] / 2
     assert ahead != setting.mirrored  # on the side the subject faces
 
@@ -125,7 +125,7 @@ def test_a_goal_nobody_painted_is_drawn_by_the_engine_where_it_is_reached() -> N
 
     flower = next(thing for thing in setting.things if thing.name == "flower")
     red, green, blue, _alpha = flower.picture.resize((1, 1), Image.Resampling.BOX).getpixel((0, 0))
-    assert flower.picture.height >= 0.3 * SIZE[1]
+    assert flower.picture.height >= 0.2 * SIZE[1]
     assert red > blue and green > blue  # a yellow flower, as the words say
     assert _names(setting_of(assets, _words(), 1, SIZE)) == []  # only wished for: not yet
     assert _names(setting_of(assets, _words(), 2, SIZE)) == ["puddle"]

@@ -80,7 +80,9 @@ def test_legs_with_thick_outlines_around_their_masks_walk() -> None:
 def test_a_stroke_that_a_moving_leg_would_tear_keeps_the_legs_still() -> None:
     image, parts = outlined(across=True)
 
-    assert build_bending_rig(image, "legs", parts, PAPER) == (None, "PART_BREAKS")
+    rig, status = build_bending_rig(image, "legs", parts, PAPER)
+
+    assert status == "ok" and rig.held  # the drawing moves as one piece
 
 
 def test_legs_that_touch_step_together() -> None:

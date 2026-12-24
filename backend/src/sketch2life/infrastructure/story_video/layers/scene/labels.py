@@ -415,6 +415,18 @@ def _word_spot(self: LayerRenderer, text: str) -> tuple[float, float]:
     return LESSON_WORD_SPOTS.get(text, (0.5, 0.0))
 
 
+def _guessed_face_part(self: LayerRenderer, text: str, nose_told: bool = False) -> bool:
+    """Whether an ear or a nose of an animal or a person was found nowhere, so that its word
+    could only be put at a guessed spot: such a word is not shown.
+    """
+
+    if self._family in ("boat", "wheels", "wings"):
+        return False  # a vessel's or a plane's "mũi" is its front
+    if text == "tai":
+        return not self.big_ears  # an elephant's ear is the flap on the side of its head
+    return text == "m\u0169i" and not nose_told and rig_motion.nose_spot(self) is None
+
+
 def _part_pill(
     self: LayerRenderer,
     draw: ImageDraw.ImageDraw, text: str, subject: Rect, corner: tuple[int, int],
@@ -423,6 +435,10 @@ def _part_pill(
 ) -> None:
     if getattr(self, "_tag_gone", False):
         return  # read already: the tag has left the picture
+    if not count and _guessed_face_part(self, text):
+        if self._label_event is not None:
+            self.report.dropped_labels.add(self._label_event)
+        return
     left, top = corner
     wide, tall = self._subject.size
     right = left + wide

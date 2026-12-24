@@ -170,14 +170,13 @@ def test_land_travel_and_leg_count_keep_the_soles_and_shadow_on_the_painted_grou
 @pytest.mark.parametrize("boxes", [(), LEGS], ids=["unlocated", "located"])
 def test_leg_counts_follow_the_legs_without_covering_captions(monkeypatch, boxes) -> None:
     pills = []
-    draw_pill = ImageDraw.ImageDraw.rounded_rectangle
+    draw_pill = LayerRenderer._draw_pill
 
-    def record_pill(draw, xy, *args, **kwargs):
-        if kwargs.get("outline") == (255, 188, 0):
-            pills.append(xy)
-        return draw_pill(draw, xy, *args, **kwargs)
+    def record_pill(self, draw, text, shown_text, free, *args):
+        pills.append(free)
+        return draw_pill(self, draw, text, shown_text, free, *args)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_pill)
+    monkeypatch.setattr(LayerRenderer, "_draw_pill", record_pill)
     renderer = LayerRenderer(_art(), size=SIZE, fps=8)
     setting = setting_for(Stage("road", action="cross"), 2, SIZE, key="dog")
     count = _event("count", label="chân", boxes=boxes, count=4)
@@ -247,7 +246,7 @@ def test_a_departing_subject_keeps_late_count_overlays_inside_speech() -> None:
 
 
 @pytest.mark.parametrize("leg_part", ["chân", "bốn chân đứng thẳng"])
-def test_visible_feet_keep_the_count_and_the_lesson_word_nose_is_shown(leg_part: str) -> None:
+def test_visible_feet_keep_the_count_and_an_unfound_nose_gets_no_word(leg_part: str) -> None:
     clauses = [("Chó có bốn chân đứng thẳng.", 200, 1_800), ("Chó có mũi đen.", 2_000, 3_000)]
     facts = [
         {"kind": "PART", "part": part, "text": clause[0], "key_terms": [part]}
@@ -265,7 +264,7 @@ def test_visible_feet_keep_the_count_and_the_lesson_word_nose_is_shown(leg_part:
     assert renderer.report.numbers_shown == [1, 2, 3, 4]
     assert len(renderer.report.number_points) == 4
     renderer.still(scene, 2_950, setting)
-    assert renderer.report.texts == {"mũi"}  # a lesson word: shown beside the subject
+    assert renderer.report.texts == set()  # found nowhere: no word at a guessed spot
     assert not renderer.report.numbers_shown
     renderer.still(scene, 3_999, setting)
     assert not renderer.report.texts
@@ -413,7 +412,7 @@ def test_a_label_keeps_one_place_while_its_subject_moves(action: str, view: str)
     list(renderer.frames(scene, setting))
     spots = renderer.report.label_spots
 
-    assert len(spots) > 20
+    assert len(spots) > 10  # the tag is read and then leaves the picture
     # The caption margin can force a side change as the subject crosses the frame.
     allowed_changes = int(action == "cross")
     changes = sum(a != b for a, b in zip(spots, spots[1:], strict=False))

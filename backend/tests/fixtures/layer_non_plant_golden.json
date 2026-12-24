@@ -1576,10 +1576,10 @@
   "place": "water",
   "report": {
    "dropped": 0,
-   "labels": 48,
+   "labels": 29,
    "numbers": [],
    "rig": "ok",
-   "rings": 48,
+   "rings": 0,
    "subject_boxes": [
     [
      377,

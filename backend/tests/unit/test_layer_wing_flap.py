@@ -182,7 +182,7 @@ def flyer():
     return replace(assets, pictured=ScenePictures(Image.new("RGB", SIZE, "white"), (prop,)))
 
 
-def test_flyer_is_out_of_the_picture_while_the_sky_changes_at_a_cut(flyer) -> None:
+def test_flyer_is_held_while_one_sky_dissolves_into_another(flyer) -> None:
     words = (
         SceneWords(1, "", proposed=Proposal(action="cross")),
         SceneWords(2, "", proposed=Proposal(action="enter")),
@@ -197,33 +197,10 @@ def test_flyer_is_out_of_the_picture_while_the_sky_changes_at_a_cut(flyer) -> No
     ]
     engine = LayersSceneRenderer()
     before, after = engine._prepare_crossings(jobs)
-    way = before.layers.pushes[1].direction
-    assert way and way == after.layers.pushes[0].direction
-    leaving = list(engine.frames_of(before)[1])
-    entering = list(engine.frames_of(after)[1])
-    # Hidden on both sides of the cut, where the two skies meet halfway.
-    assert leaving[-1].crop((0, 0, 480, 5)).getcolors() == [(2400, (127, 0, 127))]
-    assert leaving[-1].tobytes() == entering[0].tobytes()
-    assert leaving[-1].convert("RGB").getchannel("G").getbbox() is None
-    # The sky is its own for as long as any of the flyer shows.
-    for frames, own in ((leaving, (255, 0, 0)), (entering, (0, 0, 255))):
-        for frame in frames:
-            if frame.convert("RGB").getchannel("G").getbbox() is not None:
-                assert frame.convert("RGB").getpixel((2, 2)) == own
-    # Whole before it goes and after it has come, and it crosses the cut one way.
-    wide = flyer.renderer._subject.width * .95
-    for frame in (leaving[40], entering[30]):
-        ink = frame.convert("RGB").getchannel("G").getbbox()
-        assert ink is not None and 0 < ink[0] < ink[2] < SIZE[0] and ink[2] - ink[0] >= wide
-    centres = [
-        (ink[0] + ink[2]) / 2 for frame in leaving[40:] + entering[:30]
-        if (ink := frame.convert("RGB").getchannel("G").getbbox()) is not None
-    ]
-    gone = max(range(1, len(centres)), key=lambda i: abs(centres[i] - centres[i - 1]))
-    for part in (centres[:gone], centres[gone:]):
-        assert all((b - a) * way > -4 for a, b in zip(part, part[1:], strict=False))
-    assert (centres[gone] - centres[gone - 1]) * way < 0  # it comes back by the other edge
-
+    out, back = before.layers.pushes[1], after.layers.pushes[0]
+    # Two different places dissolve into each other: the flyer is held where it is, and the
+    # plates are never set side by side.
+    assert out.direction == back.direction == 0 and out.resting and back.resting
 
 def test_directed_stop_reaches_the_named_prop_and_dips_twice(flyer) -> None:
     words = (SceneWords(1, "Bay qua hòn đá rồi dừng lại trên một đóa hoa.",

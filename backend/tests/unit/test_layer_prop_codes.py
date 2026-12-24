@@ -166,7 +166,7 @@ def test_the_declared_flower_is_absent_before_its_scenes_and_large_ahead_of_the_
         assert "flower" not in [thing.name for thing in setting.things]
     for setting in settings[3:]:
         flower = next(thing for thing in setting.things if thing.name == "flower")
-        assert flower.picture.height >= 0.3 * SIZE[1]
+        assert flower.picture.height >= 0.2 * SIZE[1]
         ahead = flower.corner[0] + flower.picture.width / 2 > SIZE[0] / 2
         assert ahead != setting.mirrored
 

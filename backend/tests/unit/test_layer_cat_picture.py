@@ -1,10 +1,15 @@
 from PIL import Image, ImageDraw
+from test_video_layers_engine import job
 
-from sketch2life.infrastructure.story_video.layers.core.art import outlined_subject_mask, photo_subject_mask
+from sketch2life.infrastructure.story_video.layers.core.art import (
+    SubjectArt,
+    outlined_subject_mask,
+    photo_subject_mask,
+)
+from sketch2life.infrastructure.story_video.layers.scene import label_crayon
+from sketch2life.infrastructure.story_video.layers.scene import renderer as renderer_module
 from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
-from test_video_layers_engine import job
 
 
 def test_open_thin_strokes_do_not_keep_paper_between_them():
@@ -26,9 +31,10 @@ def test_cat_is_sized_like_dog():
 
 
 def test_unmasked_nose_uses_pink_mark_inside_head(monkeypatch):
+    from test_layer_renderer import _event, _scene
+
     from sketch2life.domain.layer_stage import Stage
     from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
-    from test_layer_renderer import _event, _scene
 
     image = Image.new("RGBA", (400, 250), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
@@ -39,20 +45,20 @@ def test_unmasked_nose_uses_pink_mark_inside_head(monkeypatch):
     u, v = renderer._face_landmark("mũi")
     assert abs(u * 400 - 102) < 8 and abs(v * 250 - 98) < 8
     lines, pills = [], []
-    line, pill = ImageDraw.ImageDraw.line, ImageDraw.ImageDraw.rounded_rectangle
+    line, pill = label_crayon.line, LayerRenderer._draw_pill
 
-    def record_line(draw, xy, *args, **kwargs):
-        if kwargs.get("fill") == (214, 100, 0) and len(xy) == 2:
-            lines.append(xy)
-        return line(draw, xy, *args, **kwargs)
+    def record_line(draw, start, end, width, colour, mark):
+        if colour == (214, 100, 0):
+            lines.append((start, end))
+        return line(draw, start, end, width, colour, mark)
 
-    def record_pill(draw, xy, *args, **kwargs):
-        if kwargs.get("outline") == (255, 188, 0):
-            pills.append(xy)
-        return pill(draw, xy, *args, **kwargs)
+    def record_pill(self, draw, text, shown_text, free, *args):
+        pills.append(free)
+        return pill(self, draw, text, shown_text, free, *args)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "line", record_line)
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_pill)
+    monkeypatch.setattr(renderer_module, "_TAG_MS", 10**9)  # the tag stays to the last frame
+    monkeypatch.setattr(label_crayon, "line", record_line)
+    monkeypatch.setattr(LayerRenderer, "_draw_pill", record_pill)
     setting = setting_for(Stage("garden", action="stay"), 1, renderer.size, key="cat")
     renderer.last_frame(_scene(_event("part", label="mũi")), setting)
     left, top, right, bottom = renderer.report.subject_boxes[-1]
