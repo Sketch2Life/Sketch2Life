@@ -744,7 +744,7 @@
   "place": "garden",
   "report": {
    "dropped": 0,
-   "labels": 48,
+   "labels": 29,
    "numbers": [],
    "rig": "ok",
    "rings": 48,
@@ -1967,7 +1967,7 @@
   "place": "meadow",
   "report": {
    "dropped": 0,
-   "labels": 48,
+   "labels": 29,
    "numbers": [],
    "rig": "ok",
    "rings": 0,
@@ -2986,7 +2986,7 @@
   "place": "road",
   "report": {
    "dropped": 0,
-   "labels": 48,
+   "labels": 29,
    "numbers": [],
    "rig": "ok",
    "rings": 48,

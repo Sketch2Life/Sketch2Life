@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw
+from pinned_recipes import load_recipe
 
 from sketch2life.application.video_pipeline.ports import (
     ScenePrepJob,
@@ -16,7 +17,7 @@ from sketch2life.application.video_pipeline.ports import (
     VideoPipelineError,
 )
 from sketch2life.application.video_pipeline.video_plan import ScenePlan
-from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
+from sketch2life.benchmark.part_masks.scoring_set import draw_subject
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords, plan_stages, scene_words
 from sketch2life.domain.video_direction import checked_direction

@@ -15,10 +15,11 @@ from typing import Any
 
 import pytest
 from PIL import Image, ImageDraw
+from pinned_recipes import load_recipe
 from test_video_layers_engine import Encoder, Reader, png, render_job, scene
 
 from sketch2life.application.video_pipeline.ports import ScenePrepJob
-from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
+from sketch2life.benchmark.part_masks.scoring_set import draw_subject
 from sketch2life.domain.layer_scene import Beat, plan_scene
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask

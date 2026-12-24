@@ -22,6 +22,7 @@ def _pet(things: list[SimpleNamespace], goal: str, *, said: str = "", name: str 
         person=False, name=name, facing_right=False, said=said, role="hello",
         setting=SimpleNamespace(things=things, stage=stage, size=(W, 720)),
         traveller=SimpleNamespace(width=300, height=200), _walker_height=lambda: 200.0,
+        _found_here=False,
     )
     for own in ("_ball_prop", "_ball_walk", "_goal_stop", "_named_from", "_pickup_at",
                 "_visitor_scene", "_ahead"):  # its own methods, on this stand-in

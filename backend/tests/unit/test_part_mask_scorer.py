@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw
+from pinned_recipes import load_recipe
 
 from sketch2life.benchmark.part_masks.scorer import (
     DrawingScore,
@@ -11,7 +12,7 @@ from sketch2life.benchmark.part_masks.scorer import (
     score_drawing,
     summarise,
 )
-from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
+from sketch2life.benchmark.part_masks.scoring_set import draw_subject
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask, part_boxes_from_masks
 
 
