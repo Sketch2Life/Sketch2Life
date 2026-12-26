@@ -25,6 +25,11 @@ from sketch2life.domain.billing_notice import (
     BILLING_TEMPLATE_VERSION,
     BillingNoticeKind,
 )
+from sketch2life.domain.lesson_review_notice import (
+    LESSON_PUBLIC_APPROVED,
+    LESSON_PUBLIC_CHANGES_REQUESTED,
+    LESSON_REVIEW_TEMPLATE_VERSION,
+)
 from sketch2life.domain.story_run_reminder import (
     REMINDER_NOTIFICATION_TYPE,
     REMINDER_TEMPLATE_VERSION,
@@ -54,7 +59,12 @@ def test_run_wait_reminder_is_registered_from_the_domain_constants() -> None:
             BILLING_PARENT_PAYMENT_FAILED,
         )
     ]
-    assert list(TEMPLATE_REGISTRY) == [key, *billing_keys]
+    # FEAT-116 item 19: the Teacher lesson decision notices are inbox-only (no web push).
+    lesson_review_keys = [
+        (LESSON_PUBLIC_APPROVED, LESSON_REVIEW_TEMPLATE_VERSION),
+        (LESSON_PUBLIC_CHANGES_REQUESTED, LESSON_REVIEW_TEMPLATE_VERSION),
+    ]
+    assert list(TEMPLATE_REGISTRY) == [key, *billing_keys, *lesson_review_keys]
     assert eligible_template_keys() == frozenset({key, *billing_keys})
 
 

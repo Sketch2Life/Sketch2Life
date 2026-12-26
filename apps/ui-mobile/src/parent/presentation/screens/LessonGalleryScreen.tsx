@@ -7,7 +7,7 @@ import { LessonSearchField } from '../components/LessonSearchField';
 import type { LessonFeedbackState } from '../navigation/useLessonFeedback';
 import { Card, Notice, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette } from '../components/ui';
 import { ALL_LESSONS_TOPIC, buildLessonCatalogViewModel } from './catalogViewModel';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 
 type Props = {
   lessons: LessonSummary[];
@@ -130,7 +130,7 @@ function LessonRow({
     >
       <View style={[styles.lessonIconTile, isOpen && styles.lessonIconTileOpen]}>
         {/* FEAT-115: the topic picture says what the lesson is about, so the topic line is gone. */}
-        <Image source={pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
+        <Image source={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
         {busy ? <View style={styles.lessonBusy}><ActivityIndicator size="small" color={colors.purple} /></View> : null}
       </View>
       <View style={styles.lessonRowCopy}>

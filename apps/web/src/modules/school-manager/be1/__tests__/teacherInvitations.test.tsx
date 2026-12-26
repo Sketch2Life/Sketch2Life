@@ -199,7 +199,7 @@ describe("TeacherInvitationsPanel", () => {
 
     expect(await screen.findByText(/Đã gửi lời mời\. Trạng thái: chờ xác minh\./)).toBeTruthy();
     expect(emailInput().value).toBe("");
-    expect(screen.getByText("Email: m…@example.com")).toBeTruthy();
+    expect(screen.getByText("Email: ma***@example.com")).toBeTruthy();
     expect(screen.getByText("Mã lời mời:")).toBeTruthy();
     expect(screen.getByText("account-…3456")).toBeTruthy();
     expect(screen.queryByText(createdInvitation.account_ref)).toBeNull();

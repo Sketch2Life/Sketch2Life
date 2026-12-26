@@ -8,6 +8,7 @@ import type { ParentConsentUiState } from '../navigation/workflowTypes';
 import { ChildAvatar } from '../components/ChildAvatar';
 import { ConfirmButton, ListRow, Notice, ScreenFrame, SettingsSection, SwitchRow, palette, radius } from '../components/ui';
 import { formatAge } from './ChildProfileScreen';
+import { maskEmail } from '../maskEmail';
 
 type Props = {
   profiles: ParentProfileViewV1[];
@@ -76,7 +77,7 @@ export function ProfileScreen({
 
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={email ? `Tài khoản ${email}. Tài khoản và bảo mật` : 'Tài khoản và bảo mật'}
+        accessibilityLabel={email ? `Tài khoản ${maskEmail(email)}. Tài khoản và bảo mật` : 'Tài khoản và bảo mật'}
         onPress={onOpenAccount}
         activeOpacity={0.86}
         style={styles.accountCard}
@@ -87,7 +88,7 @@ export function ProfileScreen({
             : <Ionicons name="person" size={24} color={palette.actionText} accessible={false} />}
         </View>
         <View style={styles.accountCopy}>
-          <Text numberOfLines={1} style={styles.accountEmail}>{email || 'Tài khoản phụ huynh'}</Text>
+          <Text numberOfLines={1} style={styles.accountEmail}>{email ? maskEmail(email) : 'Tài khoản phụ huynh'}</Text>
           <Text style={styles.accountHint}>Tài khoản và bảo mật</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={palette.muted} accessible={false} />

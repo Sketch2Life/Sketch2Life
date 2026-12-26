@@ -144,7 +144,7 @@ def test_catalog_context_excerpt_stops_at_word_boundary_without_mutating_lesson(
     context_activity = prepared.worker_input["candidate_activities"][0]["activity"]
     bounded_instructions = context_activity["instructions_text"]
     normalized_source = " ".join(source_activity["instructions_text"].split())
-    assert len(bounded_instructions) <= 1400
+    assert len(bounded_instructions) <= 700
     assert bounded_instructions.endswith("…")
     assert normalized_source.startswith(bounded_instructions[:-1])
     assert normalized_source[len(bounded_instructions) - 1].isspace()

@@ -1,7 +1,7 @@
 {
   "card_id": "vi.nature.flower",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "bông hoa",
     "hoa",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Hoa là phần của cây có nhiều cánh xinh.",
       "key_terms": [
         "hoa",
         "cánh"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cánh hoa",
       "min_age_months": 36,
       "text": "Cánh hoa nhiều màu mời ong bướm ghé thăm.",
       "key_terms": [
         "cánh hoa",
         "ong bướm"
-      ]
+      ],
+      "part": "cánh hoa"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "nhụy",
       "min_age_months": 36,
       "text": "Nhụy nằm giữa hoa và giúp tạo ra hạt.",
       "key_terms": [
         "nhụy",
         "hạt"
-      ]
+      ],
+      "part": "nhụy"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "cuống",
       "min_age_months": 36,
       "text": "Cuống đỡ bông hoa và đưa nước lên.",
       "key_terms": [
         "cuống",
         "nước"
-      ]
+      ],
+      "part": "cuống"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "lá",
       "min_age_months": 36,
       "text": "Lá xanh đón nắng để làm thức ăn cho cây.",
       "key_terms": [
         "lá xanh",
         "nắng"
-      ]
+      ],
+      "part": "lá"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Hoa tạo quả và hạt để mọc thành cây mới.",
       "key_terms": [
         "hạt",
         "cây mới"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "f6f2a5405c402efb96d553f832ae2a3fe269be1c964d878356f2ba5363ca4f51"
 }

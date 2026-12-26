@@ -635,6 +635,7 @@ def rewrite_parent_run_story(
             expected_story_revision=payload.expected_story_revision,
             expected_story_sha256=payload.expected_story_sha256,
             hint=payload.hint,
+            script_source=payload.script_source,
             story_revision_id=str(uuid4()),
             model_id=STORY_REWRITE_MODEL_ID,
             model_revision=STORY_REWRITE_MODEL_REVISION,

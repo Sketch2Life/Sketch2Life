@@ -24,13 +24,19 @@ from sketch2life.application.ports.lesson_documents import (
     MalwareScanner,
     MalwareScannerUnavailable,
 )
+from sketch2life.application.ports.notifications import (
+    NotificationDedupeConflict,
+    NotificationRejected,
+)
 from sketch2life.application.ports.object_storage import ObjectStorageFailure, ObjectStoragePort
 from sketch2life.application.ports.upload_sessions import ORGANIZATION_SCOPE
+from sketch2life.application.services.lesson_review_notice import build_lesson_review_notice
 from sketch2life.contracts.schemas.lesson_library import LessonContentInputV1
 from sketch2life.domain.lesson_library.model import (
     LessonLibraryRuleError,
     can_read_as_parent,
     canonical_content_hash,
+    lesson_age_issue,
     next_version_number,
     remix_request_fingerprint,
     validate_content,
@@ -62,6 +68,7 @@ from sketch2life.infrastructure.lesson_library.tables import (
 from sketch2life.infrastructure.lesson_library.upload_target import (
     lesson_illustration_target_ref,
 )
+from sketch2life.infrastructure.notifications.inbox_repository import SqlNotificationProducer
 from sketch2life.infrastructure.persistence.be1_models import (
     AdultIdentityModel,
     Be1CommandReceiptModel,
@@ -385,6 +392,7 @@ class LessonLibraryService:
     ) -> dict[str, Any]:
         content_data = content.stored_dict()
         self._validate_content(content_data)
+        self._require_lesson_age(content_data)
         if _illustration_image_ref(content_data) is not None:
             # An uploaded picture targets an existing lesson, so the first save has none.
             fail(422, "INVALID_REQUEST", "A new lesson cannot reference an uploaded picture")
@@ -485,7 +493,11 @@ class LessonLibraryService:
         item = self._load_lesson(organization_id, lesson_id)
         if not manager and item["created_by"] != actor and item["visibility"] == "PRIVATE":
             fail(404, "LESSON_NOT_FOUND", "Lesson was not found")
-        return self._detail_from_row(item)
+        # FEAT-116 follow-up 2: the return reason goes to the author and the School Manager
+        # only; another Teacher who reads a shared lesson does not get it.
+        return self._detail_from_row(
+            item, with_review_reason=manager or item["created_by"] == actor
+        )
 
     def update_lesson(
         self, *, organization_id: str, lesson_id: str, actor: str,
@@ -508,6 +520,9 @@ class LessonLibraryService:
         self._require_revision(item["revision"], expected_revision)
         if item["state"] != "ACTIVE":
             fail(409, "INVALID_TRANSITION", "Archived lessons cannot be edited")
+        if lesson_age_issue(content_data):
+            current = self._load_version(item["current_version_id"])
+            self._require_lesson_age(content_data, current["content_json"])
         self._require_illustration_image(organization_id, lesson_id, content_data)
 
         def execute() -> dict[str, Any]:
@@ -589,6 +604,7 @@ class LessonLibraryService:
     ) -> dict[str, Any]:
         content_data = content.stored_dict()
         self._validate_content(content_data)
+        self._require_lesson_age(content_data)
         item = self._load_lesson(organization_id, lesson_id, for_update=True)
         scope = f"POST /organizations/{organization_id}/lessons/{lesson_id}/versions"
         payload = {
@@ -662,6 +678,17 @@ class LessonLibraryService:
             organization_id=organization_id, actor=actor, scope=scope,
             key=idempotency_key, payload=payload, execute=execute,
         )
+
+    @staticmethod
+    def _require_lesson_age(
+        content: dict[str, Any], previous: dict[str, Any] | None = None
+    ) -> None:
+        field = lesson_age_issue(content, previous)
+        if field:
+            fail(
+                422, "INVALID_REQUEST", "Choose the preschool age band",
+                field_errors=[{"field": field, "code": "OUT_OF_RANGE"}],
+            )
 
     def _validate_content(self, content: dict[str, Any]) -> None:
         try:
@@ -831,7 +858,33 @@ class LessonLibraryService:
         ]
         return content
 
-    def _version_response(self, version: Any, *, with_content: bool) -> dict[str, Any]:
+    def _review_decision_reason(self, version: Any) -> str | None:
+        """Why the School Manager returned this version (FEAT-116 follow-up 2).
+
+        The reason is the one stored on the newest returned PUBLIC request of the version: a
+        request that was decided (it has a reason) and not approved. A request revoked after it
+        was returned still counts, because the version keeps the CHANGES_REQUESTED state. The
+        caller checks the reader first: only the lesson author and a School Manager get it.
+        """
+        if version["review_state"] != "CHANGES_REQUESTED":
+            return None
+        reason = self.db.scalar(
+            select(ACCESS_GRANTS.c.decision_reason)
+            .where(
+                ACCESS_GRANTS.c.lesson_id == version["lesson_id"],
+                ACCESS_GRANTS.c.version_id == version["version_id"],
+                ACCESS_GRANTS.c.audience_kind == "PUBLIC",
+                ACCESS_GRANTS.c.approved_at.is_(None),
+                ACCESS_GRANTS.c.decision_reason.is_not(None),
+            )
+            .order_by(ACCESS_GRANTS.c.created_at.desc(), ACCESS_GRANTS.c.access_grant_id.desc())
+            .limit(1)
+        )
+        return reason if isinstance(reason, str) and reason.strip() else None
+
+    def _version_response(
+        self, version: Any, *, with_content: bool, with_review_reason: bool = False,
+    ) -> dict[str, Any]:
         result = {
             "contract": "LessonVersionV1",
             "lesson_id": version["lesson_id"],
@@ -845,13 +898,17 @@ class LessonLibraryService:
         }
         if with_content:
             result["content"] = self._full_content(version)
+        if with_review_reason:
+            result["review_decision_reason"] = self._review_decision_reason(version)
         return result
 
     def _detail(self, lesson_id: str, organization_id: str) -> dict[str, Any]:
         item = self._load_lesson(organization_id, lesson_id)
         return self._detail_from_row(item)
 
-    def _detail_from_row(self, item: Any) -> dict[str, Any]:
+    def _detail_from_row(
+        self, item: Any, *, with_review_reason: bool = False,
+    ) -> dict[str, Any]:
         version = self._load_version(item["current_version_id"])
         return {
             "contract": "LessonDetailV1",
@@ -862,7 +919,9 @@ class LessonLibraryService:
             "state": item["state"],
             "visibility": item["visibility"],
             "moderation_state": item["moderation_state"],
-            "current_version": self._version_response(version, with_content=True),
+            "current_version": self._version_response(
+                version, with_content=True, with_review_reason=with_review_reason
+            ),
             "revision": item["revision"],
             "created_at": item["created_at"],
             "updated_at": item["updated_at"],
@@ -929,7 +988,7 @@ class LessonLibraryService:
     def get_lesson_version(
         self, *, organization_id: str, lesson_id: str, version_id: str, actor: str,
     ) -> dict[str, Any]:
-        self._load_lesson_for_version_read(organization_id, lesson_id, actor)
+        item = self._load_lesson_for_version_read(organization_id, lesson_id, actor)
         version = self.db.execute(
             select(LIBRARY_VERSIONS).where(
                 LIBRARY_VERSIONS.c.lesson_id == lesson_id,
@@ -938,7 +997,10 @@ class LessonLibraryService:
         ).mappings().one_or_none()
         if version is None:
             fail(404, "RESOURCE_NOT_FOUND", "Lesson version was not found")
-        return self._version_response(version, with_content=True)
+        # FEAT-116 follow-up 2: only the author reads why a version was returned.
+        return self._version_response(
+            version, with_content=True, with_review_reason=item["created_by"] == actor
+        )
 
     def remix_public_lesson(
         self, *, organization_id: str, lesson_id: str, actor: str, actor_issuer: str,
@@ -1010,6 +1072,7 @@ class LessonLibraryService:
             return replay
 
         now = datetime.now(UTC)
+        self._require_lesson_age(source_content)
         derived_lesson_id = str(uuid4())
         derived_version_id = str(uuid4())
         self.db.execute(
@@ -2142,6 +2205,10 @@ class LessonLibraryService:
             )
             self._recalculate_visibility(grant["lesson_id"])
             self._audit(organization_id, actor, f"lesson.public_review.{decision.lower()}", "lesson_access_grant", grant_id)
+            self._notify_lesson_author(
+                organization_id=organization_id, author=item["created_by"],
+                grant=grant, revision=expected_revision + 1, decision=decision,
+            )
             return {
                 "contract": "LessonAccessGrantDecisionResponseV1",
                 "access_grant_id": grant_id,
@@ -2159,6 +2226,54 @@ class LessonLibraryService:
             payload=fingerprint_payload,
             execute=execute,
         )
+
+    def _notify_lesson_author(
+        self, *, organization_id: str, author: str, grant: Any, revision: int, decision: str,
+    ) -> None:
+        """Queue the Teacher author's inbox notice in the decision transaction (FEAT-116 item 19).
+
+        Only an active Teacher account with an active Teacher assignment in this organization
+        gets a notice; any other author (a Manager, a removed Teacher) is skipped. The dedupe key
+        comes from the grant, its new revision and the decision, so a retry adds no second row.
+        """
+        identity = self.db.get(AdultIdentityModel, author)
+        if identity is None or identity.state != "active" or identity.account_role != "teacher":
+            return
+        assigned = self.db.scalar(
+            select(OrganizationAssignmentModel.assignment_id)
+            .where(
+                OrganizationAssignmentModel.organization_id == organization_id,
+                OrganizationAssignmentModel.subject == author,
+                OrganizationAssignmentModel.role == "teacher",
+                OrganizationAssignmentModel.active.is_(True),
+            )
+            .limit(1)
+        )
+        if assigned is None:
+            return
+        version_no = self.db.scalar(
+            select(LIBRARY_VERSIONS.c.version_no).where(
+                LIBRARY_VERSIONS.c.version_id == grant["version_id"]
+            )
+        )
+        if version_no is None:
+            return
+        command = build_lesson_review_notice(
+            recipient_account_id=identity.account_id,
+            organization_id=organization_id,
+            access_grant_id=str(grant["access_grant_id"]),
+            lesson_id=str(grant["lesson_id"]),
+            version_no=int(version_no),
+            revision=revision,
+            decision=decision,
+        )
+        if command is None:
+            return
+        try:
+            SqlNotificationProducer(self.db).enqueue(command)
+        except (NotificationRejected, NotificationDedupeConflict):
+            # A notice never blocks the decision; the validator writes nothing before refusing.
+            return
 
     def revoke_access_grant(
         self, *, organization_id: str, lesson_id: str, grant_id: str,
@@ -2284,6 +2399,11 @@ class LessonLibraryService:
             "granted_by": row["granted_by"],
             "approved_by": row["approved_by"],
             "approved_at": row["approved_at"],
+            # FEAT-116 follow-up 2: only a PUBLIC request is decided by the School Manager, so
+            # a private share (the grants a Parent reads) never carries a reason.
+            "decision_reason": (
+                row.get("decision_reason") if row["audience_kind"] == "PUBLIC" else None
+            ),
             "expires_at": row["expires_at"],
             "revoked_at": row["revoked_at"],
             "revision": row["revision"],
@@ -3646,7 +3766,7 @@ class LessonLibraryService:
             .order_by(PARENT_GROUP_MEMBER_CHILDREN.c.parent_profile_id)
         ).all()
         for membership_id, profile_id in rows:
-            found.setdefault(membership_id, []).append(profile_id)
+            found.setdefault(str(membership_id), []).append(str(profile_id))
         return found
 
     def _with_child_profile_ids(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:

@@ -60,7 +60,7 @@ def test_disabled_synthetic_creation_fails_before_repository_write() -> None:
     try:
         service.create_profile(
             principal=VerifiedPrincipal("parent-1", "issuer-1", frozenset()),
-            snapshot=ProfileSnapshot("Mina", 72, None),
+            snapshot=ProfileSnapshot("Mina", 71, None),
             idempotency_key="synthetic-key",
             request_id="request-1",
         )
@@ -79,7 +79,7 @@ def test_enabled_synthetic_creation_validates_then_delegates_once() -> None:
 
     result = service.create_profile(
         principal=VerifiedPrincipal("parent-1", "issuer-1", frozenset()),
-        snapshot=ProfileSnapshot("Mina", 72, None),
+        snapshot=ProfileSnapshot("Mina", 71, None),
         idempotency_key="synthetic-key",
         request_id="request-1",
     )
@@ -92,7 +92,7 @@ def test_a_diagnosis_in_the_interests_summary_is_refused_before_the_repository_w
     """BR-20 (V4-B T-12b-fix): create and patch refuse it with a field code and no echo."""
     repository = RecordingRepository()
     service = ParentProfileService(repository, synthetic_enabled=True)
-    snapshot = ProfileSnapshot("Mina", 72, "bé bị tự kỷ synthetic-secret-marker")
+    snapshot = ProfileSnapshot("Mina", 71, "bé bị tự kỷ synthetic-secret-marker")
     principal = VerifiedPrincipal("parent-1", "issuer-1", frozenset())
     for call in (
         lambda: service.create_profile(

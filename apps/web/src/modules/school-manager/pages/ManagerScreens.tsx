@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MgIcon } from "../components/MgIcon";
+import { ManagerLessonReview } from "../components/ManagerLessonReview";
+import "../styles/manager-lesson-review.css";
 import { Alert, Button, FormField } from "../../../shared/ui";
 import {
   BackendApiError,
@@ -302,12 +304,7 @@ function ManagerApiReviewPage({ showToast }: { showToast: Toast }) {
             {lessonError && <StatusPanel kind="error" title="Không tải được nội dung">{lessonError}</StatusPanel>}
             {!lessonLoading && lesson && lesson.current_version.version_id !== selected.version_id && <StatusPanel kind="warning" title="Yêu cầu duyệt dùng phiên bản cũ">Hiện chỉ xem được phiên bản mới nhất (phiên bản {lesson.current_version.version_no}); yêu cầu này gắn với phiên bản {selected.version_no ?? "không xác định"}. Không thể mở hoặc quyết định dựa trên phiên bản cũ.</StatusPanel>}
             {!lessonLoading && versionMatches && !content && <StatusPanel kind="warning" title="Chưa có nội dung giáo án">Không có nội dung để rà; thao tác quyết định vẫn bị khóa.</StatusPanel>}
-            {content && <div className="manager-lesson-content">
-              <div className="manager-content-block"><span>Chủ đề</span><p>{content.topic}</p></div>
-              <div className="manager-content-block"><span>Mục tiêu</span><ul>{content.objectives.map((objective, index) => <li key={`${index}-${objective}`}>{objective}</li>)}</ul></div>
-              <div className="manager-content-block"><span>{content.drawing_subject}</span><h4>Các bước vẽ</h4><p className="manager-preserve-lines">{content.drawing_steps_text}</p><h4>Ghi chú kiến thức</h4><p className="manager-preserve-lines">{content.subject_learning_notes}</p></div>
-              {content.activities.map((activity, index) => <article className="manager-activity-block" key={`${index}-${activity.title}`}><h3>Hoạt động {index + 1}: {activity.title}</h3><p><strong>Mục tiêu:</strong> {activity.objective}</p><p className="manager-preserve-lines"><strong>Hướng dẫn:</strong> {activity.instructions_text}</p>{activity.materials_text && <p><strong>Chuẩn bị:</strong> {activity.materials_text}</p>}{activity.safety_notes && <p className="manager-preserve-lines"><strong>An toàn:</strong> {activity.safety_notes}</p>}</article>)}
-            </div>}
+            {content && selected && <ManagerLessonReview organizationId={configuredOrganizationId()} lessonId={selected.lesson_id} content={content} approved={lesson?.current_version.review_state === "APPROVED"} />}
 
             <form className="manager-review-decision cozy-form-stack" onSubmit={(event) => event.preventDefault()}>
               <div className="cozy-form-field">

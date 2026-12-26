@@ -1,0 +1,41 @@
+{
+  "subject_id": "dog",
+  "recipe_sha256": "2a8bf879e791fca6931248740036f13373e17a2b87090f1a305d5ea98eec5a2f",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ một vòng cong lớn làm thân nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ đầu có mõm dài phía trước."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ một chiếc tai cụp."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Chấm mắt, mũi và vẽ miệng."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ hai chân trước."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ hai chân sau."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ đuôi cong vểnh lên."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

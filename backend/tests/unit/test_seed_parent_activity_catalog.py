@@ -234,7 +234,7 @@ def test_p5_activity_fixture_is_age_fit_relevant_and_outdoor() -> None:
     )
 
     assert content["locale"] == "vi-VN"
-    assert content["target_age_band_ref"] == "age-72-107-months-v1"
+    assert content["target_age_band_ref"] == "age-36-71-months-v1"
     assert content["activities"][0]["activity_kind"] == "outdoor"
     assert len(items) == 1
     assert items[0]["activity_ref"]["lesson_id"] == lesson.lesson_id

@@ -23,6 +23,7 @@ from sketch2life.application.video_pipeline.caption_plan import (
     extend_short_cues,
     lint_cues,
     split_clauses,
+    voice_chunks,
     to_webvtt,
     wrap_caption,
 )
@@ -202,7 +203,10 @@ def test_caption_wrap_is_two_short_lines() -> None:
 def test_cues_use_the_measured_clause_audio_and_match_the_script_words() -> None:
     timeline = _parse()
     narration = timeline.scenes[0].narration
-    line = type(narration)(" ".join(_LONG_CLAUSES), narration.start_ms, narration.end_ms)
+    # Too long for one clip, so the line is read in two.
+    text = " ".join([*_LONG_CLAUSES, *_LONG_CLAUSES])
+    line = type(narration)(text, narration.start_ms, narration.end_ms)
+    assert len(voice_chunks(text)) == 2
     placed = LineAudio(
         line=line, lane="narration", placed_start_ms=narration.start_ms,
         clause_durations_ms=(1_600, 1_300),
@@ -210,9 +214,10 @@ def test_cues_use_the_measured_clause_audio_and_match_the_script_words() -> None
 
     cues = build_cues([placed])
 
-    assert [cue.text for cue in cues] == list(_LONG_CLAUSES)
+    assert [cue.text for cue in cues] == [*_LONG_CLAUSES, *_LONG_CLAUSES]
     assert cues[0].start_ms == narration.start_ms
-    assert cues[1].start_ms == narration.start_ms + 1_600 + CLAUSE_GAP_MS
+    second = len(split_clauses(voice_chunks(text)[0]))
+    assert cues[second].start_ms == narration.start_ms + 1_600 + CLAUSE_GAP_MS
     assert cue_words_match_script([line], cues)
 
 
@@ -326,3 +331,22 @@ def test_a_cue_stays_long_enough_to_read_without_passing_the_next_cue() -> None:
     assert lint_cues(cues, duration_ms=10_000, max_cps=14.0) == []
     boxed = extend_short_cues([fast, Cue(1_900, 3_000, "Tiếp theo.", "narration")], duration_ms=10_000, max_cps=14.0)
     assert boxed[0].end_ms <= 1_900 - 40  # never into the next cue
+
+
+def test_the_last_cue_of_a_scene_is_held_until_the_scene_ends() -> None:
+    from sketch2life.application.video_pipeline.caption_plan import Cue, extend_short_cues
+
+    cues = [
+        Cue(0, 2_000, "Gà con nhìn xuống.", "narration"),
+        Cue(2_100, 4_000, "Gà con bước đi.", "narration"),
+        Cue(6_500, 8_000, "Gà con về nhà.", "narration"),
+        Cue(11_000, 11_500, "Hết.", "narration"),
+    ]
+
+    held = extend_short_cues(cues, duration_ms=12_000, scene_ends_ms=[5_000, 10_000, 12_000])
+
+    assert held[0].end_ms == 2_100 - 40  # the next cue of the same scene comes first
+    assert held[1].end_ms == 5_000  # scene 1 ends at 5 s
+    assert held[2].end_ms == 10_000  # held to its own scene's end, not into the next scene
+    plain = extend_short_cues(cues, duration_ms=12_000)
+    assert plain[1].end_ms == 4_000

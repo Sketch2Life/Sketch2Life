@@ -306,6 +306,7 @@ def test_published_contract_documents_the_plan_and_leaks_nothing() -> None:
     }
     assert request["properties"]["objectives"]["maxItems"] == 12
     assert request["properties"]["objectives"]["items"]["maxLength"] == 1000
+    assert request["properties"]["teacher_direction"]["maxLength"] == 600
     assert request["properties"]["activities"]["maxItems"] == 24
     assert request["properties"]["expected_head_revision_no"]["minimum"] == 0
     assert "lesson_version_ref" not in request["properties"]
@@ -753,7 +754,7 @@ def test_a_full_size_create_request_fits_under_the_cap(
     body = json.dumps(
         good(
             objectives=["\u0001" * 1000] * 12,
-            teacher_direction="\u0001" * 2000,
+            teacher_direction="\u0001" * 600,
             safety_notes="\u0001" * 2000,
             activities=[{"kind": "LESSON", "lesson_activity_id": "a" * 36}] * 24,
         )

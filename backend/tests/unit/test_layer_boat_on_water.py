@@ -6,12 +6,12 @@ from test_layer_renderer import _art, _scene
 
 from sketch2life.domain.layer_places import grounded, place_for
 from sketch2life.domain.layer_stage import Stage, _suits
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.backdrop import painted_backdrop
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer, _water_level
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.backdrop import painted_backdrop
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer, _water_level
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE = (320, 180)
 

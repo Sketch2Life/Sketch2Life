@@ -9,6 +9,7 @@ import { classService } from '../services/classService'
 import { managerBusinessService } from '../services/managerBusinessService'
 import { capacityService } from '../services/capacityService'
 import { SCHOOL_MANAGER_NAVIGATION } from '../../../../shared/navigation/WebAppShell'
+import * as svgCatalogApi from '../../../../shared/api/teacherSvgCatalogApi'
 
 vi.mock('../pages/SchoolOverviewPage', () => ({ SchoolOverviewPage: () => <h1>Tổng quan</h1> }))
 
@@ -35,6 +36,23 @@ describe('School Manager BE1 organization gate', () => {
     vi.spyOn(classService, 'listClasses').mockResolvedValue([])
   })
 
+  it('routes the catalog through the school-wide gate', async () => {
+    signedIn = true
+    const list = vi.spyOn(svgCatalogApi, 'listSvgCatalogAssets').mockResolvedValue({ items: [], total: 0 } as Awaited<ReturnType<typeof svgCatalogApi.listSvgCatalogAssets>>)
+    render(<PortalSessionProvider><MemoryRouter initialEntries={['/school/svg-catalog']}><App /></MemoryRouter></PortalSessionProvider>)
+    expect(await screen.findByRole('heading', { name: 'Danh mục SVG' })).toBeTruthy()
+    expect(list).toHaveBeenCalledOnce()
+  })
+
+  it('refuses a class-scoped manager before reading the catalog', async () => {
+    signedIn = true
+    const list = vi.spyOn(svgCatalogApi, 'listSvgCatalogAssets')
+    vi.mocked(classService.currentAssignments).mockResolvedValueOnce({ contract: 'Be1AdultAssignmentsV1', assignments: [{ role: 'school_admin', class_id: 'class-1' }] })
+    render(<PortalSessionProvider><MemoryRouter initialEntries={['/school/svg-catalog']}><App /></MemoryRouter></PortalSessionProvider>)
+    expect(await screen.findByRole('heading', { name: 'Không thể mở cổng quản trị' })).toBeTruthy()
+    expect(list).not.toHaveBeenCalled()
+  })
+
   it('checks an organization-wide school_admin assignment before listing classes', async () => {
     signedIn = true
     render(<PortalSessionProvider><MemoryRouter initialEntries={['/school/classes']}><App /></MemoryRouter></PortalSessionProvider>)
@@ -57,7 +75,7 @@ describe('School Manager BE1 organization gate', () => {
     expect(within(accountInfo).getByText('Tên hiển thị')).toBeTruthy()
     expect(within(accountInfo).getByText('Nguyễn An')).toBeTruthy()
     expect(within(accountInfo).getByText('Thư điện tử')).toBeTruthy()
-    expect(within(accountInfo).getByText('manager@example.com')).toBeTruthy()
+    expect(within(accountInfo).getByText('ma***@example.com')).toBeTruthy()
     expect(within(accountInfo).getByText('Vai trò')).toBeTruthy()
     expect(within(accountInfo).getByText('Quản lý trường')).toBeTruthy()
     expect(screen.queryByRole('textbox')).toBeNull()

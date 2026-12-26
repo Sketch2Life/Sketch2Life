@@ -7,7 +7,7 @@ class AdminError(ValueError):
         super().__init__(code)
 
 
-def require_revision(actual: int, expected: int) -> None:
+def require_revision(actual: int, expected: int | None) -> None:
     if actual != expected:
         raise AdminError("STALE_REVISION")
 

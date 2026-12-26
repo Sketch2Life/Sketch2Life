@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.doctor",
+  "topic_key": "occupations",
+  "order": 1,
+  "subject_id": "doctor",
+  "content": {
+    "title": "Bác sĩ",
+    "topic": "Nghề nghiệp",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên nghề bác sĩ.",
+      "Biết ống nghe giúp bác sĩ nghe tim và hơi thở.",
+      "Biết bác sĩ khám để tìm chỗ bị bệnh và giúp mọi người mau khỏe.",
+      "Nói được bác sĩ làm việc ở bệnh viện, nơi người bệnh đến khám."
+    ],
+    "drawing_subject": "bác sĩ",
+    "drawing_steps_text": "Vẽ một hình tròn làm đầu, chấm hai mắt và vẽ miệng cười, rồi vẽ thân áo, hai tay, hai chân và bàn chân, cổ áo bác sĩ và ống nghe trước ngực.",
+    "subject_learning_notes": "Đây là bác sĩ. Bác sĩ đeo ống nghe để nghe tim, hơi thở. Bác sĩ khám bệnh giúp mọi người khỏe mạnh. Bác sĩ làm ở bệnh viện để chữa người bệnh.",
+    "script_direction": "Cô bác sĩ đi đến bệnh viện làm việc. Cô đeo ống nghe để nghe tim và hơi thở. Cô bác sĩ khám bệnh giúp mọi người khỏe mạnh. Uống nước ấm và ngủ đủ giấc cho mau khỏe. Xong việc, cô bác sĩ vẫy tay chào.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Nghe tim bằng ống giấy",
+        "objective": "Bé dùng ống giấy nghe tim, như bác sĩ dùng ống nghe.",
+        "materials_text": "Một lõi giấy hoặc tờ bìa cuộn thành ống.",
+        "preparation_text": "Người lớn chọn chỗ mát, yên tĩnh ngoài sân.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé đặt một đầu ống lên ngực người lớn, áp tai vào đầu kia và lắng nghe. Người lớn nói: “Ống nghe giúp bác sĩ nghe tim rõ hơn.” Bé chạy nhẹ một vòng, đặt tay lên ngực mình, so sánh tim đập trước và sau khi chạy. Bé làm bác sĩ, hỏi người lớn đau ở đâu. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là bác sĩ.” Rồi hỏi: “Con chỉ bác sĩ nào?” Sau cùng hỏi: “Đây là ai?”",
+        "observation_notes": "Bé có nói được ống nghe để nghe và tim đập nhanh hơn sau khi chạy không.",
+        "safety_notes": "Không chọc ống vào tai. Chạy nhẹ trên sân bằng, người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

@@ -182,9 +182,11 @@ def teacher_lesson_direction_text(context: Mapping[str, Any]) -> str | None:
     """Render the bounded Teacher direction object as one plain worker string."""
 
     direction = teacher_lesson_direction(context)
-    if direction is None or not direction["teacher_direction"]:
+    if direction is None:
         return None
-    lines = [f'Định hướng: {direction["teacher_direction"]}']
+    lines = []
+    if direction["teacher_direction"]:
+        lines.append(f'Định hướng: {direction["teacher_direction"]}')
     objectives = direction["objectives"]
     if objectives:
         lines.append(f"Mục tiêu: {'; '.join(objectives)}")

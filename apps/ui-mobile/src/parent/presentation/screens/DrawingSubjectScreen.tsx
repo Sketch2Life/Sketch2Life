@@ -102,6 +102,7 @@ export function DrawingSubjectScreen(props: Props): React.JSX.Element {
           label={needsCustomSubject ? 'Nhập thứ bé muốn vẽ' : 'Bé muốn vẽ thứ khác?'}
           value={props.customSubject}
           onChangeText={props.onCustomSubject}
+          maxLength={120} showCount
           placeholder={needsCustomSubject ? 'Ví dụ: con vật bé thích' : 'Ví dụ: con hươu'}
           returnKeyType="done"
         />

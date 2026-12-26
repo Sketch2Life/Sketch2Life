@@ -601,6 +601,7 @@ export function TeacherOccurrencePage() {
   });
 
   const [sessionQuery, setSessionQuery] = useState("");
+  const [sessionState, setSessionState] = useState<OccurrenceState | "">("");
 
   useEffect(() => {
     const id = decodeURIComponent(location.hash.slice(1));
@@ -620,6 +621,7 @@ export function TeacherOccurrencePage() {
     if (currentOccurrenceId) { await refreshDocumentsAndPlans(currentOccurrenceId); await refreshOccurrence(currentOccurrenceId); }
   });
 
+  const visibleOccurrences = occurrences.filter((item) => (!sessionState || item.state === sessionState) && matchesTeacherSearch(sessionQuery, item.title));
   return (
     <div className="s2l-page teacher-workspace teacher-occurrence-page">
       <PageHeading
@@ -691,16 +693,21 @@ export function TeacherOccurrencePage() {
                   setOccurrences([]);
                   setNextCursor(null);
                   setSessionQuery("");
+                  setSessionState("");
                 }}>
                   <option value="">Chọn lớp</option>{classes.map((item) => <option key={item.class_id} value={item.class_id}>{item.display_name}</option>)}
                 </Select>
               </FormField>
               <h2>{occurrences.length} buổi dạy</h2>
               <TeacherSearch label="Tìm buổi dạy" value={sessionQuery} onChange={setSessionQuery} />
+              <Select aria-label="Lọc theo trạng thái" value={sessionState} onChange={(event) => setSessionState(event.target.value as OccurrenceState | "")}>
+                <option value="">Tất cả trạng thái</option>
+                {(Object.keys(OCCURRENCE_STATE_LABEL) as OccurrenceState[]).filter((state) => state === sessionState || occurrences.some((item) => item.state === state)).map((state) => <option key={state} value={state}>{OCCURRENCE_STATE_LABEL[state]}</option>)}
+              </Select>
               </div>
               {classes.length === 0 && <div className="teacher-directory-status"><p className="s2l-note">Tài khoản chưa có lớp được phân công.</p></div>}
-              {occurrences.filter((item) => matchesTeacherSearch(sessionQuery, item.title)).map((item) => <button key={item.occurrence_id} type="button" className="teacher-session-row" disabled={busy} aria-current={item.occurrence_id === occurrenceId ? "true" : undefined} onClick={() => void selectOccurrence(item)}><strong>{item.title}</strong><small><span className={`teacher-session-badge tone-${item.state === "SAMPLE_USED" ? "violet" : item.state === "APPROVED" ? "green" : "grey"}`}>{OCCURRENCE_STATE_LABEL[item.state]}</span>{item.scheduled_date ? formatDateDdMmYyyy(item.scheduled_date) : "Chưa đặt ngày"}</small></button>)}
-              {occurrences.filter((item) => matchesTeacherSearch(sessionQuery, item.title)).length === 0 && <EmptyState title={occurrences.length ? "Không có buổi dạy phù hợp." : "Chưa có buổi dạy trong lớp này."} />}
+              {visibleOccurrences.map((item) => <button key={item.occurrence_id} type="button" className="teacher-session-row" disabled={busy} aria-current={item.occurrence_id === occurrenceId ? "true" : undefined} onClick={() => void selectOccurrence(item)}><strong>{item.title}</strong><small><span className={`teacher-session-badge tone-${item.state === "SAMPLE_USED" ? "violet" : item.state === "APPROVED" ? "green" : "grey"}`}>{OCCURRENCE_STATE_LABEL[item.state]}</span>{item.scheduled_date ? formatDateDdMmYyyy(item.scheduled_date) : "Chưa đặt ngày"}</small></button>)}
+              {visibleOccurrences.length === 0 && <EmptyState title={occurrences.length ? "Không có buổi dạy phù hợp." : "Chưa có buổi dạy trong lớp này."} />}
               {nextCursor && <div className="teacher-directory-footer"><Button type="button" variant="secondary" disabled={busy} onClick={() => void runAction(() => refreshOccurrences(selectedClassId, nextCursor))}>Tải thêm buổi dạy</Button></div>}
             </section>
 
@@ -786,7 +793,9 @@ export function TeacherOccurrencePage() {
                       <h3>Phiên bản {selectedPlan.revision_no} · {PLAN_STATE_LABEL[selectedPlan.state]}</h3>
                       <StatusBadge tone={teacherStatusMeta(selectedPlan.state, "plan").tone} size="sm" dot>{PLAN_STATE_LABEL[selectedPlan.state]}</StatusBadge>
                     </div>
-                    <p>{selectedPlan.objectives.join(" · ")}</p><p>{selectedPlan.teacher_direction}</p>{selectedPlan.safety_notes && <p>{selectedPlan.safety_notes}</p>}
+                    <p>{selectedPlan.objectives.join(" · ")}</p><p>{selectedPlan.teacher_direction}</p>
+                    {charLength(selectedPlan.teacher_direction) > PLAN_LIMITS.directionChars && <p>Chỉ 600 ký tự đầu được dùng cho câu chuyện</p>}
+                    {selectedPlan.safety_notes && <p>{selectedPlan.safety_notes}</p>}
                     {selectedPlan.activities.length > 0 && <ul className="s2l-note">{selectedPlan.activities.map((activity) => <li key={activity.order}>{activity.order}. {activity.title ?? "Hoạt động của giáo án"}</li>)}</ul>}
                     {checklistBlocked && <p className="s2l-note">Bản này có hoạt động cần danh mục kiểm tra an toàn nhưng danh mục chưa được cấu hình, nên chưa thể xác nhận.</p>}
                     <FormActionBar hint={!busy && !checklistBlocked && (selectedPlan.state !== "DRAFT" || selectedPlan.revision_no !== currentHeadPlan?.revision_no) ? "Chỉ xác nhận được bản nháp mới nhất." : undefined}>
@@ -803,7 +812,7 @@ export function TeacherOccurrencePage() {
                       label="Mục tiêu học tập"
                       htmlFor="plan-objectives"
                       required
-                      help={`Mỗi dòng một mục tiêu. Tối đa ${PLAN_LIMITS.objectives} mục, mỗi mục tối đa ${PLAN_LIMITS.objectiveChars} ký tự.`}
+                      help={`Mỗi dòng một mục tiêu. Tối đa ${PLAN_LIMITS.objectives} mục, mỗi mục tối đa ${PLAN_LIMITS.objectiveChars} ký tự. 6 mục tiêu đầu, mỗi mục 200 ký tự, được dùng cho câu chuyện`}
                       error={issueFor("objectives") ?? (objectivesProblem || undefined)}
                     >
                       <textarea id="plan-objectives" className="cozy-textarea" value={objectives} onChange={(event) => setObjectives(event.target.value)} rows={3} required />
@@ -813,7 +822,7 @@ export function TeacherOccurrencePage() {
                       label="Hướng dẫn cho giáo viên"
                       htmlFor="plan-direction"
                       required
-                      help={`Tối đa ${PLAN_LIMITS.directionChars} ký tự.`}
+                      help={`${charLength(direction)}/${PLAN_LIMITS.directionChars} ký tự`}
                       error={issueFor("teacher_direction") ?? (directionProblem || undefined)}
                     >
                       <textarea id="plan-direction" className="cozy-textarea" maxLength={PLAN_LIMITS.directionChars} value={direction} onChange={(event) => setDirection(event.target.value)} rows={3} required />

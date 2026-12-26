@@ -2280,7 +2280,7 @@ def create_profile(
     )
     key_id = _profile_key_id(key)
     try:
-        validate_age_months(payload.age_months, maximum_months=120)
+        validate_age_months(payload.age_months, maximum_months=71)
     except CoreRuleViolation as exc:
         raise failure(422, exc.code.value, str(exc)) from None
     child_id = f"synthetic-{secrets.token_hex(12)}"
@@ -3307,6 +3307,9 @@ def edit_profile(
         raise failure(409, "RESOURCE_CONFLICT", "The command conflicts with current records")
     new_name = payload.display_name if payload.display_name is not None else head.display_name
     new_age = payload.age_months if payload.age_months is not None else head.age_months
+    if not 36 <= new_age <= 71:
+        db.rollback()
+        raise failure(422, "PROFILE_AGE_OUT_OF_SCOPE", "Profile age must be 36 to 71 months")
     new_interests = (
         payload.structured_interests
         if payload.structured_interests is not None

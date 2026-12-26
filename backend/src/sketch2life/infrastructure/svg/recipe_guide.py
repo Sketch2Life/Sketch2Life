@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
 
 from sketch2life.contracts.schemas.svg_engine import (
     SvgReferenceIllustrationDocumentV1,
@@ -68,9 +68,13 @@ class RecipeGuide:
     engine_revision: str
     source_guide_uri: str | None
     source_guide_sha256: str
-    derivation_method: str
+    derivation_method: Literal["AUTHORED_SHAPE_RECIPE_V1"]
     source_path_count: int
     path_lineage: tuple[dict[str, Any], ...]
+
+
+def recipe_file_sha256(data: bytes) -> str:
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()
 
 
 @lru_cache(maxsize=1)
@@ -84,7 +88,7 @@ def _library() -> tuple[tuple[Recipe, str], ...]:
         broken = check_recipe(recipe)
         if broken:
             raise DrawingRecipeError(broken[0], detail=path.name)
-        found.append((recipe, hashlib.sha256(payload.replace(b"\r\n", b"\n")).hexdigest()))
+        found.append((recipe, recipe_file_sha256(payload)))
     return tuple(found)
 
 
@@ -134,6 +138,9 @@ def _match(text: str, recipes: Sequence[Recipe]) -> Recipe | None:
     words = _words(text)
     if not words or any(_end_of(_words(other), words) for other in _OTHER_THINGS):
         return None
+    # A fire engine is a vehicle, even when the sentence also names a firefighter.
+    if _end_of(_words("xe cứu hỏa"), words) or _end_of(_words("xe chữa cháy"), words):
+        return next((recipe for recipe in recipes if recipe.subject_id == "truck"), None)
     # 1. The text is a name of the subject, with or without a word such as "con".
     for recipe in recipes:
         if any(_core(words) == _core(_words(alias)) for alias in recipe.aliases):
@@ -172,8 +179,10 @@ def recipe_for_subject(subject_id: str) -> Recipe | None:
     return next((recipe for recipe, _digest in _library() if recipe.subject_id == subject_id), None)
 
 
-def build_recipe_guide(texts: Sequence[str]) -> RecipeGuide | None:
-    recipe = find_recipe(texts)
+def build_recipe_guide(
+    texts: Sequence[str], *, subject_id: str | None = None
+) -> RecipeGuide | None:
+    recipe = find_recipe(texts) if subject_id is None else recipe_for_subject(subject_id)
     if recipe is None:
         return None
     digest = next(digest for stored, digest in _library() if stored is recipe)
@@ -236,5 +245,6 @@ __all__ = [
     "RecipeGuide",
     "build_recipe_guide",
     "find_recipe",
+    "recipe_file_sha256",
     "recipe_for_subject",
 ]

@@ -837,8 +837,8 @@ def _candidates(d: Api, class_key: str = "a1") -> list[str]:
 
 def test_candidate_predicate_matrix_on_postgres(api: Api) -> None:
     d = api
-    good = [add_child(d, age=36), add_child(d, age=120), add_child(d, age=60)]
-    add_child(d, age=121)
+    good = [add_child(d, age=36), add_child(d, age=71), add_child(d, age=60)]
+    add_child(d, age=72)
     add_child(d, age=155)
     add_child(d, origin="REAL")  # consent refs set, still never a candidate (X-19)
     add_child(d, origin="LEGACY_UNCLASSIFIED")

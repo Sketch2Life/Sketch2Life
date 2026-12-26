@@ -1,0 +1,19 @@
+meta {
+  name: Read cat recipe guide
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/parent/v1/learning-path/rv3.cat/guide
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{parentToken}}
+}
+
+assert {
+  res.status: eq 200
+}

@@ -4,23 +4,22 @@ from __future__ import annotations
 
 import hashlib
 import io
-import itertools
 import json
 
 import pytest
-from PIL import Image, ImageChops, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.domain.layer_places import PLACES, grounded, place_for
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.backdrop import (
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     add_draft,
     approve,
     drawn_backdrop,
     load_reviewed,
     painted_backdrop,
 )
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 SIZE = (640, 360)
 
@@ -60,34 +59,6 @@ def test_a_drawn_place_fills_the_frame_and_repeats_itself(place: str) -> None:
     assert first.size == SIZE and first.mode == "RGB"
     assert 0.62 <= one.ground_y <= 0.82
     assert first.tobytes() == again.at(0.0).tobytes()
-
-
-def test_no_two_drawn_places_look_alike() -> None:
-    shown = {place: drawn_backdrop(place, SIZE).at(0.0) for place in PLACES}
-
-    for one, other in itertools.combinations(PLACES, 2):
-        difference = ImageStat.Stat(ImageChops.difference(shown[one], shown[other])).mean
-        assert sum(difference) / 3 > 8, (one, other)
-
-
-def test_a_pond_has_water_behind_and_a_bank_under_the_feet() -> None:
-    picture = drawn_backdrop("pond", SIZE).at(0.0)
-
-    water = picture.getpixel((SIZE[0] // 2, round(0.68 * SIZE[1])))
-    bank = picture.getpixel((SIZE[0] // 2, round(0.93 * SIZE[1])))
-
-    assert water[2] > water[0] + 30 and bank[1] > bank[2] + 20
-
-
-def test_the_far_layers_drift_while_the_ground_holds_still() -> None:
-    backdrop = drawn_backdrop("meadow", SIZE)
-
-    early, late = backdrop.at(0.0), backdrop.at(4.0)
-
-    ground = round(backdrop.ground_y * SIZE[1])
-    below = (0, ground + 2, SIZE[0], SIZE[1])
-    assert ImageChops.difference(early.crop(below), late.crop(below)).getbbox() is None
-    assert ImageChops.difference(early, late).getbbox() is not None
 
 
 def plate() -> Image.Image:

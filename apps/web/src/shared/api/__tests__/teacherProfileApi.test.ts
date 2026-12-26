@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BackendApiError } from "../backendApi";
-import { fallbackMessage } from "../errorEnvelope";
 import { teacherProfileApi } from "../teacherProfileApi";
 
 function response(status: number, body?: unknown, headers: Record<string, string> = {}): Response {
@@ -14,7 +13,7 @@ function response(status: number, body?: unknown, headers: Record<string, string
 
 const envelope = (code: string, extra: Record<string, unknown> = {}) => ({
   code,
-  message: "Server detail must not be shown by the support panel.",
+  message: "Server detail must not be shown by the profile panel.",
   correlation_id: "corr-1",
   retryable: false,
   ...extra,
@@ -111,57 +110,24 @@ describe("Teacher profile revision routes", () => {
   });
 });
 
-describe("Teacher support-needs routes", () => {
-  it("reads support needs only from the profile path with cache disabled", async () => {
-    const value = { contract: "Be1SupportNeedsV1", child_id: "child-1", revision: 2, category: "fixture category", note: "fixture note" };
-    const fetcher = setup([response(200, value)]);
-    await expect(teacherProfileApi.getSupportNeeds("org", "class", "child")).resolves.toEqual(value);
-    expect(call(fetcher).url.pathname).toBe("/api/be1/v1/organizations/org/classes/class/profiles/child/support-needs");
-    expect(call(fetcher).init.method).toBe("GET");
-    expect(call(fetcher).init.cache).toBe("no-store");
-    expect(call(fetcher).url.search).toBe("");
-  });
-
-  it("PUTs both required nullable fields, expected_revision and the key, without class_id", async () => {
-    const result = { contract: "Be1SupportNeedsWriteV1", child_id: "child-1", revision: 1 };
-    const fetcher = setup([response(200, result)]);
-    await teacherProfileApi.putSupportNeeds("org", "class", "child", {
-      expected_revision: 0,
-      category: "fixture category",
-      note: null,
-    }, "write-key-1");
-    expect(call(fetcher).url.pathname).toBe("/api/be1/v1/organizations/org/classes/class/profiles/child/support-needs");
-    expect(call(fetcher).init.method).toBe("PUT");
-    expect(call(fetcher).headers.get("Idempotency-Key")).toBe("write-key-1");
-    expect(call(fetcher).init.cache).toBe("no-store");
-    expect(call(fetcher).body).toEqual({ expected_revision: 0, category: "fixture category", note: null });
-    expect(call(fetcher).body).not.toHaveProperty("class_id");
-  });
-
-  it("preserves STALE_REVISION current_version and maps support unavailability safely", async () => {
-    const fetcher = setup([
-      response(409, envelope("STALE_REVISION", { current_version: 9 })),
-      response(503, envelope("SUPPORT_NEEDS_UNAVAILABLE")),
-    ]);
-    const stale = await teacherProfileApi.putSupportNeeds("org", "class", "child", {
-      expected_revision: 2, category: "fixture", note: null,
-    }, "key-a").then(() => null, (cause: unknown) => cause as BackendApiError & { currentVersion?: number });
+describe("Teacher profile edit failures", () => {
+  it("preserves STALE_REVISION current_version", async () => {
+    const fetcher = setup([response(409, envelope("STALE_REVISION", { current_version: 9 }))]);
+    const stale = await teacherProfileApi.editProfile("org", "class", "child", { expected_revision: 2, age_months: 60 }, "key-a")
+      .then(() => null, (cause: unknown) => cause as BackendApiError & { currentVersion?: number });
     expect(stale).toMatchObject({ code: "STALE_REVISION", currentVersion: 9 });
-    const unavailable = await teacherProfileApi.getSupportNeeds("org", "class", "child").then(() => null, (cause: unknown) => cause as BackendApiError);
-    expect(unavailable).toMatchObject({ code: "SUPPORT_NEEDS_UNAVAILABLE", status: 503, message: "Mục này chưa khả dụng." });
-    expect(fallbackMessage("SUPPORT_NEEDS_UNAVAILABLE", 503)).toBe("Mục này chưa khả dụng.");
     expect(call(fetcher).headers.get("Idempotency-Key")).toBe("key-a");
   });
 
   it("keeps diagnosis field errors as field and code only", async () => {
     const fetcher = setup([response(400, envelope("INVALID_REQUEST", {
-      field_errors: [{ field: "note", code: "DIAGNOSIS_LIKE", message: "fixture value must not be copied" }],
+      field_errors: [{ field: "structured_interests[0]", code: "DIAGNOSIS_LIKE", message: "fixture value must not be copied" }],
     }))]);
-    await expect(teacherProfileApi.putSupportNeeds("org", "class", "child", {
-      expected_revision: 0, category: null, note: "fixture value",
+    await expect(teacherProfileApi.editProfile("org", "class", "child", {
+      expected_revision: 2, structured_interests: ["fixture value"],
     }, "key-b")).rejects.toMatchObject({
       code: "INVALID_REQUEST",
-      fieldErrors: [{ field: "note", code: "DIAGNOSIS_LIKE" }],
+      fieldErrors: [{ field: "structured_interests[0]", code: "DIAGNOSIS_LIKE" }],
     });
     expect(call(fetcher).url.search).toBe("");
   });

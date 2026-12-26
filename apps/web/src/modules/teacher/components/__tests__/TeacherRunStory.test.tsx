@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TeacherRunStory } from "../TeacherRunStory";
 import type { TeacherRun } from "../../../../shared/api/teacherRunApi";
 
@@ -10,6 +10,14 @@ const run = (scene: { action: string; narration: string }) => ({
   story: { title: "Story", story: { opening: "a", middle: "b", ending: "c" }, scenes: [{ title: "Scene", ...scene }] },
   video: null,
 }) as unknown as TeacherRun;
+
+it("counts rewrite hints up to 400 characters", () => {
+  render(<TeacherRunStory run={run({ action: "A", narration: "B" })} execute={vi.fn()} />);
+  const hint = screen.getByRole("textbox");
+  expect(hint.getAttribute("maxlength")).toBe("400");
+  fireEvent.change(hint, { target: { value: "abc" } });
+  expect(screen.getByText(/3\/400 ký tự/)).toBeTruthy();
+});
 
 it("shows a narration that repeats the action only once", () => {
   render(<TeacherRunStory run={run({ action: "The cat sits.", narration: "The cat sits." })} execute={vi.fn()} />);

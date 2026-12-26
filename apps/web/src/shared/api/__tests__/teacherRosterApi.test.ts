@@ -290,14 +290,14 @@ describe("Teacher profile create (T-7c, T-7c-fix)", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("checks the synthetic name prefix and the 36-120 month age range on the client", () => {
+  it("checks the synthetic name prefix and the 36-71 month age range on the client", () => {
     expect(profileInputProblem(input)).toBeNull();
     expect(profileInputProblem({ display_name: "Minh", age_months: 60 })).toMatch(/Synthetic /);
     expect(profileInputProblem({ display_name: "Synthetic ", age_months: 60 })).toMatch(/Synthetic /);
     expect(profileInputProblem({ display_name: "Synthetic " + "x".repeat(200), age_months: 60 })).toMatch(/200/);
-    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 35 })).toMatch(/36 đến 120/);
-    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 121 })).toMatch(/36 đến 120/);
-    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 60.5 })).toMatch(/36 đến 120/);
+    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 35 })).toMatch(/36 đến 71/);
+    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 72 })).toMatch(/36 đến 71/);
+    expect(profileInputProblem({ display_name: "Synthetic Minh", age_months: 60.5 })).toMatch(/36 đến 71/);
   });
 
   it.each([

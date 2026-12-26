@@ -10,7 +10,7 @@ from enum import StrEnum
 from sketch2life.domain.diagnosis_screen import looks_like_diagnosis
 
 MIN_PARENT_AGE_MONTHS = 36
-MAX_PARENT_AGE_MONTHS = 120
+MAX_PARENT_AGE_MONTHS = 71
 MAX_DISPLAY_NAME_LENGTH = 120
 MAX_INTERESTS_SUMMARY_LENGTH = 2000
 

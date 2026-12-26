@@ -82,7 +82,7 @@ export class JobStatusPoller {
 
   constructor(
     auth: AuthTokenPort,
-    fetcher: typeof fetch = fetch,
+    fetcher: typeof fetch = (input, init) => fetch(input, init),
     apiBaseUrl: string = parentConfig.apiBaseUrl,
     private readonly appState: AppStatePort = AppState as unknown as AppStatePort,
     private readonly sleep: JobPollSleep = delay,

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ParentUser } from '../../domain/types';
 import { Card, Field, Notice, PrimaryButton, ScreenFrame, palette } from '../components/ui';
 import { safeParentIdentityErrorMessage } from '../navigation/workflowTypes';
+import { maskEmail } from '../maskEmail';
 
 type Props = {
   user: ParentUser | null;
@@ -67,7 +68,7 @@ export function AccountScreen({ user, busy, error, onChangePassword, onResetPass
         </View>
         <View style={styles.emailRow}>
           <Ionicons name="mail-outline" size={19} color={palette.muted} accessible={false} />
-          <Text selectable style={styles.emailValue}>{user?.email || 'Không có email'}</Text>
+          <Text selectable style={styles.emailValue}>{user?.email ? maskEmail(user.email) : 'Không có email'}</Text>
         </View>
       </Card>
 

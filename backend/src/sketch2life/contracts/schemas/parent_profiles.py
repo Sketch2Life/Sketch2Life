@@ -42,7 +42,7 @@ class ParentRequest(BaseModel):
 
 class CreateParentProfileRequest(ParentRequest):
     display_name: str = Field(min_length=1, max_length=120)
-    age_months: StrictInt = Field(ge=36, le=120)
+    age_months: StrictInt = Field(ge=36, le=71)
     interests_summary: str | None = Field(default=None, max_length=2000)
 
     @field_validator("display_name")
@@ -56,7 +56,7 @@ class CreateParentProfileRequest(ParentRequest):
 class PatchParentProfileRequest(ParentRequest):
     expected_revision: StrictInt = Field(ge=1)
     display_name: str = Field(min_length=1, max_length=120)
-    age_months: StrictInt = Field(ge=36, le=120)
+    age_months: StrictInt = Field(ge=36, le=71)
     interests_summary: str | None = Field(default=None, max_length=2000)
 
     @field_validator("display_name")

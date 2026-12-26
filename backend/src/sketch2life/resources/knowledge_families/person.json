@@ -1,0 +1,46 @@
+{
+  "family_id": "person",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "đi bộ",
+    "chạy",
+    "vẫy tay",
+    "đứng"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to",
+    "wave"
+  ],
+  "places": [
+    "classroom",
+    "hospital_room",
+    "fire_station",
+    "police_station",
+    "kitchen",
+    "living_room",
+    "village_road"
+  ],
+  "props": [
+    "chair",
+    "market_stall",
+    "vegetables",
+    "ball",
+    "flower",
+    "lost_child"
+  ],
+  "sounds": [],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "sound",
+    "safety lesson"
+  ]
+}

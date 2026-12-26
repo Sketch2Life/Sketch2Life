@@ -1661,7 +1661,7 @@ def test_the_parent_create_still_works_and_keeps_its_own_lock(api: Api) -> None:
                 profile_revision_id=uuid4(),
                 parent_profile_id=profile_id,
                 revision_no=1,
-                age_months=72,
+                age_months=71,
                 display_name="Synthetic Parent child",
                 authored_by_issuer=ISSUER,
                 authored_by_subject=parent_subject,

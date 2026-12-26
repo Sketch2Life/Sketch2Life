@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.elephant",
+  "topic_key": "animals",
+  "order": 5,
+  "subject_id": "elephant",
+  "content": {
+    "title": "Con voi",
+    "topic": "Động vật",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con voi.",
+      "Chỉ ra vòi dài để lấy nước, lấy cỏ và tai to giúp voi mát.",
+      "Biết voi hút nước vào vòi rồi đưa vào miệng để uống.",
+      "Nói được voi sống trong rừng, nơi có nhiều lá, cỏ và nước."
+    ],
+    "drawing_subject": "con voi",
+    "drawing_steps_text": "Vẽ thân voi to, rồi vẽ đầu, cái vòi dài cong lên, cằm, mắt và ngà, cái tai to, chân trước, chân sau và cái đuôi nhỏ.",
+    "subject_learning_notes": "Đây là con voi. Voi có tai to phe phẩy cho mát. Voi hút nước bằng vòi rồi đưa vào miệng. Voi sống trong rừng có nhiều lá, cỏ.",
+    "script_direction": "Voi Con muốn uống nước và tưới khóm hoa héo bên suối. Trời nóng quá, Voi Con phe phẩy đôi tai to cho mát. Voi Con hạ vòi dài xuống suối, hút nước đưa vào miệng. Uống xong, Voi Con hút thêm nước, phun cho hoa tươi lại. Voi Con dùng vòi cuốn bó cỏ, theo mẹ vào rừng xanh.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Làm vòi và tai voi",
+        "objective": "Bé thử làm vòi nhặt lá và quạt tai cho mát, như voi.",
+        "materials_text": "Một chiếc giỏ và hai tấm bìa làm tai voi.",
+        "preparation_text": "Người lớn chọn chỗ có lá rụng ở sân nhà và cắt sẵn hai tấm bìa.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé chắp hai tay làm vòi, cúi xuống kẹp từng chiếc lá rồi bỏ vào giỏ. Người lớn nói: “Vòi dài giúp voi lấy cỏ dưới đất và lá trên cao.” Bé cầm hai tấm bìa quạt bên tai, so sánh lúc quạt và lúc không quạt xem lúc nào mát hơn. Người lớn nói: “Voi phe phẩy tai cho bớt nóng.” Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con voi.” Rồi hỏi: “Con chỉ con voi nào?” Sau cùng hỏi: “Đây là con gì?”",
+        "observation_notes": "Bé có nói được vòi để lấy đồ ăn và tai quạt cho mát không.",
+        "safety_notes": "Không cho lá vào miệng, rửa tay sau khi chơi. Người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

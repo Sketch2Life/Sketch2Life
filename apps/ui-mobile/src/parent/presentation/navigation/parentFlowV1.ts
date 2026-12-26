@@ -1,3 +1,4 @@
+import { PRESCHOOL_AGE_NOTICE } from '../../domain/profileRules';
 import type {
   Activity,
   LessonDetail,
@@ -181,6 +182,11 @@ export function parseDrawingGuideSteps(value: string | null | undefined): Drawin
 
   const steps = lines.map((line, index) => numbered[index]?.text ?? bullets[index]?.[1].trim() ?? line);
   return { kind: 'steps', steps };
+}
+
+/** The written drawing guide opens only when it has steps. A learning path lesson shows its own guide before this. */
+export function hasWrittenDrawingGuide(stepsText: string | null | undefined, fromLearningPath: boolean): boolean {
+  return !fromLearningPath && parseDrawingGuideSteps(stepsText).kind === 'steps';
 }
 
 export function clampDrawingGuideIndex(index: number, stepCount: number): number {
@@ -617,9 +623,22 @@ export function isVideoQuotaExceededError(error: unknown): boolean {
   return readErrorCode(error) === 'VIDEO_QUOTA_EXCEEDED';
 }
 
+export function activityFailure(error: unknown) {
+  return {
+    message: safeParentFlowErrorMessage(error),
+    canRetry: readErrorCode(error) !== 'MODAL_WORKER_FAILED_TERMINAL',
+  };
+}
+
 export function safeParentFlowErrorMessage(error: unknown): string {
   const code = readErrorCode(error);
   const messages: Record<string, string> = {
+    NETWORK_ERROR: 'Mất kết nối, hãy kiểm tra mạng rồi thử lại.',
+    PROFILE_AGE_OUT_OF_SCOPE: PRESCHOOL_AGE_NOTICE,
+    REQUEST_TIMEOUT: 'Đã hết thời gian chờ, hãy kiểm tra lại trạng thái sau ít phút.',
+    MODAL_WORKER_FAILED_TERMINAL: 'Không thể hoàn tất yêu cầu này, hãy quay lại bước trước.',
+    PARENT_ACTIVITY_SUGGESTION_IN_PROGRESS: 'Đang soạn hoạt động, hãy chờ ít phút rồi tải lại danh sách.',
+    PARENT_TOPIC_SUBJECT_AI_NOT_ENABLED: 'Chưa thể kiểm tra nội dung này, hãy chọn một gợi ý có sẵn.',
     ACTION_NOT_ALLOWED: 'Tài khoản hiện không thể thực hiện thao tác này.',
     PARENT_STORE_UNAVAILABLE: 'Hồ sơ đang tạm thời không khả dụng. Vui lòng thử lại sau.',
     PARENT_STORY_RUN_STORE_UNAVAILABLE: 'Buổi học đang tạm thời không khả dụng. Hãy thử tải lại sau.',
@@ -706,6 +725,7 @@ export function safeParentFlowErrorMessage(error: unknown): string {
     PARENT_STORY_NOT_CONFIRMABLE: 'Kịch bản chưa có đủ thông tin để xác nhận.',
     PARENT_STORY_REWRITE_LIMIT: 'Đã dùng hết 3 lượt gợi ý viết lại.',
     INVALID_LIMIT: 'Chưa tải được danh sách hồ sơ. Vui lòng thử lại.',
+
     PARENT_TOPIC_SUGGESTION_INVALID: 'Chưa nhận được ba chủ đề hợp lệ. Hãy bấm tải lại gợi ý.',
     PARENT_SUBJECT_SUGGESTION_INVALID: 'Chưa nhận được gợi ý phù hợp với chủ đề. Hãy thử lại hoặc chọn chủ đề khác.',
     PARENT_GROUP_CHILDREN_NOT_SAVED: 'Đã tham gia nhóm nhưng chưa lưu được nhóm này dành cho bé nào. Mở nhóm để chọn lại.',
@@ -756,7 +776,7 @@ function fieldErrorMessage(field: ProfileFieldKey, code: string): string {
     return 'Hãy kiểm tra lại tên gọi.';
   }
   if (field === 'age_months') {
-    if (code === 'OUT_OF_RANGE') return 'Tuổi cần trong khoảng từ 36 đến 120 tháng.';
+    if (code === 'OUT_OF_RANGE') return 'Tuổi cần trong khoảng từ 36 đến 71 tháng.';
     return 'Hãy nhập tuổi hợp lệ theo tháng.';
   }
   if (code === 'TOO_LONG') return 'Sở thích dài quá. Hãy rút gọn rồi thử lại.';

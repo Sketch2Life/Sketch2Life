@@ -42,7 +42,7 @@ P5_ACTIVITY_LESSON_CONTENT: dict[str, Any] = {
     "locale": "vi-VN",
     "title": "Ngôi nhà bên khu vườn",
     "topic": "Thiết kế ngôi nhà có khu vườn nhỏ",
-    "target_age_band_ref": "age-72-107-months-v1",
+    "target_age_band_ref": "age-36-71-months-v1",
     "target_age_band_version": 1,
     "objectives": ["Nhận biết hình khối và sắp xếp chi tiết cho một ngôi nhà."],
     "drawing_subject": "Ngôi nhà có mái đỏ và khu vườn nhỏ",

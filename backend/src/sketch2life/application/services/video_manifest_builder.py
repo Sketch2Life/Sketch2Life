@@ -29,7 +29,7 @@ from sketch2life.application.video_pipeline.ports import (
     VideoSource,
 )
 from sketch2life.application.video_pipeline.video_plan import VideoPlan
-from sketch2life.domain.drawn_part_words import PART_WORDS
+from sketch2life.domain.drawn_part_words import part_vocabulary
 from sketch2life.domain.drawn_text_check import (
     G4_DRAWN_TEXT_MISMATCH,
     TextMaskRegion,
@@ -144,7 +144,8 @@ def build_video_evidence(
         if expected is None:
             raise VideoPipelineError(G4_DRAWN_TEXT_MISMATCH)
         checked = check_drawn_text(
-            result.drawn_text, expected, closed_part_words=PART_WORDS,
+            result.drawn_text, expected,
+            closed_part_words=part_vocabulary(expected.subject_part_words),
             text_composed=bool(assembly.cues or assembly.part_labels or approved),
         )
         log_dropped_label_count(checked, omitted=result.dropped_labels)

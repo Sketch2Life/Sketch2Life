@@ -156,11 +156,11 @@ def test_a_part_event_starts_at_its_word_and_stays_for_the_longer_hold() -> None
     assert events[0].start_ms == pytest.approx(
         500 + 4_000 * first.text.find("tai") / len(first.text), abs=1
     )
-    assert events[1].start_ms == pytest.approx(
-        5_000 + 4_000 * second.text.find("bốn") / len(second.text), abs=1
-    )
+    # A count of four takes its three steps and then rests whole for two seconds: it starts
+    # early enough for all of that, never after its word.
+    assert events[1].start_ms <= 5_000 + 4_000 * second.text.find("bốn") / len(second.text) + 1
     assert events[0].end_ms == first.end_ms
-    assert events[1].end_ms == events[1].start_ms + 2000
+    assert events[1].end_ms == events[1].start_ms + 2000 + 3 * 320
 
 
 def test_a_sentence_without_a_fact_shows_no_template() -> None:
@@ -226,7 +226,8 @@ def test_part_overlay_holds_for_two_seconds_when_its_trigger_is_late() -> None:
     later = _beat("Hươu có hai tai.", None, start=2600, end=5000)
     events = _plan([first, later]).events
     assert len(events) == 1 and events[0].template == "count"
-    assert events[0].end_ms == events[0].start_ms + 2000
+    # Three steps to count to four, then the whole count rests for two seconds.
+    assert events[0].end_ms == events[0].start_ms + 2000 + 3 * 320
 
 
 def test_part_overlay_requires_the_part_to_be_spoken() -> None:
@@ -285,3 +286,46 @@ def test_strolling_story_beat_produces_a_travel_event(sentence: str) -> None:
 ])
 def test_unrelated_story_beats_do_not_produce_movement(sentence: str) -> None:
     assert _plan([_beat(sentence, None)]).events == ()
+
+
+def test_a_part_is_put_away_before_the_next_sentence_is_heard() -> None:
+    from sketch2life.domain.layer_beats import scene_beats
+
+    clauses = [("Gà có mỏ nhọn.", 200, 900), ("Gà cúi đầu xuống đất.", 1_400, 3_000)]
+    facts = [{"kind": "PART", "part": "mỏ", "key_terms": ["mỏ"]}]
+
+    beats = scene_beats(clauses, facts, visible_parts=True)
+    events = _plan(beats, Subject("gà", {"mỏ": EARS})).events
+    (part,) = [event for event in events if event.template == "part"]
+    assert part.end_ms + 300 <= 1_400  # faded out before "cúi đầu" is heard
+    assert part.end_ms >= 900  # but not before its own words are said
+
+
+def test_the_last_part_of_a_scene_stays_to_its_end() -> None:
+    from sketch2life.domain.layer_beats import scene_beats
+
+    clauses = [("Gà có mỏ nhọn.", 200, 1_800)]
+    facts = [{"kind": "PART", "part": "mỏ", "key_terms": ["mỏ"]}]
+    events = _plan(scene_beats(clauses, facts, visible_parts=True), Subject("gà", {"mỏ": EARS}),
+                   duration=4_000).events
+    (part,) = [event for event in events if event.template == "part"]
+    assert part.end_ms >= 1_800
+
+
+@pytest.mark.parametrize("sentence, part", [
+    ("Cồ có cái mào đỏ.", "mào"),
+    ("Vàng có cái đuôi cong.", "đuôi"),
+    ("Mướp có đôi tai nhọn.", "tai"),
+])
+def test_a_story_sentence_naming_a_part_it_has_shows_that_part(sentence: str, part: str) -> None:
+    from sketch2life.domain.layer_beats import scene_beats
+
+    (beat,) = scene_beats([(sentence, 100, 2_000)], [], visible_parts=True)
+    assert beat.kind == "PART" and beat.part == part
+
+
+def test_a_story_sentence_without_a_part_stays_a_plain_beat() -> None:
+    from sketch2life.domain.layer_beats import scene_beats
+
+    (beat,) = scene_beats([("Cồ bước ra vườn.", 100, 2_000)], [], visible_parts=True)
+    assert beat.kind is None

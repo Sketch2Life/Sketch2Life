@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.dog",
+  "topic_key": "animals",
+  "order": 2,
+  "subject_id": "dog",
+  "content": {
+    "title": "Con chó",
+    "topic": "Động vật",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con chó.",
+      "Chỉ ra cái mũi thính để đánh hơi và cái đuôi của chó.",
+      "Nhận ra tiếng gâu gâu và biết chó sủa để báo có người đến.",
+      "Nói được chó sống cùng người, được người chăm và giúp trông nhà."
+    ],
+    "drawing_subject": "con chó",
+    "drawing_steps_text": "Vẽ thân chó, rồi vẽ đầu có mõm dài, một tai cụp, mắt và mũi, hai chân trước, hai chân sau và cái đuôi cong vểnh lên.",
+    "subject_learning_notes": "Đây là con chó. Chó có mũi thính để đánh hơi giỏi. Có người đến, chó sủa gâu gâu để báo. Chó sống ở nhà cùng mọi người, giúp trông nhà.",
+    "script_direction": "Cún Vàng muốn tìm quả bóng để chơi với bạn nhỏ. Bóng lăn mất vào bụi cây, Cún nhìn mãi không thấy. Cún dí mõm xuống đất, dùng mũi ngửi và tìm ra bóng. Có người đến cổng, Cún sủa gâu gâu để báo cả nhà. Đó là bà đến chơi, Cún vẫy đuôi mừng rỡ đón bà.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Đánh hơi như chú chó",
+        "objective": "Bé thử dùng mũi ngửi để tìm đồ, như chú chó đánh hơi.",
+        "materials_text": "Một miếng vỏ cam và hai chiếc cốc.",
+        "preparation_text": "Người lớn để vỏ cam vào một cốc, cốc kia để trống, đặt ngoài sân nhà.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé nhắm mắt, ngửi từng cốc và tìm xem cốc nào có mùi cam. Người lớn nói: “Chó ngửi bằng mũi để tìm đồ, mũi chó thính hơn mũi người.” Người lớn giả làm khách gọi cổng và kêu “gâu gâu” như chú chó; bé lắng nghe rồi chỉ về phía cổng, rồi lắc hông như vẫy đuôi khi khách là người thân. Người lớn hỏi: “Chó sủa để làm gì?” Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con chó.” Rồi hỏi: “Con chỉ con chó nào?” Sau cùng hỏi: “Đây là con gì?”",
+        "observation_notes": "Bé có tìm đúng cốc có mùi và nói được chó ngửi để tìm, sủa để báo không.",
+        "safety_notes": "Không cho vỏ cam vào miệng, mũi. Không tự sờ chó lạ, kể cả khi chó vẫy đuôi. Người lớn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

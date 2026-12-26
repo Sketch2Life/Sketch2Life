@@ -6,10 +6,10 @@ from test_layer_bend import PAPER, animal
 
 from sketch2life.domain.layer_scene import Beat, LayerScene
 from sketch2life.domain.layer_stage import Proposal, SceneWords, Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import LayerAssets, setting_of
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayerAssets, setting_of
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE, FPS = (1280, 720), 24
 _SAFE = 0.05
@@ -137,7 +137,7 @@ def test_going_to_a_thing_while_told_is_a_real_way_even_when_a_part_is_taught_af
     from PIL import Image
 
     from sketch2life.domain.layer_scene import Event
-    from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 
     renderer = _renderer()
     flower = Image.new("RGBA", (80, 120), (240, 200, 30, 255))
@@ -164,3 +164,31 @@ def test_going_to_a_thing_while_told_is_a_real_way_even_when_a_part_is_taught_af
     assert abs(_at(middles, 6_000) - _at(middles, 2_600)) <= 8  # and stands while its tail is shown
     thing = next(item for item in setting.things if item.name == "flower")
     assert middles[-1][1] <= thing.corner[0]  # beside the flower, not over it
+
+
+def _rolls(start: float, spans, facing: str) -> list[float]:
+    """Where the middle of wheels is, frame by frame, in a crossing begun where they stood."""
+    renderer = _renderer("wheels", facing=facing)
+    setting = replace(
+        setting_for(Stage("farm", action="cross"), 3, SIZE, key="bike", facing=facing),
+        travel=tuple(spans),
+    )
+    scene, count = renderer._ready(
+        LayerScene(5_000, "travel", "none", ()), setting,
+        start_at=(start, setting.backdrop.ground_y),
+    )
+    middles = []
+    for frame in range(count):
+        layer, x, _y, _corner = renderer._pose(scene, frame * 1000 / FPS, 1.0)
+        left, _top, right, _bottom = layer.getbbox()
+        middles.append(x + (left + right) / 2)
+    return middles
+
+
+def test_wheels_that_stood_in_the_picture_roll_on_and_never_backwards():
+    # They stand further on than the short way the words tell would end: they still go on ahead.
+    for facing, start, ahead in (("left", 0.55, -1), ("right", 0.45, 1)):
+        middles = _rolls(start, [(2_400, 4_200, "stroll")], facing)
+        steps = [(b - a) * ahead for a, b in zip(middles, middles[1:], strict=False)]
+        assert min(steps) >= -1, facing  # never a step back
+        assert (middles[-1] - middles[0]) * ahead > 0.06 * SIZE[0], facing  # a real roll onward

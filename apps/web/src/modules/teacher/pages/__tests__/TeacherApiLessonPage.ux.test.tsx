@@ -580,7 +580,7 @@ describe("TeacherApiLessonPage UX restructure", () => {
     });
     vi.spyOn(backendApi, "teacherLesson").mockResolvedValueOnce(legacyDetail);
     const updateLesson = vi.spyOn(backendApi, "updateLesson").mockResolvedValueOnce(
-      makeDetail("lesson-1", "Giáo án một", { revision: 2, target_age_band_ref: "age-108-120-months-v1" }),
+      makeDetail("lesson-1", "Giáo án một", { revision: 2, target_age_band_ref: "age-36-71-months-v1" }),
     );
 
     const { container } = render(
@@ -604,14 +604,14 @@ describe("TeacherApiLessonPage UX restructure", () => {
     expect(updateLesson).not.toHaveBeenCalled();
 
     fireEvent.click(ageBand);
-    fireEvent.click(await screen.findByRole("option", { name: "108–120 tháng" }));
+    fireEvent.click(await screen.findByRole("option", { name: "36–71 tháng" }));
     fireEvent.submit(form);
 
     await waitFor(() => expect(updateLesson).toHaveBeenCalledTimes(1));
     expect(updateLesson).toHaveBeenCalledWith(
       "org-test",
       legacyDetail,
-      expect.objectContaining({ target_age_band_ref: "age-108-120-months-v1", target_age_band_version: 1 }),
+      expect.objectContaining({ target_age_band_ref: "age-36-71-months-v1", target_age_band_version: 1 }),
       expect.any(String),
     );
   });

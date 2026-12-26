@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw
 
-from sketch2life.infrastructure.story_video.layers.stage import draw_effect
+from sketch2life.infrastructure.story_video.layers.core.stage import draw_effect
 
 
 def test_dust_does_not_draw_dots_across_the_frame() -> None:

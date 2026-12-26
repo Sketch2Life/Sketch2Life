@@ -17,7 +17,7 @@ if str(MODAL_DIR) not in sys.path:
 import learning_story
 import video_director
 
-FACTS = [
+FACTS: list[dict[str, Any]] = [
     {"id": "f1", "kind": "WHAT_IT_IS", "part": None, "text": "Con ong là một loài côn trùng.",
      "key_terms": ["côn trùng"]},
     {"id": "f2", "kind": "PART", "part": "cánh", "text": "Con ong bay bằng đôi cánh.",
@@ -90,7 +90,7 @@ class Model:
             number = int(key.split("_")[1])
             written = scene(number, **changes.get(number, {}))
             scenes[key] = {name: written[name] for name in wanted["properties"]}
-        answer = {"scenes": scenes}
+        answer: dict[str, Any] = {"scenes": scenes}
         if "title" in properties:
             answer["title"] = "Con ong chăm chỉ"
         if "own_words_en" in properties:
@@ -782,7 +782,7 @@ def test_story_repetition_is_removed_across_scenes_and_against_later_facts() -> 
 
 
 def test_a_written_count_does_not_repeat_the_name_fact() -> None:
-    fact = {"text": "Chó là con vật bốn chân.", "key_terms": ["bốn chân"]}
+    fact: dict[str, Any] = {"text": "Chó là con vật bốn chân.", "key_terms": ["bốn chân"]}
     plan = video_director._Plan(
         {"confirmed_subject": "Chó", "learning": {"scene_count": 5, "max_words": 25}},
         [fact, FACTS[-1]],
@@ -948,7 +948,8 @@ def test_lesson_fact_drafts_prioritize_notes_and_keep_one_fact_per_part() -> Non
     assert [fact["part"] for fact in block["facts"]] == ["cánh", "râu"]
     assert "dùng cánh để bay" not in " ".join(narrations(story))
     assert request["lesson_subject_learning_notes"] in prompts[0]
-    assert request["lesson_direction"] in prompts[2]
+    assert request["lesson_subject_learning_notes"] in prompts[2]
+    assert request["lesson_direction"] in prompts[4]
 
 
 def test_long_fish_notes_keep_three_short_lesson_facts_with_a_visible_part():
@@ -1005,7 +1006,7 @@ def test_gate_is_allowed_only_when_painted_and_background_fence_is_safe() -> Non
 
 
 def test_fact_selection_prefers_a_distinct_part_and_retains_minimum() -> None:
-    facts = [
+    facts: list[dict[str, Any]] = [
         {"kind": "WHAT_IT_IS", "part": None, "text": "Chó là con vật bốn chân.", "key_terms": ["bốn chân"]},
         {"kind": "PART", "part": "chân", "text": "Chó có bốn chân đứng.", "key_terms": ["chân"]},
         {"kind": "PART", "part": "tai", "text": "Chó có hai tai cụp.", "key_terms": ["tai"]},
@@ -1326,7 +1327,7 @@ def test_vehicle_fallback_has_no_invented_name_or_feelings(idea):
     ("cá", ("bơi", "lướt")),
     ("người", ("đi sang", "vẫy tay")),
     ("ô tô", ("lăn bánh", "dừng")),
-    ("cây hoa", ("đung đưa", "đứng")),
+    ("cây hoa", ("thân cây", "đứng vững")),
     ("chiếc cốc", ("ở yên", "bóng")),
 ])
 def test_subject_specific_fallback_stories_show_the_drawings_own_actions(subject, verbs):
@@ -1383,7 +1384,10 @@ def test_rejected_drafts_leave_a_complete_story_for_every_subject(subject, featu
     assert all(video_director._usable_sentence(line, person=subject == "bé gái") for line in lines)
     assert all(len(line.split()) >= learning_story.MIN_NARRATION_WORDS for line in lines)
     assert len(set(lines)) == 5
-    if adult_context:
+    if subject == "cây hoa":  # a plant is observed, not named
+        assert story["title"] == "Cây hoa trong vườn"
+        assert "Bi" not in " ".join(lines).split()
+    elif adult_context:
         assert story["title"] == "Chuyến đi của Bi"
 
 

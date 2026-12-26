@@ -15,7 +15,11 @@ from sketch2life.application.services.parent_custom_topic import ParentCustomTop
 from sketch2life.application.services.parent_subject_resolution import (
     ParentSubjectResolutionService,
 )
-from sketch2life.application.services.parent_topic_suggestions import ParentTopicSuggestionService, pick_three
+from sketch2life.application.services.parent_topic_suggestions import (
+    ParentTopicSuggestionService,
+    pick_three,
+    register_topic_sources,
+)
 from sketch2life.contracts.schemas.parent_topic_suggestions import (
     ParentCustomSubjectValidationRequestV1,
     ParentCustomSubjectValidationV1,
@@ -38,10 +42,29 @@ from sketch2life.infrastructure.ai.modal_open_subject import (
     ModalTopicSuggester,
 )
 from sketch2life.infrastructure.ai.modal_qwen_warm_up import QwenWarmUp
-from sketch2life.infrastructure.config.settings import get_settings
+from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.persistence.be1_models import AdultIdentityModel
+from sketch2life.infrastructure.svg import guide_subject_store as _guide_store
+from sketch2life.infrastructure.svg.guide_pack_library import subject_ids_with_pack
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.application.ports.identity import VerifiedPrincipal
+
+
+class _GuideTopicSources:
+    """The guide pack library and the approved-subject store, handed to the suggestion service."""
+
+    def voiced_subject_ids(self) -> set[str]:
+        return set(subject_ids_with_pack())
+
+    def approved_platform_subjects(self) -> list[dict[str, Any]]:
+        return [s for s in _guide_store.list_subjects()
+                if s.get("status") == "APPROVED" and s.get("scope") == "PLATFORM" and s.get("topic_id")]
+
+    def topic_names(self) -> dict[str, str]:
+        return {t["topic_id"]: t["name_vi"] for t in _guide_store.list_topics()}
+
+
+register_topic_sources(_GuideTopicSources())
 
 router = APIRouter(prefix="/api/parent/v1", tags=["Parent topic suggestions v1"])
 _LOGGER = get_logger(__name__)
@@ -100,7 +123,7 @@ def _translate_error(exc: ValueError) -> HTTPException:
 def _topic_ai_enabled() -> bool:
     settings = get_settings()
     return (
-        settings.env in {"local", "test"}
+        modal_story_workers_allowed(settings)
         and settings.ai_provider == "modal_dev"
         and settings.parent_topic_subject_ai_enabled
     )

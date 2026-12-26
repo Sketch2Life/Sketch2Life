@@ -6,7 +6,6 @@ import type {
   LessonFeedbackReplyPage,
   ParentGroupMembership,
   ParentGroupMembershipPage,
-  SupportNeeds,
 } from '../parentFamily';
 import type { ShareDeliveryPage, ShareField, ShareGrant, ShareGrantPage } from '../parentShares';
 import type {
@@ -98,6 +97,7 @@ export function createParentActionIdentity(): ParentActionIdentity {
 }
 
 export interface ParentApiPort {
+  getLearningPath(): Promise<import('../learningPathViewModel').LearningPath>;
   getConsentPolicy(): Promise<{ request_id: string; policy: ConsentPolicy }>;
   listProfiles(): Promise<{ request_id: string; profiles: ParentProfile[] }>;
   listProfilesV1(limit?: number, cursor?: string | null): Promise<ParentProfilePageV1>;
@@ -145,11 +145,6 @@ export interface ParentApiPort {
   createShareGrant(profileId: string, fields: ShareField[]): Promise<ShareGrant>;
   revokeShareGrant(grantId: string, revision: number): Promise<ShareGrant>;
   listShareDeliveries(grantId: string, cursor?: string | null): Promise<ShareDeliveryPage>;
-  getSupportNeeds(profileId: string): Promise<SupportNeeds>;
-  putSupportNeeds(
-    profileId: string,
-    input: { expectedRevision: number; category: string | null; note: string | null },
-  ): Promise<{ profile_id: string; revision: number }>;
   listContextEntries(profileId: string): Promise<ContextEntryPage>;
   createContextEntry(
     profileId: string,
@@ -168,6 +163,7 @@ export interface ParentApiPort {
     requestId: string;
   }): Promise<ParentDrawingSubjectSuggestionSetV1>;
   validateCustomSubject(input: { topicId: string; topic: string; subject: string }): Promise<ParentCustomSubjectValidationV1>;
+  getPathGuide(packKey: string): Promise<SketchGuideResult>;
   generateSketchGuide(topic: string, intendedSubject?: string): Promise<SketchGuideResult>;
   sharedGuides(): Promise<SharedGuideItemV1[]>;
   openSharedGuide(item: SharedGuideItemV1): Promise<SketchGuideResult>;

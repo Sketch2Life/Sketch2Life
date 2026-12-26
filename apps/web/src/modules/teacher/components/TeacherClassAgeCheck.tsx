@@ -2,7 +2,8 @@ import { useId, useRef, useState } from "react";
 import { BackendApiError, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { teacherProfileApi } from "../../../shared/api/teacherProfileApi";
 import { Alert, Button, FormField } from "../../../shared/ui";
-import { ageMonthsInBand, teacherAgeBandLabel, teacherAgeBandRange } from "../services/ageBands";
+import { PROFILE_AGE_MONTHS } from "../../../shared/api/teacherRosterApi";
+import { ageMonthsInBand, sharedBandLabel, teacherAgeBandRange } from "../services/ageBands";
 import { FormActionBar } from "./FormActionBar";
 
 function failureMessage(cause: unknown): string {
@@ -44,15 +45,22 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
   const exact = typeof parentAgeMonths === "number";
   if (exact && parentAgeMonths === ageMonths) return null;
   if (!exact && !parentBandRef) return null;
-  const range = !exact && parentBandRef ? teacherAgeBandRange(parentBandRef) : null;
+  const shared = !exact && parentBandRef ? teacherAgeBandRange(parentBandRef) : null;
+  const range = shared && {
+    min: Math.max(shared.min, PROFILE_AGE_MONTHS.min),
+    max: Math.min(shared.max, PROFILE_AGE_MONTHS.max),
+  };
+  const canCopy = exact
+    ? parentAgeMonths >= PROFILE_AGE_MONTHS.min && parentAgeMonths <= PROFILE_AGE_MONTHS.max
+    : range && range.min <= range.max;
   if (!exact && (!parentBandRef || !range || ageMonthsInBand(ageMonths, parentBandRef) !== false)) return null;
-  const label = parentBandRef ? teacherAgeBandLabel(parentBandRef) : "";
+  const label = parentBandRef ? sharedBandLabel(parentBandRef) : "";
 
   const typed = Number(text);
   const valid = range !== null && /^\d{1,3}$/.test(text.trim()) && typed >= range.min && typed <= range.max;
 
   const save = async (value: number) => {
-    if (saving || !canEdit) return;
+    if (saving || !canEdit || !canCopy) return;
     setSaving(true);
     setError(null);
     try {
@@ -82,7 +90,7 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
           {!canEdit && " Chỉ giáo viên của lớp đang hoạt động mới sửa được tuổi này."}
         </Alert>
         {error && <Alert role="alert" tone="danger">{error}</Alert>}
-        {canEdit && (
+        {canEdit && canCopy && (
           <Button type="button" variant="secondary" size="sm" loading={saving} disabled={saving} onClick={() => void save(parentAgeMonths)}>
             {saving ? "Đang lưu…" : `Dùng tuổi phụ huynh chia sẻ (${parentAgeMonths} tháng)`}
           </Button>
@@ -99,12 +107,12 @@ export function TeacherClassAgeCheck({ organizationId, classId, childId, childNa
         {" "}Phụ huynh chỉ chia sẻ nhóm tuổi, không chia sẻ số tháng chính xác.
         {!canEdit && " Chỉ giáo viên của lớp đang hoạt động mới sửa được tuổi này."}
       </Alert>
-      {canEdit && !open && (
+      {canEdit && canCopy && !open && (
         <Button type="button" variant="secondary" size="sm" onClick={() => { setText(String(ageMonths < range.min ? range.min : range.max)); setError(null); setOpen(true); }}>
           Sửa tuổi trong lớp
         </Button>
       )}
-      {canEdit && open && (
+      {canEdit && canCopy && open && (
         <form className="teacher-class-age-form" aria-label={`Sửa tuổi trong lớp của ${childName}`} onSubmit={(event) => { event.preventDefault(); if (valid) void save(typed); }}>
           <FormField label="Tuổi trong lớp (tháng)" htmlFor={inputId} required
             help={`Nhập số tháng trong khoảng ${range.min}–${range.max} theo nhóm tuổi phụ huynh chia sẻ. Hãy hỏi phụ huynh nếu chưa rõ số tháng.`}

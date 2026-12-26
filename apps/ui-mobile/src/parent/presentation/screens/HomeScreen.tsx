@@ -7,7 +7,7 @@ import { quotaCardCopy, type QuotaCardState } from '../../application/parentQuot
 import { runCardCopy, type RunContent } from '../../application/parentRunContent';
 import type { LessonSummary, ParentProfileViewV1, ParentStoryRunSummary, ParentStoryRunV1, ParentVideoQuota } from '../../domain/types';
 import { ChildAvatar } from '../components/ChildAvatar';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 import { Notice, ScreenScrollView, palette, radius, type FlowStage } from '../components/ui';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -36,6 +36,8 @@ type Props = {
   onWatchRun?: (runId: string) => void;
   onOpenHistory?: () => void;
   lessons?: LessonSummary[];
+  lessonStatus?: 'idle' | 'loading' | 'ready' | 'error';
+  onRetryLessons?: () => void;
   onOpenLesson?: (lessonId: string) => void;
 };
 
@@ -106,6 +108,8 @@ export function HomeScreen({
   onWatchRun = ignore,
   onOpenHistory = ignore,
   lessons = [],
+  lessonStatus,
+  onRetryLessons,
   onOpenLesson = ignore,
 }: Props): React.JSX.Element {
   const [profilePickerVisible, setProfilePickerVisible] = useState(false);
@@ -251,6 +255,10 @@ export function HomeScreen({
           {/* Row 6: Giáo án cho bé — 4 compact pastel square tiles */}
           <View style={styles.section}>
             <SectionHeader icon="book" title="Giáo án cho bé" onMore={onOpenLessons} moreLabel="Mở kho giáo án" />
+            {lessonStatus === 'loading' ? <Notice text="Đang tải giáo án…" /> : null}
+            {lessonStatus === 'error' ? (
+              <Notice tone="error" text="Chưa tải được giáo án." actionLabel="Thử lại" onAction={onRetryLessons} />
+            ) : null}
             {orderedLessons.length > 0 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.rail}>
                 {orderedLessons.map((lesson, index) => (
@@ -267,8 +275,8 @@ export function HomeScreen({
                   >
                     <View style={styles.lessonTileImageWrap}>
                       <Image
-                        source={pictureForText(lesson.topic, lesson.title)}
-                        resizeMode="cover"
+                        source={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)}
+                        resizeMode={lessonPicture(lesson.title) !== undefined ? 'contain' : 'cover'}
                         style={styles.lessonTileImage}
                         accessible={false}
                       />

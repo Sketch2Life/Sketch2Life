@@ -35,6 +35,7 @@ export interface ParentApplicationModule {
     | 'archive'>;
   lessons: Pick<ParentLessonUseCases,
     | 'list'
+    | 'getLearningPath'
     | 'get'
     | 'slides'
     | 'listInvitations'
@@ -70,6 +71,7 @@ export interface ParentApplicationModule {
     | 'listTopicSuggestions'
     | 'listDrawingSubjectSuggestions'
     | 'validateCustomSubject'
+    | 'getPathGuide'
     | 'generateSketchGuide'
     | 'guideAudioSource'
     | 'guidePhotoSource'

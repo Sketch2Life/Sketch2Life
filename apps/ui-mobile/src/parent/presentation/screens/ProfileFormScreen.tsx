@@ -115,7 +115,7 @@ export function ProfileFormScreen({ mode, profile = null, busy, error, fieldErro
           <Field
             label="Tên hiển thị"
             value={displayName}
-            onChangeText={setDisplayName}
+            onChangeText={setDisplayName} maxLength={120} showCount
             placeholder="Nhập tên hiển thị"
             autoCapitalize="words"
             returnKeyType="next"
@@ -151,7 +151,7 @@ export function ProfileFormScreen({ mode, profile = null, busy, error, fieldErro
             })}
           </ScrollView>
           <Text style={styles.fieldHint}>
-            {ageValid ? `Bé ${Math.floor(parsedAge / 12)} tuổi.` : '36–120 tháng (3–10 tuổi).'}
+            {ageValid ? `Bé ${Math.floor(parsedAge / 12)} tuổi.` : 'Độ tuổi phù hợp: 36–71 tháng (3 đến dưới 6 tuổi).'}
           </Text>
           {ageMonths.trim().length > 0 && !ageValid ? <Notice text={CHILD_AGE_RANGE_MESSAGE} tone="warning" /> : null}
           {fieldErrors.age_months ? <Notice text={fieldErrors.age_months} tone="error" /> : null}
@@ -161,7 +161,7 @@ export function ProfileFormScreen({ mode, profile = null, busy, error, fieldErro
           <Field
             label="Sở thích"
             value={interests}
-            onChangeText={setInterests}
+            onChangeText={setInterests} maxLength={2000} showCount
             placeholder="Ví dụ: vẽ, khủng long, vũ trụ"
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>

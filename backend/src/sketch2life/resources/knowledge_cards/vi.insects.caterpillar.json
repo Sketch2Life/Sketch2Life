@@ -1,7 +1,7 @@
 {
   "card_id": "vi.insects.caterpillar",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con sâu bướm",
     "sâu bướm",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
-      "text": "Sâu bướm là bạn bướm khi còn nhỏ.",
+      "text": "Sâu bướm chính là bướm khi còn nhỏ.",
       "key_terms": [
         "sâu bướm",
         "bướm"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "miệng",
       "min_age_months": 36,
       "text": "Sâu bướm gặm lá suốt ngày để lớn nhanh.",
       "key_terms": [
         "lá",
         "lớn"
-      ]
+      ],
+      "part": "miệng"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Nhiều chân ngắn giúp sâu bám chắc vào cành.",
       "key_terms": [
         "chân",
         "bám"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "da",
       "min_age_months": 36,
       "text": "Khi lớn lên, sâu lột lớp da cũ.",
       "key_terms": [
         "lột",
         "da"
-      ]
+      ],
+      "part": "da"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "kén",
       "min_age_months": 72,
       "text": "Sâu hóa nhộng rồi biến thành bướm.",
       "key_terms": [
         "nhộng",
         "bướm"
-      ]
+      ],
+      "part": "kén"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Sâu bướm lớn lên thành bướm giúp hoa thụ phấn.",
       "key_terms": [
         "bướm",
         "thụ phấn"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -100,7 +100,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "a9cff387d68fdabc611c231c832f5d103220697693cabb42a00a6c646f8c4b64"
 }

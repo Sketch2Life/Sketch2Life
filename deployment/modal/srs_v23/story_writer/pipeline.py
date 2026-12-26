@@ -41,7 +41,9 @@ from story_writer.final_narration import (
     repair_planned_silence,
 )
 from story_writer.kinds import motion_family
-from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, code_name
+from story_writer.lesson_scripts import find_script, lesson_story, teacher_story
+from story_writer.observation import observation_story, observes
+from story_writer.plan import STORY_KEYS, _make_plot_plan, _Plan, template_name
 from story_writer.planned_length import (
     over_band_scenes,
     silence_report,
@@ -218,7 +220,10 @@ def generate(
     if "?" in str(data["confirmed_subject"]):
         raise ls.LearningStoryError("LEARNING_NARRATION_NOT_A_STATEMENT")
     if data["learning"].get("plot"):
-        return _direct_plot(_make_plot_plan(data, facts), generate_json)
+        plan = _make_plot_plan(data, facts)
+        if observes(plan):
+            return observation_story(plan)
+        return _direct_plot(plan, generate_json)
 
     if any("?" in str(fact["text"]) for fact in facts):
         raise ls.LearningStoryError("LEARNING_NARRATION_NOT_A_STATEMENT")
@@ -230,6 +235,32 @@ def generate(
 
 
 def generate_reviewed_story(
+    data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]], model: ls.GenerateJson,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The story of the run: a lesson with a fixed script may also be told from it."""
+
+    from story_writer.safety import assess_lines, displayed_lines
+
+    def shown(story: tuple[dict[str, Any], dict[str, Any]]) -> bool:
+        return assess_lines(displayed_lines(story), model).verdict == "PASS"
+
+    script = find_script(data)
+    try:
+        told = teacher_story(data, model)
+    except ls.LearningStoryError:
+        # The teacher's script could not be told: the lesson's ready script is the next best.
+        if script is not None:
+            data = {**data, "learning": {**data["learning"], "script": "READY"}}
+        told = None
+    if told is not None and shown(told):
+        return told
+    if script is None:
+        return _write_reviewed_story(data, facts, model)
+
+    return lesson_story(data, script, lambda asked: _write_reviewed_story(asked, facts, model), shown)
+
+
+def _write_reviewed_story(
     data: Mapping[str, Any], facts: Sequence[Mapping[str, Any]], model: ls.GenerateJson,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Plan the screen, write the five scenes, and repair only the scenes that fail.
@@ -537,6 +568,11 @@ def generate_reviewed_story(
 
     try:
         try:
+            if observes(plan):
+                # A plant is described as it is: no character, no sheet and no written draft.
+                story = observation_story(plan)
+                check_shown(story)
+                return told(story)
             sheet = read_sheet(plan, context, model)
             if wished and not wished.intersection(sheet_codes(sheet)):
                 wish_retry = 1
@@ -618,8 +654,10 @@ def safety_fallback(
         }}
     data = _plot_input(data)
     plan = _make_plot_plan(data, data["learning"]["facts"] if facts is None else facts, name_syllables=3)
+    if observes(plan):
+        return observation_story(plan)
     if not plan.name:
-        plan.name = code_name(plan, 0)
+        plan.name = template_name(plan, 0)
     rows = {n: {**row, **TEMPLATE_MARKS} for n, row in approved_rows(plan).items()}
     return _assemble_reviewed_rows(plan, rows)
 

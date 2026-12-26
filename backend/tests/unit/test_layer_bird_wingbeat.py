@@ -4,8 +4,8 @@ from motion_drawings import bird_drawing
 from test_layer_bird_motion import BirdCutter
 from test_video_layers_engine import Reader, job
 
-from sketch2life.infrastructure.story_video.layers.bend import wing_beat
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.core.bend import wing_beat
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 
 
 def _bird():

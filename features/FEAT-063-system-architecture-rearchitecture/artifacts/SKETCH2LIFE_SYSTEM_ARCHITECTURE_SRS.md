@@ -1,7 +1,7 @@
 # Sketch2Life — Đặc tả yêu cầu phần mềm (SRS) và Kiến trúc đích
 
 **Feature:** FEAT-063 — Thiết kế lại kiến trúc toàn repository  
-**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
+**Trạng thái tài liệu:** Bản FINAL v2.7 (Rev81, owner sign-off 2026-12-06; Rev82 documentation update 2026-12-08; Rev83 owner decisions 2026-12-20, sign-off of Rev83 due), nền Rev57 và cập nhật tài liệu Rev58–Rev81; §§1–31 là yêu cầu đích, §32 là bằng chứng nguồn/as-built riêng theo baseline; đã sign-off bởi chủ sở hữu sản phẩm (Person 2) ngày 2026-12-06
 **Phiên bản:** 2.7-final
 **Cập nhật:** 2026-12-06
 **Tài liệu kèm theo:** [DATA_TABLE_REGISTER.md](DATA_TABLE_REGISTER.md)  
@@ -50,6 +50,9 @@
 | 2.7-draft / Rev79 | 2026-11-29 | FEAT-063 team (consolidated) | Owner decision of 2026-11-29: LTX and per-scene image-to-video are removed from the video target. The Parent and Teacher story video is a composited video made from the child's own drawing, painted scenery and Vietnamese narration (section 31.22). | Unsigned draft; the safety gate and subtitles are open work |
 | 2.7-draft / Rev80 | 2026-12-01 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-01 (section 31.23): (1) BR-16 – marking a video unsuitable hides it at once and returns the run to script review; regeneration is optional. (2) MoMo is removed; VNPAY is the only payment method. (3) BR-13 – the internal story quality fix (max one round) creates no revision and does not count toward the three rewrites. (4) Exception to the Rev73 rule that safety errors are terminal: a safety failure on a rewrite keeps the previous checked story; the failed rewrite still counts. History rows and earlier decision records are marked, not rewritten. | Unsigned draft |
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
+| 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
+| 2.7-final / Rev83 | 2026-12-20 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-20 (section 31.25) on the story-video subject and sheets: the subject is a Gemini-redrawn 2D sheet of the child's drawing, built from one numbered character board per subject; scenery and props come from a picture library by tag. It replaces the "child's own pixels" and "painted scenery" wording of section 31.22. No other requirement changes. | Owner decision, 2026-12-20; the owner's sign-off of this revision is still due |
+| 2.7-final / Rev84 | 2026-12-26 | FEAT-063 team (consolidated) | Mục 31.26 ghi vào SRS các chức năng do nhóm làm từ 2026-12-05 đến 2026-12-22 (FEAT-109, 110, 112, 113, 115, 116, 117, 118, 119, 120): hướng dẫn vẽ có giọng đọc, slide giáo án, nhóm phụ huynh theo bé, chia sẻ tuổi chính xác, một phiên đăng nhập trên web, bổ sung cho Manager và Platform Admin. Ghi theo hồ sơ tính năng và mã nguồn; không sửa mục cũ; các điểm lệch được liệt kê để chủ sản phẩm quyết định. | Chờ chủ sản phẩm rà soát và ký |
 
 | Vai trò sign-off | Người ký | Trạng thái |
 |---|---|---|
@@ -107,6 +110,9 @@
    - [Rev75 — optional FLUX guide picture for the Teacher Sketch Deck](#srs-31-21)
    - [Rev79 — no LTX; composited story video](#srs-31-22)
    - [Rev80 — unsuitable video, VNPAY only, story fix and rewrite safety](#srs-31-23)
+   - [Rev82 — as-built code structure](#srs-31-24)
+   - [Rev83 — bảng nhân vật 2D cho video truyện](#srs-31-25)
+   - [Rev84 — chức năng nhóm bổ sung 2026-12-05 đến 2026-12-22](#srs-31-26)
 32. [Trạng thái triển khai hiện tại (as-built snapshot)](#srs-32)
    - [Rà soát code và đối chiếu target](#srs-32-5)
    - [Source review trên origin/dev hiện hành](#srs-32-6)
@@ -708,7 +714,7 @@ Giữ modular monolith cho đến khi số liệu runtime chứng minh cần tá
 
 Mỗi module sở hữu bảng và quyền ghi của mình. Giao tiếp module dùng command/event có version với opaque reference qua application port. Module không truy vấn bảng riêng module khác để tự suy ra quyền hoặc sửa state.
 
-### 9.2 Cấu trúc code đề xuất
+### 9.2 Cấu trúc code đề xuất [Superseded by §31.24, Rev82]
 
     apps/
       mobile/                         Parent Android (React Native + TypeScript)
@@ -738,8 +744,8 @@ Mỗi module sở hữu bảng và quyền ghi của mình. Giao tiếp module d
 
 | Phạm vi | Baseline/đích đề xuất | Lý do/trạng thái |
 |---|---|---|
-| Parent Android | React Native 0.87 + TypeScript đang pin trong apps/mobile | Giữ baseline repository; khôi phục hành vi tham khảo apps/ui-mobile. Không mô tả 0.87 là bản upstream mới nhất. |
-| Teacher web | React 19 + Vite 8.3 đang pin trong apps/teacher-ui | Giữ app hiện tại, đổi luồng sản phẩm cộng tác sang luồng Teacher riêng. |
+| Parent Android | React Native 0.87 + TypeScript đang pin trong apps/mobile | Giữ baseline repository; khôi phục hành vi tham khảo apps/ui-mobile. Không mô tả 0.87 là bản upstream mới nhất. [Path superseded by §31.24, Rev82: apps/ui-mobile, apps/web] |
+| Teacher web | React 19 + Vite 8.3 đang pin trong apps/teacher-ui | Giữ app hiện tại, đổi luồng sản phẩm cộng tác sang luồng Teacher riêng. [Path superseded by §31.24, Rev82: apps/ui-mobile, apps/web] |
 | Backend | Mục tiêu Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic | Python 3.13 cần bug-fix support và tương thích giới hạn <3.14 của repo; đánh giá Python 3.14 sau dependency/Modal runtime review. Giữ baseline 3.12 cho workload cũ đến khi migration được duyệt và xác minh 3.13. |
 | Database | PostgreSQL 17 trong Compose/local demo | Khớp baseline repo/migration và được hỗ trợ. PostgreSQL 18 là major upstream hiện hành; cần đánh giá migration/extension trước nâng cấp, nhất là production. |
 | Queue/cache/limits | Redis 8 + RQ | PostgreSQL/outbox giữ việc bền vững; Redis/RQ dùng dispatch, backpressure và rate limit. |
@@ -3142,7 +3148,7 @@ Rev75 narrows the Rev66 removal of FLUX (§31.17) for one case only. Everywhere 
 
 ### 31.22 Owner decision — no LTX; the story video is a composited video (2026-11-29)
 
-Rev79. **Precedence.** Wherever this document names LTX, LTX-2.5, per-scene image-to-video, Character Bible or reference-image preparation for video generation (including Q144, BR-45, FR-AI-05, FR-AI-13, section 9.3 and the related acceptance cases), or says that FLUX is not part of a video path, this section applies instead. Older text stays as history.
+Rev79. **Precedence.** Wherever this document names LTX, LTX-2.5, per-scene image-to-video, Character Bible or reference-image preparation for video generation (including Q144, BR-45, FR-AI-05, FR-AI-13, section 9.3 and the related acceptance cases), or says that FLUX is not part of a video path, this section applies instead. Older text stays as history. **Rev83:** the subject and scenery wording below is replaced by section 31.25.
 
 - **Reason.** The team found that the video model's output did not carry the educational content of the story. In a development sample it also did not keep the child's drawing intact.
 - **Scope.** The Parent story video and the Teacher sample video use the same path.
@@ -3165,6 +3171,125 @@ Rev80. **Precedence.** Where older text in this document says otherwise, this se
 4. **Safety failure on a rewrite (exception to Rev73).** When an AI rewrite (second revision onwards) fails the safety check, the previous, already checked revision is kept and the run returns to `SCRIPT_REVIEW`. The failed rewrite counts toward the three rewrites. Only metadata (attempt number, reason code) is stored; the failed text is not kept. A safety failure on the first revision stays terminal.
 
 **Open, not done.** The code does not yet count a failed rewrite toward the limit (item 4). The English version of this document and `SRS_AUTHORITY.md` must be updated in the same pass.
+
+
+<a id="srs-31-24"></a>
+
+### 31.24 As-built code structure (Rev82, 2026-12-08)
+
+Rev82. **Precedence.** This section replaces the proposed tree in section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3. The layer rules of section 9.1 (dependencies point inward; each module owns its tables; modules talk through application ports and versioned commands/events) are unchanged. Older text stays as history.
+
+**Apps.**
+
+    apps/
+      ui-mobile/                      Parent Android (React Native + Expo, TypeScript)
+        src/parent/domain/            profile rules, story draft, SVG guide, topic matching, subject roles
+        src/parent/application/       family, shares, quota, notifications, run uploads, run history, video wait; ports, use cases
+        src/parent/infrastructure/    auth (Firebase), device, http
+        src/parent/presentation/      ParentExpoApp, navigation, components
+        src/screens/modules/          Capture, Voice, AdultConfirm, SceneUnderstanding, StoryPreview, Completion, ...
+        src/services/                 API client (api.ts)
+        src/{components,config,context}, theme.ts, types.ts   shared
+      web/                            Teacher, School Manager and Platform Admin (React + Vite)
+        src/app/                      App, PortalEntryPage, role routing
+        src/modules/teacher/          classes, workbench, occurrence, API import/lesson, presentation/slides,
+                                      sample run, projection, activities, SVG catalog, history, feedback, profile
+        src/modules/school-manager/   ManagerScreens, be1 (managed profiles)
+        src/modules/platform-admin/   billing, content, directory, SVG catalog, users
+        src/shared/                   api, auth (Firebase SDK, web session), components, hooks, navigation,
+                                      notifications, settings, theme, ui
+
+**Backend** (`backend/src/sketch2life/`, one modular monolith):
+
+    domain/
+      lesson_library/ lesson_occurrences/ learning_content/ story_video/ understanding/
+      video_review/ video_failure/ ai_jobs/ ai_policy/ activity_execution/ knowledge_video/
+      recommendation/ preset_automation/ experience/ session/
+      + single-file domain modules for: billing (billing_capacity, billing_notice),
+        notifications (push_delivery, push_endpoints, story_run_reminder),
+        platform admin, Parent profiles and sharing (parent_profiles, profile_sharing,
+        parent_consent_policy), Teacher profiles (be1_profile_revisions, story_teacher),
+        input safety (drawing_input_safety, story_input_safety, safety_receipt),
+        and the layer video engine rules (layer_beats, layer_moves, layer_places,
+        layer_profiles, layer_rig, layer_scene, layer_stage)
+    application/
+      commands/ queries/ services/ ports/ video_pipeline/
+      + use-case modules per owner (ai_policy_*, learning_content_*, knowledge_video_*,
+        video_review_*, preset_*, activity_*, story_staging, video_playback, ...)
+    contracts/
+      http/ events/ schemas/
+    interfaces/
+      http/ (app, routers/, dependencies/, middleware/)   events/   cli/
+    infrastructure/
+      persistence/ db/                       SQLAlchemy
+      object_storage/ storage/ uploads/      S3-compatible client (MinIO)
+      identity/                              Firebase ID-token verification
+      queue/ ai_jobs/                        Redis / RQ dispatch
+      ai/                                    Modal clients (Qwen, Whisper, TTS); Lightning dev adapters kept from earlier slices
+      story_video/ (layers/, video_worker, sweep_worker)   layer renderer + FFmpeg; FLUX painting and SAM 3 part cutting on Modal
+      documents/                             ClamAV scanner (container or Modal), lesson parser
+      billing/                               VNPAY provider, capacity and quota commerce, reconciliation worker
+      notifications/                         inbox, push delivery (local fake sender only), notification worker
+      platform_admin/                        email worker (SMTP)
+      + one adapter package per domain owner (lesson_library, learning_content, video_review, ...)
+    backend/alembic/                         versioned migrations, grouped by table owner
+
+**Workers.** `video-worker`, `story-sweeper` and `email-worker` run as separate Compose services from the API image. The notification worker and the billing reconciliation worker exist in code but have no Compose service.
+
+**Modal apps** (`deployment/modal/srs_v23/`, development): language-audio (Whisper ASR, VieNeu-TTS), drawing VLM (Qwen3.8-27B-FP8), flux-image (FLUX image klein), part-segment / drawing-segment (SAM 3), malware-scan (ClamAV), video, scratch-purge, pipeline-trials, l4.
+
+**Not built, still target.** A real Web Push sender (only `LocalFakePushSender` exists); the Compose services `worker` (single RQ worker), `otel-collector`, `prometheus`, `grafana` and `mailpit` of section 25.2.
+
+<a id="srs-31-25"></a>
+
+### 31.25 Owner decisions — 2D character sheets for the story video (Rev83, 2026-12-20)
+
+Rev83. **Precedence.** Where section 31.22 says the video moves "the child's drawing from its own pixels", paints the scenery with an image model, or says the child's drawing is not repainted by a generative model, this section applies instead. The rest of section 31.22 (no LTX, narration, composition, safety gate) is unchanged.
+
+- **Subject.** The subject of the video is always a 2D sheet that an image model (Gemini) redraws from the child's drawing, never the child's own strokes. The child's drawing is only a reference: the redraw may differ in about 45% of the strokes and stays true to the drawing in about 55%, in one crayon style for every figure of the subject. Every sheet the model returns is used by the engine.
+- **Character board.** One numbered board per subject, one page, square. A living thing: band 1 is the turnaround of five views (front, three-quarter front, side facing left, three-quarter rear, rear); band 2 holds two poses. A made thing (boat, aeroplane, bicycle): the model, its turnaround and the frames of its own motion (a bicycle: a rocking motion). No oversized model figure. The figure numbers are written by the model and erased by code before use. A fish and a bicycle have their own board words (a fish keeps the child's smile in every view and has no legs).
+- **No motion sheet (amended 2026-12-20, before sign-off of Rev83).** No walk-cycle or rock sheet is drawn for any subject. The board is the only sheet call. Motion comes from an automatic skeleton and soft skinning built from the side-view model figure (see "Motion" below), for every living subject and for the vehicle families that have a rig. This replaces the earlier rule that a separate motion sheet is drawn when the board holds none.
+- **Call budget.** At most two paid Gemini calls per board: the board, then one call that redraws only a faulty figure (usually the side view). No retries. If the second call fails, the first board is kept. Typical total: one board call, plus one repair call when a figure is faulty. During development the boards were made through the Gemini web interface of a team account (no paid API call); the budget above is the rule for the production path.
+- **Motion (added 2026-12-20).** For each subject the engine finds the silhouette of the side-view model figure and builds a skeleton and a soft skin from it by code (CPU, no model call). Families: elephant (trunk, ears, legs, tail), dog and cat (four legs in diagonal gait, head, tail), person (the five careers: BVH-driven legs, arms and torso on the auto skeleton), fish (body wave, tail), bird (legs, wings, head). Motion comes from the story words of each scene (walk, sniff, bark, crow, stir, wave and so on). Vehicles (car, train, boat, aeroplane, bicycle) use their own mover with wheel, propeller or rocking motion and, for a bicycle, a stick-figure rider. `rig.json` stays the only source of joint positions.
+- **Third-party code and data (added 2026-12-20).** (1) The mesh-deformation code (`core/arap.py`) is a port of the as-rigid-as-possible rig of Meta AnimatedDrawings (MIT licence). (2) Walk and run clips from the CMU Graphics Lab motion capture database (BVH, free for any use with attribution) drive the person skeleton. Licences, sources and attribution are kept in `THIRD_PARTY.md` and `SOURCE.md` beside the files. Downloaded motion files are read as text data and never executed.
+- **Scope (added 2026-12-20).** The fixed set of 15 story topics is: car, aeroplane, train, boat, bicycle, dog, cat, chicken, elephant, fish, chef, teacher, doctor, police officer, firefighter. There is no truck. A chicken is a ground bird: feet always on the ground, wings flap in place.
+- **Scenery and props.** Backgrounds and props come from a picture library selected by tag; the CPU draws no scenery. A missing tag is reported as a library gap and is not drawn by code. This replaces the painted-scenery step and the code-drawn fallback picture of section 31.22.
+- **Consistency.** Narration and captions stay in step with the picture. The skeleton file (`rig.json`) is the only source of joint positions. A train runs only on rails.
+- **Data.** The image model receives the child's drawing cut to the subject for the sheets, which is a change from section 31.22 for sheet generation only. The privacy rules (BR-21 intent: no name, profile or voice; no raw media outside the video path) and the safety gate are unchanged and still apply to the finished video. The owner must confirm this data point when signing Rev83.
+- **Open.** Cost of a board per run, a library gap list (for example `prop.flower`, a far bank for the lake), and the safety review of the sheets before use. State at 2026-12-20 (final pass of Rev83): all 15 topic videos were built offline and accepted after a 30-frame review each; the as-built state and the known faults per topic are kept in the evidence (`tmp/approved-videos/INDEX.md`), not here. Known limits: (1) the five person careers mostly glide with little leg motion; (2) dog and cat ears and mouth do not move, and the ball is not carried; (3) a chicken does not walk out of the coop and its beak does not open; (4) the bicycle has no rider; (5) the aeroplane render is cleaner than the crayon style of the other videos; (6) the firefighter's hose lies beside him and the fire is not put out on screen; (7) licence review of the vendored third-party files before any release. These are tuning items, not changes of requirement.
+
+<a id="srs-31-26"></a>
+
+### 31.26 Chức năng nhóm bổ sung từ 2026-12-05 đến 2026-12-22 (Rev84, 2026-12-26)
+
+Rev84. Mục này ghi theo hồ sơ tính năng trong `features/` và mã nguồn đến ngày 2026-12-22. Trạng thái triển khai (deploy) chưa được kiểm chứng khi viết. Mục này bổ sung, không sửa nội dung cũ; chỗ lệch với mục cũ nằm ở bảng "Điểm chờ chủ sản phẩm quyết định".
+
+| ID | Yêu cầu | Nguồn |
+|---|---|---|
+| FR-PL-26 | Hướng dẫn vẽ theo từng bước, mỗi bước dạy bộ phận là gì, làm gì và liên hệ đời sống, có giọng đọc tiếng Việt. Parent chọn trong ba chủ đề (con vật, phương tiện, nghề nghiệp) và các đối tượng đã có bài có giọng đọc; bước có thể kèm ảnh, clip ngắn có ghi nguồn và vòng khoanh bộ phận. | FEAT-113 |
+| FR-PL-27 | Teacher và Admin soạn, sửa, lưu hướng dẫn vẽ. Đối tượng mới được cắt từ ảnh tải lên. School Manager hoặc Admin duyệt; bài do Admin hệ thống soạn cần một Admin thứ hai duyệt. Chỉ bài được duyệt chia sẻ mới xuất hiện trong thư viện hướng dẫn của Parent. | FEAT-113 |
+| FR-PL-28 | Parent mobile gộp bài học và tên theo nhóm phụ huynh, có một nút chụp tranh, tách lời mời thành mục bài học và mục nhóm; xem được bài học chia sẻ cho nhóm đã tham gia. | FEAT-109, FEAT-115 |
+| FR-PL-29 | Mỗi thành viên nhóm phụ huynh gắn với 0–20 hồ sơ trẻ ACTIVE của chính Parent đó. Nhóm chưa gắn bé nào hiện cho mọi bé và được ghi rõ. Chỉ Parent sở hữu đổi được liên kết. | FEAT-117 |
+| FR-PL-30 | Parent xem bài học dạng slide (chỉ xem, không có ghi chú của Teacher), gồm nét vẽ từng bước. Đi theo một bài giảng thì không phải chọn lại chủ đề. Slide của Parent dựng từ bài học và hướng dẫn vẽ; slide Teacher đã lưu không hiển thị cho Parent. | FEAT-117, FEAT-118 (teacher block slides) |
+| FR-PL-31 | Teacher soạn slide theo khối (tiêu đề, chữ, ảnh, clip, bước vẽ, câu hỏi, từ vựng, an toàn, ghi chú) và dựng sẵn bộ slide từ hướng dẫn vẽ; sửa ngay trên slide, có hoàn tác/làm lại và tự lưu nháp cục bộ trên trình duyệt. Slide cũ đọc và giữ nguyên nội dung. | FEAT-118, FEAT-119 |
+| FR-PL-32 | Slide tự do trên khung 16:9 (1280×720): chữ, hình, ảnh, video, khối học tập; kéo, đổi cỡ, xoay, chọn nhiều, sao chép/dán, khóa, căn hàng; có bài mẫu viết sẵn và toàn màn hình. Giới hạn: tối đa 60 phần tử mỗi slide, 100 slide, 50 thao tác và 1 MiB mỗi lần lưu; ảnh JPEG/PNG/WebP tối đa 20 MiB, 5 ảnh mỗi lần thả; video chỉ YouTube hoặc Vimeo. Đây là công cụ soạn bài của một Teacher, không phải canvas cộng tác của trẻ (mục 2). | FEAT-120 |
+| FR-PL-33 | Khi Parent chia sẻ hồ sơ, có thể chọn thêm trường "Tuổi chính xác (tháng)", mặc định tắt. Khi được chọn, tuổi hồ sơ lớp đi theo tuổi Parent nhập (khi Teacher chấp nhận và khi Parent đổi tuổi), lưu thành revision có audit. Không chọn thì không lộ số tháng. Nhóm tuổi được suy từ tuổi Parent nhập. Không chia sẻ ngày sinh. | FEAT-116 |
+| FR-PL-34 | Web (Teacher, School Manager, Platform Admin): một tài khoản chỉ có một phiên đăng nhập đang hoạt động; đăng nhập mới kết thúc phiên cũ và trang cũ hiện thông báo chặn. Kho phiên lỗi thì không chặn đăng nhập. Không áp dụng cho Parent mobile. | FEAT-112 |
+| FR-PL-35 | School Manager xem đầy đủ bài chờ duyệt kèm hình và slide (chỉ đọc), xem danh mục SVG đã duyệt; lý do trả bài hiện cho tác giả; Teacher nhận thông báo khi bài Public được duyệt hoặc bị trả. Platform Admin duyệt toàn bộ SVG đang chờ theo lô 25. Trường "nhu cầu hỗ trợ" của trẻ không còn hiển thị trên Teacher web và Parent mobile. | FEAT-116 (các lần sửa 2, 4, 5) |
+| FR-PL-36 | Hướng dẫn vẽ của Parent lấy hình từ danh mục SVG đã duyệt trong object storage. | FEAT-110 |
+
+**Ghi chú as-built (không thêm yêu cầu).** Từ 2026-12-03 đến 2026-12-18 nhóm còn chỉnh billing (hủy hóa đơn, mở khóa checkout hết hạn, tự đối soát), quản trị trường và Manager, gửi email tài khoản qua Resend theo hàng đợi, và giao diện web/mobile.
+
+**Chưa đưa vào yêu cầu.** Lộ trình học mầm non (FEAT-118 preschool learning path): bản sửa SRS của tính năng này chưa được duyệt. Bố cục lại trình soạn slide (FEAT-121): mới duyệt giai đoạn P1, chủ sản phẩm chưa nghiệm thu giao diện.
+
+**Điểm chờ chủ sản phẩm quyết định.**
+
+| # | Điểm | Chi tiết |
+|---|---|---|
+| 1 | Số bước hướng dẫn vẽ | FR-AI-15 ghi 4–8 bước; hướng dẫn FEAT-113 cho phép lớp vẽ 8–14 bước. |
+| 2 | Giọng đọc hướng dẫn | Đã dùng dịch vụ VieNeu Cloud cho một phần giọng đọc; SRS chỉ mô tả TTS chạy trên Modal. Cần ghi nhận bên thứ ba xử lý văn bản. |
+| 3 | Ảnh và clip trong hướng dẫn | Nguồn Wikimedia Commons và ảnh tự làm; chưa có biên bản nghiệm thu nội dung và giấy phép. |
+| 4 | Tuổi chính xác | FR-PL-33 đảo quyết định trước (không chia sẻ số tháng) theo quyết định 2026-12-08; cần rà soát quyền riêng tư. |
 
 
 ## 32. Trạng thái triển khai hiện tại (as-built snapshot — 2026-11-06)

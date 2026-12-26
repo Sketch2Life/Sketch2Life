@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from copy import deepcopy
 from typing import Any
 
@@ -13,6 +14,8 @@ from sketch2life.interfaces.http.openapi_contract import (
 
 SRS_V22_INCLUDED_OPERATIONS: frozenset[tuple[str, str]] = frozenset(
     {
+        ("get", "/api/parent/v1/learning-path"),
+        ("get", "/api/parent/v1/learning-path/{pack_key}/guide"),
         ("post", "/v1/parent/profiles"),
         ("get", "/v1/parent/profiles"),
         ("get", "/v1/parent/profiles/{profile_id}"),
@@ -373,7 +376,7 @@ SRS_V22_OPENAPI_DESCRIPTION = "\n\n".join(
 
 def project_srs_v22_openapi(runtime_spec: dict[str, Any]) -> dict[str, Any]:
     """Return only the explicit SRS v2.2-related implemented operations."""
-    spec = deepcopy(runtime_spec)
+    spec: dict[str, Any] = deepcopy(runtime_spec)
     published: dict[str, dict[str, Any]] = {}
     for path, path_item in spec.get("paths", {}).items():
         retained: dict[str, Any] = {}
@@ -397,7 +400,9 @@ def project_srs_v22_openapi(runtime_spec: dict[str, Any]) -> dict[str, Any]:
     spec["info"]["title"] = "Sketch2Life FE API"
     spec["info"]["description"] = SRS_V22_OPENAPI_DESCRIPTION
     spec["tags"] = deepcopy(SRS_V22_TAGS)
-    spec["tags"].append({"name": "Admin", "description": "Administration, identity and school-scoped feedback."})
+    spec["tags"].append(
+        {"name": "Admin", "description": "Administration, identity and school-scoped feedback."}
+    )
     schemas = spec.get("components", {}).get("schemas", {})
     if isinstance(schemas, dict) and "Be1Error" in schemas:
         schemas["ApiError"] = schemas.pop("Be1Error")
@@ -480,7 +485,7 @@ def _prune_unused_security_schemes(spec: dict[str, Any]) -> None:
     }
 
 
-def _operations(spec: dict[str, Any]):
+def _operations(spec: dict[str, Any]) -> Iterator[dict[str, Any]]:
     for path_item in spec.get("paths", {}).values():
         if not isinstance(path_item, dict):
             continue

@@ -95,7 +95,7 @@ def apply_shared_age(db: Session, profile: ManagedProfileModel, age_months: int)
     """
     if isinstance(age_months, bool) or not isinstance(age_months, int):
         return False
-    if not MIN_AGE_MONTHS <= age_months <= MAX_EDIT_AGE_MONTHS:
+    if not MIN_AGE_MONTHS <= age_months <= 71:
         return False
     if profile.age_months == age_months:
         return False

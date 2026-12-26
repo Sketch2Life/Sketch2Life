@@ -90,6 +90,16 @@ async function suggest() {
 }
 
 describe("AI suggestion inside the lesson form", () => {
+  it.each(["Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.", "Chưa thể hoàn tất lúc này. Hãy thử lại sau."])(
+    "shows the suggestion service message %s", async (message) => {
+      vi.spyOn(aiWorkflowService, "suggestLessonPlan").mockRejectedValue(new Error(message));
+      renderPage();
+      await fillRequest();
+      fireEvent.click(askButton());
+      expect(await screen.findByText(message)).toBeTruthy();
+    },
+  );
+
   it("lists what is missing and sends nothing", () => {
     const spy = vi.spyOn(aiWorkflowService, "suggestLessonPlan");
     renderPage();
@@ -121,6 +131,8 @@ describe("AI suggestion inside the lesson form", () => {
     fireEvent.click(review);
     expect(createButton().disabled).toBe(false);
 
+    expect(screen.getByText(/Nên viết 4 câu/)).toBeTruthy();
+    expect(createButton().disabled).toBe(false);
     type(/Ghi chú kiến thức/, "Đã sửa");
     expect(createButton().disabled).toBe(true);
   });

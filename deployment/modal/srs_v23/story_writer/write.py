@@ -181,6 +181,10 @@ def _plot_prompt(
             for n in plan.numbers
         ],
     }
+    # What the subject's family can show on screen; the allowed moves above still decide.
+    for key, asked in (("motion_hints", "motion_hints"), ("setting_hint", "setting")):
+        if plan.block.get(asked):
+            context[key] = plan.block[asked]
     if fixes:
         context["fixes"] = fixes
         context["previous"] = {

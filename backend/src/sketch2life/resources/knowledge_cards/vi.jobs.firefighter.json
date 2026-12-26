@@ -1,0 +1,113 @@
+{
+  "card_id": "vi.jobs.firefighter",
+  "version": 1,
+  "status": "APPROVED",
+  "subject_labels": [
+    "lính cứu hỏa",
+    "chú lính cứu hỏa",
+    "lính cứu hoả",
+    "chú lính cứu hoả"
+  ],
+  "topic_ids": [
+    "occupations"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "min_age_months": 36,
+      "text": "Lính cứu hỏa là người chữa cháy và cứu người.",
+      "key_terms": [
+        "lính cứu hỏa",
+        "chữa cháy"
+      ],
+      "part": null
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Mũ cứng bảo vệ đầu khỏi vật rơi.",
+      "key_terms": [
+        "mũ",
+        "đầu"
+      ],
+      "part": "mũ"
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Quần áo chống cháy che chở cơ thể khỏi lửa.",
+      "key_terms": [
+        "chống cháy",
+        "lửa"
+      ],
+      "part": "áo"
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Vòi phun nước mạnh để dập tắt lửa.",
+      "key_terms": [
+        "vòi",
+        "nước"
+      ],
+      "part": "vòi"
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Bình dưỡng khí giúp người lính thở trong khói.",
+      "key_terms": [
+        "bình dưỡng khí",
+        "khói"
+      ],
+      "part": "bình"
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "min_age_months": 36,
+      "text": "Lính cứu hỏa dập lửa và cứu người gặp nạn.",
+      "key_terms": [
+        "dập lửa",
+        "cứu người"
+      ],
+      "part": null
+    },
+    {
+      "id": "use-2",
+      "kind": "USE",
+      "min_age_months": 72,
+      "text": "Thấy cháy, hãy báo người lớn gọi số 114.",
+      "key_terms": [
+        "cháy",
+        "114"
+      ],
+      "part": null
+    }
+  ],
+  "motion_hints": [
+    "lính cứu hỏa phun nước",
+    "lính cứu hỏa chạy"
+  ],
+  "setting": "trước trạm cứu hỏa",
+  "sources": [
+    {
+      "title": "Lính cứu hỏa",
+      "url": "https://vi.wikipedia.org/wiki/L%C3%ADnh_c%E1%BB%A9u_h%E1%BB%8Fa",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "title": "Firefighter",
+      "url": "https://en.wikipedia.org/wiki/Firefighter",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "73e47f2b7e5eab5ca3ab549c1b4d5271c782dbb9f05461e15975b8688c3d483c"
+}

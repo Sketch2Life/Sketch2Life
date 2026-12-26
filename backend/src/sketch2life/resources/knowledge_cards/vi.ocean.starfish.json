@@ -1,7 +1,7 @@
 {
   "card_id": "vi.ocean.starfish",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con sao biển",
     "sao biển"
@@ -13,68 +13,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Sao biển là con vật sống dưới đáy biển.",
       "key_terms": [
         "sao biển",
         "đáy biển"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Nhiều loài sao biển có năm cánh như ngôi sao.",
       "key_terms": [
         "năm cánh",
         "ngôi sao"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "chân ống",
       "min_age_months": 36,
       "text": "Dưới thân có nhiều chân ống nhỏ để di chuyển.",
       "key_terms": [
         "chân ống",
         "di chuyển"
-      ]
+      ],
+      "part": "chân ống"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "miệng",
       "min_age_months": 36,
       "text": "Miệng sao biển nằm ở mặt dưới thân.",
       "key_terms": [
         "miệng",
         "mặt dưới"
-      ]
+      ],
+      "part": "miệng"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "tái sinh",
       "min_age_months": 72,
       "text": "Nhiều sao biển mọc lại được cánh đã mất.",
       "key_terms": [
         "mọc lại",
         "cánh"
-      ]
+      ],
+      "part": "tái sinh"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Sao biển là một phần của sự sống dưới biển.",
       "key_terms": [
         "sao biển",
         "sự sống"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -94,7 +94,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "8fa8d52dd890fcb737ceee53ba5ec08563ec4ac3d7e130f17c7f69e53aabae2d"
 }

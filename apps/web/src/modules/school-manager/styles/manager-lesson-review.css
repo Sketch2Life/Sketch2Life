@@ -1,0 +1,32 @@
+/* FEAT-116 item 18: the Manager review page shows the lesson with the Teacher read-only pieces.
+   The Teacher stylesheet is scoped to the Teacher portal, so the read view and the picture box
+   get the same layout here for the Manager portal. The deck brings its own stylesheet
+   (teacher/styles/teacher-deck.css). */
+html[data-portal="school-be1"] .manager-lesson-review { display:grid; gap:20px; margin-top:16px; }
+html[data-portal="school-be1"] .manager-lesson-review-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read { display:grid; gap:22px; color:var(--s2l-ui-ink); line-height:1.6; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read h3 { margin:0 0 8px; color:var(--s2l-ui-primary-hover); font-size:1.05rem; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read h4 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 8px; font-size:1rem; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read :is(ul, ol) { margin:0; padding-left:1.4em; display:grid; gap:4px; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read ul { list-style:disc; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read ol { list-style:decimal; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read dl { margin:0; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read dt { color:var(--s2l-ui-ink-soft); font-size:.85rem; font-weight:600; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read dd { margin:0; white-space:pre-line; overflow-wrap:anywhere; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read-meta { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px 24px; padding:14px 18px; border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper-muted); }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read-blocks { display:grid; gap:10px; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read-activity { padding:14px 18px; border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper); }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-read-activity + .teacher-lesson-read-activity { margin-top:12px; }
+html[data-portal="school-be1"] .manager-lesson-review .tp-value-chip { display:inline-flex; align-items:center; min-height:24px; padding:2px 10px; border:1px solid var(--s2l-ui-rule); border-radius:999px; background:var(--s2l-ui-paper-muted); color:var(--s2l-ui-ink); font-size:12px; font-weight:600; }
+html[data-portal="school-be1"] .manager-lesson-review .tw-sub { margin:0; color:var(--s2l-ui-ink-soft); }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration { border:1px solid var(--s2l-ui-rule); border-radius:16px; background:var(--s2l-ui-paper); padding:18px; min-inline-size:0; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration.is-empty { border-style:dashed; background:none; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration > h3 { margin:0 0 10px; color:var(--s2l-ui-primary-hover); font-size:1.05rem; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration p { margin:0; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-box { display:flex; flex-direction:column; gap:10px; min-width:0; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-box h4 { margin:0; font-size:.95rem; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-box figure { margin:0; display:grid; gap:6px; }
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-picture { display:block; max-width:100%; max-height:320px; border:1px solid var(--s2l-ui-rule); border-radius:14px; object-fit:contain; }
+/* FEAT-116 item 18b: the catalog drawing of the lesson, ink on the same paper as the Teacher view. */
+html[data-portal="school-be1"] .manager-lesson-review .teacher-lesson-illustration-svg { width:100%; max-width:280px; aspect-ratio:1; padding:10px; border:1px solid #e6dcc6; border-radius:14px; background:#fffaf0; color:#203228; }

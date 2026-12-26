@@ -32,14 +32,6 @@ export class ParentFamilyUseCases {
   revokeShareGrant(grantId: string, revision: number) { return this.api.revokeShareGrant(grantId, revision); }
   listShareDeliveries(grantId: string, cursor?: string | null) { return this.api.listShareDeliveries(grantId, cursor); }
 
-  getSupportNeeds(profileId: string) { return this.api.getSupportNeeds(profileId); }
-  saveSupportNeeds(profileId: string, expectedRevision: number, category: string, note: string) {
-    return this.api.putSupportNeeds(profileId, {
-      expectedRevision,
-      category: category.trim() || null,
-      note: note.trim() || null,
-    });
-  }
   listContextEntries(profileId: string) { return this.api.listContextEntries(profileId); }
   addContextEntry(profileId: string, kind: ContextEntryKind, text: string, approximateDate?: string | null) {
     return this.api.createContextEntry(profileId, { kind, text: text.trim(), approximateDate });

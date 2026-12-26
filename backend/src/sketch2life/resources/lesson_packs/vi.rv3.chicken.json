@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.chicken",
+  "topic_key": "animals",
+  "order": 4,
+  "subject_id": "chicken",
+  "content": {
+    "title": "Con gà",
+    "topic": "Động vật",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con gà.",
+      "Chỉ ra mỏ nhọn để mổ thóc và mào đỏ to của gà trống.",
+      "Nhận ra tiếng gà trống gáy, gà hay gáy lúc trời sắp sáng.",
+      "Nói được gà ngủ trong chuồng để tránh mưa gió và con vật khác."
+    ],
+    "drawing_subject": "con gà",
+    "drawing_steps_text": "Vẽ bụng gà, rồi vẽ đầu, lưng nối đầu với bụng, đuôi có lông cong, mào, mỏ nhọn và mắt, hai chân và cái cánh.",
+    "subject_learning_notes": "Đây là con gà. Gà có mỏ nhọn để mổ thóc. Gà trống gáy ò ó o lúc trời sắp sáng. Gà ngủ trong chuồng để tránh mưa gió.",
+    "script_direction": "Gà Trống muốn gọi cả xóm dậy khi trời vừa hửng sáng. Sương mù dày, cả xóm chưa biết là trời đã sáng. Gà Trống vươn cổ, rung mào đỏ và gáy ò ó o thật to. Mọi người nghe tiếng gáy, thức dậy và rắc thóc ra sân. Gà dùng mỏ nhọn mổ thóc, tối đến vào chuồng ngủ cho ấm.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Mổ thóc như chú gà",
+        "objective": "Bé thử nhặt lá bằng hai ngón tay như gà dùng mỏ.",
+        "materials_text": "Vài chiếc lá nhỏ.",
+        "preparation_text": "Người lớn rải vài chiếc lá nhỏ ngoài sân nhà.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé chụm hai ngón tay làm mỏ, nhặt từng chiếc lá nhỏ như gà mổ thóc. Người lớn nói: “Mỏ nhọn giúp gà nhặt được hạt bé.” Người lớn gáy “ò ó o” như gà trống; bé lắng nghe, vỗ tay làm cánh, vươn cổ và kể lại gà gáy lúc nào. Nếu gần nhà có chuồng gà quen, bé có thể đứng ngoài quan sát, không chạm vào gà, rồi rửa tay. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con gà.” Rồi hỏi: “Con chỉ con gà nào?” Sau cùng hỏi: “Đây là con gì?”",
+        "observation_notes": "Bé có nói được mỏ để mổ, chuồng để gà ngủ không.",
+        "safety_notes": "Không vào chuồng, không chạm vào gà. Rửa tay sạch sau khi chơi.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

@@ -28,7 +28,7 @@ _CALLS = {"walker4": "chú", "walker2": "bé", "flyer": "chú", "swimmer": "chú
         ("flyer", "chim", "Chú chim Mít", "chim"),
         ("swimmer", "cá", "Chú cá Mít", "cá"),
         ("vehicle", "ô tô", "Chiếc ô tô Mít", "xe"),
-        ("static", "cây", "Cây Mít", "cây"),
+        ("static", "nhà", "Ngôi nhà Mít", "nhà"),
     ],
 )
 def test_fallback_uses_five_approved_beats_and_keeps_the_family(family, subject, intro, word):

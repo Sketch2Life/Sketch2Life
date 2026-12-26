@@ -1,7 +1,7 @@
 {
   "card_id": "vi.transport.car",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "chiếc ô tô",
     "ô tô",
@@ -14,67 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Ô tô là xe có bốn bánh chạy trên đường.",
       "key_terms": [
         "ô tô",
         "bốn bánh"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "bánh xe",
       "min_age_months": 36,
       "text": "Bánh xe quay đưa ô tô tiến tới.",
       "key_terms": [
         "bánh xe",
         "quay"
-      ]
+      ],
+      "part": "bánh xe"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "đèn",
       "min_age_months": 36,
       "text": "Đèn pha chiếu sáng đường khi trời tối.",
       "key_terms": [
         "đèn pha",
         "sáng"
-      ]
+      ],
+      "part": "đèn"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "vô lăng",
       "min_age_months": 36,
       "text": "Người lái xoay vô lăng để xe đổi hướng.",
       "key_terms": [
         "vô lăng",
         "đổi hướng"
-      ]
+      ],
+      "part": "vô lăng"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "dây an toàn",
       "min_age_months": 36,
-      "text": "Dây an toàn giữ người ngồi trên xe được an toàn.",
+      "text": "Dây an toàn giữ người ngồi chắc trên ghế.",
       "key_terms": [
-        "dây an toàn"
-      ]
+        "dây an toàn",
+        "ghế"
+      ],
+      "part": "dây an toàn"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Ô tô chở người và đồ đi xa.",
       "key_terms": [
         "ô tô",
         "chở"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -94,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "ad643805e3c46125dccbb6a5ebf509f9eab23223be9122988dfe6e1713be55cf"
 }

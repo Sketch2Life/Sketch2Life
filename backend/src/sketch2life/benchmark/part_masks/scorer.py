@@ -10,9 +10,9 @@ from PIL import ImageChops
 
 from sketch2life.benchmark.part_masks.scoring_set import Drawing
 from sketch2life.domain.layer_rig import needed_concepts
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.bend import build_bending_rig
-from sketch2life.infrastructure.story_video.layers.parts import (
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.bend import build_bending_rig
+from sketch2life.infrastructure.story_video.layers.core.parts import (
     SAME_AT,
     PartMask,
     binary,

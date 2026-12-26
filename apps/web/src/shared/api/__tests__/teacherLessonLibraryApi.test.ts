@@ -43,7 +43,7 @@ describe("teacher lesson library API", () => {
     expect(sent.url.searchParams.get("limit")).toBe("25");
     expect(sent.url.searchParams.get("cursor")).toBe("opaque /? page");
     expect(sent.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(sent.init.signal).toBe(signal);
+    expect(sent.init.signal?.aborted).toBe(false);
     expect(sent.headers.get("Authorization")).toBe("Bearer token-1");
   });
 

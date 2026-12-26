@@ -1,0 +1,182 @@
+/*
+ * School Manager: read-only SVG catalog (FEAT-116 follow-up 3).
+ * Text, rules and surfaces use the shared --s2l-ui-* tokens, so the page follows the light and the
+ * dark theme without a rule of its own in manager-dark.css.
+ */
+.manager-svg-page .manager-svg-note {
+  margin: 0;
+  color: var(--s2l-ui-ink-soft);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.manager-svg-list,
+.manager-svg-detail {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.manager-svg-list-heading,
+.manager-svg-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.manager-svg-list-heading h2,
+.manager-svg-detail-heading h2 {
+  margin: 0;
+  color: var(--s2l-ui-ink);
+  font-size: 20px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.manager-svg-list-heading h2:focus-visible {
+  outline: 3px solid var(--s2l-ui-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.manager-svg-count,
+.manager-svg-pagination > span,
+.manager-svg-loading {
+  color: var(--s2l-ui-ink-soft);
+  font-size: 14px;
+}
+
+.manager-svg-loading { margin: 0; }
+
+.manager-svg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.manager-svg-search {
+  position: relative;
+  display: block;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.manager-svg-search > svg {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--s2l-ui-ink-soft);
+  pointer-events: none;
+}
+
+/* Three classes, so the room for the icon wins over the shared .cozy-input padding. */
+.manager-svg-toolbar .manager-svg-search > input.cozy-input {
+  width: 100%;
+  min-height: 44px;
+  padding-inline-start: 40px;
+}
+
+.manager-svg-filter {
+  flex: 0 1 200px;
+  min-width: 0;
+}
+
+.manager-svg-title {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.manager-svg-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.manager-svg-alt {
+  margin: 0;
+  color: var(--s2l-ui-ink-soft);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.manager-svg-detail-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.manager-svg-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.manager-svg-meta > div {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--s2l-ui-rule);
+  border-radius: 14px;
+  background: var(--s2l-ui-paper-muted);
+}
+
+.manager-svg-meta dt {
+  color: var(--s2l-ui-ink-soft);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.manager-svg-meta dd {
+  margin: 4px 0 0;
+  color: var(--s2l-ui-ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.manager-svg-meta a {
+  color: var(--s2l-ui-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/*
+ * The drawing sits on cream paper with dark ink in every theme, like the catalog thumbnails
+ * (shared/components/SvgDrawing.css): strokes that use currentColor stay readable in the dark theme.
+ */
+.manager-svg-preview {
+  display: grid;
+  place-items: center;
+  height: 260px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid #e6dcc6;
+  border-radius: 14px;
+  background: #fffaf0;
+  color: #203228;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .manager-svg-detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .manager-svg-filter { flex: 1 1 160px; }
+}

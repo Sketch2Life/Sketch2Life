@@ -1,6 +1,6 @@
 from PIL import Image
 
-from sketch2life.infrastructure.story_video.layers.bend import bowing
+from sketch2life.infrastructure.story_video.layers.families.plant.sway import bowing
 
 
 def _span(picture, y):

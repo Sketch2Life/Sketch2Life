@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import unicodedata
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
 from sketch2life.contracts.schemas.parent_topic_suggestions import (
@@ -16,6 +16,7 @@ from sketch2life.contracts.schemas.parent_topic_suggestions import (
 from sketch2life.domain.subject_name import names_it
 from sketch2life.resources.parent_topic_catalog_vi_v3 import CATALOG_REVISION, TOPICS
 
+_ROWS: tuple[dict[str, Any], ...] = tuple(dict(row) for row in TOPICS)
 _TOPICS: dict[str, dict[str, Any]] = {
     row["topic_id"]: {
         "title_vi": row["title_vi"],
@@ -26,7 +27,7 @@ _TOPICS: dict[str, dict[str, Any]] = {
             for subject_id, title, guide_subject, relation, aliases in row["subjects"]
         ),
     }
-    for row in TOPICS
+    for row in _ROWS
 }
 
 
@@ -36,26 +37,44 @@ def _parent_id(stored_id: str) -> str:
     return stored_id.replace("_", "-")
 
 
+class TopicSources(Protocol):
+    """What the guide data adds to the curated catalog. The outer layer registers it (the
+    application layer imports no outer layer)."""
+
+    def voiced_subject_ids(self) -> set[str]: ...
+
+    def approved_platform_subjects(self) -> list[dict[str, Any]]: ...
+
+    def topic_names(self) -> dict[str, str]: ...
+
+
+_SOURCES: TopicSources | None = None
+
+
+def register_topic_sources(sources: TopicSources | None) -> None:
+    global _SOURCES
+    _SOURCES = sources
+
+
 def _all_topics() -> dict[str, dict[str, Any]]:
     """The curated topics plus what admins approved (FEAT-113): a topic made on approval and the new subjects of any topic.
 
     Only subjects approved for the whole platform count; a school's own subject stays with that school's teachers."""
 
     topics = {key: {**value, "subjects": tuple(value["subjects"])} for key, value in _TOPICS.items()}
+    sources = _SOURCES
+    if sources is None:
+        return topics
     try:
         # A curated subject without a voiced pack (the parked ones) would open the plain old guide: no photos, clips or voice.
-        from sketch2life.infrastructure.svg.guide_pack_library import subject_ids_with_pack
-
-        voiced = set(subject_ids_with_pack())
+        voiced = sources.voiced_subject_ids()
         for value in topics.values():
             value["subjects"] = tuple(s for s in value["subjects"] if _parent_id(s[0]).replace("-", "_") in voiced)
     except Exception:  # noqa: BLE001 - no pack library: keep the whole catalog rather than offer nothing
         pass
     try:
-        from sketch2life.infrastructure.svg import guide_subject_store as store
-
-        approved = [s for s in store.list_subjects() if s.get("status") == "APPROVED" and s.get("scope") == "PLATFORM" and s.get("topic_id")]
-        names = {t["topic_id"]: t["name_vi"] for t in store.list_topics()}
+        approved = sources.approved_platform_subjects()
+        names = sources.topic_names()
     except Exception:  # noqa: BLE001 - no guide store configured: the curated topics still work
         return topics
     for subject in approved:
@@ -310,4 +329,10 @@ class ParentTopicSuggestionService:
         return next(iter(partial_matches)) if len(partial_matches) == 1 else None
 
 
-__all__ = ["CATALOG_REVISION", "ParentTopicSuggestionService", "pick_three"]
+__all__ = [
+    "CATALOG_REVISION",
+    "ParentTopicSuggestionService",
+    "TopicSources",
+    "pick_three",
+    "register_topic_sources",
+]

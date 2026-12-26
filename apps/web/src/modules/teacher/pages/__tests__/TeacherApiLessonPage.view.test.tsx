@@ -158,7 +158,7 @@ describe("Teacher lesson view and edit modes (FEAT-114 revision 6)", () => {
     renderPage();
     fireEvent.click(await openLesson());
     fireEvent.click(screen.getByRole("button", { name: "Xem thử slide" }));
-    expect(screen.getByText(/Động vật · 72–107 tháng/i)).toBeTruthy();
+    expect(screen.getByText(/Động vật · Nhóm tuổi khác/i)).toBeTruthy();
   });
 
   it("opens a saved lesson as a read-only page and shows the form only after Chỉnh sửa", async () => {

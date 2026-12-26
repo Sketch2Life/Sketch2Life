@@ -161,7 +161,9 @@ def preview_drawing(
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
 ) -> dict[str, object]:
-    require_assignment(db, principal, organization_id, roles={"teacher"})
+    # FEAT-116 item 18b: the School Manager who reviews a lesson sees the same drawing steps.
+    # This route only resolves local strokes; every AI route of this router stays Teacher-only.
+    require_assignment(db, principal, organization_id, roles={"teacher", "school_admin"})
     storage = getattr(request.app.state, "lesson_library_storage", None)
     catalog = SqlSvgCatalogRepository(db, storage) if storage is not None else None
     drawing = resolve_local_drawing(

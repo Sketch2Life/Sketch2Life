@@ -25,6 +25,7 @@ import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { useUnsavedDraftGuard } from "../../../shared/hooks/useUnsavedDraftGuard";
 import { commandSignature, isStaleRevision, keyForCommand } from "../services/commandKeys";
 import { teacherStatusMeta } from "../services/teacherStatus";
+import { preschoolNotesWarning } from "../services/preschoolContent";
 import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandLabel } from "../services/ageBands";
 import { AutoGrowTextarea } from "../components/AutoGrowTextarea";
 import { LessonAiAssist } from "../components/LessonAiAssist";
@@ -33,14 +34,15 @@ import { BLANK_LESSON, blankActivityDraft, type LessonAiReview } from "../servic
 import { LessonVersionsPanel } from "../components/LessonVersionsPanel";
 import { LessonIllustrationPanel } from "../components/LessonIllustrationPanel";
 import { LessonReadView } from "../components/LessonReadView";
+import { LESSON_RETURN_REASON_LABEL, LessonReturnReasonText, lessonReturnReason } from "../components/LessonReturnReason";
 import { lessonContentSignature, withIllustration } from "../services/lessonIllustration";
 import { TeacherApiImportPage } from "./TeacherApiImportPage";
 import { TeacherPrivateSharePanel } from "../components/TeacherPrivateSharePanel";
 import { PublicLessonSearchPanel } from "../components/PublicLessonSearchPanel";
 import { TeacherDeckPresentation } from "../components/TeacherDeckPresentation";
-import { splitPreviewNotes, useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { useTeacherLessonPreview } from "../services/useTeacherLessonPreview";
+import { lessonPreviewValues } from "../services/lessonPreviewValues";
 import { useLessonPicture } from "../services/useLessonPicture";
-import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
 import type { PublicLessonHit, RemixLessonResult } from "../../../shared/api/teacherLessonLibraryApi";
 
 type LessonTab = "content" | "share" | "versions";
@@ -60,12 +62,18 @@ function activityHasDetails(activity: LessonActivity): boolean {
 }
 
 /** Required fields that are still empty, in the order they appear in the form. */
-export function missingRequiredFields(content: LessonContent): Array<{ key: string; controlId: string }> {
+function keepsOlderBand(content: LessonContent, stored?: LessonContent | null) {
+  return content.target_age_band_version === 1 && stored?.target_age_band_version === 1
+    && content.target_age_band_ref === stored.target_age_band_ref
+    && ["age-72-107-months-v1", "age-108-120-months-v1"].includes(content.target_age_band_ref);
+}
+
+export function missingRequiredFields(content: LessonContent, stored?: LessonContent | null): Array<{ key: string; controlId: string }> {
   const missing: Array<{ key: string; controlId: string }> = [];
   const check = (empty: boolean, key: string, controlId: string) => { if (empty) missing.push({ key, controlId }); };
   check(!content.title.trim(), "title", "lesson-title");
   check(!content.topic.trim(), "topic", "lesson-topic");
-  check(!isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "ageBand", "lesson-age-band");
+  check(!keepsOlderBand(content, stored) && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "ageBand", "lesson-age-band");
   check(!content.drawing_subject.trim(), "subject", "lesson-drawing-subject");
   check(!content.objectives.join("").trim(), "objectives", "lesson-objectives");
   check(!content.drawing_steps_text.trim(), "steps", "lesson-drawing-steps");
@@ -101,6 +109,12 @@ function withoutArchivedLessons(items: LessonSummary[], hiddenIds: ReadonlySet<s
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 
+/** The lesson id of a `?lesson=` link, or `null` when it is absent or not an opaque reference. */
+function linkedLessonIdFrom(search: string): string | null {
+  const value = new URLSearchParams(search).get("lesson");
+  return value && /^[A-Za-z0-9_.:-]{1,64}$/.test(value) ? value : null;
+}
+
 export function TeacherApiLessonPage() {
   const touchedFields = useTouchedFields();
   const navigate = useNavigate();
@@ -108,9 +122,11 @@ export function TeacherApiLessonPage() {
   const { showToast } = usePortalSession();
   const [query, setQuery] = useState("");
   const [reviewFilter, setReviewFilter] = useState("");
-  const [showEditor, setShowEditor] = useState<boolean | null>(() => new URLSearchParams(location.search).get("new") === "1" ? true : null);
+  // `?lesson=<id>` opens one saved lesson (an inbox notice links here); `?new=1` opens the blank form.
+  const [linkedLessonId] = useState(() => linkedLessonIdFrom(location.search));
+  const [showEditor, setShowEditor] = useState<boolean | null>(() => linkedLessonId || new URLSearchParams(location.search).get("new") === "1" ? true : null);
   const [items, setItems] = useState<LessonSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(linkedLessonId);
   const [detail, setDetail] = useState<TeacherLessonDetail | null>(null);
   // A saved lesson is edited locally; a new one lives in the session draft, so an AI request and
   // what the Teacher typed survive moving to another screen.
@@ -144,40 +160,20 @@ export function TeacherApiLessonPage() {
   const skipNextDetailLoad = useRef<string | null>(null);
   const pendingRemixSummary = useRef<LessonSummary | null>(null);
   const hiddenArchivedLessonIds = useRef(new Set<string>());
+  // The lesson the page shows now; an answer that arrives for another lesson is not applied.
+  const shownLessonId = useRef<string | null>(linkedLessonId);
   const organizationId = configuredOrganizationId();
   const hasAuthBridge = hasFirebaseAuthBridge();
   const content = selectedId ? editContent : draft;
+  const storedContent = selectedId ? detail?.current_version.content : null;
+  const keepingOlderBand = keepsOlderBand(content, storedContent);
   const hasUnsavedContent = Boolean(selectedId) && lessonContentSignature(editContent) !== lessonContentSignature(detail?.current_version.content ?? blankContent());
   const viewing = Boolean(selectedId) && !editing;
   const hasNewDraft = JSON.stringify(draft) !== JSON.stringify(BLANK_LESSON);
   const editorOpen = showEditor ?? (hasNewDraft || Boolean(aiBusy));
   const suggesting = !selectedId && aiBusy === "suggestion";
   const needsReview = !selectedId && aiReview === "pending";
-  const ageBand = TEACHER_AGE_BANDS.find((band) => band.ref === content.target_age_band_ref && band.version === content.target_age_band_version);
-  const drawingLines = splitPreviewNotes(content.drawing_steps_text).map(parseLessonDrawingStep);
-  const preview = useTeacherLessonPreview({
-    topic: content.topic,
-    ageMonths: ageBand ? Number(ageBand.ref.match(/^age-(\d+)-/)?.[1]) || 0 : 0,
-    ageLabel: ageBand ? teacherAgeBandLabel(ageBand.ref) : undefined,
-    title: content.title,
-    drawingSubject: content.drawing_subject,
-    showDrawingSubject: true,
-    objectives: content.objectives,
-    actions: drawingLines.map((step) => step.action),
-    placements: drawingLines.map((step) => step.placement),
-    knowledge: content.subject_learning_notes,
-    activities: content.activities.map((activity) => ({
-      activity_ref: null,
-      title: activity.title,
-      goal: activity.objective,
-      materials: activity.materials_text,
-      preparation: activity.preparation_text,
-      instructions: activity.instructions_text,
-      safety_notes: activity.safety_notes,
-      observation_notes: activity.observation_notes,
-      activity_kind_label: { outdoor: "Ngoài trời", indoor: "Trong lớp", mixed: "Kết hợp" }[activity.activity_kind],
-    })),
-  });
+  const preview = useTeacherLessonPreview(lessonPreviewValues(content));
   // The lesson picture on the opening slide of the preview: the saved one when viewing, the form's one when editing.
   const [localPictures, setLocalPictures] = useState<ReadonlyMap<string, File>>(() => new Map());
   const previewImageRef = (viewing ? detail?.current_version.content?.illustration : content.illustration)?.image_asset_ref ?? null;
@@ -288,6 +284,18 @@ export function TeacherApiLessonPage() {
 
   const resetTouched = touchedFields.reset;
   useEffect(() => { resetTouched(); }, [selectedId, resetTouched]);
+  useEffect(() => { shownLessonId.current = selectedId; }, [selectedId]);
+
+  // `?lesson=` opens one lesson once. When the page stops showing it (archived, back to the list,
+  // another lesson, a new lesson) the address drops the parameter, so a reload does not open it again.
+  useEffect(() => {
+    if (!linkedLessonId || selectedId === linkedLessonId) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get("lesson") !== linkedLessonId) return;
+    params.delete("lesson");
+    const search = params.toString();
+    navigate({ pathname: location.pathname, search: search ? `?${search}` : "", hash: location.hash }, { replace: true });
+  }, [linkedLessonId, selectedId, location.pathname, location.search, location.hash, navigate]);
 
   const updateContent = (change: Partial<LessonContent>) => {
     if (selectedId) {
@@ -414,7 +422,7 @@ export function TeacherApiLessonPage() {
     const payload = normalizedContent();
     // The form has `noValidate`: the browser shows no bubble of its own, so every missing field
     // gets its Vietnamese message under the field and the first one takes the focus.
-    const missing = missingRequiredFields(payload);
+    const missing = missingRequiredFields(payload, storedContent);
     if (missing.length > 0) {
       missing.forEach((field) => touchedFields.touch(field.key));
       setDetailError(null);
@@ -478,13 +486,29 @@ export function TeacherApiLessonPage() {
       mutationKeys.current.set(requestSignature, requestKey);
     }
     try {
-      await backendApi.requestPublicReview(organizationId, detail, requestKey);
+      const lessonId = detail.lesson_id;
+      const versionId = detail.current_version.version_id;
+      const grant = await backendApi.requestPublicReview(organizationId, detail, requestKey);
       mutationKeys.current.delete(requestSignature);
-      const updated = await backendApi.teacherLesson(organizationId, detail.lesson_id);
-      setDetail(updated);
-      if (updated.current_version.content) setContent(updated.current_version.content);
+      // The request is recorded. Every status of this lesson on the page shows the new state at
+      // once (header chip, list row, version history); none of them waits for the read below.
+      if (grant.state === "PENDING_REVIEW") {
+        setDetail((current) => current && current.lesson_id === lessonId && current.current_version.version_id === versionId
+          ? { ...current, current_version: { ...current.current_version, review_state: "PENDING_REVIEW" as const } }
+          : current);
+        setItems((current) => current.map((item) => item.lesson_id === lessonId ? { ...item, review_state: "PENDING_REVIEW" as const } : item));
+      }
       showToast("Đã gửi yêu cầu duyệt công khai tới quản lý nhà trường.", "ok");
       setReload((value) => value + 1);
+      try {
+        const updated = await backendApi.teacherLesson(organizationId, lessonId);
+        if (shownLessonId.current === lessonId) {
+          setDetail(updated);
+          if (updated.current_version.content) setContent(updated.current_version.content);
+        }
+      } catch {
+        // The request went through; a failed read keeps the state shown above and is no error.
+      }
     } catch (cause) {
       setDetailError(backendMessage(cause));
       setStaleRevision(isStaleRevision(cause));
@@ -578,6 +602,7 @@ export function TeacherApiLessonPage() {
 
   const detailReviewMeta = detail ? teacherStatusMeta(detail.current_version.review_state, "lesson") : null;
   const detailVisibilityMeta = detail ? teacherStatusMeta(detail.visibility, "visibility") : null;
+  const returnReason = lessonReturnReason(detail?.current_version);
   const canRequestPublic = Boolean(detail && detail.current_version.review_state !== "PENDING_REVIEW" && detail.visibility !== "PUBLIC");
   const actionHint = !saving && selectedId && !detail
     ? "Đang tải dữ liệu giáo án để bật nút lưu."
@@ -682,6 +707,11 @@ export function TeacherApiLessonPage() {
             {remixProvenance && detail?.lesson_id === selectedId && (
               <p className="tw-item" role="status">Tạo từ bài công khai “{remixProvenance.title}”.</p>
             )}
+            {returnReason && (
+              <BackendNotice title={LESSON_RETURN_REASON_LABEL} tone="warn">
+                <LessonReturnReasonText reason={returnReason} />
+              </BackendNotice>
+            )}
             {preview.open && preview.deck.slides.length > 0 && <TeacherDeckPresentation deck={preview.deck} picture={previewPicture} activitiesApproved={!(editing && hasUnsavedContent) && detail?.current_version.review_state === "APPROVED"} onClose={preview.closePreview} status={editing && hasUnsavedContent ? { label: "Bản xem trước", note: "nội dung chưa lưu" } : { label: detailReviewMeta?.label ?? "Bản nháp", note: detail?.current_version.review_state === "APPROVED" ? null : "cần giáo viên rà soát trước khi sử dụng" }} />}
             {selectedId && !detail && !detailError && <p className="tw-sub">Đang tải nội dung phiên bản hiện tại…</p>}
 
@@ -767,22 +797,23 @@ export function TeacherApiLessonPage() {
                       <FormField error={touchedFields.errorFor("topic", !content.topic.trim(), "Nhập chủ đề.")} className="cozy-span-3" label="Chủ đề" htmlFor="lesson-topic" required>
                         <input onBlur={() => touchedFields.touch("topic")} id="lesson-topic" className="cozy-input" maxLength={120} required value={content.topic} onChange={(event) => updateContent({ topic: event.target.value })} />
                       </FormField>
-                      <FormField error={touchedFields.errorFor("ageBand", !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "Hãy chọn nhóm tuổi.")} className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
+                      <FormField error={touchedFields.errorFor("ageBand", !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version), "Hãy chọn nhóm tuổi.")} className="cozy-span-3" label="Nhóm tuổi" htmlFor="lesson-age-band" required>
                         <Select
                           id="lesson-age-band"
-                          value={isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
+                          value={keepingOlderBand || isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? content.target_age_band_ref : ""}
                           required
-                          aria-describedby={detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? "lesson-age-band-hint" : undefined}
+                          aria-describedby={detail && !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) ? "lesson-age-band-hint" : undefined}
                           onChange={(event) => {
                             const band = TEACHER_AGE_BANDS.find((item) => item.ref === event.target.value);
                             if (band) updateContent({ target_age_band_ref: band.ref, target_age_band_version: band.version });
                           }}
                         >
+                          {keepingOlderBand && <option value={content.target_age_band_ref} disabled>Nhóm tuổi khác</option>}
                           <option value="" disabled>Chọn nhóm tuổi</option>
                           {TEACHER_AGE_BANDS.map((band) => <option key={band.ref} value={band.ref}>{band.label}</option>)}
                         </Select>
                       </FormField>
-                      {detail && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) && (
+                      {detail && !keepingOlderBand && !isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version) && (
                         <p id="lesson-age-band-hint" className="cozy-form-hint cozy-span-6">Nhóm tuổi cũ không còn được dùng, hãy chọn lại.</p>
                       )}
                       <FormField error={touchedFields.errorFor("subject", !content.drawing_subject.trim(), "Nhập đối tượng cần vẽ.")} className="cozy-span-3" label="Đối tượng cần vẽ" htmlFor="lesson-drawing-subject" required>
@@ -820,6 +851,13 @@ export function TeacherApiLessonPage() {
                       </FormField>
                       <FormField error={touchedFields.errorFor("notes", !content.subject_learning_notes.trim(), "Nhập ghi chú kiến thức.")} className="cozy-span-3" label="Ghi chú kiến thức" htmlFor="lesson-learning-notes" required>
                         <AutoGrowTextarea onBlur={() => touchedFields.touch("notes")} id="lesson-learning-notes" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={5000} required value={content.subject_learning_notes} onValueChange={(next) => updateContent({ subject_learning_notes: next })} />
+                        {content.target_age_band_ref === "age-36-71-months-v1" && content.subject_learning_notes.trim()
+                          && preschoolNotesWarning(content.subject_learning_notes) && (
+                            <p className="s2l-note" role="status">
+                              Nên viết 4 câu, mỗi câu tối đa 10 từ, lần lượt nêu tên, đặc điểm, âm thanh hoặc công dụng và nơi sống hoặc làm việc.
+                              Tránh chữ số, số đếm trên năm, đơn vị đo và thuật ngữ khoa học.
+                            </p>
+                          )}
                       </FormField>
                       <FormField className="cozy-span-3" label="Định hướng kịch bản" htmlFor="lesson-script-direction" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}>
                         <AutoGrowTextarea id="lesson-script-direction" className="cozy-textarea" rows={3} style={{ minHeight: 96 }} maxLength={2000} value={content.script_direction ?? ""} onValueChange={(next) => updateContent({ script_direction: next || null })} />
@@ -959,7 +997,7 @@ export function TeacherApiLessonPage() {
                 hidden={activeTab !== "versions"}
                 className="teacher-lesson-tabpanel"
               >
-                <LessonVersionsPanel key={detail.lesson_id} organizationId={organizationId} lessonId={detail.lesson_id} refreshToken={detail.revision} />
+                <LessonVersionsPanel key={detail.lesson_id} organizationId={organizationId} lessonId={detail.lesson_id} refreshToken={`${detail.revision}:${detail.current_version.version_id}:${detail.current_version.review_state}`} />
               </div>
             )}
           </div>

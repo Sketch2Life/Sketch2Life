@@ -1,0 +1,19 @@
+meta {
+  name: Read learning path
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/parent/v1/learning-path
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{parentToken}}
+}
+
+assert {
+  res.status: eq 200
+}

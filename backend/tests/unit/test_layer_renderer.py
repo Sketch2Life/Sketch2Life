@@ -9,17 +9,17 @@ from PIL import Image, ImageChops, ImageDraw
 
 from sketch2life.domain.drawn_text_check import ExpectedDrawnText
 from sketch2life.domain.layer_scene import EFFECTS, MOTIONS, Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 PAPER = (247, 244, 236)
 EARS = ((0.55, 0.0, 0.8, 0.25),)
 LEGS = (
-    (0.05, 0.65, 0.2, 1.0),
-    (0.25, 0.65, 0.4, 1.0),
-    (0.6, 0.65, 0.75, 1.0),
-    (0.8, 0.65, 0.95, 1.0),
+    (0.05, 0.71, 0.10, 1.0),
+    (0.21, 0.71, 0.27, 1.0),
+    (0.49, 0.71, 0.55, 1.0),
+    (0.66, 0.71, 0.73, 1.0),
 )
 
 
@@ -75,7 +75,7 @@ def test_part_overlay_uses_the_selector_before_drawing(text, spoken, selected, m
         return original(draw, point, value, *args, **kwargs)
 
     monkeypatch.setattr(ImageDraw.ImageDraw, "text", draw_text)
-    next(renderer.frames(_scene(_event("part", label=text))))
+    next(renderer.frames(_scene(_event("part", label=text, boxes=(LEGS[0],)))))
 
     assert drawn == ([] if selected is None else [selected])
     assert [record.text for record in renderer.report.drawn_text] == drawn
@@ -244,7 +244,7 @@ def test_a_taught_part_keeps_its_halo_ring_and_label(monkeypatch) -> None:
 
     assert ImageChops.difference(shown[12], plain[12]).getbbox() is not None
     assert renderer.report.rings == renderer.report.frames
-    assert renderer.report.labels == renderer.report.frames
+    assert 0 < renderer.report.labels < renderer.report.frames  # read, then it leaves
 
 
 def test_a_part_ring_goes_after_two_seconds() -> None:
@@ -276,7 +276,7 @@ def test_teaching_a_part_keeps_the_subject_at_its_original_scale(box) -> None:
                 for left, top, right, bottom in renderer.report.subject_boxes}) == 1
 
 
-@pytest.mark.parametrize("boxes", [LEGS, EARS + ((0.2, 0.0, 0.4, 0.2),)], ids=["below", "above"])
+@pytest.mark.parametrize("boxes", [LEGS, EARS + ((0.86, 0.06, 0.95, 0.23),)], ids=["below", "above"])
 def test_numbers_stand_in_one_row_outside_the_drawing(boxes) -> None:
     boxes = tuple(sorted(boxes))
     renderer = _renderer()
@@ -337,65 +337,24 @@ def test_frames_become_an_mp4_of_the_scene_length(tmp_path: Path) -> None:
     assert frames == 24 and seconds == pytest.approx(2.0, abs=0.1)
 
 
-def test_unmasked_dog_ear_and_nose_labels_track_the_head_above_subtitles(monkeypatch):
+def test_unlocated_dog_ear_and_nose_labels_are_hidden():
     from sketch2life.domain.layer_stage import Stage
-    from sketch2life.infrastructure.story_video.layers.setting import setting_for
-
-    pointers, pills = [], []
-    draw_line = ImageDraw.ImageDraw.line
-    draw_pill = ImageDraw.ImageDraw.rounded_rectangle
-
-    def record_pointer(draw, xy, *args, **kwargs):
-        if kwargs.get("fill") == (214, 100, 0) and len(xy) == 2:
-            pointers.append(xy)
-        return draw_line(draw, xy, *args, **kwargs)
-
-    def record_pill(draw, xy, *args, **kwargs):
-        if kwargs.get("outline") == (255, 188, 0):
-            pills.append(xy)
-        return draw_pill(draw, xy, *args, **kwargs)
-
-    monkeypatch.setattr(ImageDraw.ImageDraw, "line", record_pointer)
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_pill)
+    from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
     for facing in ("left", "right"):
         for part, action, count in (("tai", "cross", 2), ("mũi", "bob", 0)):
-            pointers.clear()
-            pills.clear()
             renderer = _renderer(facing=facing, masks=(), family="legs")
             setting = setting_for(Stage("garden", action=action), 1, renderer.size,
                                   key="dog", facing=facing)
             event = _event("count" if count else "part", label=part, count=count)
-            for _ in renderer.frames(_scene(event), setting):
-                pass
+            list(renderer.frames(_scene(event), setting))
 
-            boxes = renderer.report.subject_boxes
-            assert len(set(boxes)) > 1
-            assert len(pointers) == len(pills) == len(boxes)
-            for (left, top, right, bottom), (start, end), (x0, y0, x1, y1) in zip(
-                boxes, pointers, pills, strict=True
-            ):
-                wide, tall = right - left, bottom - top
-                from_front = (end[0] - left if facing == "left" else right - end[0]) / wide
-                if part == "tai":
-                    assert 0.08 < from_front < 0.30
-                    assert top <= end[1] <= top + 0.15 * tall
-                    assert y1 <= top + 1
-                else:
-                    assert 0.0 <= from_front <= 0.5
-                    assert top <= end[1] <= top + 0.65 * tall
-                assert 0 <= x0 < x1 <= renderer.size[0]
-                assert 0 <= y0 < y1 <= renderer.size[1] * 0.78
-                assert abs(start[0] - end[0]) + abs(start[1] - end[1]) < 0.45 * tall
-
-            full_width = pills[-1][2] - pills[-1][0]
-            picture = renderer._subject
-            renderer._subject = picture.resize((picture.width // 2, picture.height // 2))
-            renderer.last_frame(_scene(event), setting)
-            assert pills[-1][2] - pills[-1][0] == pytest.approx(full_width)
+            assert len(set(renderer.report.subject_boxes)) > 1
+            assert not renderer.report.labels
+            assert not renderer.report.numbers_shown
 
 
-def test_stored_dog_labels_and_counts_hold_and_unlocated_ears_point_to_the_drawing(monkeypatch):
+def test_spoken_count_timing_is_kept_when_unlocated_ear_badges_are_hidden(monkeypatch):
     from sketch2life.domain.layer_beats import scene_beats
     from sketch2life.domain.layer_scene import Subject, plan_scene
 
@@ -430,14 +389,8 @@ def test_stored_dog_labels_and_counts_hold_and_unlocated_ears_point_to_the_drawi
     renderer.last_frame(_scene(ear_event, duration=ear_event.end_ms))
 
     assert ear_event.count == 2 and not ear_event.boxes
-    assert renderer.report.numbers_shown == [1, 2]
-    assert pointers
-    ((start_x, start_y), (end_x, end_y)), = pointers
-    left, top, right, bottom = renderer.report.subject_boxes[-1]
-    assert left <= start_x <= right
-    assert start_y < top
-    assert top <= end_y <= top + 0.15 * (bottom - top)
-    assert max(start_y, end_y) < 360 * 0.78
+    assert not renderer.report.numbers_shown
+    assert not pointers
     for event, sentence_end in zip(scene.events, (1500, 3100, 5650), strict=True):
         assert event.end_ms - event.start_ms >= 2000
         assert event.end_ms >= sentence_end

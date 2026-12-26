@@ -247,7 +247,7 @@ def test_the_plan_caps_are_small_but_hold_a_full_request() -> None:
     assert MAX_PLAN_CREATE_BODY_BYTES == 1024 * 1024
     assert MAX_PLAN_CONFIRM_BODY_BYTES == 256 * 1024
     # worst case characters of a create, each JSON-escaped to six bytes
-    characters = 12 * 1000 + 2000 + 2000 + 24 * (4000 + 160 + 80)
+    characters = 12 * 1000 + 600 + 2000 + 24 * (4000 + 160 + 80)
     assert 6 * characters < MAX_PLAN_CREATE_BODY_BYTES
     # worst case confirm: 24 entries of 64 items of about 100 bytes
     assert MAX_PLAN_CONFIRM_BODY_BYTES > 24 * 64 * 100 + 24 * 100

@@ -1,5 +1,7 @@
 """Owner-approved words for labels drawn on story videos."""
 
+from collections.abc import Collection
+
 GENERAL_PART_WORDS = frozenset({
     "bánh xe", "bụng", "chân", "cành", "cánh", "cổ", "hoa", "lá", "lông",
     "lưng", "mai", "mang", "miệng", "mũi", "mắt", "mỏ", "râu", "rễ",
@@ -17,9 +19,22 @@ RESTRICTED_PART_WORDS = {
     "cửa": frozenset({"nhà"}),
     "cửa sổ": frozenset({"nhà"}),
     "cánh hoa": frozenset({"hoa"}),
+    # Words the lessons teach that no part cutter returns.
+    "bánh": frozenset({"xe đạp"}),
+    "buồm": frozenset({"thuyền"}),
+    "toa": frozenset({"tàu hỏa"}),
+    "mũ": frozenset({"đầu bếp", "lính cứu hỏa", "công an"}),
+    "ống nghe": frozenset({"bác sĩ"}),
+    "đồng phục": frozenset({"công an"}),
+    "sách": frozenset({"cô giáo", "giáo"}),
 }
 
 PART_WORDS = GENERAL_PART_WORDS | RESTRICTED_PART_WORDS.keys()
+# Named by a lesson and never cut out of a drawing: the word is shown beside the subject.
+LESSON_PART_WORDS = frozenset(
+    {"bánh", "buồm", "toa", "mũ", "ống nghe", "đồng phục", "sách", "tai", "mũi"}
+)
+PLANT_BARK_LABEL = "vỏ cây"
 _SUBJECT_CLASSIFIERS = frozenset({"con", "chú", "cô", "chiếc", "cái", "bông", "ngôi"})
 _TEMPLATE_PARTS = {
     "chân": frozenset({
@@ -52,3 +67,8 @@ def part_words_for_subject(subject: str) -> frozenset[str]:
     return GENERAL_PART_WORDS | {
         word for word, subjects in RESTRICTED_PART_WORDS.items() if subject in subjects
     }
+
+
+def part_vocabulary(eligible_parts: Collection[str]) -> Collection[str]:
+    """Include bark only when the prepared plant made it eligible."""
+    return PART_WORDS | {PLANT_BARK_LABEL} if PLANT_BARK_LABEL in eligible_parts else PART_WORDS

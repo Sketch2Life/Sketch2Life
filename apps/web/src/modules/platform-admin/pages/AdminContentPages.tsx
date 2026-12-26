@@ -30,7 +30,7 @@ const blankLesson = (): LessonContent => ({
   locale: "vi-VN",
   title: "",
   topic: "",
-  target_age_band_ref: "36-71",
+  target_age_band_ref: "age-36-71-months-v1",
   target_age_band_version: 1,
   objectives: [""],
   drawing_subject: "",
@@ -38,11 +38,6 @@ const blankLesson = (): LessonContent => ({
   subject_learning_notes: "",
   activities: [blankActivity()],
 });
-const AGE_BAND_MIDPOINT: Record<string, number> = {
-  "36-71": 54,
-  "72-107": 90,
-  "108-120": 114,
-};
 const aiActivityCount = (blocks: number) => Math.min(Math.max(blocks, 1), 6);
 function useLessonSuggestion(
   content: LessonContent,
@@ -72,7 +67,7 @@ function useLessonSuggestion(
     try {
       const { suggestion } = await suggestLessonPlan({
         topic,
-        target_age_months: AGE_BAND_MIDPOINT[content.target_age_band_ref] ?? 54,
+        target_age_months: 54,
         objectives,
         drawing_subject: drawingSubject,
         activity_count: aiActivityCount(content.activities.length),
@@ -116,8 +111,7 @@ function AgeField({
     <Field label="Độ tuổi">
       <AdminSelect value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="36-71">3–5 tuổi</option>
-        <option value="72-107">6–8 tuổi</option>
-        <option value="108-120">9–10 tuổi</option>
+        {value !== "36-71" && <option disabled value={value}>Nhóm tuổi khác</option>}
       </AdminSelect>
     </Field>
   );
@@ -259,10 +253,19 @@ function LessonEditor({
               onChange={(e) => change("topic", e.target.value)}
             />
           </Field>
-          <AgeField
-            value={content.target_age_band_ref}
-            onChange={(v) => change("target_age_band_ref", v)}
-          />
+          <Field label="Độ tuổi">
+            <AdminSelect
+              value={content.target_age_band_version === 1 ? content.target_age_band_ref : ""}
+              onChange={(event) => {
+                const ref = event.target.value;
+                setContent((current) => ({ ...current, target_age_band_ref: ref, target_age_band_version: 1 }));
+              }}
+            >
+              {(content.target_age_band_ref !== "age-36-71-months-v1" || content.target_age_band_version !== 1) &&
+                <option disabled value={content.target_age_band_version === 1 ? content.target_age_band_ref : ""}>Nhóm tuổi khác</option>}
+              <option value="age-36-71-months-v1">36–71 tháng</option>
+            </AdminSelect>
+          </Field>
           <Field label="Chủ thể vẽ">
             <input
               required

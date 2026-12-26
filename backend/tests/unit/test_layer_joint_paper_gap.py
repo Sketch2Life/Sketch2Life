@@ -1,8 +1,8 @@
 from PIL import Image, ImageDraw
 from test_video_layers_engine import Reader, job
 
-from sketch2life.infrastructure.story_video.layers.cutout import fill_joint_gaps, joint_gaps
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.core.cutout import fill_joint_gaps, joint_gaps
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 
 _PAPER, _BROWN, _LINE = (232, 232, 236), (150, 82, 45), (20, 20, 20)
 _WEDGE = (140, 150, 200, 210)  # the bare triangle between the head and the back

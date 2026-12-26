@@ -10,7 +10,7 @@ import {
 } from '../../application/parentFamily';
 import type { LessonSummary } from '../../domain/types';
 import { CrayonBadge } from '../components/CrayonBadge';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 import { Card, ConfirmButton, Notice, PrimaryButton, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette, radius, textSize } from '../components/ui';
 import type { ParentGroupsState } from '../navigation/useParentGroups';
 
@@ -303,7 +303,7 @@ function GroupDetail({ item, groups, childProfiles, loadLessons, onOpenLesson, o
               onPress={() => onOpenLesson(lesson.lesson_id)}
               style={[styles.lessonRow, index > 0 && styles.divider]}
             >
-              <Image source={pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
+              <Image source={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
               <Text style={styles.lessonTitle} numberOfLines={2}>{lesson.title}</Text>
               <Ionicons name="chevron-forward" size={20} color={palette.muted} />
             </TouchableOpacity>

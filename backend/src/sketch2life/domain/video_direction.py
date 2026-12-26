@@ -10,6 +10,8 @@ import re
 from collections.abc import Mapping
 from typing import Any, Final
 
+from sketch2life.domain.story_video.approved_catalogue import is_library_place, is_library_prop
+
 SIDES: Final = ("left", "right", "middle")
 SIZES: Final = ("small", "medium", "large")
 MOST_PROPS: Final = 3
@@ -41,7 +43,9 @@ def checked_direction(value: Any) -> dict[str, Any] | None:
 
     if not isinstance(value, Mapping):
         return None
-    background = _paintable(value.get("background_en"), _BACKGROUND_LENGTHS)
+    # A code of the picture library (``yard``, ``dock``) is short and exact: it is kept as it is.
+    raw = value.get("background_en")
+    background = str(raw).strip() if is_library_place(raw) else _paintable(raw, _BACKGROUND_LENGTHS)
     if background is None:
         return None
     listed = value.get("props") if isinstance(value.get("props"), list) else []
@@ -49,7 +53,10 @@ def checked_direction(value: Any) -> dict[str, Any] | None:
         {"name_en": name, "side": prop["side"], "size": prop["size"]}
         for prop in listed
         if isinstance(prop, Mapping)
-        and (name := _paintable(prop.get("name_en"), _NAME_LENGTHS))
+        and (name := (
+            prop["name_en"].strip() if is_library_prop(prop.get("name_en"))
+            else _paintable(prop.get("name_en"), _NAME_LENGTHS)
+        ))
         and prop.get("side") in SIDES
         and prop.get("size") in SIZES
     ]

@@ -1,7 +1,7 @@
 """The facts of pipeline stories, composed from settings (FEAT-101).
 
-Without a contact address nothing is looked up: stories then teach what the drawing shows, plus
-cards already stored.
+An approved knowledge card comes first. Without a contact address nothing is looked up: other
+stories then teach what the drawing shows, plus looked-up cards already stored.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from sketch2life.application.services.story_knowledge import StoryKnowledge
 from sketch2life.application.video_pipeline.story_timeline import has_banned_word
 from sketch2life.infrastructure.ai.modal_open_knowledge import ModalKnowledgeExtractor
 from sketch2life.infrastructure.config.settings import Settings
+from sketch2life.infrastructure.knowledge.card_repository import KnowledgeCardRepository
 from sketch2life.infrastructure.knowledge.checked_card_store import SqlCheckedCardStore
 from sketch2life.infrastructure.knowledge.wikipedia_source import WikipediaSource
 
@@ -33,7 +34,7 @@ def compose_story_knowledge(
         banned=has_banned_word,
         budget_seconds=settings.knowledge_budget_seconds,
     )
-    return StoryKnowledge(service)
+    return StoryKnowledge(service, KnowledgeCardRepository())
 
 
 __all__ = ["compose_story_knowledge"]

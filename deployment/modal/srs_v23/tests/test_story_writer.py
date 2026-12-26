@@ -437,7 +437,7 @@ def _goal_draft():
 def test_worker_verb_lists_match_renderer_source():
     from story_writer.kinds import ENGINE_VERBS
 
-    path = DOMAIN.parent / "infrastructure/story_video/layers/verbs.py"
+    path = DOMAIN.parent / "infrastructure/story_video/layers/scene/verbs.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     travel = _literal(tree, "TRAVEL_VERBS")
     in_place = _literal(tree, "IN_PLACE_VERBS")

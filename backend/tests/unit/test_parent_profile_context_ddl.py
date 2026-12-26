@@ -96,7 +96,8 @@ def test_the_graph_has_91_revisions_and_fourteen_raw_and_ten_effective_heads() -
     # here (the Parent head) and 20261121_psn_0002 on the Story branch (53 before them).
     # T-SHARE1 adds one migration after T-SLD1 and depends on the Parent head; Phase D adds three.
     # FEAT-116 adds 20261208_sh_0002 after 20261126_dc_0001 (92 revisions, heads unchanged).
-    assert len(graph) == 92
+    # The parent group children migration (20261208_pgc_0001) makes it 93 (heads unchanged).
+    assert len(graph) == 93
     down_targets = {target for downs, _ in graph.values() for target in downs}
     dependency_targets = down_targets | {target for _, dep in graph.values() for target in dep}
     heads_down_only = {rev for rev in graph if rev not in down_targets}

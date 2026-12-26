@@ -1,0 +1,41 @@
+{
+  "subject_id": "boat",
+  "recipe_sha256": "0d7f3f52739e7be5aecf0d7f6cf485b2d3a301b61ce62d6d20d07c3bb7b9a128",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ thân thuyền rộng nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ cột buồm thẳng đứng."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ cánh buồm to căng gió."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ cánh buồm nhỏ."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ lá cờ trên đỉnh."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ ba cửa sổ tròn."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ sóng nước phía dưới."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

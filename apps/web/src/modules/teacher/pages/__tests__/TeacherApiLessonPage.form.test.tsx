@@ -205,6 +205,13 @@ describe("Teacher lesson form: required fields, activity order, picture checks",
     expect(moveListItem(["a", "b", "c"], 2, 1)).toEqual(["a", "b", "c"]);
   });
 
+  it("permits an unchanged older band only on an existing lesson", () => {
+    const stored = { ...makeDetail("Bài con mèo").current_version.content!,
+      target_age_band_ref: "age-72-107-months-v1", target_age_band_version: 1 };
+    expect(missingRequiredFields(stored).some((field) => field.key === "ageBand")).toBe(true);
+    expect(missingRequiredFields({ ...stored, title: "Mèo" }, stored)).toEqual([]);
+  });
+
   it("lists missing required fields in form order", () => {
     const content = makeDetail("  ").current_version.content!;
     const missing = missingRequiredFields({ ...content, target_age_band_ref: "", activities: [{ ...content.activities[0], objective: " " }] });
@@ -281,6 +288,8 @@ describe("Teacher lesson form: required fields, activity order, picture checks",
     const fsModule = "node:fs";
     const fs = (await import(/* @vite-ignore */ fsModule)) as { readFileSync(path: string, encoding: string): string };
     const css = fs.readFileSync("src/modules/teacher/styles/teacher-cozy.css", "utf8");
+    // The light tokens of the slide card are in the deck's own stylesheet.
+    const deckCss = fs.readFileSync("src/modules/teacher/styles/teacher-deck.css", "utf8");
     expect(css.length).toBeGreaterThan(0);
     const rule = (selectorPart: string) => css.split("\n").find((line: string) => line.includes(selectorPart)) ?? "";
     const button = rule('.teacher-workspace .s2l-ui-button:disabled');
@@ -292,14 +301,14 @@ describe("Teacher lesson form: required fields, activity order, picture checks",
     expect(tab).toContain("color:var(--s2l-ui-neutral-ink)");
     expect(tab).toContain("opacity:1");
     // Light tokens: #51465D on #F5EFFF, a contrast ratio above 4.5:1.
-    expect(css).toMatch(/--s2l-ui-neutral-soft:\s*#F5EFFF/);
-    expect(css).toMatch(/--s2l-ui-neutral-ink:\s*#51465D/);
+    expect(deckCss).toMatch(/--s2l-ui-neutral-soft:\s*#F5EFFF/);
+    expect(deckCss).toMatch(/--s2l-ui-neutral-ink:\s*#51465D/);
   });
-  it("lets the deck slide body scroll in the Teacher stylesheet, except on the drawing-step slide", async () => {
+  it("lets the deck slide body scroll in the deck stylesheet, except on the drawing-step slide", async () => {
     // jsdom does not load this stylesheet; on staging its rule beat the component's own scroll class.
     const fsModule = "node:fs";
     const fs = (await import(/* @vite-ignore */ fsModule)) as { readFileSync(path: string, encoding: string): string };
-    const css = fs.readFileSync("src/modules/teacher/styles/teacher-cozy.css", "utf8");
+    const css = fs.readFileSync("src/modules/teacher/styles/teacher-deck.css", "utf8");
     const bodyRules = css.split(String.fromCharCode(10)).filter((line: string) => line.includes(".teacher-deck-presentation") && line.includes("> div > div:nth-child(3) {"));
     expect(bodyRules.length).toBeGreaterThanOrEqual(3);
     const base = bodyRules.filter((line: string) => !line.includes(".teacher-deck-drawing-slide"));

@@ -1,0 +1,1126 @@
+{
+ "bé gái": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Bé gái Kem muốn ngắm một bông hoa. Nắng sớm trải khắp vườn. Kem vui vẻ nhìn quanh khu vườn.",
+   "Bé dừng trước đám lá rụng. Lá phủ kín lối quen. Kem nhìn đám lá rụng đầy lối đi.",
+   "Kem bước qua đám lá rụng. Cỏ xanh mềm dưới lối đi. Đám lá rụng không cản được Kem.",
+   "Bé thử đi tiếp theo lối thoáng. Bông hoa hiện ra. Kem đi về phía bông hoa.",
+   "Kem đã đến bên bông hoa. Kem đứng yên ngắm hoa. Bông hoa khẽ đung đưa bên cạnh."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "fallen_leaves",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "fallen_leaves",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "45a0f2434a3fff780eec352ed403991fd964b475ed84c85939dc9d3ec6895c7a",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "go_to",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "chiếc cốc": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chiếc cốc Mít đứng giữa khu vườn nhỏ. Mây xám trôi ngang trời. Khu vườn hôm nay thật rộng và thoáng.",
+   "Mưa rơi quanh chiếc cốc. Cả khu vườn lạnh và ướt. Mít chờ trời tạnh mưa.",
+   "Mít đứng vững dưới mưa. Những giọt nước vẫn rơi. Mít vẫn ở yên giữa khu vườn.",
+   "Gió đẩy mây ra xa khỏi chiếc cốc. Một vệt sáng dần hé ra. Đám mây xám trôi dần về một bên trời.",
+   "Nắng ấm chiếu lên Mít. Cầu vồng sáng lên trên vườn. Cầu vồng cong cong trên bầu trời."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "bc29d532536ccf9c06d8adef3ee8901de053425f5a7b991c6f5fb2705f9c350c",
+  "stage": [
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ },
+ "chiếc thuyền": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chiếc thuyền Mít lướt đi trên mặt hồ. Mít tiến tới phía trước.",
+   "Thuyền dừng trước đám rong. Rong mọc kín lối đi. Đám rong xanh vừa dày vừa rộng.",
+   "Mít thử đi qua đám rong. Mít đi tiếp thật chậm. Đám rong ở lại phía sau.",
+   "Thuyền đi tiếp trên mặt nước trong. Cầu vồng dần hiện ra. Mít tiến đến gần cầu vồng.",
+   "Mít đã tới nơi có cầu vồng. Mặt hồ lấp lánh dưới cầu vồng. Cầu vồng cong thật đẹp."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "seaweed",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "seaweed",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "1843a6608770ff1475391e322b6dc47e2481903f8088a19a21ad60c7fc31dae2",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "water",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ },
+ "con bướm": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chú bướm Kem muốn tìm một bông hoa. Nắng sớm trải khắp khu vườn nhỏ. Kem bay lượn quanh vườn.",
+   "Bướm gặp một đám mây xám. Mây che kín lối bay. Kem nhìn đám mây to trôi chậm.",
+   "Gió trên cao vẫn lạnh. Kem thử bay lên cao. Phía trên vẫn còn một đám mây xám.",
+   "Bướm thử bay qua mây. Bông hoa hiện ra phía trước. Kem bay đến gần bông hoa.",
+   "Kem đã đến bên bông hoa. Bông hoa vàng nở bên chú bướm nhỏ. Kem vui vẻ ở bên bông hoa."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    },
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "f90f7505005d4ae1e27b0c290f9117f115aa04d892415f4c8baa80ab9c49dfa7",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "rise",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "meadow",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "meadow",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "con chim": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chú chim Kem muốn ngắm cầu vồng. Gió nhẹ lay cành cây. Kem mong cầu vồng sẽ hiện ra.",
+   "Chim đậu lại trên cành. Mây xám che kín trời. Kem nhìn đám mây to trôi chậm.",
+   "Gió trên cao vẫn lạnh. Kem thử bay lên cao. Phía trên vẫn còn một đám mây xám to.",
+   "Chim thử bay qua mây. Nắng chiếu qua một khe mây. Kem bay ngang qua bầu trời rộng.",
+   "Kem đã thấy cầu vồng rực rỡ. Rồi Kem đáp xuống cành cây. Cầu vồng cong thật đẹp."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [
+    {
+     "name_en": "perch_branch",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "perch_branch",
+     "side": "right",
+     "size": "medium"
+    },
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "perch_branch",
+     "side": "right",
+     "size": "medium"
+    },
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "cbeb0f3d97e25ba57d335b8d8e476cf20277e025e5a89c28e97eef3fa8b1fd99",
+  "stage": [
+   {
+    "light": "day",
+    "move": "land_on",
+    "place": "sky",
+    "things": [
+     "branch"
+    ],
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "sky",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "rise",
+    "place": "sky",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "sky",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "land_on",
+    "place": "sky",
+    "things": [
+     "branch"
+    ],
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "con chó": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chú chó Kem muốn tìm một bông hoa. Nắng sớm dịu dàng trải khắp khu vườn nhỏ.",
+   "Kem, chú chó nhỏ, dừng trước vũng nước. Lối đi của Kem ngập nước. Bờ cỏ bên kia vẫn khô ráo.",
+   "Kem đi bộ thật cẩn thận. Kem bước qua vũng nước. Lối này dẫn tới bãi cỏ.",
+   "Kem đi tới bãi cỏ xanh mát. Hoa vàng nở trên bãi cỏ rộng. Bông hoa đợi Kem ở phía trước.",
+   "Kem đã đến bên bông hoa. Cánh hoa rung nhẹ bên chú chó nhỏ."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "puddle",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "puddle",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "c69f35a363ff2d792f8d23a99642de38d74b3f17b281c55a055b94f3702d451d",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "go_to",
+    "place": "meadow",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "wag",
+    "place": "meadow",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "con cá": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chú cá Kem muốn tìm viên sỏi trắng. Nắng soi xuống đáy hồ. Nước hồ trong xanh quanh Kem.",
+   "Cá dừng trước đám rong. Rong che khuất đáy hồ phía trước. Ngọn rong xanh mọc cao sát nhau.",
+   "Kem thử lặn xuống thấp. Đám rong vẫn che tầm nhìn. Kem nhìn đám rong xanh bên cạnh.",
+   "Cá thử bơi qua mép rong. Viên sỏi trắng hiện ra sau đám rong. Kem bơi chậm lại gần viên sỏi.",
+   "Kem đã tìm được viên sỏi trắng. Mặt hồ lấp lánh khi Kem bơi về. Viên sỏi thật tròn."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "seaweed",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "seaweed",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "white_pebble",
+     "side": "right",
+     "size": "medium"
+    },
+    {
+     "name_en": "seaweed",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "white_pebble",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "35b28bc45cd2b90bd5288850a1478bc68fac227656c21bab57f346c5a6d7eda6",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "descend",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "go_to",
+    "place": "water",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "leave",
+    "place": "water",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "con mèo": {
+  "character_name": "Kem",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chú mèo Kem muốn tìm một bông hoa. Nắng sớm dịu dàng trải khắp khu vườn nhỏ.",
+   "Kem, chú mèo nhỏ, dừng trước vũng nước. Lối đi của Kem ngập nước. Bờ cỏ bên kia vẫn khô ráo.",
+   "Kem đi bộ thật cẩn thận. Kem bước qua vũng nước. Lối này dẫn tới bãi cỏ.",
+   "Kem đi tới bãi cỏ xanh mát. Hoa vàng nở trên bãi cỏ rộng. Bông hoa đợi Kem ở phía trước.",
+   "Kem đã đến bên bông hoa. Cánh hoa rung nhẹ bên chú mèo nhỏ."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "puddle",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "puddle",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "flower",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "7ed84ec896d228c8a325cd5192b8be3f085b02510c1971b9b3fcf0c59733bfc7",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "go_to",
+    "place": "meadow",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "wag",
+    "place": "meadow",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Kem"
+ },
+ "cây cầu": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Cây cầu Mít đứng giữa khu vườn nhỏ. Mây xám trôi ngang trời. Khu vườn hôm nay thật rộng và thoáng.",
+   "Mưa rơi quanh cây cầu. Cả khu vườn lạnh và ướt. Mít chờ trời tạnh mưa.",
+   "Mít đứng vững dưới mưa. Những giọt nước vẫn rơi. Mít vẫn ở yên giữa khu vườn.",
+   "Gió đẩy mây ra xa khỏi cây cầu. Một vệt sáng dần hé ra. Đám mây xám trôi dần về một bên trời.",
+   "Nắng ấm chiếu lên Mít. Cầu vồng sáng lên trên vườn. Cầu vồng cong cong trên bầu trời."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "f05f06a474609f7d6f8d7209757467cae597ba244af55fa9f3b92b3cfad2faaa",
+  "stage": [
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ },
+ "ngôi nhà": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Ngôi nhà Mít đứng giữa khu vườn nhỏ. Mây xám trôi ngang trời. Khu vườn hôm nay thật rộng và thoáng.",
+   "Mưa rơi quanh nhà. Cả khu vườn lạnh và ướt. Mít chờ trời tạnh mưa.",
+   "Mít đứng vững dưới mưa. Những giọt nước vẫn rơi. Mít vẫn ở yên giữa khu vườn.",
+   "Gió đẩy mây ra xa khỏi nhà. Một vệt sáng dần hé ra. Đám mây xám trôi dần về một bên trời.",
+   "Nắng ấm chiếu lên Mít. Cầu vồng sáng lên trên vườn. Cầu vồng cong cong trên bầu trời."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "194e8f8e222f508af5ed84a597b6cd5b24b7ea2d8382d827d8ffad8199d72d5b",
+  "stage": [
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ },
+ "xe đạp": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Xe đạp Mít đứng giữa khu vườn nhỏ. Mây xám trôi ngang trời. Khu vườn hôm nay thật rộng và thoáng.",
+   "Mưa rơi quanh xe đạp. Cả khu vườn lạnh và ướt. Mít chờ trời tạnh mưa.",
+   "Mít đứng vững dưới mưa. Những giọt nước vẫn rơi. Mít vẫn ở yên giữa khu vườn.",
+   "Gió đẩy mây ra xa khỏi xe đạp. Một vệt sáng dần hé ra. Đám mây xám trôi dần về một bên trời.",
+   "Nắng ấm chiếu lên Mít. Cầu vồng sáng lên trên vườn. Cầu vồng cong cong trên bầu trời."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "raindrops",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "cloud",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "rainbow",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "10668f7859edc0075f64ed21b8dd3a46f08fb61b06370bfe480fc6b635c477bf",
+  "stage": [
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "garden",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ },
+ "ô tô": {
+  "character_name": "Mít",
+  "fact_ids": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "narrations": [
+   "Chiếc ô tô Mít lên đường tới chợ. Chợ ở bên kia đồi. Con đường phía trước dài và rộng.",
+   "Xe dừng trước cành cây khô. Cành khô chắn giữa lối đi. Cành khô vừa to vừa nặng.",
+   "Mít thử lăn bánh qua cành khô. Lối đi vẫn còn hẹp. Cành khô không cản được Mít.",
+   "Xe thử đi tiếp qua đồi. Những sạp hàng dần hiện ra. Sạp hàng có mái che sọc đỏ trắng.",
+   "Mít đã tới chợ an toàn. Rồi Mít đỗ dưới bóng mát. Trên sạp có nhiều trái cây."
+  ],
+  "parts": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "props": [
+   [],
+   [
+    {
+     "name_en": "dry_branch",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "dry_branch",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "market_stall",
+     "side": "right",
+     "size": "medium"
+    }
+   ],
+   [
+    {
+     "name_en": "market_stall",
+     "side": "right",
+     "size": "medium"
+    }
+   ]
+  ],
+  "sha256": "673eedfeedfe24cacd3c836ac2b8610442e11fcfdfe1015983442d9f82ddba9b",
+  "stage": [
+   {
+    "light": "day",
+    "move": "enter",
+    "place": "road",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "road",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "road",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "cross",
+    "place": "road",
+    "view": "medium"
+   },
+   {
+    "light": "day",
+    "move": "stay",
+    "place": "road",
+    "view": "medium"
+   }
+  ],
+  "title": "Chuyến đi của Mít"
+ }
+}

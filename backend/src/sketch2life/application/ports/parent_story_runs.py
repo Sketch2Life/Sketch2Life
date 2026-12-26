@@ -382,6 +382,7 @@ class ParentStoryRunRepositoryPort(Protocol):
         generator_supports_role: bool = True,
         selected_context_entry_ids: tuple[UUID, ...] | None = None,
         resolve_context_entries: ContextEntryResolver | None = None,
+        script_source: str | None = None,
     ) -> ParentStoryRunView:
         """T-2e-a: the confirmation may start the first story; the reservation of that start is
         handed to ``on_story_started`` after the commit (never on a replay).
@@ -500,6 +501,7 @@ class ParentStoryRunRepositoryPort(Protocol):
         rerun_on_edit: bool = False,
         on_story_started: StoryStartedCallback | None = None,
         generator_supports_role: bool = True,
+        script_source: str | None = None,
     ) -> SubjectConfirmOutcome | ParentStoryLifecycleRecord: ...
 
     def read_subject_rerun_hint(self, *, principal: VerifiedPrincipal, run_id: str) -> str | None:

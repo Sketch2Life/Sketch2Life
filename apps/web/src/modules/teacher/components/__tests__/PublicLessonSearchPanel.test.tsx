@@ -71,14 +71,14 @@ describe("PublicLessonSearchPanel", () => {
     fireEvent.change(screen.getByLabelText("Từ khóa"), { target: { value: "Mèo" } });
     const ageBand = screen.getByRole("combobox", { name: /Nhóm tuổi/ });
     fireEvent.click(ageBand);
-    fireEvent.click(await screen.findByRole("option", { name: "72–107 tháng" }));
+    fireEvent.click(await screen.findByRole("option", { name: "36–71 tháng" }));
     fireEvent.click(screen.getByRole("button", { name: "Tìm kiếm" }));
 
     expect(await screen.findByText("Kết quả có nhóm tuổi")).toBeTruthy();
     expect(api.searchPublicLessons).toHaveBeenCalledWith("org-1", {
       q: "Mèo",
       topic: undefined,
-      targetAgeBandRef: "age-72-107-months-v1",
+      targetAgeBandRef: "age-36-71-months-v1",
       targetAgeBandVersion: 1,
     });
     expect(screen.getByText(/Nhóm tuổi: 36–71 tháng/)).toBeTruthy();

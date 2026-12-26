@@ -3,15 +3,35 @@ from io import BytesIO
 import pytest
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
-from sketch2life.infrastructure.story_video.layers.art import (
+from sketch2life.infrastructure.story_video.layers.core.art import (
     clean_subject_mask,
     cut_subject,
     outlined_subject_mask,
     photo_paper_bounds,
     photo_subject_mask,
-    plant_subject_mask,
     vehicle_subject,
 )
+from sketch2life.infrastructure.story_video.layers.families.plant.cutout import plant_subject_mask
+
+
+def test_full_frame_seedling_drawing_keeps_the_whole_image() -> None:
+    image = Image.new("RGB", (600, 400), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 201, 599, 399), fill=(140, 70, 40))
+    draw.line((0, 200, 599, 200), fill="green", width=3)
+    draw.line((300, 200, 300, 110), fill="green", width=5)
+    draw.ellipse((260, 125, 300, 145), fill="green")
+    draw.ellipse((300, 110, 340, 130), fill="green")
+    assert photo_paper_bounds(image) == (0, 0, 600, 400)
+
+
+def test_blank_strip_falls_back_but_coloured_subject_does_not() -> None:
+    image = Image.new("RGB", (600, 400), "white")
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).rectangle((570, 0, 599, 399), fill=255)
+    assert cut_subject(image, mask).whole_card
+    ImageDraw.Draw(image).rectangle((575, 50, 594, 350), fill="green")
+    assert not cut_subject(image, mask).whole_card
 
 
 @pytest.mark.parametrize("colour", [(20, 160, 30), (235, 205, 0)])
@@ -215,7 +235,7 @@ def test_plant_outline_keeps_white_bloom_and_green_stem_without_the_grass() -> N
     draw.ellipse((177, 97, 223, 142), fill="gold")
     draw.rectangle((50, 390, 350, 411), fill="forestgreen")
     drawn = photo_subject_mask(image)
-    chosen = outlined_subject_mask(image, drawn)
+    chosen = outlined_subject_mask(image, drawn, attached=False)  # as the engine cuts a plant
     mask = plant_subject_mask(image, drawn, chosen)
     assert mask.getpixel((152, 110)) == 255
     assert mask.getpixel((200, 330)) == 255

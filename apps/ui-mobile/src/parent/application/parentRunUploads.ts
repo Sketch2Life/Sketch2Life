@@ -28,6 +28,7 @@ export interface UploadSessionsPort {
     idempotencyKey: ParentActionIdentity,
     signal?: AbortSignal,
   ): Promise<UploadSessionView>;
+  get(uploadId: string, signal?: AbortSignal): Promise<UploadSessionView>;
   putPart(uploadId: string, partNo: number, bytes: Uint8Array, partSha256: string, signal?: AbortSignal): Promise<unknown>;
   complete(
     uploadId: string,
@@ -100,6 +101,8 @@ export async function uploadRunMedia(input: {
     throw cause;
   }
 
+  // A replayed create returns the original OPEN snapshot, even after completion.
+  session = await input.uploads.get(session.upload_id, input.signal);
   const partSize = session.part_size_bytes;
   const expectedParts = Math.ceil(input.bytes.byteLength / partSize);
   if (!Number.isInteger(partSize) || partSize < 1 || session.expected_parts !== expectedParts) {
@@ -123,10 +126,17 @@ export async function uploadRunMedia(input: {
     await input.uploads.putPart(session.upload_id, partNo, part, partSha256, input.signal);
   }
 
-  const completed = await input.uploads.complete(session.upload_id, {
-    expected_size_bytes: input.bytes.byteLength,
-    expected_sha256: fileSha256,
-  }, input.keys.complete, input.signal);
+  let completed: UploadSessionView;
+  try {
+    completed = await input.uploads.complete(session.upload_id, {
+      expected_size_bytes: input.bytes.byteLength,
+      expected_sha256: fileSha256,
+    }, input.keys.complete, input.signal);
+  } catch (cause) {
+    if (!(cause instanceof ParentApplicationError) || cause.code !== 'REQUEST_TIMEOUT' || input.signal?.aborted) throw cause;
+    completed = await input.uploads.get(session.upload_id, input.signal);
+    if (completed.state === 'OPEN') throw cause;
+  }
   if (completed.state !== 'COMPLETED' || completed.asset_state !== 'READY' || !isAssetRef(completed.asset_ref)) {
     throw new ParentApplicationError(completed.error_code ?? 'UPLOAD_NOT_COMPLETED', 'Chưa xác nhận được tệp đã tải lên.');
   }

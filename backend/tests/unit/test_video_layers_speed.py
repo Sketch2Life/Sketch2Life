@@ -25,9 +25,9 @@ from sketch2life.application.video_pipeline.ports import (
 from sketch2life.application.video_pipeline.video_plan import apply_stretches
 from sketch2life.domain.layer_stage import SceneWords
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssembler
-from sketch2life.infrastructure.story_video.layers import bend
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.engine import LayersSceneRenderer
+from sketch2life.infrastructure.story_video.layers.core import bend
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersSceneRenderer
 
 WORDS = (
     SceneWords(1, "Chú chó ra vườn hoa.", setting="a flower garden"),
@@ -81,6 +81,7 @@ def test_scenes_asked_together_equal_scenes_asked_one_by_one(small) -> None:
     assert [clip.scene_index for clip in together] == [1, 2, 3]
 
 
+@pytest.mark.real_library  # a spawned process reads the real library, so the parent must too
 def test_scenes_drawn_in_two_processes_are_the_same(small) -> None:
     encode = partial(encode_mp4, executable=_ffmpeg())
     here = LayersSceneRenderer(encode=encode).render_many(jobs(small))

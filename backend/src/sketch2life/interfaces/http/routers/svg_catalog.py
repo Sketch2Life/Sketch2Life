@@ -107,6 +107,18 @@ def _teacher(db: Session, principal: VerifiedPrincipal, organization_id: str) ->
     require_assignment(db, principal, organization_id, roles={"teacher"})
 
 
+def _catalog_reader(db: Session, principal: VerifiedPrincipal, organization_id: str) -> bool:
+    """Admit a Teacher, or the School Manager who reviews a lesson of the school.
+
+    FEAT-116 item 18b. The answer is True for a School Manager: that caller reads approved
+    drawings only, and every write route of this catalog stays with the Teacher.
+    """
+    assignments = require_assignment(
+        db, principal, organization_id, roles={"teacher", "school_admin"}
+    )
+    return all(row.role == "school_admin" for row in assignments)
+
+
 def _platform_admin(db: Session, principal: VerifiedPrincipal) -> None:
     _identity(db, principal, "platform_admin")
 
@@ -155,7 +167,7 @@ def list_teacher_assets(
     db: Session = Depends(get_db),
     service: SvgCatalogApplicationService = Depends(get_svg_catalog_service),
 ) -> dict[str, object]:
-    _teacher(db, principal, organization_id)
+    manager = _catalog_reader(db, principal, organization_id)
     return _call(
         lambda: service.list_teacher_assets(
             organization_id=organization_id,
@@ -163,7 +175,7 @@ def list_teacher_assets(
             limit=limit,
             offset=offset,
             query=_search_text(q),
-            review_state=review_state,
+            review_state="APPROVED" if manager else review_state,
             source=source,
         )
     )
@@ -185,14 +197,23 @@ def get_teacher_asset(
     db: Session = Depends(get_db),
     service: SvgCatalogApplicationService = Depends(get_svg_catalog_service),
 ) -> dict[str, object]:
-    _teacher(db, principal, organization_id)
-    return _call(
+    manager = _catalog_reader(db, principal, organization_id)
+    asset = _call(
         lambda: service.get_asset_for_teacher(
             organization_id=organization_id,
             actor=principal.subject,
             catalog_entry_id=catalog_entry_id,
         )
     )
+    if manager and asset.get("review_state") != "APPROVED":
+        raise HTTPException(
+            status_code=404,
+            detail={
+                "code": "SVG_CATALOG_ITEM_NOT_FOUND",
+                "message": "SVG catalog item was not found",
+            },
+        )
+    return asset
 
 
 @router.post(

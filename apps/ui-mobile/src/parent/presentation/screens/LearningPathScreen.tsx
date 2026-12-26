@@ -4,9 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { Notice, ScreenFrame, palette, radius } from '../components/ui';
 
-type Props = { error: string; onTopic: () => void; onLesson: () => void; onBack: () => void };
+type Props = { error: string; onTopic: () => void; onLesson: () => void; onPreschool: () => void; onBack: () => void };
 
-export function LearningPathScreen({ error, onTopic, onLesson, onBack }: Props): React.JSX.Element {
+export function LearningPathScreen({ error, onTopic, onLesson, onPreschool, onBack }: Props): React.JSX.Element {
   return (
     <ScreenFrame title="Bắt đầu buổi học" onBack={onBack}>
       {error ? <Notice text={error} tone="error" /> : null}
@@ -48,6 +48,23 @@ export function LearningPathScreen({ error, onTopic, onLesson, onBack }: Props):
             arrowBg="#1E9E66"
             onPress={onLesson}
           />
+
+          <PathCard
+            image={require('../../../../assets/topics/topic-nature-landscape.png')}
+            badge="Lộ trình cho bé"
+            badgeIcon="list-outline"
+            label="Lộ trình cho bé"
+            detail="Đi theo từng bước đã chọn sẵn cho bé mẫu giáo"
+            spoken="Lộ trình cho bé"
+            gradient={['#FFFFFF', '#F4ECFF']}
+            borderColor="#C9B2F5"
+            badgeBg="#E9DDFB"
+            badgeColor="#4B2C8F"
+            titleColor="#2E1A5E"
+            detailColor="#5B3FA0"
+            arrowBg="#7C4DDB"
+            onPress={onPreschool}
+          />
         </View>
 
         <View style={styles.tipBanner}>
@@ -55,7 +72,7 @@ export function LearningPathScreen({ error, onTopic, onLesson, onBack }: Props):
             <Ionicons name="film-outline" size={18} color={palette.violet} />
           </View>
           <Text style={styles.tipText}>
-            Cả hai cách đều biến tranh bé vẽ thành phim hoạt hình có giọng kể tiếng Việt.
+            Mọi cách đều biến tranh bé vẽ thành phim hoạt hình có giọng kể tiếng Việt.
           </Text>
         </View>
       </View>
@@ -82,7 +99,7 @@ function PathCard({
 }: {
   image: ImageSourcePropType;
   badge: string;
-  badgeIcon: 'sparkles' | 'book-outline';
+  badgeIcon: 'sparkles' | 'book-outline' | 'list-outline';
   label: string;
   detail: string;
   spoken: string;

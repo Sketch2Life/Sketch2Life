@@ -506,12 +506,12 @@ PARENT_PROFILE_SPECS: tuple[tuple[str, str, str, tuple[tuple[str, int, str | Non
         "p2",
         "ACTIVE",
         (
-            ("Tí", 84, "Tí thích vẽ xe buýt nhiều màu."),
-            ("Tí", 85, "Tí thích vẽ xe buýt và những chuyến tàu chạy xa."),
+            ("Tí", 69, "Tí thích vẽ xe buýt nhiều màu."),
+            ("Tí", 70, "Tí thích vẽ xe buýt và những chuyến tàu chạy xa."),
         ),
     ),
-    ("k4", "p4", "ACTIVE", (("Na", 72, "Na thường chọn vẽ chim nhỏ đang đậu trên cành cây."),)),
-    ("k5", "p5", "ACTIVE", (("Sóc", 96, "Sóc thích vẽ ngôi nhà có mái đỏ và một khu vườn nhỏ."),)),
+    ("k4", "p4", "ACTIVE", (("Na", 66, "Na thường chọn vẽ chim nhỏ đang đậu trên cành cây."),)),
+    ("k5", "p5", "ACTIVE", (("Sóc", 71, "Sóc thích vẽ ngôi nhà có mái đỏ và một khu vườn nhỏ."),)),
 )
 
 

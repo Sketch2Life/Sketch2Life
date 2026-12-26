@@ -45,6 +45,7 @@ import { AccessibleDialog } from "../components/ui";
 import { Alert, Button, FormField } from "../ui";
 import { authService } from "../../modules/school-manager/be1/services/authService";
 import { ThemeToggle } from "../theme/ThemeToggle";
+import { maskEmail } from "../ui/maskEmail";
 
 export type PortalNavigationItem = {
   href: string;
@@ -100,6 +101,7 @@ export const SCHOOL_MANAGER_NAVIGATION: PortalNavigationGroup[] = [
     label: "Học liệu & phản hồi",
     items: [
       { href: "/school/review-content", label: "Duyệt học liệu", icon: BookOpenCheck, state: "available" },
+      { href: "/school/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
       { href: "/school/guide-review", label: "Duyệt hình vẽ mới", icon: PencilRuler, state: "available" },
       { href: "/school/feedback", label: "Phản hồi trong trường", icon: MessageSquareText, state: "available" },
     ],
@@ -136,6 +138,7 @@ export const SCHOOL_MANAGER_SECTIONS = [
   ] },
   { href: "/school/review-content", label: "Học liệu", tabs: [
     { href: "/school/review-content", label: "Duyệt công khai" },
+    { href: "/school/svg-catalog", label: "Danh mục SVG" },
     { href: "/school/feedback", label: "Phản hồi" },
   ] },
   { href: "/school/capacity", label: "Hạn mức & thanh toán", tabs: [
@@ -499,7 +502,7 @@ export function WebAppShell({
               <div className="s2l-account-popover s2l-topbar-popover">
                 <div className="s2l-topbar-account-info">
                   <strong>{accountDisplayName}</strong>
-                  <span>{account.email || "Tài khoản của tôi"}</span>
+                  <span>{account.email ? maskEmail(account.email) : "Tài khoản của tôi"}</span>
                   {accountDisplayName !== accountRoleName && <span>{accountRoleName}</span>}
                 </div>
                 <div className="s2l-account-theme"><span>Giao diện</span><ThemeToggle /></div>

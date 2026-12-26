@@ -3,6 +3,7 @@ import { PageHeading } from "../../../../shared/components/FeatureAvailability";
 import { authService } from "../services/authService";
 import { Mail, ShieldCheck, UserRound } from "lucide-react";
 import "../styles/school-account.css";
+import { maskEmail } from "../../../../shared/ui/maskEmail";
 
 type AccountIdentity = {
   displayName: string | null;
@@ -34,7 +35,7 @@ export function SchoolAccountPage() {
           </div>
           <div>
             <dt><Mail size={16} strokeWidth={1.7} aria-hidden="true" />Thư điện tử</dt>
-            <dd>{account?.email || "Chưa có thông tin"}</dd>
+            <dd>{account?.email ? maskEmail(account.email) : "Chưa có thông tin"}</dd>
           </div>
           <div>
             <dt><ShieldCheck size={16} strokeWidth={1.7} aria-hidden="true" />Vai trò</dt>

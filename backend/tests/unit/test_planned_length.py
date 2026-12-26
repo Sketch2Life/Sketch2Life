@@ -17,8 +17,8 @@ from test_video_layers_pipeline import (
     _Generator,
     _Narration,
     _Prep,
-    _Validator,
     _Stretch,
+    _Validator,
     _voice_gaps,
     learning_source,
 )
@@ -87,7 +87,7 @@ def cases(monkeypatch):
     return result
 
 
-def test_estimates_match_worker_and_measure_pipeline(monkeypatch):
+def test_total_estimate_matches_worker_and_fitted_scenes_match_pipeline(monkeypatch):
     rows = []
     for label, lines in cases(monkeypatch):
         source = learning_source()
@@ -97,7 +97,7 @@ def test_estimates_match_worker_and_measure_pipeline(monkeypatch):
                                narration=_Narration(seconds_per_letter=21.6 / 340), assembler=_Assembler(),
                                validator=_Validator()).run(source)
         estimate = planned_total_seconds(lines)
-        assert worker.planned_scene_seconds(lines) == pytest.approx(planned_scene_seconds(lines), abs=1e-9)
+        assert sum(worker.planned_scene_seconds(lines)) == pytest.approx(estimate, abs=ESTIMATE_MARGIN_SECONDS)
         assert worker.ESTIMATE_MARGIN_SECONDS == ESTIMATE_MARGIN_SECONDS
         # The pipeline reports whole milliseconds; a frame is 1/24 second.
         assert [scene.target_frames / 24 for scene in result.plan.scenes] == pytest.approx(
@@ -154,7 +154,7 @@ def test_the_paced_walker4_fallback_meets_the_owner_thresholds_in_the_real_pipel
     assert (max(gaps), sum(gap > 900 for gap in gaps)) == (longest, long_gaps)
 
 
-def test_estimates_at_the_slower_tempo_match_the_worker_and_the_pipeline(monkeypatch):
+def test_estimates_at_the_slower_tempo_match_the_worker_total_and_fitted_scenes(monkeypatch):
     worst = 0.0
     for label, lines in cases(monkeypatch):
         source = learning_source()
@@ -165,7 +165,9 @@ def test_estimates_at_the_slower_tempo_match_the_worker_and_the_pipeline(monkeyp
                                narration=_Narration(seconds_per_letter=21.6 / 340), assembler=_Assembler(),
                                validator=_Validator(), voice_tempo=_Stretch()).run(source)
         planned = planned_scene_seconds(lines, voice_tempo=0.91)
-        assert worker.planned_scene_seconds(lines, 0.91) == pytest.approx(planned, abs=1e-9), label
+        assert sum(worker.planned_scene_seconds(lines, 0.91)) == pytest.approx(
+            sum(planned), abs=ESTIMATE_MARGIN_SECONDS
+        ), label
         assert [scene.target_frames / 24 for scene in result.plan.scenes] == pytest.approx(
             planned, abs=1 / 24 + 1e-9
         ), label

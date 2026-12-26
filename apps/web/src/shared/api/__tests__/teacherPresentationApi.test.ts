@@ -76,9 +76,11 @@ describe("Teacher presentation API", () => {
   });
 
   it("preserves Retry-After for an SVG cooldown", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
     const fetcher = setup([response(429, { code: "RATE_LIMITED", message: "safe", retryable: true }, { "Retry-After": "3600" })]);
     await expect(teacherPresentationApi.createSvgDraft("occ-1", { plan_activity_id: "activity-1", subject_text: "cat" }, "svg-key"))
       .rejects.toMatchObject({ code: "RATE_LIMITED", status: 429, retryAfterSeconds: 3600 });
+    expect(timeout).toHaveBeenCalledWith(300_000);
     expect(call(fetcher).headers.get("Idempotency-Key")).toBe("svg-key");
   });
 

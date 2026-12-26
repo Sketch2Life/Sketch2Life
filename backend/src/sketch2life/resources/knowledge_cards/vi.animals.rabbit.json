@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.rabbit",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con thỏ",
     "thỏ",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Thỏ là con vật nhỏ có bộ lông mềm.",
       "key_terms": [
         "thỏ",
         "lông mềm"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "tai",
       "min_age_months": 36,
       "text": "Đôi tai dài giúp thỏ nghe rất thính.",
       "key_terms": [
         "tai dài",
         "nghe"
-      ]
+      ],
+      "part": "tai"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Hai chân sau khỏe giúp thỏ nhảy xa.",
       "key_terms": [
         "chân sau",
         "nhảy"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "răng",
       "min_age_months": 72,
       "text": "Răng cửa của thỏ mọc dài suốt đời.",
       "key_terms": [
         "răng cửa",
         "mọc"
-      ]
+      ],
+      "part": "răng"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "đuôi",
       "min_age_months": 36,
       "text": "Đuôi thỏ ngắn và tròn như cục bông.",
       "key_terms": [
         "đuôi",
         "ngắn"
-      ]
+      ],
+      "part": "đuôi"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Thỏ ăn cỏ, rau và làm bạn đáng yêu.",
       "key_terms": [
         "thỏ",
         "ăn cỏ"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "ccf8c2e9c69774df7fea8825526a29dbf4caeb70ec8f860773fc9d9fda01f585"
 }
