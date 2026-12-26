@@ -8,3 +8,5 @@ Acceptance criteria
 - Exercise lesson slide navigation and drawing steps; report observed media or UI problems. Video testing excluded at owner's request.
 - Record actual branch/revision, test environment, results, and any blockers. Canonical SRS FEAT-063 Rev67 FR-P-11/13 and BR-42/43; unsigned, no requirement change.
 
+
+Follow-up: share the existing local FEAT-120 fish lesson with the same Parent account that already receives the cat lesson, accept the invitation, and open and navigate its slide deck on Android. Exclude video playback and public publication.
