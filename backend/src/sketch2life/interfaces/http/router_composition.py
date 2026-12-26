@@ -18,7 +18,7 @@ from sketch2life.infrastructure.lesson_occurrences.upload_target import (
 from sketch2life.infrastructure.persistence.be1_teacher_invitations import (
     SqlTeacherInvitationRepository,
 )
-from sketch2life.infrastructure.uploads.purposes import OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE
+from sketch2life.infrastructure.uploads.purposes import OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE, PRESENTATION_VIDEO
 from sketch2life.interfaces.http.routers.auth_registration import (
     router as auth_registration_router,
 )
@@ -227,4 +227,5 @@ def mount_all_routers(
     factories.setdefault(OCCURRENCE_DOCUMENT, OccurrenceUploadTargetResolver)
     # FEAT-114 revision 6: the same purpose also takes a lesson picture (``lesson:<id>``).
     factories.setdefault(PRESENTATION_IMAGE, _presentation_image_target_resolver)
+    factories.setdefault(PRESENTATION_VIDEO, OccurrenceUploadTargetResolver)
     application.state.upload_target_resolver_factories = factories

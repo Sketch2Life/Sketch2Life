@@ -7,6 +7,7 @@ import { BackendApiError, createIdempotencyKey } from "../../../shared/api/backe
 import { teacherPresentationApi, type GuideSlideSubject } from "../../../shared/api/teacherPresentationApi";
 import { guideApi, type LearningStep } from "../../../shared/guides/guideApi";
 import { usePhotoUrls } from "../../../shared/guides/usePhotoUrls";
+import { rememberCanvasUpload } from "./canvasUploadCache";
 import { newImage } from "./canvasModel";
 import type { CanvasElement } from "./canvasTypes";
 
@@ -140,6 +141,7 @@ export function ImagePicker({ occurrenceId, onPick, inline = false, onItem, onIn
       const aspect = (await readAspect(file)) ?? DEFAULT_ASPECT;
       const ref = await teacherPresentationApi.uploadImage(file, occurrenceId, keys.current, (done, total) => setProgress(Math.floor((done / total) * 100)));
       if (!mounted.current) return;
+      rememberCanvasUpload(occurrenceId, ref, file);
       keys.current = null;
       // The form is kept when the slide refuses the picture (full), so nothing the teacher typed is lost.
       if (onPick(newImage({ asset_ref: ref }, alt.trim(), aspect))) { setFile(null); setAlt(""); }

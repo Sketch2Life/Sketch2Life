@@ -30,7 +30,7 @@ import { deckSlideName, freshCanvas } from "../canvas/deckInsert";
 import { hasClipboard } from "../canvas/canvasEditorMemory";
 import { clearCanvasImageCache } from "../canvas/useCanvasImage";
 import { fontsOf } from "../canvas/canvasFonts";
-import { MAX_ELEMENTS, PASTE_NEEDS_FREE_NOTICE, canvasOf, isCanvasBlock, normalizeBlocks, normalizeSlide, type CanvasBlock, type CanvasImage, coloursOf } from "../canvas/canvasTypes";
+import { MAX_ELEMENTS, PASTE_NEEDS_FREE_NOTICE, canvasOf, isCanvasBlock, normalizeBlocks, normalizeSlide, type CanvasBlock, type CanvasImage, type CanvasVideo, coloursOf } from "../canvas/canvasTypes";
 import type { DeckPick } from "../canvas/DeckDialog";
 import type { LessonPick } from "../canvas/LessonLibrary";
 import { CLIPBOARD_MESSAGES, copySlides, readSlides } from "../canvas/slideClipboard";
@@ -1069,7 +1069,7 @@ export function TeacherSlidesPage() {
     };
   };
 
-  const appendCanvasImages = (slideId: string, images: CanvasImage[]) => {
+  const appendCanvasImages = (slideId: string, images: (CanvasImage | CanvasVideo)[]) => {
     if (!imageImports.current.has(`${occurrenceId}:${slideId}`)) return 0;
     const target = latestSlides.current.find((slide) => slide.slide_id === slideId);
     if (!target || !isFreeSlide(target)) return 0;

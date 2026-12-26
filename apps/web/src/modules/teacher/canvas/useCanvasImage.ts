@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { guideApi } from "../../../shared/guides/guideApi";
 import { teacherPresentationApi } from "../../../shared/api/teacherPresentationApi";
 import type { CanvasBlock } from "./canvasTypes";
+import { canvasUploadFile, clearCanvasUploads } from "./canvasUploadCache";
 
 /** What Konva draws: the decoded <img>, or a smaller bitmap of it when the picture is very large. */
 export type CanvasPicture = HTMLImageElement | ImageBitmap;
@@ -20,7 +21,6 @@ const cache = new Map<string, Promise<CanvasPicture>>();
 const ready = new Map<string, CanvasPicture>();
 /** Object URLs the cache made, revoked when it is cleared. */
 const objectUrls = new Map<string, string>();
-
 export function imageKey(src: CanvasImageSource, occurrenceId: string): string | null {
   if (src.asset_ref) return `asset:${occurrenceId}:${src.asset_ref}`;
   if (src.photo_id) return `photo:${src.photo_id}`;
@@ -52,7 +52,7 @@ async function downscale(image: HTMLImageElement): Promise<CanvasPicture> {
 }
 
 async function fetchUrl(src: CanvasImageSource, occurrenceId: string): Promise<string> {
-  if (src.asset_ref) return URL.createObjectURL(await teacherPresentationApi.image(occurrenceId, src.asset_ref));
+  if (src.asset_ref) return URL.createObjectURL(canvasUploadFile(occurrenceId, src.asset_ref) ?? await teacherPresentationApi.image(occurrenceId, src.asset_ref));
   return guideApi.photoUrl(src.photo_id as string);
 }
 
@@ -96,6 +96,7 @@ export function clearCanvasImageCache(): void {
   for (const url of objectUrls.values()) URL.revokeObjectURL(url);
   for (const picture of ready.values()) if (typeof (picture as ImageBitmap).close === "function") (picture as ImageBitmap).close();
   objectUrls.clear();
+  clearCanvasUploads();
   ready.clear();
   cache.clear();
 }

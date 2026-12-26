@@ -11,10 +11,10 @@ const tab = (value?: ImageIntake) => render(<UploadsTab occurrenceId="o" onAdd={
 
 it("shows the empty state until a picture has been added", () => {
   tab(intake([]));
-  expect(screen.getByText("Chưa có ảnh nào.")).toBeTruthy();
+  expect(screen.getByText("Chưa có ảnh hoặc video.")).toBeTruthy();
   cleanup();
   tab(intake([{ id: "1", name: "a.png", state: "done", progress: 100 }]));
-  expect(screen.queryByText("Chưa có ảnh nào.")).toBeNull();
+  expect(screen.queryByText("Chưa có ảnh hoặc video.")).toBeNull();
 });
 
 it("lists one row per file with its own progress, a thumbnail once accepted and Đã thêm when done", () => {

@@ -69,6 +69,7 @@ from sketch2life.infrastructure.uploads.purposes import (
     IMAGE_EXTENSIONS,
     MAX_IMAGE_BYTES,
     PRESENTATION_IMAGE,
+    PRESENTATION_VIDEO,
 )
 from sketch2life.infrastructure.uploads.service import CompletedUpload, resolve_completed_upload
 
@@ -143,7 +144,7 @@ def _db_unavailable() -> LessonOccurrenceError:
     return LessonOccurrenceError(503, "PROVIDER_UNAVAILABLE")
 
 
-def _canvas_image_refs(operation: Mapping[str, Any]) -> list[str]:
+def _canvas_image_refs(operation: Mapping[str, Any], element_type: str = "IMAGE") -> list[str]:
     """Upload refs of IMAGE elements in the CANVAS blocks of a slide operation.
 
     Guide-library pictures (`photo_id`) and widget PHOTO blocks are not uploads.
@@ -157,7 +158,7 @@ def _canvas_image_refs(operation: Mapping[str, Any]) -> list[str]:
         for element in elements if isinstance(elements, Sequence) else ():
             if (
                 isinstance(element, Mapping)
-                and element.get("type") == "IMAGE"
+                and element.get("type") == element_type
                 and element.get("asset_ref")
             ):
                 refs.append(str(element["asset_ref"]))
@@ -1011,6 +1012,21 @@ class LessonPresentationService:
             raise LessonOccurrenceError(415, "UNSUPPORTED_MEDIA_TYPE")
         return upload
 
+    def _resolve_presentation_video(self, occurrence: _Row, asset_ref: str) -> CompletedUpload:
+        upload = resolve_completed_upload(
+            self.db, asset_ref, purpose=PRESENTATION_VIDEO,
+            owner_scope_kind=ORGANIZATION_SCOPE, owner_scope_ref=None,
+            organization_id=str(occurrence["organization_ref"]),
+            target_ref=str(occurrence["occurrence_id"]),
+        )
+        if upload is None:
+            raise LessonOccurrenceError(404, "RESOURCE_NOT_FOUND")
+        if upload.size_bytes > MAX_IMAGE_BYTES:
+            raise LessonOccurrenceError(413, "MEDIA_TOO_LARGE")
+        if upload.media_type != "video/mp4":
+            raise LessonOccurrenceError(415, "UNSUPPORTED_MEDIA_TYPE")
+        return upload
+
     def _collect_image_uploads(
         self,
         *,
@@ -1020,6 +1036,8 @@ class LessonPresentationService:
         uploads: dict[str, CompletedUpload] = {}
         for operation in operations:
             if operation.get("op") in ("ADD_SLIDE", "SET_SLIDE_CONTENT"):
+                for asset_ref in _canvas_image_refs(operation, "VIDEO"):
+                    self._resolve_presentation_video(occurrence, asset_ref)
                 for asset_ref in _canvas_image_refs(operation):
                     upload = self._resolve_presentation_upload(occurrence, asset_ref)
                     uploads.setdefault(upload.upload_id, upload)
@@ -1275,7 +1293,7 @@ class LessonPresentationService:
             raise _db_unavailable() from None
 
     def get_image(
-        self, *, principal: VerifiedPrincipal, occurrence_id: str, asset_ref: str
+        self, *, principal: VerifiedPrincipal, occurrence_id: str, asset_ref: str, is_video: bool = False
     ) -> PresentationImageResult:
         try:
             access = self._access(principal, occurrence_id, write=False)
@@ -1303,12 +1321,14 @@ class LessonPresentationService:
             upload = resolve_completed_upload(
                 self.db,
                 asset_ref,
-                purpose=PRESENTATION_IMAGE,
+                purpose=PRESENTATION_VIDEO if is_video else PRESENTATION_IMAGE,
                 owner_scope_kind=ORGANIZATION_SCOPE,
                 owner_scope_ref=None,
                 organization_id=str(access.occurrence["organization_ref"]),
                 target_ref=occurrence_id,
             )
+            if upload is not None and (upload.media_type != "video/mp4" if is_video else upload.media_type not in IMAGE_EXTENSIONS):
+                raise LessonOccurrenceError(415, "UNSUPPORTED_MEDIA_TYPE")
             if upload is None or self.storage is None:
                 if self.storage is None and upload is not None:
                     raise LessonOccurrenceError(503, "STORAGE_UNAVAILABLE")

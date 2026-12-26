@@ -114,8 +114,8 @@ it("shows an empty state for a search with no match, for uploads, and for a less
   expect(screen.getByText("Thử từ khóa ngắn hơn.")).toBeTruthy();
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
   fireEvent.click(screen.getByRole("tab", { name: "Tải lên" }));
-  expect(screen.getByText("Chưa có ảnh nào.")).toBeTruthy();
-  expect(screen.getByText("Kéo ảnh vào slide hoặc bấm Tải ảnh lên.")).toBeTruthy();
+  expect(screen.getByText("Chưa có ảnh hoặc video.")).toBeTruthy();
+  expect(screen.getByText("Kéo tệp vào slide hoặc bấm Tải ảnh / video lên.")).toBeTruthy();
   fireEvent.click(screen.getByRole("tab", { name: "Hướng dẫn vẽ" }));
   expect(screen.getByText("Bài này chưa có hướng dẫn vẽ.")).toBeTruthy();
 });

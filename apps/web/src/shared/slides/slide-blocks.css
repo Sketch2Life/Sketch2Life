@@ -193,3 +193,6 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-preview-canvas.has-draw .tp
 .sb .sb-ref { width: min(100%, 11em); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; box-shadow: 0 0 0 0.16em color-mix(in srgb, var(--sb-accent) 55%, transparent); }
 .sb-zoom-stage { grid-auto-flow: column; gap: 20px; }
 .sb-zoom-stage .sb-ref { width: min(22vw, 260px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; box-shadow: 0 0 0 4px #3b7de0; align-self: start; }
+
+.sb.sb--widget .sb-clip-block { display: flex; align-items: center; justify-content: center; }
+.sb.sb--widget.sb--widget .sb-clip-block video { flex: 1; width: 100%; height: 100%; object-fit: contain; }

@@ -157,6 +157,15 @@ def test_video_must_be_youtube_or_vimeo() -> None:
     assert raised.value.field == "operations[0].blocks[0].elements[0].url"
 
 
+def test_uploaded_video_keeps_occurrence_asset_reference() -> None:
+    video = {"type": "VIDEO", "id": "v1", **BOX, "asset_ref": "upl_video"}
+    operation = schema([canvas(video)]).model_dump(mode="json")
+    saved = apply_operations(base(), [operation])[0]["blocks"][0]["elements"][0]
+    assert saved["asset_ref"] == "upl_video" and "url" not in saved
+    with pytest.raises(ValidationError):
+        schema([canvas({**video, "url": "https://youtu.be/dQw4w9WgXcQ"})])
+
+
 # --- canvas pictures: upload resolution and serving (Task 2) -------------------------------
 from types import SimpleNamespace  # noqa: E402
 

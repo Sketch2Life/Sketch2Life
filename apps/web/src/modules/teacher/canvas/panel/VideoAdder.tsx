@@ -28,6 +28,6 @@ export function VideoAdder({ disabled, onAdd }: { disabled: boolean; onAdd(item:
         caption={`${parsed.provider === "YOUTUBE" ? "YouTube" : "Vimeo"} · kéo vào slide hoặc bấm để thêm`} />}
       <button type="submit" disabled={disabled}>Thêm video</button>
       {error && <p role="alert">Chỉ nhận liên kết YouTube hoặc Vimeo.</p>}
-      <p className="ed-video-note">Video từ máy tính chưa dùng được: hãy tải video lên YouTube hoặc Vimeo rồi dán liên kết.</p>
+
     </form>;
 }

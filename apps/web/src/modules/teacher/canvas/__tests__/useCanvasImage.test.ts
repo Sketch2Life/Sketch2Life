@@ -8,6 +8,8 @@ vi.mock("../../../../shared/guides/guideApi", () => ({ guideApi: { photoUrl: (..
 
 import { MAX_IMAGE_SIDE, clearCanvasImageCache, loadCanvasImage, useCanvasImage } from "../useCanvasImage";
 
+import { rememberCanvasUpload } from "../canvasUploadCache";
+
 type FakeImage = { onload: (() => void) | null; onerror: (() => void) | null; src: string; naturalWidth: number; naturalHeight: number };
 let created: FakeImage[] = [];
 const OriginalImage = window.Image;
@@ -33,6 +35,14 @@ beforeEach(() => {
 afterEach(() => { clearCanvasImageCache(); window.Image = OriginalImage; vi.unstubAllGlobals(); });
 
 describe("useCanvasImage", () => {
+  it("draws an uploaded draft file before any saved revision references it", async () => {
+    const file = new Blob(["draft"], { type: "image/png" });
+    rememberCanvasUpload("occ", "upl_draft", file);
+    const { result } = renderHook(() => useCanvasImage({ asset_ref: "upl_draft" }, "occ"));
+    await waitFor(() => expect(result.current).toBe(created[0]));
+    expect(image).not.toHaveBeenCalled();
+    expect(URL.createObjectURL).toHaveBeenCalledWith(file);
+  });
   it("returns the decoded image once an asset loads", async () => {
     image.mockResolvedValue(new Blob(["x"]));
     const { result } = renderHook(() => useCanvasImage({ asset_ref: "upl_1" }, "occ"));

@@ -37,6 +37,7 @@ from sketch2life.infrastructure.uploads.purposes import (
     OCCURRENCE_DOCUMENT,
     POLICIES,
     PRESENTATION_IMAGE,
+    PRESENTATION_VIDEO,
     RUN_ARTWORK,
     RUN_AUDIO,
     document_media_type_for,
@@ -106,7 +107,7 @@ def test_presentation_image_is_a_teacher_image_purpose_without_a_file_name() -> 
 
 
 def test_lesson_source_and_profile_image_are_not_generic_purposes() -> None:
-    assert {RUN_ARTWORK, RUN_AUDIO, OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE} == GENERIC_PURPOSES
+    assert {RUN_ARTWORK, RUN_AUDIO, OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE, PRESENTATION_VIDEO} == GENERIC_PURPOSES
     assert "LESSON_SOURCE" not in GENERIC_PURPOSES and "PROFILE_IMAGE" not in GENERIC_PURPOSES
 
 
@@ -117,6 +118,7 @@ def test_every_signature_the_policies_accept_is_known_to_the_shared_table() -> N
         "image/webp": b"RIFF\x00\x00\x00\x00WEBPxxxx",
         "audio/wav": b"RIFF\x00\x00\x00\x00WAVExxxx",
         "audio/mp4": b"\x00\x00\x00\x18ftypM4A xxxx",
+        "video/mp4": b"\x00\x00\x00\x18ftypisomxxxx",
         "application/pdf": b"%PDF-1.7xxxxxxx",
         DOCX_MEDIA_TYPE: b"PK\x03\x04xxxxxxxxxxxx",
         PPTX_MEDIA_TYPE: b"PK\x03\x04xxxxxxxxxxxx",
@@ -126,6 +128,7 @@ def test_every_signature_the_policies_accept_is_known_to_the_shared_table() -> N
         | POLICIES[RUN_AUDIO].media_types
         | POLICIES[OCCURRENCE_DOCUMENT].media_types
         | POLICIES[PRESENTATION_IMAGE].media_types
+        | POLICIES[PRESENTATION_VIDEO].media_types
     )
     assert set(samples) == accepted
     for media_type, sample in samples.items():

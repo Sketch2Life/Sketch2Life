@@ -196,7 +196,14 @@ class CanvasImageV1(CanvasElementBaseV1):
 class CanvasVideoV1(CanvasElementBaseV1):
     type: Literal["VIDEO"]
     # Normalised to the privacy-friendly embed URL by the domain rules.
-    url: Annotated[str, Field(min_length=1, max_length=2048)]
+    url: Annotated[str, Field(min_length=1, max_length=2048)] | None = None
+    asset_ref: UploadRef | None = None
+
+    @model_validator(mode="after")
+    def exactly_one_video_source(self) -> CanvasVideoV1:
+        if (self.url is None) == (self.asset_ref is None):
+            raise ValueError("exactly one video source is required")
+        return self
 
 
 class CanvasWidgetV1(CanvasElementBaseV1):

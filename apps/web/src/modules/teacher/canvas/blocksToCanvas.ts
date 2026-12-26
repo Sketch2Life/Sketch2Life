@@ -69,11 +69,9 @@ export function blocksToCanvas(slide: BlockSlide): CanvasBlock {
     }
   }
 
-  // A clip is only a button: it gets a low strip, and the pictures share the rest of the column.
-  const CLIP_H = 104;
-  const clips = media.filter((block) => block.type === "CLIP").length;
-  const cells = media.length - clips + (slide.media ? 1 : 0);
-  const cell = cells ? (height - clips * CLIP_H) / cells : 0;
+  // Reserve full media cells so a clip remains legible when played.
+  const cells = media.length + (slide.media ? 1 : 0);
+  const cell = cells ? height / cells : 0;
   let cursor = top;
   const take = (size: number) => { const at = cursor; cursor += size; return Math.round(at); };
   const fit = (aspect: number) => {
@@ -87,7 +85,7 @@ export function blocksToCanvas(slide: BlockSlide): CanvasBlock {
 
   media.forEach((block) => {
     if (block.type !== "PHOTO") {
-      const size = block.type === "CLIP" ? CLIP_H : cell;
+      const size = cell;
       elements.push({ id: newId(), type: "WIDGET", x: right.x, y: take(size), w: right.w, h: Math.round(size - 8), rotation: 0, block: block as CanvasWidgetBlock });
       return;
     }

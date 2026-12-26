@@ -247,9 +247,17 @@ def _checked_canvas(block: Mapping[str, Any], field: str) -> dict[str, Any]:
     checked: list[Any] = []
     for index, element in enumerate(elements):
         if isinstance(element, Mapping) and element.get("type") == "VIDEO":
-            where = f"{field}.elements[{index}].url"
-            parsed = parse_video_url(cast("str", element.get("url")), field=where)
-            element = {**element, "url": embed_url(parsed["provider"], parsed["video_id"])}
+            where = f"{field}.elements[{index}]"
+            url = element.get("url")
+            ref = element.get("asset_ref")
+            if url is not None:
+                if ref is not None:
+                    raise PresentationRuleError("INVALID_FORMAT", f"{where}.asset_ref")
+                parsed = parse_video_url(cast("str", url), field=f"{where}.url")
+                element = {**element, "url": embed_url(parsed["provider"], parsed["video_id"])}
+            elif not isinstance(ref, str) or not ref.startswith("upl_"):
+                raise PresentationRuleError("INVALID_FORMAT", f"{where}.asset_ref")
+            element = {key: value for key, value in element.items() if key not in ("url", "asset_ref") or value is not None}
         if isinstance(element, Mapping):
             element = {
                 key: value

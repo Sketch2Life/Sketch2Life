@@ -1,4 +1,6 @@
-import { Component, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { teacherPresentationApi } from "../../../shared/api/teacherPresentationApi";
+import { canvasUploadFile } from "./canvasUploadCache";
 import { BlockView } from "../../../shared/slides/SlideBlocksView";
 import { parseVideoUrl } from "../../../shared/slides/videoUrl";
 import type { CanvasElement, CanvasWidget } from "./canvasTypes";
@@ -66,10 +68,11 @@ class BlockBoundary extends Component<{ children?: ReactNode }, { failed: boolea
 }
 
 /** The body of a WIDGET or VIDEO element, sized to its on-screen box (stage units scaled by box.scale). */
-export function WidgetBody({ el, box, interactive, referencePhotoId }: {
-  el: CanvasElement; box: WidgetBox; interactive: boolean; referencePhotoId?: string;
+export function WidgetBody({ el, box, interactive, referencePhotoId, occurrenceId = "" }: {
+  el: CanvasElement; box: WidgetBox; interactive: boolean; referencePhotoId?: string; occurrenceId?: string;
 }): ReactNode {
   if (el.type === "VIDEO") {
+    if (el.asset_ref) return <UploadedVideo occurrenceId={occurrenceId} assetRef={el.asset_ref} interactive={interactive} />;
     const src = embedUrlOf(el.url);
     if (!src) return <div role="note" style={note}>Không phát được video này. Hãy dùng liên kết YouTube hoặc Vimeo.</div>;
     return (
@@ -101,6 +104,27 @@ export function WidgetBody({ el, box, interactive, referencePhotoId }: {
       <BlockBoundary><BlockView block={el.block} photoId={referencePhotoId} compact={layout === "small"} /></BlockBoundary>
     </div>
   );
+}
+
+function UploadedVideo({ occurrenceId, assetRef, interactive }: { occurrenceId: string; assetRef: string; interactive: boolean }) {
+  const [url, setUrl] = useState<string>();
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    const abort = new AbortController();
+    let objectUrl: string | undefined;
+    setUrl(undefined);
+    setError(false);
+    const load = async () => {
+      try {
+        const blob = canvasUploadFile(occurrenceId, assetRef) ?? await teacherPresentationApi.video(occurrenceId, assetRef, abort.signal);
+        if (!abort.signal.aborted) { objectUrl = URL.createObjectURL(blob); setUrl(objectUrl); }
+      } catch { if (!abort.signal.aborted) setError(true); }
+    };
+    void load();
+    return () => { abort.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [occurrenceId, assetRef]);
+  if (!url) return <div style={note}>{error ? "Không tải được video." : "Đang tải video…"}</div>;
+  return <video src={url} controls={interactive} playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000", pointerEvents: interactive ? "auto" : "none" }} />;
 }
 
 /** Questions and new words: shrunk to fit, then scrolled inside their own box. */

@@ -42,7 +42,7 @@ export interface CanvasImage extends CanvasBase {
   type: "IMAGE"; asset_ref?: string; photo_id?: string; alt_text: string;
   crop?: CanvasCrop; flip_x?: boolean; flip_y?: boolean; radius?: number; stroke?: string; stroke_width?: number;
 }
-export interface CanvasVideo extends CanvasBase { type: "VIDEO"; url: string }
+export interface CanvasVideo extends CanvasBase { type: "VIDEO"; url?: string; asset_ref?: string }
 export interface CanvasWidget extends CanvasBase { type: "WIDGET"; block: CanvasWidgetBlock }
 export type CanvasElement = CanvasText | CanvasShape | CanvasImage | CanvasVideo | CanvasWidget;
 export interface CanvasBlock { type: "CANVAS"; background: string; elements: CanvasElement[] }
@@ -102,7 +102,7 @@ export function isCanvasElement(value: unknown): value is CanvasElement {
       return (typeof value.asset_ref === "string") !== (typeof value.photo_id === "string")
         && (value.alt_text === undefined || typeof value.alt_text === "string");
     case "VIDEO":
-      return typeof value.url === "string";
+      return (typeof value.url === "string") !== (typeof value.asset_ref === "string");
     default:
       return isWidgetBlock(value.block);
   }

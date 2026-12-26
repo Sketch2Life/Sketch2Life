@@ -317,6 +317,26 @@ def get_presentation_image(
     return Response(content=result.body, media_type=result.media_type, headers=headers)
 
 
+@router.get(
+    "/{occurrence_id}/presentation/videos/{asset_ref}",
+    summary="Serve a verified original presentation video",
+    responses={200: {"content": {"video/mp4": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def get_presentation_video(
+    occurrence_id: OccurrenceId,
+    asset_ref: AssetRef,
+    principal: VerifiedPrincipal = Depends(get_verified_adult),
+    service: LessonPresentationService = Depends(get_presentation_service),
+) -> Response:
+    result = _call(lambda: service.get_image(
+        principal=principal, occurrence_id=occurrence_id, asset_ref=asset_ref, is_video=True,
+    ))
+    return Response(content=result.body, media_type=result.media_type, headers={
+        **_IMAGE_HEADERS, "ETag": f'"{result.sha256}"',
+        "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline",
+    })
+
+
 @router.post(
     "/{occurrence_id}/presentation/svg-drafts",
     response_model=PresentationSvgDraftV1,

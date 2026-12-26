@@ -41,7 +41,7 @@ export function SelectionBar({ element, onPatch, onReorder, onAlign, locked = fa
       {element.type === "TEXT" && <TextBar elements={[element]} apply={(change, mergeKey) => patch(change(element) as Partial<CanvasElement>, mergeKey)} usedFonts={usedFonts} onFontPreview={onFontPreview} onNotice={onNotice} extra={extra} />}
       {element.type === "SHAPE" && <ShapeBar element={element} patch={patch} extra={extra} />}
       {element.type === "IMAGE" && <ImageBar element={element} patch={patch} crop={crop} occurrenceId={occurrenceId} onReplaceImage={onReplaceImage} onCircle={onCircle} extra={extra} />}
-      {(element.type === "WIDGET" || element.type === "VIDEO") && <><WidgetBar />{pageAlign && !externalPosition && <><Sep /><PositionPop onAlign={pageAlign} /></>}</>}
+      {(element.type === "WIDGET" || element.type === "VIDEO") && <><WidgetBar element={element} patch={patch} locked={locked} />{pageAlign && !externalPosition && <><Sep /><PositionPop onAlign={pageAlign} /></>}</>}
     </div>
   );
 }

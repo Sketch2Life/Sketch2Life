@@ -33,3 +33,6 @@ Plan: `../plan/PLAN_REV3_TOOLBAR_GUIDE.md`, `REV3_IMPLEMENTER_BRIEF.md`, `REV3_T
 
 ### Revision 3 result (2026-12-22)
 T1–T7 implemented and reviewed (`../evidence/ui-rev3/REVIEW_T7.md`): 29/29 UI cases pass, 2088 web tests pass, BUG-17 postponed. Uncommitted; waiting for the owner's decision on commit.
+
+## Revision 4 — APPROVED (2026-12-26)
+Owner explicitly requested implementation in chat: fix local image/video import, custom activity editing and slide video display. Scope and acceptance criteria: ../plan/PLAN_REV4_MEDIA_ACTIVITY_FIX.md. Local implementation/testing only; canonical SRS remains unsigned.

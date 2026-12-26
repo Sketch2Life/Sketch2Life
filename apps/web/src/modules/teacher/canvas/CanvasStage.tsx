@@ -124,7 +124,7 @@ function VideoNode({ el }: { el: CanvasVideo }) {
     <>
       <Rect width={el.w} height={el.h} fill="#111827" cornerRadius={8} />
       <RegularPolygon x={el.w / 2} y={el.h / 2} sides={3} radius={size} rotation={90} fill="#FFFFFF" />
-      <Text text={videoProvider(el.url)} x={0} y={el.h - 36} width={el.w} align="center" fontSize={20} fontFamily={FONT_STACK.SANS} fill="#D1D5DB" />
+      <Text text={el.asset_ref ? "Video tải lên" : videoProvider(el.url ?? "")} x={0} y={el.h - 36} width={el.w} align="center" fontSize={20} fontFamily={FONT_STACK.SANS} fill="#D1D5DB" />
     </>
   );
 }

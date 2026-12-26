@@ -27,7 +27,7 @@ import { canvasCommands } from "./canvasCommands";
 import { ELEMENT_CLIPBOARD_TYPE, hasClipboard, lockedIds, setLocked, elementStyleOf } from "./canvasEditorMemory";
 import { Icon } from "./canvasIcons";
 import { addElement, canPasteInto, clampBox, newShape, newText, overlayNotice, pruneSelection, selectionBounds, updateElement, type ArrangeMove } from "./canvasModel";
-import { CANVAS_FULL_NOTICE, TEXT_LIMIT_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasFontFamily, type CanvasImage, type CanvasText, coloursOf, normalizeCanvas } from "./canvasTypes";
+import { CANVAS_FULL_NOTICE, TEXT_LIMIT_NOTICE, MAX_ELEMENTS, STAGE_H, STAGE_W, canvasOf, isCanvasBlock, type CanvasBlock, type CanvasElement, type CanvasFontFamily, type CanvasImage, type CanvasVideo, type CanvasText, coloursOf, normalizeCanvas } from "./canvasTypes";
 import { BackgroundBar, MiniBar, MultiSelectionBar, SelectionBar } from "./SelectionBar";
 import { barDensity } from "./useBarDensity";
 import { TextOverlay } from "./TextOverlay";
@@ -113,7 +113,7 @@ export function CanvasSlideView({ slide, occurrenceId, referencePhotoId }: { sli
   const size = useBoxSize(ref);
   const fit = size.h > 0 ? Math.min(size.w, (size.h * STAGE_W) / STAGE_H) : size.w;
   const width = Math.max(160, Math.floor(fit || 640));
-  const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive referencePhotoId={referencePhotoId} />;
+  const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive occurrenceId={occurrenceId} referencePhotoId={referencePhotoId} />;
   return (
     <div ref={ref} className="ed-canvas-view" role="group" aria-label="Slide tự do">
       <CanvasStage canvas={canvasOf(slide) ?? EMPTY} occurrenceId={occurrenceId} width={width} renderWidget={renderWidget} />
@@ -154,7 +154,7 @@ export interface CanvasSlideEditorProps {
   onIntakeChange?: (intake: ImageIntake | undefined) => void;
   /** Page-owned image import, so a batch can finish on its original slide after the editor switches slides. */
   beginImageImport?: () => (() => void) | null;
-  onImportImages?: (images: CanvasImage[]) => number;
+  onImportImages?: (images: (CanvasImage | CanvasVideo)[]) => number;
   /**
    * "inline" (default): a card in the page, the slide fitted to the width. "fill": the editor fills its box (the
    * full-screen editor) and "fit" uses the width and the height of the workspace.
@@ -860,7 +860,7 @@ export function CanvasSlideEditor({ slide, occurrenceId, referencePhotoId, disab
     }
   }
 
-  const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive={false} referencePhotoId={referencePhotoId} />;
+  const renderWidget: CanvasStageProps["renderWidget"] = (el, box) => <WidgetBody el={el} box={box} interactive={false} occurrenceId={occurrenceId} referencePhotoId={referencePhotoId} />;
   const message = notice ?? (full ? CANVAS_FULL_NOTICE : "");
 
   return (

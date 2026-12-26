@@ -14,6 +14,7 @@ export function UploadsTab({ occurrenceId, onAdd, query = "", intake }: {
   occurrenceId: string; query?: string; onAdd(item: LibraryItem): void; intake?: ImageIntake;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const take = (list: FileList | File[] | null) => {
     const files = Array.from(list ?? []);
@@ -21,21 +22,24 @@ export function UploadsTab({ occurrenceId, onAdd, query = "", intake }: {
     intake.ingest(files, null, "picker", altOf(files[0]));
   };
   return <>
-    <section className="ed-uploads" aria-label="Ảnh từ máy tính">
+    <section className="ed-uploads" aria-label="Ảnh và video từ máy tính">
       {intake ? <div className="ed-upload-drop" data-over={over || undefined}
         onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) { event.preventDefault(); setOver(true); } }}
         onDragLeave={() => setOver(false)}
         onDrop={(event) => { event.preventDefault(); event.stopPropagation(); setOver(false); take(event.dataTransfer.files); }}>
         <button type="button" className="ed-upload-drop__btn" onClick={() => input.current?.click()}>Tải ảnh lên</button>
-        <span>hoặc kéo ảnh vào đây hoặc thẳng vào slide. JPG, PNG, WebP, tối đa 20 MB.</span>
+        <button type="button" className="ed-upload-drop__btn" onClick={() => videoInput.current?.click()}>Tải video lên</button>
+        <span>Kéo ảnh hoặc video vào đây hoặc thẳng vào slide. JPG, PNG, WebP, MP4, tối đa 20 MB.</span>
         <input ref={input} type="file" multiple accept={ACCEPT} hidden aria-label="Chọn ảnh từ máy tính"
+          onChange={(event) => { take(event.target.files); event.target.value = ""; }} />
+        <input ref={videoInput} type="file" multiple accept="video/mp4,.mp4" hidden aria-label="Chọn video từ máy tính"
           onChange={(event) => { take(event.target.files); event.target.value = ""; }} />
       </div> : <ImagePicker occurrenceId={occurrenceId} inline query={query} onItem={onAdd} onPick={(element) => {
         if (element.type !== "IMAGE") return false;
         onAdd(elementItem(element.id, "IMAGE", element.alt_text, () => element));
         return true;
       }} />}
-      {!intake?.items.length && <EmptyState icon="image" title="Chưa có ảnh nào." body="Kéo ảnh vào slide hoặc bấm Tải ảnh lên." />}
+      {!intake?.items.length && <EmptyState icon="image" title="Chưa có ảnh hoặc video." body="Kéo tệp vào slide hoặc bấm Tải ảnh / video lên." />}
       {intake && <UploadProgress items={intake.items} onRetry={intake.retry} onDismiss={intake.dismiss} />}
     </section>
     <VideoAdder disabled={false} onAdd={onAdd} />

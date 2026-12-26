@@ -11838,7 +11838,7 @@ _UPLOAD_VERIFICATION: Final = "SRS l.1654-1658; FR-C-12; goal v3 T-2a"
 MOUNTED_OPERATIONS[("post", "/v1/upload-sessions")] = {
     "purpose": "Create an upload session for a Parent run artwork or a Teacher occurrence document.",
     "request_inputs": "header `Idempotency-Key*`: string; application/json (required): "
-    "CreateGenericUploadRequestV1 {purpose*:RUN_ARTWORK|RUN_AUDIO|OCCURRENCE_DOCUMENT|PRESENTATION_IMAGE, "
+    "CreateGenericUploadRequestV1 {purpose*:RUN_ARTWORK|RUN_AUDIO|OCCURRENCE_DOCUMENT|PRESENTATION_IMAGE|PRESENTATION_VIDEO, "
     "target_ref*:string, media_type*:string, expected_size_bytes*:integer, "
     "expected_sha256*:string, file_name:string}",
     "handler": "upload_sessions.py::create_upload_session",
@@ -12676,6 +12676,33 @@ MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/
             "status": "200",
             "description": "Original image bytes with nosniff and an SHA-256 ETag",
             "media_type": "image/*",
+            "schema_name": "binary",
+        },
+        *(
+            ResponseMetadata(
+                status=code,
+                description=_OCCURRENCE_ERROR_DESCRIPTIONS[code],
+                media_type="application/json",
+                schema_name="Be1Error",
+            )
+            for code in ("401", "403", "404", "422", "503")
+        ),
+    ),
+    "surface": _OCCURRENCE_SURFACE,
+    "tag": _OCCURRENCE_TAG,
+    "authentication": _OCCURRENCE_AUTHENTICATION,
+    "verification": _PRESENTATION_VERIFICATION,
+}
+MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/videos/{asset_ref}")] = {
+    "purpose": "Serve the verified original video bytes only when a revision of this presentation "
+    "references the upload handle. The response uses the stored video media type and no-store caching.",
+    "request_inputs": "path `occurrence_id*`: string; path `asset_ref*`: string",
+    "handler": "lesson_presentations.py::get_presentation_video",
+    "responses": (
+        {
+            "status": "200",
+            "description": "Original video bytes with nosniff and an SHA-256 ETag",
+            "media_type": "video/mp4",
             "schema_name": "binary",
         },
         *(

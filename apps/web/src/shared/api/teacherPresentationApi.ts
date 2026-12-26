@@ -201,9 +201,9 @@ async function uploadRequest<T>(path: string, init: RequestInit = {}): Promise<T
   return data(result) as T;
 }
 
-async function loadUpload(uploadId: string, occurrenceId: string) {
+async function loadUpload(uploadId: string, occurrenceId: string, purpose = "PRESENTATION_IMAGE") {
   const value = await uploadRequest<unknown>(uploadPath(uploadId));
-  if (!uploadSession(value) || value.purpose !== "PRESENTATION_IMAGE" || value.target_ref !== occurrenceId) throw new BackendApiError("Dịch vụ trả về dữ liệu tải ảnh không hợp lệ.", "INVALID_RESPONSE", 502);
+  if (!uploadSession(value) || value.purpose !== purpose || value.target_ref !== occurrenceId) throw new BackendApiError("Dịch vụ trả về dữ liệu tải ảnh không hợp lệ.", "INVALID_RESPONSE", 502);
   return value;
 }
 
@@ -249,19 +249,19 @@ async function writeWithRetryAfter(path: string, key: string, body: unknown): Pr
  * Uploads one picture through the generic upload sessions (purpose PRESENTATION_IMAGE). The target
  * is a lesson occurrence id, or `lesson:<lesson_id>` for the picture of a lesson.
  */
-export async function uploadPresentationImage(file: File, targetRef: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void): Promise<string> {
-  const mediaType = imageType(file);
+async function uploadPresentationMedia(file: File, targetRef: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void, purpose = "PRESENTATION_IMAGE"): Promise<string> {
+  const mediaType = purpose === "PRESENTATION_VIDEO" ? (/\.mp4$/i.test(file.name) ? "video/mp4" : null) : imageType(file);
   if (!mediaType || (file.type && file.type.toLowerCase() !== mediaType) || file.size < 1 || file.size > MAX_IMAGE_BYTES) {
     throw new BackendApiError("Chọn ảnh JPEG, PNG hoặc WebP có kích thước tối đa 20 MiB.", "INVALID_REQUEST", 400);
   }
   const bytes = await file.arrayBuffer();
   const fullHash = await sha256Hex(bytes);
   const created = await write<unknown>("/v1/upload-sessions", "POST", keys.create, {
-    purpose: "PRESENTATION_IMAGE", target_ref: targetRef, media_type: mediaType,
+    purpose, target_ref: targetRef, media_type: mediaType,
     expected_size_bytes: file.size, expected_sha256: fullHash,
   });
-  if (!uploadSession(created) || created.purpose !== "PRESENTATION_IMAGE" || created.target_ref !== targetRef || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
-  const session = await loadUpload(created.upload_id, targetRef);
+  if (!uploadSession(created) || created.purpose !== purpose || created.target_ref !== targetRef || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
+  const session = await loadUpload(created.upload_id, targetRef, purpose);
   if (session.state === "COMPLETED" && session.asset_ref) return session.asset_ref;
   if (session.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh không còn mở. Hãy chọn ảnh khác.", "UPLOAD_SESSION_NOT_OPEN", 409);
   const accepted = new Set(session.accepted_parts.map((part) => part.part_no));
@@ -278,9 +278,14 @@ export async function uploadPresentationImage(file: File, targetRef: string, key
     onProgress?.(Math.min(offset + chunk.byteLength, file.size), file.size);
   }
   const complete = await write<unknown>(`${uploadPath(session.upload_id)}/complete`, "POST", keys.complete, { expected_size_bytes: file.size, expected_sha256: fullHash });
-  if (!uploadSession(complete) || complete.purpose !== "PRESENTATION_IMAGE" || complete.target_ref !== targetRef || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
+  if (!uploadSession(complete) || complete.purpose !== purpose || complete.target_ref !== targetRef || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
   return complete.asset_ref;
 }
+
+export const uploadPresentationImage = (file: File, targetRef: string, keys?: PresentationUploadKeys, onProgress?: (done: number, total: number) => void) =>
+  uploadPresentationMedia(file, targetRef, keys, onProgress);
+export const uploadPresentationVideo = (file: File, targetRef: string, keys?: PresentationUploadKeys, onProgress?: (done: number, total: number) => void) =>
+  uploadPresentationMedia(file, targetRef, keys, onProgress, "PRESENTATION_VIDEO");
 
 export const teacherPresentationApi = {
   get: async (occurrenceId: string): Promise<LessonPresentation> =>
@@ -350,5 +355,14 @@ export const teacherPresentationApi = {
     return response.blob();
   },
 
+  async video(occurrenceId: string, assetRef: string, signal?: AbortSignal): Promise<Blob> {
+    const headers = await authorizedHeaders();
+    headers.set("Accept", "video/mp4");
+    const response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/videos/${enc(assetRef)}`, { headers, signal });
+    if (!response.ok) throw await errorForImage(response, createIdempotencyKey());
+    if (response.headers.get("Content-Type")?.split(";")[0] !== "video/mp4") throw new Error("INVALID_VIDEO");
+    return response.blob();
+  },
+  uploadVideo: uploadPresentationVideo,
   uploadImage: uploadPresentationImage,
 };

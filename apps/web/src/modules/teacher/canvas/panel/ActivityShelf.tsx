@@ -86,6 +86,13 @@ function ActivitySubjects({ card, activities, query, disabled, onAdd, onBack }: 
     <section aria-label={card.label}>
       <button ref={back} type="button" className="ed-library-back" onClick={onBack}><ArrowLeft size={16} aria-hidden="true" />Quay lại</button>
       <h3>{card.label}</h3>
+      {card.kind !== "CLIP" && <button type="button" disabled={disabled} onClick={() => {
+        const block: CanvasWidgetBlock = card.kind === "QUESTIONS"
+          ? { type: "QUESTIONS", items: [{ text: "Câu hỏi mới", answer: "" }] }
+          : { type: "VOCAB", items: [{ term: "Từ mới", plain: "" }] };
+        const item = elementItem(`custom:${card.kind}`, "WIDGET", `${card.label} tùy chỉnh`, () => newWidget(block));
+        onAdd({ ...item, build: sized(item.build, ACTIVITY_SIZE[card.kind]) });
+      }}>Tạo {card.label.toLowerCase()} tùy chỉnh</button>}
       <div className="ed-float-note"><p role="status">{activities.loading ? "Đang tải…" : ""}</p></div>
       {!shown.length && <p role="status">Không tìm thấy “{query}”.</p>}
       <ul className="ed-subject-grid">
