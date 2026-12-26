@@ -54,6 +54,7 @@
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
 | 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
 | 2.7-final / Rev83 | 2026-12-20 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-20 (section 31.25) on the story-video subject and sheets: the subject is a Gemini-redrawn 2D sheet of the child's drawing, built from one numbered character board per subject; scenery and props come from a picture library by tag. It replaces the "child's own pixels" and "painted scenery" wording of section 31.22. No other requirement changes. | Owner decision, 2026-12-20; the owner's sign-off of this revision is still due |
+| 2.7-final / Rev84 | 2026-12-26 | FEAT-063 team (consolidated) | Section 31.26 adds to the SRS the features the team built between 2026-12-05 and 2026-12-22 (FEAT-109, 110, 112, 113, 115, 116, 117, 118, 119, 120): voiced drawing guides, lesson slides, parent groups per child, exact-age sharing, one web sign-in per account, Manager and Platform Admin additions. Written from the feature records and the source code; earlier sections are not edited; differences are listed for the product owner to decide. | Pending product-owner review and sign-off |
 
 | Sign-off role | Signatory | Status |
 |---|---|---|
@@ -113,6 +114,7 @@
    - [Rev80 — unsuitable video, VNPAY only, story fix and rewrite safety](#srs-31-23)
    - [Rev82 — as-built code structure](#srs-31-24)
    - [Rev83 — 2D character sheets for the story video](#srs-31-25)
+   - [31.26 Features the team added from 2026-12-05 to 2026-12-22 (Rev84, 2026-12-26)](#srs-31-26)
 32. [Current implementation status (as-built snapshot)](#srs-32)
    - [Code review and target reconciliation](#srs-32-5)
    - [Source review on the current origin/dev](#srs-32-6)
@@ -3257,6 +3259,40 @@ Rev83. **Precedence.** Where section 31.22 says the video moves "the child's dra
 - **Consistency.** Narration and captions stay in step with the picture. The skeleton file (`rig.json`) is the only source of joint positions. A train runs only on rails.
 - **Data.** The image model receives the child's drawing cut to the subject for the sheets, which is a change from section 31.22 for sheet generation only. The privacy rules (BR-21 intent: no name, profile or voice; no raw media outside the video path) and the safety gate are unchanged and still apply to the finished video. The owner must confirm this data point when signing Rev83.
 - **Open.** Cost of a board per run, a library gap list (for example `prop.flower`, a far bank for the lake), and the safety review of the sheets before use. State at 2026-12-20 (final pass of Rev83): all 15 topic videos were built offline and accepted after a 30-frame review each; the as-built state and the known faults per topic are kept in the evidence (`tmp/approved-videos/INDEX.md`), not here. Known limits: (1) the five person careers mostly glide with little leg motion; (2) dog and cat ears and mouth do not move, and the ball is not carried; (3) a chicken does not walk out of the coop and its beak does not open; (4) the bicycle has no rider; (5) the aeroplane render is cleaner than the crayon style of the other videos; (6) the firefighter's hose lies beside him and the fire is not put out on screen; (7) licence review of the vendored third-party files before any release. These are tuning items, not changes of requirement.
+
+<a id="srs-31-26"></a>
+
+### 31.26 Features the team added from 2026-12-05 to 2026-12-22 (Rev84, 2026-12-26)
+
+Rev84. This section is written from the feature records in `features/` and the source code as of 2026-12-22. Deployment state was not verified when it was written. It adds to earlier sections and edits none of them; differences are in the table "Points awaiting the product owner".
+
+| ID | Requirement | Source |
+|---|---|---|
+| FR-PL-26 | Step-by-step drawing guides in which each step teaches what the part is, what it does and how it relates to daily life, read aloud in Vietnamese. The Parent chooses among three topics (animals, vehicles, professions) and the subjects that have a voiced lesson; a step may carry a photo, a short credited clip and a ring around the part. | FEAT-113 |
+| FR-PL-27 | Teachers and Admins write, edit and save drawing guides. A new subject is cut from an uploaded picture. A School Manager or Admin reviews it; a guide written by a system Admin needs a second Admin. Only a guide approved for sharing appears in the Parent guide library. | FEAT-113 |
+| FR-PL-28 | Parent mobile groups lessons and names by parent group, has one capture button, separates lesson and group invitations, and shows the lessons shared with a joined group. | FEAT-109, FEAT-115 |
+| FR-PL-29 | Each parent-group membership is linked to 0-20 ACTIVE child profiles of that Parent. A group linked to no child shows for every child and is marked. Only the owning Parent changes the link. | FEAT-117 |
+| FR-PL-30 | The Parent views a lesson as slides (view only, no Teacher notes), with step-by-step strokes. Following a lesson does not ask for the topic again. Parent slides are built from the lesson and the drawing guide; a Teacher's saved slides are not shown to Parents. | FEAT-117, FEAT-118 (teacher block slides) |
+| FR-PL-31 | Teachers build slides from blocks (title, text, picture, clip, drawing steps, questions, vocabulary, safety, notes) and can generate a deck from a drawing guide; editing is on the slide, with undo/redo and a local browser draft. Earlier slides are read and kept unchanged. | FEAT-118, FEAT-119 |
+| FR-PL-32 | Free-form slides on a 16:9 stage (1280x720): text, shapes, pictures, video, learning widgets; drag, resize, rotate, multi-select, copy/paste, lock, align; ready-written lessons and full screen. Limits: 60 elements per slide, 100 slides, 50 operations and 1 MiB per save; JPEG/PNG/WebP up to 20 MiB, 5 pictures per drop; YouTube or Vimeo video only. This is one Teacher's authoring tool, not a collaborative child canvas (section 2). | FEAT-120 |
+| FR-PL-33 | When sharing a profile the Parent may also tick "exact age (months)", off by default. When ticked, the class profile age follows the age the Parent entered (on Teacher accept and on each later change), as an audited revision. When not ticked, months are never exposed. The age band is derived from the Parent's age. Date of birth is not shared. | FEAT-116 |
+| FR-PL-34 | Web (Teacher, School Manager, Platform Admin): one account has one live sign-in; a newer sign-in ends the older one and the older page shows a blocking notice. A failure of the session store does not block sign-in. Not applied to Parent mobile. | FEAT-112 |
+| FR-PL-35 | A School Manager reads a lesson under review in full with its drawing and slides, and reads the approved SVG catalog; the reason for returning a lesson is shown to its author; a Teacher is notified when a Public lesson is approved or returned. A Platform Admin approves all waiting SVGs in batches of 25. The child "support needs" field is no longer shown on Teacher web or Parent mobile. | FEAT-116 (revisions 2, 4, 5) |
+| FR-PL-36 | The Parent drawing guide takes its drawings from the approved SVG catalog in object storage. | FEAT-110 |
+
+**As-built note (no new requirement).** From 2026-12-03 to 2026-12-18 the team also changed billing (invoice cancellation, releasing expired checkouts, automatic reconciliation), school administration and Manager pages, queued account email through Resend, and web/mobile presentation.
+
+**Not made a requirement.** The preschool learning path (FEAT-118 preschool learning path): its SRS amendment is not approved. The slide editor redesign (FEAT-121): only phase P1 is approved and the product owner has not accepted the screens.
+
+**Points awaiting the product owner.**
+
+| # | Point | Detail |
+|---|---|---|
+| 1 | Number of guide steps | FR-AI-15 says 4-8 steps; FEAT-113 guides allow a drawing layer of 8-14 steps. |
+| 2 | Guide voice | VieNeu Cloud is used for part of the narration; the SRS describes TTS on Modal only. A third party processing the text needs to be recorded. |
+| 3 | Guide pictures and clips | Wikimedia Commons and owner-made pictures; no content and licence acceptance is recorded. |
+| 4 | Exact age | FR-PL-33 reverses the earlier rule (months not shared) under the 2026-12-08 decision; a privacy review is needed. |
+
 
 ## 32. Current Implementation Status (as-built snapshot — 2026-11-06)
 

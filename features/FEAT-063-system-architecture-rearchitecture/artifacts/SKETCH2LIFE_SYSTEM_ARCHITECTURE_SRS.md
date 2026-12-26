@@ -52,6 +52,7 @@
 | 2.7-final / Rev81 | 2026-12-06 | FEAT-063 team (consolidated) | Product owner (Person 2) approved this SRS as final on 2026-12-06 (decision D-226). Content since Rev80 is the web-versus-SRS alignment of D-221 to D-225: Manager, Platform Admin and Teacher scope notes in the section 31.3 matrix, UC-06 alternative flow, billing sandbox as a test-only tool, Teacher consent and class move, occurrence and import-limit wording. No requirement was changed by the sign-off itself. | Signed off by product owner, 2026-12-06 |
 | 2.7-final / Rev82 | 2026-12-08 | FEAT-063 team (consolidated) | Section 31.24 records the as-built code structure of the repository. It replaces the proposed tree of section 9.2 and the app paths `apps/mobile` and `apps/teacher-ui` in sections 9.2 and 9.3, which do not exist in the code. Documentation only; no requirement, business rule or acceptance case changes. | Owner decision, 2026-12-08 |
 | 2.7-final / Rev83 | 2026-12-20 | FEAT-063 team (consolidated) | Owner decisions of 2026-12-20 (section 31.25) on the story-video subject and sheets: the subject is a Gemini-redrawn 2D sheet of the child's drawing, built from one numbered character board per subject; scenery and props come from a picture library by tag. It replaces the "child's own pixels" and "painted scenery" wording of section 31.22. No other requirement changes. | Owner decision, 2026-12-20; the owner's sign-off of this revision is still due |
+| 2.7-final / Rev84 | 2026-12-26 | FEAT-063 team (consolidated) | Mục 31.26 ghi vào SRS các chức năng do nhóm làm từ 2026-12-05 đến 2026-12-22 (FEAT-109, 110, 112, 113, 115, 116, 117, 118, 119, 120): hướng dẫn vẽ có giọng đọc, slide giáo án, nhóm phụ huynh theo bé, chia sẻ tuổi chính xác, một phiên đăng nhập trên web, bổ sung cho Manager và Platform Admin. Ghi theo hồ sơ tính năng và mã nguồn; không sửa mục cũ; các điểm lệch được liệt kê để chủ sản phẩm quyết định. | Chờ chủ sản phẩm rà soát và ký |
 
 | Vai trò sign-off | Người ký | Trạng thái |
 |---|---|---|
@@ -110,6 +111,8 @@
    - [Rev79 — no LTX; composited story video](#srs-31-22)
    - [Rev80 — unsuitable video, VNPAY only, story fix and rewrite safety](#srs-31-23)
    - [Rev82 — as-built code structure](#srs-31-24)
+   - [Rev83 — bảng nhân vật 2D cho video truyện](#srs-31-25)
+   - [Rev84 — chức năng nhóm bổ sung 2026-12-05 đến 2026-12-22](#srs-31-26)
 32. [Trạng thái triển khai hiện tại (as-built snapshot)](#srs-32)
    - [Rà soát code và đối chiếu target](#srs-32-5)
    - [Source review trên origin/dev hiện hành](#srs-32-6)
@@ -3254,6 +3257,40 @@ Rev83. **Precedence.** Where section 31.22 says the video moves "the child's dra
 - **Consistency.** Narration and captions stay in step with the picture. The skeleton file (`rig.json`) is the only source of joint positions. A train runs only on rails.
 - **Data.** The image model receives the child's drawing cut to the subject for the sheets, which is a change from section 31.22 for sheet generation only. The privacy rules (BR-21 intent: no name, profile or voice; no raw media outside the video path) and the safety gate are unchanged and still apply to the finished video. The owner must confirm this data point when signing Rev83.
 - **Open.** Cost of a board per run, a library gap list (for example `prop.flower`, a far bank for the lake), and the safety review of the sheets before use. State at 2026-12-20 (final pass of Rev83): all 15 topic videos were built offline and accepted after a 30-frame review each; the as-built state and the known faults per topic are kept in the evidence (`tmp/approved-videos/INDEX.md`), not here. Known limits: (1) the five person careers mostly glide with little leg motion; (2) dog and cat ears and mouth do not move, and the ball is not carried; (3) a chicken does not walk out of the coop and its beak does not open; (4) the bicycle has no rider; (5) the aeroplane render is cleaner than the crayon style of the other videos; (6) the firefighter's hose lies beside him and the fire is not put out on screen; (7) licence review of the vendored third-party files before any release. These are tuning items, not changes of requirement.
+
+<a id="srs-31-26"></a>
+
+### 31.26 Chức năng nhóm bổ sung từ 2026-12-05 đến 2026-12-22 (Rev84, 2026-12-26)
+
+Rev84. Mục này ghi theo hồ sơ tính năng trong `features/` và mã nguồn đến ngày 2026-12-22. Trạng thái triển khai (deploy) chưa được kiểm chứng khi viết. Mục này bổ sung, không sửa nội dung cũ; chỗ lệch với mục cũ nằm ở bảng "Điểm chờ chủ sản phẩm quyết định".
+
+| ID | Yêu cầu | Nguồn |
+|---|---|---|
+| FR-PL-26 | Hướng dẫn vẽ theo từng bước, mỗi bước dạy bộ phận là gì, làm gì và liên hệ đời sống, có giọng đọc tiếng Việt. Parent chọn trong ba chủ đề (con vật, phương tiện, nghề nghiệp) và các đối tượng đã có bài có giọng đọc; bước có thể kèm ảnh, clip ngắn có ghi nguồn và vòng khoanh bộ phận. | FEAT-113 |
+| FR-PL-27 | Teacher và Admin soạn, sửa, lưu hướng dẫn vẽ. Đối tượng mới được cắt từ ảnh tải lên. School Manager hoặc Admin duyệt; bài do Admin hệ thống soạn cần một Admin thứ hai duyệt. Chỉ bài được duyệt chia sẻ mới xuất hiện trong thư viện hướng dẫn của Parent. | FEAT-113 |
+| FR-PL-28 | Parent mobile gộp bài học và tên theo nhóm phụ huynh, có một nút chụp tranh, tách lời mời thành mục bài học và mục nhóm; xem được bài học chia sẻ cho nhóm đã tham gia. | FEAT-109, FEAT-115 |
+| FR-PL-29 | Mỗi thành viên nhóm phụ huynh gắn với 0–20 hồ sơ trẻ ACTIVE của chính Parent đó. Nhóm chưa gắn bé nào hiện cho mọi bé và được ghi rõ. Chỉ Parent sở hữu đổi được liên kết. | FEAT-117 |
+| FR-PL-30 | Parent xem bài học dạng slide (chỉ xem, không có ghi chú của Teacher), gồm nét vẽ từng bước. Đi theo một bài giảng thì không phải chọn lại chủ đề. Slide của Parent dựng từ bài học và hướng dẫn vẽ; slide Teacher đã lưu không hiển thị cho Parent. | FEAT-117, FEAT-118 (teacher block slides) |
+| FR-PL-31 | Teacher soạn slide theo khối (tiêu đề, chữ, ảnh, clip, bước vẽ, câu hỏi, từ vựng, an toàn, ghi chú) và dựng sẵn bộ slide từ hướng dẫn vẽ; sửa ngay trên slide, có hoàn tác/làm lại và tự lưu nháp cục bộ trên trình duyệt. Slide cũ đọc và giữ nguyên nội dung. | FEAT-118, FEAT-119 |
+| FR-PL-32 | Slide tự do trên khung 16:9 (1280×720): chữ, hình, ảnh, video, khối học tập; kéo, đổi cỡ, xoay, chọn nhiều, sao chép/dán, khóa, căn hàng; có bài mẫu viết sẵn và toàn màn hình. Giới hạn: tối đa 60 phần tử mỗi slide, 100 slide, 50 thao tác và 1 MiB mỗi lần lưu; ảnh JPEG/PNG/WebP tối đa 20 MiB, 5 ảnh mỗi lần thả; video chỉ YouTube hoặc Vimeo. Đây là công cụ soạn bài của một Teacher, không phải canvas cộng tác của trẻ (mục 2). | FEAT-120 |
+| FR-PL-33 | Khi Parent chia sẻ hồ sơ, có thể chọn thêm trường "Tuổi chính xác (tháng)", mặc định tắt. Khi được chọn, tuổi hồ sơ lớp đi theo tuổi Parent nhập (khi Teacher chấp nhận và khi Parent đổi tuổi), lưu thành revision có audit. Không chọn thì không lộ số tháng. Nhóm tuổi được suy từ tuổi Parent nhập. Không chia sẻ ngày sinh. | FEAT-116 |
+| FR-PL-34 | Web (Teacher, School Manager, Platform Admin): một tài khoản chỉ có một phiên đăng nhập đang hoạt động; đăng nhập mới kết thúc phiên cũ và trang cũ hiện thông báo chặn. Kho phiên lỗi thì không chặn đăng nhập. Không áp dụng cho Parent mobile. | FEAT-112 |
+| FR-PL-35 | School Manager xem đầy đủ bài chờ duyệt kèm hình và slide (chỉ đọc), xem danh mục SVG đã duyệt; lý do trả bài hiện cho tác giả; Teacher nhận thông báo khi bài Public được duyệt hoặc bị trả. Platform Admin duyệt toàn bộ SVG đang chờ theo lô 25. Trường "nhu cầu hỗ trợ" của trẻ không còn hiển thị trên Teacher web và Parent mobile. | FEAT-116 (các lần sửa 2, 4, 5) |
+| FR-PL-36 | Hướng dẫn vẽ của Parent lấy hình từ danh mục SVG đã duyệt trong object storage. | FEAT-110 |
+
+**Ghi chú as-built (không thêm yêu cầu).** Từ 2026-12-03 đến 2026-12-18 nhóm còn chỉnh billing (hủy hóa đơn, mở khóa checkout hết hạn, tự đối soát), quản trị trường và Manager, gửi email tài khoản qua Resend theo hàng đợi, và giao diện web/mobile.
+
+**Chưa đưa vào yêu cầu.** Lộ trình học mầm non (FEAT-118 preschool learning path): bản sửa SRS của tính năng này chưa được duyệt. Bố cục lại trình soạn slide (FEAT-121): mới duyệt giai đoạn P1, chủ sản phẩm chưa nghiệm thu giao diện.
+
+**Điểm chờ chủ sản phẩm quyết định.**
+
+| # | Điểm | Chi tiết |
+|---|---|---|
+| 1 | Số bước hướng dẫn vẽ | FR-AI-15 ghi 4–8 bước; hướng dẫn FEAT-113 cho phép lớp vẽ 8–14 bước. |
+| 2 | Giọng đọc hướng dẫn | Đã dùng dịch vụ VieNeu Cloud cho một phần giọng đọc; SRS chỉ mô tả TTS chạy trên Modal. Cần ghi nhận bên thứ ba xử lý văn bản. |
+| 3 | Ảnh và clip trong hướng dẫn | Nguồn Wikimedia Commons và ảnh tự làm; chưa có biên bản nghiệm thu nội dung và giấy phép. |
+| 4 | Tuổi chính xác | FR-PL-33 đảo quyết định trước (không chia sẻ số tháng) theo quyết định 2026-12-08; cần rà soát quyền riêng tư. |
+
 
 ## 32. Trạng thái triển khai hiện tại (as-built snapshot — 2026-11-06)
 
