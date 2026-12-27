@@ -9,6 +9,7 @@ import {
 } from "../../../../shared/api/backendApi";
 import { teacherLessonIllustrationApi } from "../../../../shared/api/teacherLessonIllustrationApi";
 import { aiWorkflowService } from "../../../teacher/services/aiWorkflowService";
+import { guideApi } from "../../../../shared/guides/guideApi";
 
 const mocks = vi.hoisted(() => ({
   listSvgCatalogAssets: vi.fn(),
@@ -163,7 +164,7 @@ describe("School Manager public review queue", () => {
   });
 
   it("uses plain Vietnamese for approval and change-request toasts", async () => {
-    vi.spyOn(backendApi, "accessGrants").mockResolvedValue(grantPage([grant("1")], null));
+    const list = vi.spyOn(backendApi, "accessGrants").mockResolvedValue(grantPage([grant("1")], null));
     const decide = vi.spyOn(backendApi, "decideAccessGrant").mockResolvedValue({});
     const showToast = vi.fn();
     render(<M01PublicationReviewPage showToast={showToast} />);
@@ -175,10 +176,15 @@ describe("School Manager public review queue", () => {
     await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
     expect(showToast).toHaveBeenCalledWith("Đã ghi nhận quyết định duyệt học liệu công khai.", "ok");
 
+    // The decision reloads the queue, which rebuilds the form: wait for that before typing into it.
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("checkbox").hasAttribute("disabled")).toBe(false));
     const reason = await screen.findByLabelText(/Lý do yêu cầu chỉnh sửa/);
     await waitFor(() => expect(reason.hasAttribute("disabled")).toBe(false));
     fireEvent.change(reason, { target: { value: "Cần bổ sung hướng dẫn." } });
-    fireEvent.click(screen.getByRole("button", { name: "Yêu cầu chỉnh sửa" }));
+    const sendBack = screen.getByRole("button", { name: "Yêu cầu chỉnh sửa" });
+    await waitFor(() => expect(sendBack.hasAttribute("disabled")).toBe(false));
+    fireEvent.click(sendBack);
     await waitFor(() => expect(decide).toHaveBeenCalledTimes(2));
     expect(showToast).toHaveBeenCalledWith("Đã gửi yêu cầu chỉnh sửa học liệu công khai.", "ok");
     expect(showToast.mock.calls.every(([text]) => !/\b(API|grant|PUBLIC)\b/.test(text))).toBe(true);
@@ -250,7 +256,7 @@ describe("School Manager public review queue", () => {
           target_age_band_ref: "age-36-71-months-v1",
           script_direction: "Chim mẹ tìm cành khô",
           drawing_steps_text: ["Vẽ thân tổ", "Vẽ ba quả trứng", "Vẽ cành cây", "Vẽ chim mẹ"].join("\n"),
-          illustration: { svg_catalog_entry_id: "svg-1", svg_hidden: false, image_asset_ref: "upl_picture-1" },
+          illustration: { svg_catalog_entry_id: "guide:cat", svg_hidden: false, image_asset_ref: "upl_picture-1" },
           activities: [{
             title: "Khám phá vật liệu",
             objective: "Gọi tên vật liệu",
@@ -266,6 +272,7 @@ describe("School Manager public review queue", () => {
     });
     const image = vi.spyOn(teacherLessonIllustrationApi, "image").mockResolvedValue(new Blob(["x"], { type: "image/png" }));
     const previewDrawing = vi.spyOn(aiWorkflowService, "previewDrawing").mockResolvedValue({ drawings: [nestStrokes, nestStrokes, nestStrokes, nestStrokes] });
+    const guidePicture = vi.spyOn(guideApi, "photoUrl").mockResolvedValue("blob:guide-cat");
     const createUrl = vi.fn(() => "blob:lesson-picture");
     Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
 
@@ -280,9 +287,9 @@ describe("School Manager public review queue", () => {
     expect(image).toHaveBeenCalledWith("org-test", "lesson-1", "upl_picture-1", expect.anything());
     // The privacy note stays: the picture is the Teacher's lesson picture, read from the lesson route, not child media.
     expect(screen.getByText(/không tải ảnh, video hay câu chuyện của trẻ/)).toBeTruthy();
-    // Item 18b: the drawing the Teacher picked is read by its id; the Manager page never lists the catalog for it.
-    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Tổ chim" })).toBeTruthy();
-    expect(mocks.getSvgCatalogAsset).toHaveBeenCalledWith("org-test", "svg-1", expect.anything());
+    // Item 18b: the drawing is the picture of the guide the Teacher picked; the Manager page never lists the catalog for it.
+    expect(await screen.findByRole("img", { name: "Hình vẽ mẫu: Mèo" })).toBeTruthy();
+    expect(guidePicture).toHaveBeenCalledWith("ill_cat");
     expect(mocks.listSvgCatalogAssets).not.toHaveBeenCalled();
     // Edit tools of the Teacher view stay hidden: no picker, no search, no upload, no delete.
     expect(screen.queryByRole("button", { name: /Đổi hình vẽ|Chọn hình vẽ|Ẩn hình vẽ|Tải ảnh|Xóa/ })).toBeNull();
@@ -312,16 +319,14 @@ describe("School Manager public review queue", () => {
         content: { ...base.current_version.content!, drawing_steps_text: ["Vẽ đầu", "Vẽ tai", "Vẽ thân", "Vẽ đuôi"].join("\n") },
       },
     });
-    mocks.listSvgCatalogAssets.mockRejectedValue(new Error("not found"));
-    mocks.getSvgCatalogAsset.mockRejectedValue(new Error("not found"));
+    const guidePicture = vi.spyOn(guideApi, "photoUrl").mockRejectedValue(new Error("not found"));
     vi.spyOn(aiWorkflowService, "previewDrawing").mockRejectedValue(new Error("not found"));
 
     render(<M01PublicationReviewPage showToast={vi.fn()} />);
 
     expect(await screen.findByText("Vẽ đuôi")).toBeTruthy();
-    // No picked drawing: the page asks for the approved drawing that matches the lesson, as the Teacher view does.
-    await waitFor(() => expect(mocks.listSvgCatalogAssets).toHaveBeenCalledWith("org-test", expect.objectContaining({ reviewState: "APPROVED" })));
-    for (const [, options] of mocks.listSvgCatalogAssets.mock.calls) expect(options.reviewState).toBe("APPROVED");
+    // No picked drawing: the page asks for the guide picture that matches the words of the lesson, as the Teacher view does.
+    await waitFor(() => expect(guidePicture).toHaveBeenCalledWith("ill_cat"));
     expect(screen.queryByRole("img", { name: /Hình vẽ mẫu/ })).toBeNull();
     expect(document.querySelector(".teacher-lesson-illustration-svg")).toBeNull();
 

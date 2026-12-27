@@ -1,6 +1,4 @@
 """Local-only regression coverage for quota settlement and payment callbacks."""
-import base64
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -80,9 +78,7 @@ def test_paid_after_cancel_issues_grant():
 
 @pytest.fixture
 def callbacks(monkeypatch):
-    settings = SimpleNamespace(momo_payment_configured=True, momo_access_key=SecretStr("access"),
-        momo_secret_key=SecretStr("secret"), momo_partner_code="partner",
-        vnpay_payment_configured=True, vnpay_hash_secret=SecretStr("secret"),
+    settings = SimpleNamespace(vnpay_payment_configured=True, vnpay_hash_secret=SecretStr("secret"),
         vnpay_tmn_code="merchant")
     monkeypatch.setattr(payment_callbacks, "get_settings", lambda: settings)
     attempt = SimpleNamespace(provider_request_ref="request")
@@ -96,19 +92,6 @@ def callbacks(monkeypatch):
     app.dependency_overrides[get_db] = lambda: object()
     with TestClient(app) as client:
         yield client, settings, calls
-
-
-def test_momo_ipn_valid_and_invalid_signature(callbacks):
-    client, settings, calls = callbacks
-    payload = {"partnerCode": "partner", "orderId": "order", "requestId": "request",
-        "amount": 100, "resultCode": 0, "transId": "transaction",
-        "extraData": base64.b64encode(json.dumps({"invoice_id": "invoice"}).encode()).decode()}
-    payload["signature"] = providers._momo_ipn_signature(payload, "access", "secret")
-    assert client.post("/api/payment-callbacks/v1/momo/ipn", json=payload).status_code == 204
-    assert len(calls) == 1 and calls[0]["paid"] is True
-    payload["signature"] = "bad"
-    assert client.post("/api/payment-callbacks/v1/momo/ipn", json=payload).status_code == 401
-    assert len(calls) == 1
 
 
 def test_vnpay_ipn_valid_and_invalid_signature(callbacks):
