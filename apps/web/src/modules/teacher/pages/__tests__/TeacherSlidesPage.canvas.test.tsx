@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, beforeAll } from "vitest";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -60,6 +60,12 @@ const addText = () => {
   fireEvent.click(screen.getByTestId("editor-library-item-text-box"));
 };
 const chooseRailSlide = (name: RegExp) => fireEvent.click(within(screen.getByRole("complementary", { name: "Danh sách slide" })).getByRole("button", { name }));
+// The editor is loaded lazily. Load it once up front: on a slow runner the first import
+// takes longer than a findBy wait.
+beforeAll(async () => {
+  await import("../../canvas/CanvasSlideEditor");
+}, 60_000);
+
 const editorRoot = () => document.querySelector('[data-testid="editor-stage"]') as HTMLElement;
 /** "Slide n / m" of the current slide: the page's heading, or the full-screen editor's top bar (Phase 5). */
 const position = () => document.querySelector('[data-testid="editor-slide-position"]')?.textContent?.split(" · ")[0] ?? screen.getByRole("heading", { name: /^Slide \d+ \/ \d+$/ }).textContent;

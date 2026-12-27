@@ -64,7 +64,7 @@ jobs:
           cache-dependency-glob: backend/uv.lock
 
       - name: Install locked backend dependencies
-        run: uv sync --locked --extra dev --extra image-admission --python 3.12.14 --no-managed-python
+        run: uv sync --locked --extra dev --extra image-admission --extra guide-line-art --python 3.12.14 --no-managed-python
 
       - name: Run backend tests
         run: >-
