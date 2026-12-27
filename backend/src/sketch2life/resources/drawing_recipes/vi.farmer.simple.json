@@ -1,0 +1,229 @@
+{
+ "schema_version": "sketch2life.drawing-recipe.v1",
+ "subject_id": "farmer",
+ "level": "simple",
+ "title_vi": "Vẽ nông dân",
+ "aliases": [
+  "nông dân",
+  "bác nông dân",
+  "người làm ruộng",
+  "farmer"
+ ],
+ "steps": [
+  {
+   "part": "áo",
+   "instruction_vi": "Vẽ áo gọn gàng ở phía dưới.",
+   "strokes": [
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       16,
+       96
+      ],
+      [
+       18,
+       78
+      ],
+      [
+       30,
+       69
+      ],
+      [
+       42,
+       63
+      ],
+      [
+       58,
+       63
+      ],
+      [
+       70,
+       69
+      ],
+      [
+       82,
+       78
+      ],
+      [
+       84,
+       96
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "đầu",
+   "instruction_vi": "Vẽ hình tròn làm đầu.",
+   "strokes": [
+    {
+     "shape": "circle",
+     "center": [
+      50,
+      44
+     ],
+     "radius": 17
+    }
+   ]
+  },
+  {
+   "part": "nón lá",
+   "instruction_vi": "Vẽ chiếc nón lá hình chóp trên đầu.",
+   "strokes": [
+    {
+     "shape": "triangle",
+     "points": [
+      [
+       24,
+       37
+      ],
+      [
+       50,
+       8
+      ],
+      [
+       76,
+       37
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "mắt",
+   "instruction_vi": "Chấm hai mắt và vẽ miệng cười.",
+   "strokes": [
+    {
+     "shape": "dot",
+     "center": [
+      43,
+      46
+     ],
+     "radius": 1.5
+    },
+    {
+     "shape": "dot",
+     "center": [
+      57,
+      46
+     ],
+     "radius": 1.5
+    },
+    {
+     "shape": "arc",
+     "center": [
+      50,
+      50
+     ],
+     "radius": 6,
+     "from_deg": 30,
+     "to_deg": 150
+    }
+   ]
+  },
+  {
+   "part": "quai nón",
+   "instruction_vi": "Vẽ quai nón buộc dưới cằm.",
+   "strokes": [
+    {
+     "shape": "curve",
+     "points": [
+      [
+       36,
+       37
+      ],
+      [
+       33,
+       46
+      ],
+      [
+       36,
+       56
+      ],
+      [
+       50,
+       62
+      ],
+      [
+       64,
+       56
+      ],
+      [
+       67,
+       46
+      ],
+      [
+       64,
+       37
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "cuốc",
+   "instruction_vi": "Vẽ cái cuốc cầm ở tay phải.",
+   "strokes": [
+    {
+     "shape": "line",
+     "from": [
+      82,
+      92
+     ],
+     "to": [
+      87,
+      58
+     ]
+    },
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       87,
+       58
+      ],
+      [
+       95,
+       55
+      ],
+      [
+       95,
+       63
+      ],
+      [
+       87,
+       63
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "bông lúa",
+   "instruction_vi": "Vẽ bông lúa cầm ở tay trái.",
+   "strokes": [
+    {
+     "shape": "line",
+     "from": [
+      18,
+      92
+     ],
+     "to": [
+      12,
+      66
+     ]
+    },
+    {
+     "shape": "oval",
+     "center": [
+      12,
+      58
+     ],
+     "rx": 4,
+     "ry": 8
+    }
+   ]
+  }
+ ]
+}

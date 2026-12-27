@@ -1,7 +1,7 @@
 {
   "card_id": "vi.transport.bus",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "chiếc xe buýt",
     "xe buýt",
@@ -16,68 +16,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Xe buýt là xe lớn có nhiều chỗ ngồi.",
       "key_terms": [
         "xe buýt",
         "chỗ ngồi"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cửa",
       "min_age_months": 36,
       "text": "Cửa xe mở để hành khách lên và xuống.",
       "key_terms": [
         "cửa xe",
         "hành khách"
-      ]
+      ],
+      "part": "cửa"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "cửa sổ",
       "min_age_months": 36,
       "text": "Cửa sổ giúp người ngồi ngắm đường phố.",
       "key_terms": [
         "cửa sổ",
         "ngắm"
-      ]
+      ],
+      "part": "cửa sổ"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "bánh xe",
       "min_age_months": 36,
       "text": "Bánh xe lớn đỡ chiếc xe chở nhiều người.",
       "key_terms": [
         "bánh xe",
         "chở"
-      ]
+      ],
+      "part": "bánh xe"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "biển số tuyến",
       "min_age_months": 72,
       "text": "Số tuyến trên xe cho biết xe đi đường nào.",
       "key_terms": [
         "số tuyến",
         "đường"
-      ]
+      ],
+      "part": "biển số tuyến"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Xe buýt chở nhiều người đi chung một chuyến.",
       "key_terms": [
         "xe buýt",
         "đi chung"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -97,7 +97,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "b703c9973ed5e8be9986e63296bab40d89fbf1f5c259b69218cabfe97383cc74"
 }

@@ -1,239 +1,297 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "bicycle",
- "level": "simple",
- "title_vi": "Vẽ xe đạp",
- "aliases": [
-  "xe đạp",
-  "chiếc xe đạp",
-  "bicycle",
-  "bike"
- ],
- "steps": [
-  {
-   "part": "bánh sau",
-   "instruction_vi": "Vẽ bánh sau và trục giữa.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "bicycle",
+  "level": "simple",
+  "title_vi": "Vẽ xe đạp",
+  "aliases": [
+    "xe đạp",
+    "chiếc xe đạp",
+    "bicycle",
+    "bike"
+  ],
+  "steps": [
     {
-     "shape": "circle",
-     "center": [
-      23,
-      66
-     ],
-     "radius": 18
-    },
-    {
-     "shape": "circle",
-     "center": [
-      23,
-      66
-     ],
-     "radius": 3
-    }
-   ]
-  },
-  {
-   "part": "khung",
-   "instruction_vi": "Vẽ khung xe hình tam giác.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       23,
-       66
-      ],
-      [
-       48,
-       66
-      ],
-      [
-       38,
-       42
-      ],
-      [
-       23,
-       66
+      "part": "bánh sau",
+      "instruction_vi": "Vẽ bánh sau tròn và trục giữa.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            24,
+            66
+          ],
+          "radius": 20,
+          "fill": "#3d3d4e"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            24,
+            66
+          ],
+          "radius": 16,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            24,
+            66
+          ],
+          "radius": 3,
+          "fill": "#cfd8dc"
+        },
+        {
+          "shape": "line",
+          "from": [
+            24,
+            50
+          ],
+          "to": [
+            24,
+            82
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            8,
+            66
+          ],
+          "to": [
+            40,
+            66
+          ]
+        }
       ]
-     ]
     },
     {
-     "shape": "line",
-     "from": [
-      38,
-      42
-     ],
-     "to": [
-      65,
-      42
-     ]
-    },
-    {
-     "shape": "line",
-     "from": [
-      65,
-      42
-     ],
-     "to": [
-      48,
-      66
-     ]
-    }
-   ]
-  },
-  {
-   "part": "càng",
-   "instruction_vi": "Vẽ càng trước và tay lái.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       77,
-       66
-      ],
-      [
-       65,
-       42
-      ],
-      [
-       61,
-       29
-      ],
-      [
-       72,
-       26
+      "part": "khung",
+      "instruction_vi": "Vẽ khung xe hình tam giác.",
+      "strokes": [
+        {
+          "shape": "line",
+          "from": [
+            24,
+            66
+          ],
+          "to": [
+            46,
+            68
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            46,
+            68
+          ],
+          "to": [
+            40,
+            40
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            40,
+            40
+          ],
+          "to": [
+            24,
+            66
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            40,
+            41
+          ],
+          "to": [
+            66,
+            42
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            46,
+            68
+          ],
+          "to": [
+            66,
+            42
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "bánh trước",
-   "instruction_vi": "Vẽ bánh trước và trục giữa.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      77,
-      66
-     ],
-     "radius": 18
     },
     {
-     "shape": "circle",
-     "center": [
-      77,
-      66
-     ],
-     "radius": 3
-    }
-   ]
-  },
-  {
-   "part": "yên",
-   "instruction_vi": "Vẽ cọc và yên xe.",
-   "strokes": [
-    {
-     "shape": "line",
-     "from": [
-      38,
-      42
-     ],
-     "to": [
-      38,
-      33
-     ]
-    },
-    {
-     "shape": "curve",
-     "points": [
-      [
-       29,
-       35
-      ],
-      [
-       33,
-       31
-      ],
-      [
-       44,
-       31
-      ],
-      [
-       47,
-       35
+      "part": "càng",
+      "instruction_vi": "Vẽ càng trước và tay lái.",
+      "strokes": [
+        {
+          "shape": "line",
+          "from": [
+            66,
+            42
+          ],
+          "to": [
+            76,
+            66
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            66,
+            42
+          ],
+          "to": [
+            63,
+            31
+          ]
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              56,
+              30
+            ],
+            [
+              60,
+              28
+            ],
+            [
+              66,
+              28
+            ],
+            [
+              70,
+              31
+            ]
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "bàn đạp",
-   "instruction_vi": "Vẽ đĩa và bàn đạp.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      48,
-      66
-     ],
-     "radius": 6
     },
     {
-     "shape": "line",
-     "from": [
-      48,
-      66
-     ],
-     "to": [
-      55,
-      79
-     ]
-    },
-    {
-     "shape": "line",
-     "from": [
-      50,
-      79
-     ],
-     "to": [
-      61,
-      79
-     ]
-    }
-   ]
-  },
-  {
-   "part": "giỏ",
-   "instruction_vi": "Vẽ chiếc giỏ phía trước.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       70,
-       29
-      ],
-      [
-       87,
-       29
-      ],
-      [
-       83,
-       41
-      ],
-      [
-       74,
-       41
-      ],
-      [
-       70,
-       29
+      "part": "bánh trước",
+      "instruction_vi": "Vẽ bánh trước và trục giữa.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            76,
+            66
+          ],
+          "radius": 20,
+          "fill": "#3d3d4e"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            76,
+            66
+          ],
+          "radius": 16,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            76,
+            66
+          ],
+          "radius": 3,
+          "fill": "#cfd8dc"
+        },
+        {
+          "shape": "line",
+          "from": [
+            76,
+            50
+          ],
+          "to": [
+            76,
+            82
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            60,
+            66
+          ],
+          "to": [
+            92,
+            66
+          ]
+        }
       ]
-     ]
+    },
+    {
+      "part": "yên",
+      "instruction_vi": "Vẽ cọc và yên xe.",
+      "strokes": [
+        {
+          "shape": "line",
+          "from": [
+            40,
+            40
+          ],
+          "to": [
+            40,
+            33
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            40,
+            31
+          ],
+          "rx": 8,
+          "ry": 3,
+          "fill": "#5a3d2b"
+        }
+      ]
+    },
+    {
+      "part": "bàn đạp",
+      "instruction_vi": "Vẽ đĩa xích và bàn đạp.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            46,
+            68
+          ],
+          "radius": 6,
+          "fill": "#ffd166"
+        },
+        {
+          "shape": "line",
+          "from": [
+            46,
+            68
+          ],
+          "to": [
+            40,
+            79
+          ]
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            34,
+            79
+          ],
+          "width": 9,
+          "height": 3,
+          "fill": "#5a3d2b"
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

@@ -1,0 +1,408 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "boat",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Thuyền là phương tiện đi trên mặt nước. Thuyền buồm đi nhờ gió thổi vào cánh buồm.",
+    "group_vi": "Thuyền là phương tiện đường thủy (đi trên nước), khác ô tô đi trên đường và máy bay bay trên trời.",
+    "daily_life_vi": "Ở nước ta có nhiều sông, biển nên người ta đi thuyền để đi lại, đánh cá và tham quan, ví dụ vịnh Hạ Long.",
+    "safety_vi": "Luôn mặc áo phao khi đi thuyền, ngồi yên và không chạy nhảy. Không đến gần nước một mình.",
+    "try_at_home_vi": "Làm thuyền nhỏ bằng bột nặn hoặc giấy rồi thả vào chậu nước. Thuyền nổi hay chìm? Thổi nhẹ để thuyền đi.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chiếc thuyền buồm.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về thuyền."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân thuyền",
+      "term_vi": "thân thuyền",
+      "callout_vi": "Thân thuyền rỗng nên nổi được",
+      "knowledge": {
+        "core_vi": "Thân thuyền rỗng bên trong nên thuyền nổi trên mặt nước.",
+        "more_vi": "Thuyền đẩy nước ra hai bên và nước nâng thuyền lên. Thuyền chở người, chở hàng và chở cá đi trên sông biển.",
+        "challenge_vi": "Viên bi nhỏ thì chìm, thuyền to lại nổi. Theo con vì sao?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân thuyền.",
+          "Thân thuyền rỗng bên trong nên thuyền nổi trên mặt nước."
+        ],
+        "more": [
+          "Thuyền đẩy nước ra hai bên và nước nâng thuyền lên.",
+          "Thuyền chở người, chở hàng và chở cá đi trên sông biển."
+        ]
+      },
+      "videos": [
+        "boat_canal",
+        "boat_row"
+      ]
+    },
+    {
+      "part": "cột buồm",
+      "term_vi": "cột buồm",
+      "callout_vi": "Cột buồm giữ cánh buồm",
+      "knowledge": {
+        "core_vi": "Cột buồm là cây cột cao đứng thẳng để giữ cánh buồm.",
+        "more_vi": "Cột phải thật vững để buồm hứng gió mà thuyền không bị đổ. Ngày xưa người ta đi xa trên biển nhờ thuyền buồm.",
+        "challenge_vi": "Vì sao cột buồm phải đứng vững?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cột buồm.",
+          "Cột buồm là cây cột cao đứng thẳng để giữ cánh buồm."
+        ],
+        "more": [
+          "Cột phải thật vững để buồm hứng gió mà thuyền không bị đổ.",
+          "Ngày xưa người ta đi xa trên biển nhờ thuyền buồm."
+        ]
+      }
+    },
+    {
+      "part": "buồm to",
+      "term_vi": "cánh buồm",
+      "callout_vi": "Buồm hứng gió đẩy thuyền đi",
+      "knowledge": {
+        "core_vi": "Cánh buồm hứng gió. Gió đẩy buồm làm thuyền đi về phía trước.",
+        "more_vi": "Thuyền buồm không cần động cơ, đi nhờ sức gió. Người điều khiển xoay buồm để đón gió.",
+        "challenge_vi": "Nếu không có gió thì thuyền buồm đi thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh buồm to.",
+          "Cánh buồm hứng gió, gió đẩy thuyền đi về phía trước."
+        ],
+        "more": [
+          "Thuyền buồm không cần động cơ, đi nhờ sức gió.",
+          "Người điều khiển xoay buồm để đón gió."
+        ]
+      }
+    },
+    {
+      "part": "buồm nhỏ",
+      "term_vi": "buồm nhỏ",
+      "callout_vi": "Buồm nhỏ giúp thuyền rẽ dễ hơn",
+      "knowledge": {
+        "core_vi": "Buồm nhỏ ở phía trước đón thêm gió và giúp thuyền rẽ dễ hơn.",
+        "more_vi": "Có hai buồm thì thuyền đón được nhiều gió hơn. Thuyền có động cơ thì chạy được cả khi không có gió.",
+        "challenge_vi": "Con đếm xem trong hình có mấy cánh buồm?"
+      },
+      "voice": {
+        "core": [
+          "Đây là buồm nhỏ.",
+          "Buồm nhỏ ở phía trước đón thêm gió và giúp thuyền rẽ dễ hơn."
+        ],
+        "more": [
+          "Có hai buồm thì thuyền đón được nhiều gió hơn.",
+          "Thuyền có động cơ thì chạy được cả khi không có gió."
+        ]
+      }
+    },
+    {
+      "part": "cờ",
+      "term_vi": "cờ",
+      "callout_vi": "Cờ cho biết hướng gió",
+      "knowledge": {
+        "core_vi": "Lá cờ trên đỉnh cột cho biết gió đang thổi theo hướng nào.",
+        "more_vi": "Người đi thuyền nhìn cờ để biết hướng gió rồi chỉnh buồm cho phù hợp.",
+        "challenge_vi": "Nếu cờ bay về bên phải thì gió thổi về phía nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là lá cờ.",
+          "Lá cờ trên đỉnh cho biết gió thổi theo hướng nào."
+        ],
+        "more": [
+          "Người đi thuyền nhìn cờ để biết hướng gió.",
+          "Rồi họ chỉnh buồm cho phù hợp."
+        ]
+      },
+      "videos": [
+        "boat_flag"
+      ]
+    },
+    {
+      "part": "sóng",
+      "term_vi": "sóng nước",
+      "callout_vi": "Thuyền nổi bập bềnh trên sóng",
+      "knowledge": {
+        "core_vi": "Sóng là mặt nước nhấp nhô. Thuyền nổi và bập bềnh trên sóng.",
+        "more_vi": "Gió to thì sóng lớn, thuyền không ra khơi. Đi thuyền, ai cũng phải mặc áo phao để an toàn.",
+        "challenge_vi": "Vì sao đi thuyền phải mặc áo phao?"
+      },
+      "voice": {
+        "core": [
+          "Đây là sóng nước.",
+          "Sóng là mặt nước nhấp nhô.",
+          "Thuyền nổi và bập bềnh trên sóng."
+        ],
+        "more": [
+          "Gió to thì sóng lớn, thuyền không ra khơi.",
+          "Đi thuyền, ai cũng phải mặc áo phao để an toàn."
+        ]
+      },
+      "videos": [
+        "boat_wake"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cánh buồm của chiếc thuyền ở đâu nào?",
+    "ask_recall_vi": "Điều gì đẩy thuyền buồm đi trên mặt nước?",
+    "riddle_vi": "Mình nổi trên nước, có cột cao và cánh buồm trắng, đi được nhờ gió. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ thuyền buồm và biết: thân thuyền nổi, buồm hứng gió, cờ chỉ hướng gió, và phải mặc áo phao.",
+    "say_vi": [
+      "Con vẽ xong chiếc thuyền rồi!",
+      "Con chỉ giúp mình cánh buồm nào?",
+      "Điều gì đẩy thuyền buồm đi nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "thuyền buồm",
+      "name_en": "sailboat",
+      "scientific_name": "",
+      "aliases_vi": [
+        "thuyền",
+        "con thuyền",
+        "chiếc thuyền"
+      ],
+      "one_line_vi": "Thuyền buồm là phương tiện đi trên nước, chạy nhờ gió thổi vào cánh buồm."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện đường thủy (đi trên mặt nước).",
+      "medium_vi": "đường thủy",
+      "powered_vi": "sức gió",
+      "sorting_vi": "khác ô tô (đường bộ) và máy bay (đường không)"
+    },
+    "parts": [
+      {
+        "part": "thân thuyền",
+        "term_vi": "thân thuyền",
+        "function_vi": "Thân thuyền rỗng nên nổi được",
+        "extra_vi": "Thuyền đẩy nước sang hai bên và nước nâng thuyền lên. Vật nặng mà có hình rỗng vẫn có thể nổi."
+      },
+      {
+        "part": "cột buồm",
+        "term_vi": "cột buồm",
+        "function_vi": "Cột buồm giữ cánh buồm",
+        "extra_vi": "Cột buồm phải thật vững để gió thổi vào buồm mà thuyền không bị đổ."
+      },
+      {
+        "part": "buồm to",
+        "term_vi": "cánh buồm",
+        "function_vi": "Buồm hứng gió đẩy thuyền đi",
+        "extra_vi": "Thuyền buồm không cần động cơ, đi nhờ sức gió. Người điều khiển xoay buồm để đón gió."
+      },
+      {
+        "part": "buồm nhỏ",
+        "term_vi": "buồm nhỏ",
+        "function_vi": "Buồm nhỏ giúp thuyền rẽ dễ hơn",
+        "extra_vi": "Thuyền có hai buồm thì đón được nhiều gió hơn và người lái điều khiển thuyền linh hoạt hơn."
+      },
+      {
+        "part": "cờ",
+        "term_vi": "cờ",
+        "function_vi": "Cờ cho biết hướng gió",
+        "extra_vi": "Người đi thuyền nhìn cờ để biết hướng gió rồi chỉnh buồm cho phù hợp."
+      },
+      {
+        "part": "sóng",
+        "term_vi": "sóng nước",
+        "function_vi": "Thuyền nổi bập bềnh trên sóng",
+        "extra_vi": "Khi gió to sóng lớn, thuyền không ra khơi. Người đi thuyền luôn nghe dự báo thời tiết trước khi đi."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "buồm",
+        "plain_vi": "tấm vải lớn hứng gió để đẩy thuyền"
+      },
+      {
+        "term": "thuyền trưởng",
+        "plain_vi": "người chỉ huy thuyền"
+      },
+      {
+        "term": "sóng",
+        "plain_vi": "mặt nước nhấp nhô"
+      },
+      {
+        "term": "nổi",
+        "plain_vi": "ở trên mặt nước, không chìm"
+      },
+      {
+        "term": "chìm",
+        "plain_vi": "rơi xuống dưới nước"
+      },
+      {
+        "term": "áo phao",
+        "plain_vi": "áo giúp người nổi trên nước"
+      },
+      {
+        "term": "bến",
+        "plain_vi": "nơi thuyền dừng và đón khách"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "sông, hồ, biển, vịnh, bến thuyền",
+      "roles_vi": [
+        "đi lại trên sông biển",
+        "đánh bắt cá",
+        "đưa khách tham quan",
+        "thi thuyền buồm"
+      ],
+      "care_vi": [
+        "kiểm tra áo phao",
+        "xem dự báo thời tiết",
+        "buộc thuyền ở bến",
+        "giữ thuyền sạch, không để rác xuống nước"
+      ],
+      "habits_vi": [
+        "xem hướng gió trước khi đi",
+        "mặc áo phao",
+        "nghe lời thuyền trưởng"
+      ]
+    },
+    "safety": [
+      "Luôn mặc áo phao khi đi thuyền.",
+      "Ngồi yên, không chạy nhảy hay nghiêng người ra khỏi thuyền.",
+      "Không lại gần nước khi không có người lớn.",
+      "Không đi thuyền khi gió to, sóng lớn.",
+      "Nghe lời thuyền trưởng và người lớn."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là buồm. Đây là cột buồm. Đây là cờ.",
+        "find_vi": "Chỉ cho mình cánh buồm. Chỉ cho mình lá cờ.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, không sửa ngay; thử lại vào dịp khác."
+      },
+      "nomenclature_parts": [
+        "thân thuyền",
+        "cột buồm",
+        "cánh buồm",
+        "buồm nhỏ",
+        "cờ",
+        "sóng nước"
+      ],
+      "classification_vi": "Thuyền thuộc nhóm phương tiện đường thủy; phân biệt với đường bộ và đường không.",
+      "activities_vi": [
+        "Thí nghiệm nổi và chìm: thả các vật khác nhau vào chậu nước, đoán trước rồi kiểm tra.",
+        "Làm thuyền bằng bột nặn: thuyền hình nào nổi được?",
+        "Thổi nhẹ vào buồm giấy để thuyền đi như có gió.",
+        "Phân loại thẻ hình phương tiện: đường bộ, đường thủy, đường không."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 71 Nổi - chìm, 72 Thuyền bằng bột nặn",
+        "Lillard, Montessori: A Modern Approach: thẻ hình phương tiện cho trò chơi từ vựng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Thuyền đi ở đâu?",
+        "Con chỉ cánh buồm nào?",
+        "Thuyền có nổi không?"
+      ],
+      "age_5_6": [
+        "Gió làm gì với cánh buồm?",
+        "Vì sao phải mặc áo phao?",
+        "Lá cờ cho biết gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "vịnh, sông, hồ, bến thuyền",
+      "characters_vi": [
+        "bé mặc áo phao",
+        "thuyền trưởng",
+        "gia đình đi thuyền"
+      ],
+      "safe_actions_vi": [
+        "bé mặc áo phao",
+        "buồm căng gió",
+        "thuyền rẽ sóng nhẹ",
+        "thuyền cập bến",
+        "chim biển bay theo"
+      ],
+      "tone_vi": "thoáng, mát, có tiếng gió và sóng vỗ nhẹ",
+      "motion_hints": [
+        "buồm căng gió",
+        "cờ bay",
+        "thuyền bập bềnh"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh thuyền lật, chìm hay trẻ rơi xuống nước.",
+      "Không đưa cảnh không mặc áo phao.",
+      "Không nói thuyền nào cũng chạy bằng gió; có thuyền chạy bằng máy hoặc chèo.",
+      "Không nói vật nặng nào cũng chìm: hình dạng cũng quyết định."
+    ],
+    "power": {
+      "vi": "sức gió thổi vào cánh buồm",
+      "note_vi": "Thuyền khác có thể chạy bằng chèo hoặc động cơ."
+    },
+    "carries": {
+      "vi": [
+        "người",
+        "hành lý",
+        "cá",
+        "hàng hóa nhỏ"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường thủy: sông, hồ, biển, vịnh",
+      "stops_vi": [
+        "bến",
+        "neo giữa nước"
+      ]
+    },
+    "who_operates": {
+      "vi": "thuyền trưởng và thủy thủ"
+    },
+    "how_it_works": {
+      "vi": "Thân thuyền rỗng nên nổi. Gió thổi vào cánh buồm đẩy thuyền đi. Người lái chỉnh buồm và bánh lái để đi đúng hướng."
+    },
+    "history": {
+      "vi": "Con người đi thuyền từ rất lâu, trước cả khi có ô tô và máy bay; buồm giúp người xưa đi xa trên biển."
+    }
+  },
+  "facts": [
+    {
+      "id": "boat-parts",
+      "text": "Thuyền buồm gồm thân thuyền, cột buồm và cánh buồm; buồm gắn vào cột buồm.",
+      "sources": [
+        "kiddle-sail",
+        "boated-sail"
+      ]
+    },
+    {
+      "id": "boat-wind",
+      "text": "Gió căng buồm đẩy thuyền đi; thuyền không đi thẳng ngược gió được mà đi chéo.",
+      "sources": [
+        "kiddle-sail",
+        "boated-sail"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "boated-sail",
+      "kind": "WEB_REFERENCE",
+      "title": "Boat-Ed: parts of a sailboat",
+      "url": "https://www.boat-ed.com/kansas/studyGuide/Parts-of-a-Sailboat/10101701_138956/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "kiddle-sail",
+      "kind": "WEB_REFERENCE",
+      "title": "Kiddle: sailing facts for kids",
+      "url": "https://kids.kiddle.co/Sailing",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

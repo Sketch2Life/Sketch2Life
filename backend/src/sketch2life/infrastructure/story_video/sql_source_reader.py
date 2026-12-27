@@ -24,6 +24,7 @@ from sketch2life.application.video_pipeline.ports import VideoSource
 from sketch2life.application.video_pipeline.timeline_planner import PlannerSubject
 from sketch2life.infrastructure.story_run_lite import tables as story_tables
 from sketch2life.infrastructure.story_teacher.story_activity import pinned_story_activity
+from sketch2life.infrastructure.story_video.lesson_sounds import call_sound_for
 from sketch2life.infrastructure.story_video.local_boxes import grid_box
 
 MAX_DRAWING_BYTES = 20 * 1024 * 1024
@@ -174,6 +175,7 @@ class SqlVideoSourceReader:
             topic = str(context.get("topic", ""))[:120]
         return VideoSource(
             confirmed_subject=run["subject_label"],
+            call_sound=call_sound_for(run["subject_label"]),
             context_texts=context_texts(context),
             main_subject_parts=tuple(main.get("visible_features") or ()),
             learning=learning,

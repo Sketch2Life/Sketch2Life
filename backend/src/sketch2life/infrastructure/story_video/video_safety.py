@@ -68,7 +68,7 @@ from sketch2life.infrastructure.persistence.safety_receipt_repository import (
     SqlSafetyReceiptRepository,
 )
 from sketch2life.infrastructure.story_run_lite import tables as story_tables
-from sketch2life.infrastructure.story_video.layers.safety_grid import (
+from sketch2life.infrastructure.story_video.layers.core.safety_grid import (
     ask,
     grid_png,
 )

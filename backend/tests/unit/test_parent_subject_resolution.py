@@ -58,9 +58,9 @@ def test_a_catalog_subject_of_the_topic_is_known_at_once() -> None:
 
 
 def test_a_subject_of_another_topic_may_still_be_drawn() -> None:
-    found = resolve("con ong")
+    found = resolve("ô tô")
     assert found["topic_fit"] == "OTHER_TOPIC"
-    assert found["other_topic_vi"] == "Côn trùng"
+    assert found["other_topic_vi"] == "Phương tiện"
     assert found["can_continue"] is True
 
 
@@ -98,8 +98,9 @@ def test_words_that_name_nothing_get_choices_and_may_be_kept() -> None:
 
 
 def test_made_up_subjects_are_told_as_stories() -> None:
-    found = resolve("con rồng", topic_id="fairy-tale")
-    assert (found["kind"], found["topic_fit"]) == ("IMAGINARY", "FITS")
+    # FEAT-113: only three topics are offered, so a dragon is judged against "animals".
+    found = resolve("con rồng")
+    assert found["kind"] == "IMAGINARY"
 
 
 def test_the_model_reads_what_the_catalog_does_not_know() -> None:

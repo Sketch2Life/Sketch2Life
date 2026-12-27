@@ -1,7 +1,7 @@
 {
   "card_id": "vi.insects.bee",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con ong",
     "ong"
@@ -13,79 +13,79 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Ong là côn trùng chăm chỉ sống thành đàn.",
       "key_terms": [
         "ong",
         "đàn"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Đôi cánh mỏng đập rất nhanh giúp ong bay.",
       "key_terms": [
         "cánh",
         "bay"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "part-5",
       "kind": "PART",
-      "part": "râu",
       "min_age_months": 36,
       "text": "Hai cái râu giúp ong ngửi mùi hoa và sờ để nhận biết.",
       "key_terms": [
         "râu",
         "ngửi"
-      ]
+      ],
+      "part": "râu"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "vòi",
       "min_age_months": 36,
       "text": "Ong dùng vòi để hút mật hoa.",
       "key_terms": [
         "vòi",
         "mật hoa"
-      ]
+      ],
+      "part": "vòi"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Ong mang phấn hoa trên hai chân sau.",
       "key_terms": [
         "phấn hoa",
         "chân sau"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "ngòi",
       "min_age_months": 36,
-      "text": "Ong có ngòi để tự vệ nên ta nhìn từ xa.",
+      "text": "Ong thợ có ngòi để tự vệ nên ta cần tránh xa.",
       "key_terms": [
         "ngòi",
-        "từ xa"
-      ]
+        "tự vệ"
+      ],
+      "part": "ngòi"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Ong làm ra mật và giúp cây đậu quả.",
       "key_terms": [
         "mật",
         "đậu quả"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -105,7 +105,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "5fda0e6b63798c04f31e5aab25ffbde9b648332937cfd27ee75c95af42a1927b"
 }

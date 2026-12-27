@@ -481,7 +481,7 @@ html[data-cozy="1"][data-portal="teacher"] .tp-slide-presenter-canvas {
   min-height: 0;
   aspect-ratio: 16 / 9;
   justify-content: safe center;
-  overflow: hidden auto;
+  overflow: hidden;
   border: 0;
   border-radius: 0;
   box-shadow: none;

@@ -523,14 +523,14 @@ export const backendApi = {
         "Content-Range": `bytes ${start}-${end}/${total}`,
       },
       body: chunk,
-    }),
+    }, { timeoutMs: 120_000 }),
   uploadSessionStatus: (uploadSessionId: string) =>
     backendRequest<LessonUploadSession>(`/api/lesson-library/v1/upload-sessions/${encodeURIComponent(uploadSessionId)}`),
   completeUpload: (uploadSessionId: string, idempotencyKey = createRequestId()) =>
     backendRequest<LessonSourceDocumentStatus>(`/api/lesson-library/v1/upload-sessions/${encodeURIComponent(uploadSessionId)}/complete`, {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
-    }),
+    }, { timeoutMs: 120_000 }),
   abortUploadSession: (uploadSessionId: string, revision: number, idempotencyKey = createRequestId()) =>
     backendRequest<LessonUploadSession>(`/api/lesson-library/v1/upload-sessions/${encodeURIComponent(uploadSessionId)}`, {
       method: "DELETE",

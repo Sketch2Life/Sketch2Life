@@ -92,7 +92,7 @@ class _RouteService:
             "revision_no": 1,
             "revision_hash": "a" * 64,
             "display_name": "Mina",
-            "age_months": 72,
+            "age_months": 100,
             "age_band_ref": None,
             "age_band_version": None,
             "interests_summary": None,
@@ -115,7 +115,7 @@ class _RouteService:
                 "revision_no": 2,
                 "revision_hash": "b" * 64,
                 "display_name": "Mina",
-                "age_months": 72,
+                "age_months": 71,
                 "age_band_ref": None,
                 "age_band_version": None,
                 "interests_summary": None,
@@ -230,7 +230,7 @@ def test_parent_routes_return_contract_shapes(
     created = client.post(
         "/v1/parent/profiles",
         headers={**headers, "Idempotency-Key": "create-1"},
-        json={"display_name": "Mina", "age_months": 72},
+        json={"display_name": "Mina", "age_months": 71},
     )
     assert created.status_code == 201
     assert created.json()["revision_no"] == 1
@@ -240,11 +240,12 @@ def test_parent_routes_return_contract_shapes(
     read = client.get(f"/v1/parent/profiles/{profile_id}", headers=headers)
     assert read.status_code == 200
     assert read.json()["data_origin"] == "SYNTHETIC_DEV"
+    assert read.json()["age_months"] == 100
 
     patched = client.patch(
         f"/v1/parent/profiles/{profile_id}",
         headers={**headers, "Idempotency-Key": "patch-1"},
-        json={"expected_revision": 1, "display_name": "Mina", "age_months": 72},
+        json={"expected_revision": 1, "display_name": "Mina", "age_months": 71},
     )
     assert patched.status_code == 200
     patched_body = patched.json()
@@ -265,7 +266,7 @@ def test_parent_routes_return_contract_shapes(
         "revision_no": 2,
         "revision_hash": "b" * 64,
         "display_name": "Mina",
-        "age_months": 72,
+        "age_months": 71,
         "age_band_ref": None,
         "age_band_version": None,
         "interests_summary": None,
@@ -315,7 +316,7 @@ def test_replayed_error_response_header_uses_stored_request_id(
             "Idempotency-Key": "stale-replay-key",
             "X-Request-ID": "parent-stale-retry",
         },
-        json={"expected_revision": 1, "display_name": "Mina", "age_months": 72},
+        json={"expected_revision": 1, "display_name": "Mina", "age_months": 71},
     )
 
     _assert_parent_error(
@@ -340,7 +341,7 @@ def test_parent_validation_uses_safe_request_id_envelope(
             "Idempotency-Key": "create-1",
             "X-Request-ID": "parent-invalid-1",
         },
-        json={"display_name": "Mina", "age_months": 72, "secret_field": "must-not-echo"},
+        json={"display_name": "Mina", "age_months": 71, "secret_field": "must-not-echo"},
     )
 
     _assert_parent_error(
@@ -496,7 +497,7 @@ def test_parent_role_adapter_failure_is_503_without_writes(
             "Idempotency-Key": "role-store-failure",
             "X-Request-ID": "parent-role-store-failure",
         },
-        json={"display_name": "Mina", "age_months": 72},
+        json={"display_name": "Mina", "age_months": 71},
     )
 
     _assert_parent_error(

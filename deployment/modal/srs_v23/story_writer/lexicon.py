@@ -1,7 +1,7 @@
 """One lexicon of the approved catalogue: the Vietnamese words that name a code and what is drawn.
 
 Shared by the writer context, the checks and the scorecard. A parity test compares it with the
-backend catalogue (``approved_catalogue.py``) and with the prop drawings (``layers/things.py``).
+backend catalogue (``approved_catalogue.py``) and with the prop drawings (``layers/core/things.py``).
 This module imports nothing of the writer, so every reader can use it.
 """
 
@@ -28,6 +28,10 @@ PROP_WORDS: dict[str, tuple[str, ...]] = {
     "raindrops": ("giọt mưa", "hạt mưa", "mưa"),
     "market_stall": ("gian hàng", "sạp hàng", "sạp"),
     "ball": ("quả bóng", "trái bóng"),
+    "yarn_ball": ("cuộn len",),
+    "chair": ("chiếc ghế", "cái ghế", "gầm ghế", "ghế"),
+    "fence": ("hàng rào",),
+    "vegetables": ("rau xanh", "bó rau", "rổ rau", "rau"),
 }
 
 # code -> the colours the one fixed picture of the code has (owner decision OD-1).
@@ -45,6 +49,10 @@ PROP_COLOURS: dict[str, tuple[str, ...]] = {
     "raindrops": ("xanh", "xanh dương"),
     "market_stall": ("đỏ", "trắng"),
     "ball": ("đỏ",),
+    "yarn_ball": ("đỏ",),
+    "chair": ("nâu",),
+    "fence": ("trắng", "nâu"),
+    "vegetables": ("xanh", "xanh lá"),
 }
 
 # place code -> the one description stored and painted for it. It names no separate object.
@@ -64,6 +72,14 @@ PLACE_DESCRIPTIONS: dict[str, str] = {
     "beach": "A sunny beach with pale sand beside calm blue water.",
     "snowy_field": "A snowy field with soft white ground under pale daylight.",
     "mountain_meadow": "A mountain meadow with green grass on gentle slopes.",
+    "living_room": "A cosy living room with warm walls and a clean wooden floor.",
+    "kitchen": "A bright home kitchen with pale tiled walls and a clean floor.",
+    "stream": "A shallow stream with clear water between soft green banks.",
+    "airport": "A wide flat airport runway with green grass at the sides under a blue sky.",
+    "hospital_room": "A calm hospital room with pale blue walls and a clean floor.",
+    "police_station": "A police station with a plain pale building and a clean pavement in front.",
+    "fire_station": "A fire station with a plain red building and a clean pavement in front.",
+    "parking_lot": "A quiet parking lot with white lines on the ground and green grass at the sides.",
 }
 
 # place code -> the stage place of the renderer contract.
@@ -72,6 +88,9 @@ STAGE_PLACES: dict[str, str] = {
     "yard": "farm", "tree_branch": "sky", "sky_clouds": "sky", "lake_bottom": "water",
     "lake_surface": "water", "village_road": "road", "village_market": "road", "classroom": "room",
     "beach": "beach", "snowy_field": "snow", "mountain_meadow": "mountain",
+    "living_room": "room", "kitchen": "room", "stream": "pond", "airport": "road",
+    "hospital_room": "room",
+    "police_station": "road", "fire_station": "road", "parking_lot": "road",
 }
 
 # Place words, and the place codes on whose screen they may be said. The open sky and a way or
@@ -89,6 +108,17 @@ PLACE_WORDS: dict[str, tuple[str, ...]] = {
     "bãi biển": ("beach",),
     "cánh đồng tuyết": ("snowy_field",),
     "đồi núi": ("mountain_meadow",),
+    "phòng khách": ("living_room",),
+    "nhà bếp": ("kitchen",),
+    "gian bếp": ("kitchen",),
+    "suối": ("stream",),
+    "sân bay": ("airport",),
+    "bệnh viện": ("hospital_room",),
+    "phòng khám": ("hospital_room",),
+    "đồn công an": ("police_station",),
+    "trạm cứu hỏa": ("fire_station",),
+    "bãi đỗ xe": ("parking_lot",),
+    "bãi xe": ("parking_lot",),
 }
 
 COLOUR_NAMES = (

@@ -12,7 +12,7 @@ from PIL import Image
 
 from sketch2life.application.video_pipeline.ports import VideoPipelineError
 from sketch2life.domain.layer_rig import PART_CONCEPTS
-from sketch2life.infrastructure.story_video.layers.parts import (
+from sketch2life.infrastructure.story_video.layers.core.parts import (
     PartMask,
     agreed,
     without_repeats,
@@ -25,7 +25,10 @@ FUNCTION_NAME: Final = "cut-drawing-parts"
 CHAIN: Final = ("sam3_box", "sam2_box", "sam3_text")  # tried in this order
 ROUTES: Final = ("sam3_text", "sam3_box", "sam2_box", "agree", "chain")
 # The worker's GPU can be many minutes away; without an answer the subject moves whole.
-TIMEOUT_SECONDS: Final = 90.0
+# FEAT-118: a cold container boots and loads its part models before it cuts; the first cut of
+# 2026-12-12 was given up after 90 s. A warm cut answers in seconds, so this only bounds the cold
+# one.
+TIMEOUT_SECONDS: Final = 240.0
 FAILED: Final = "VIDEO_PARTS_CUT_FAILED"
 _SCORED: Final = "sam3_text"  # the route whose masks are kept by their score
 

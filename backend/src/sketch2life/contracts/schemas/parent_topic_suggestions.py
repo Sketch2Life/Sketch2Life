@@ -49,7 +49,7 @@ class ParentDrawingSubjectSuggestionSetV1(BaseModel):
     catalog_revision: str = Field(min_length=1, max_length=80)
     generation_source: Literal["CURATED_CATALOG", "CUSTOM_INPUT_REQUIRED"] = "CURATED_CATALOG"
     review_required: Literal[True] = True
-    cards: list[ParentDrawingSubjectCardV1] = Field(max_length=3)
+    cards: list[ParentDrawingSubjectCardV1] = Field(max_length=7)
     excluded_set_ids: list[str] = Field(default_factory=list, max_length=16)
 
     @model_validator(mode="after")
@@ -57,8 +57,8 @@ class ParentDrawingSubjectSuggestionSetV1(BaseModel):
         if self.generation_source == "CUSTOM_INPUT_REQUIRED":
             if self.cards or not self.topic_id.startswith("custom-"):
                 raise ValueError("custom topic requires adult input and no subject cards")
-        elif len(self.cards) != 3:
-            raise ValueError("catalog topic requires exactly three subject cards")
+        elif not 3 <= len(self.cards) <= 7:
+            raise ValueError("catalog topic requires three to seven subject cards")
         return self
 
 

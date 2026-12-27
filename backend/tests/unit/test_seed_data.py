@@ -235,7 +235,7 @@ def test_parent_profiles_and_revisions() -> None:
         assert max(row["revision_no"] for row in own) == profile["current_revision_no"]
         assert profile["data_origin"] == "SYNTHETIC_DEV"
     for row in revisions:
-        assert 36 <= row["age_months"] <= 120
+        assert 36 <= row["age_months"] <= 71
         assert row["age_band_ref"] is None and row["age_band_version"] is None
         assert len(row["revision_hash"]) == 64
     profiles = {spec[0]: spec[3] for spec in data.PARENT_PROFILE_SPECS}
@@ -243,7 +243,7 @@ def test_parent_profiles_and_revisions() -> None:
     assert [revision[1] for revision in profiles["k1"]] == [60, 61]
     assert profiles["k1"][1][2] != profiles["k1"][0][2]
     assert [revision[0] for revision in profiles["k3"]] == ["Tí", "Tí"]
-    assert [revision[1] for revision in profiles["k3"]] == [84, 85]
+    assert [revision[1] for revision in profiles["k3"]] == [69, 70]
     assert profiles["k3"][1][2] != profiles["k3"][0][2]
     assert data.parent_group_rows()[0]["display_name"] == "Phụ huynh lớp Mầm 1"
     assert data.parent_group_rows()[1]["display_name"] == "Phụ huynh lớp Chồi 1"
@@ -396,7 +396,7 @@ def test_context_snapshots() -> None:
 
 def test_p4_and_p5_profiles_are_synthetic_and_in_range() -> None:
     specs = {spec[0]: spec for spec in data.PARENT_PROFILE_SPECS}
-    for profile_key, parent_key, age in (("k4", "p4", 72), ("k5", "p5", 96)):
+    for profile_key, parent_key, age in (("k4", "p4", 66), ("k5", "p5", 71)):
         _key, owner, state, revisions = specs[profile_key]
         assert owner == parent_key
         assert state == "ACTIVE"
@@ -404,7 +404,7 @@ def test_p4_and_p5_profiles_are_synthetic_and_in_range() -> None:
         name, months, _interests = revisions[0]
         assert name in {"Na", "Sóc"}
         assert months == age
-        assert 36 <= months <= 120
+        assert 36 <= months <= 71
     assert len(data.child_profile_rows()) == 5
 
 

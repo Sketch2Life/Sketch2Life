@@ -263,14 +263,14 @@ def request(**overrides: Any) -> dict[str, Any]:
     return values
 
 
-def test_the_schema_limits_are_the_library_limits() -> None:
+def test_plan_write_limits() -> None:
     assert rules.OBJECTIVES_MAX == 12 and rules.OBJECTIVE_MAX_CHARS == 1000
     assert rules.ACTIVITIES_MAX == 24 and rules.CUSTOM_TITLE_MAX_CHARS == 160
-    assert rules.DIRECTION_MAX_CHARS == 2000 and rules.SAFETY_NOTES_MAX_CHARS == 2000
+    assert rules.DIRECTION_MAX_CHARS == 600 and rules.SAFETY_NOTES_MAX_CHARS == 2000
     ok = CreatePlanRevisionRequestV1.model_validate(
         request(
             objectives=["x" * 1000] * 12,
-            teacher_direction="d" * 2000,
+            teacher_direction="d" * 600,
             safety_notes="n" * 2000,
             activities=[{"kind": "LESSON", "lesson_activity_id": "a"}] * 24,
         )
@@ -281,7 +281,7 @@ def test_the_schema_limits_are_the_library_limits() -> None:
         request(objectives=["x"] * 13),
         request(objectives=["x" * 1001]),
         request(teacher_direction=""),
-        request(teacher_direction="d" * 2001),
+        request(teacher_direction="d" * 601),
         request(safety_notes="n" * 2001),
         request(activities=[{"kind": "LESSON", "lesson_activity_id": "a"}] * 25),
         request(activities=[{"kind": "CUSTOM", "title": "t" * 161, "description": "d"}]),
@@ -307,7 +307,9 @@ def test_the_published_schema_states_the_limits() -> None:
     assert schema["objectives"]["maxItems"] == 12 and schema["objectives"]["minItems"] == 1
     assert schema["objectives"]["items"]["maxLength"] == 1000
     assert schema["activities"]["maxItems"] == 24
-    assert schema["teacher_direction"]["maxLength"] == 2000
+    assert schema["teacher_direction"]["maxLength"] == 600
+    stored = LessonPlanRevisionV1.model_json_schema()["properties"]
+    assert "maxLength" not in stored["teacher_direction"]
     assert "lesson_version_ref" not in schema and "latest" not in json.dumps(schema)
     assert LessonPlanRevisionV1.model_fields["supersedes_revision_no"].default is None
 

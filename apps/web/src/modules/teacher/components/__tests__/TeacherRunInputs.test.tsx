@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TeacherRunInputs } from "../TeacherRunInputs";
 import { teacherRunApi, type TeacherRun } from "../../../../shared/api/teacherRunApi";
 import * as uploads from "../../../../shared/api/teacherOccurrenceApi";
@@ -8,6 +8,22 @@ import { inputCopy as c } from "../../services/teacherRunCopy";
 const run = (extra: Partial<TeacherRun> = {}) => ({run_id:"run",run_state:"INPUT_REVIEW",run_revision:4,context_revision:2,context_confirmed:false,context_snapshot_sha256:"abc",context_snapshot:{age_months:48,objectives:["Vẽ"],teacher_direction:"Quan sát",activity_title:"Vẽ cây"},candidate:null,understanding_revision:null,job_state:null,...extra} as TeacherRun);
 function setup(value=run(), initialTranscript: unknown = undefined) {const fail=vi.fn();const refresh=vi.fn(async()=>{});const lifecycle=vi.fn();vi.spyOn(teacherRunApi,"transcript").mockResolvedValue((initialTranscript ?? {state:"NONE",text:null,transcript_revision:null,transcript_sha256:null}) as never);render(<TeacherRunInputs run={value} refresh={refresh} fail={fail} lifecycle={lifecycle}/>);return {fail,refresh,lifecycle};}
 afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("counts idea and transcript edits up to 500 characters", async () => {
+  setup(run(), { state: "NEEDS_CONFIRMATION", text: "old", transcript_revision: 7, transcript_sha256: "hash", origin: "ASR" });
+  for (const [label, value] of [[c.idea, "abc"], [c.correction, "abcd"]]) {
+    const field = await screen.findByLabelText(label);
+    expect(field.getAttribute("maxlength")).toBe("500");
+    fireEvent.change(field, { target: { value } });
+    expect(field.nextElementSibling?.textContent).toBe(`${value.length}/500 ký tự`);
+  }
+});
+
+it("counts the candidate subject up to 160 characters", () => {
+  setup(run({ run_state: "SUBJECT_REVIEW", candidate: { candidate_subject: "tree", visible_features: [] }, understanding_revision: 3 }));
+  expect(screen.getByLabelText(c.subject).getAttribute("maxlength")).toBe("160");
+  expect(screen.getByText("4/160 ký tự")).toBeTruthy();
+});
+
 it("reports upload progress and retries a failed session with a fresh key",async()=>{
   setup();
   let rejectUpload!: (error: Error) => void;
@@ -44,6 +60,24 @@ it("sends correction with the transcript revision read from the server",async()=
 it("confirms the transcript revision and hash read from the server",async()=>{setup(run(),{state:"NEEDS_CONFIRMATION",text:"old",transcript_revision:7,transcript_sha256:"hash",origin:"ADULT_CORRECTION"});const confirm=vi.spyOn(teacherRunApi,"confirmTranscript").mockResolvedValue({} as never);fireEvent.click(await screen.findByRole("button",{name:c.confirmTranscript}));await waitFor(()=>expect(confirm).toHaveBeenCalledWith("run",7,"hash",expect.any(String)));expect(screen.queryByRole("button",{name:c.saveCorrection})).toBeNull();});
 it("reads a pending transcript and stops after it needs confirmation",async()=>{vi.useFakeTimers();const transcript=vi.spyOn(teacherRunApi,"transcript").mockResolvedValueOnce({state:"PENDING",text:null,transcript_revision:null,transcript_sha256:null}).mockResolvedValue({state:"NEEDS_CONFIRMATION",text:"hello",transcript_revision:2,transcript_sha256:"hash"});const {unmount}=render(<TeacherRunInputs run={run()} refresh={async()=>{}} fail={vi.fn()} lifecycle={vi.fn()}/>);await vi.waitFor(()=>expect(transcript).toHaveBeenCalledTimes(1));await vi.advanceTimersByTimeAsync(2000);expect(transcript).toHaveBeenCalledTimes(2);await vi.advanceTimersByTimeAsync(12000);expect(transcript).toHaveBeenCalledTimes(2);unmount();vi.useRealTimers();});
 it("reuses upload and attachment keys for the same file after a network failure and uses new keys for a new file",async()=>{setup();const upload=vi.spyOn(uploads,"uploadFileForPurpose").mockResolvedValue("upl_secret");const attach=vi.spyOn(teacherRunApi,"attachArtwork").mockRejectedValueOnce(new BackendApiError("offline","NETWORK_ERROR",0)).mockResolvedValue({} as never);const input=screen.getByLabelText(c.drawing);const first=new File(["x"],"a.png");fireEvent.change(input,{target:{files:[first]}});fireEvent.click(screen.getByRole("button",{name:c.upload}));await waitFor(()=>expect(attach).toHaveBeenCalledTimes(1));fireEvent.click(screen.getByRole("button",{name:c.upload}));await waitFor(()=>expect(attach).toHaveBeenCalledTimes(2));expect(attach.mock.calls[0][3]).toBe(attach.mock.calls[1][3]);expect(upload.mock.calls[0][4]?.keys).toEqual(upload.mock.calls[1][4]?.keys);fireEvent.click(await screen.findByRole("button",{name:"Thay tranh"}));fireEvent.change(screen.getByLabelText(c.drawing),{target:{files:[new File(["x"],"a.png")]}});fireEvent.click(screen.getByRole("button",{name:c.upload}));await waitFor(()=>expect(attach).toHaveBeenCalledTimes(3));expect(attach.mock.calls[2][3]).not.toBe(attach.mock.calls[1][3]);expect(upload.mock.calls[2][4]?.keys).not.toEqual(upload.mock.calls[1][4]?.keys);});
+it("offers refresh after ten minutes of pending transcription and restarts polling", async () => {
+  vi.useFakeTimers();
+  try {
+    setup(run(), { state: "PENDING", text: null, transcript_revision: null, transcript_sha256: null });
+    await act(async () => { await vi.advanceTimersByTimeAsync(600_000); });
+    expect(screen.getByText("Đang lâu hơn dự kiến")).toBeTruthy();
+    const calls = vi.mocked(teacherRunApi.transcript).mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+    expect(teacherRunApi.transcript).toHaveBeenCalledTimes(calls);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: c.refresh })); });
+    expect(screen.queryByText("Đang lâu hơn dự kiến")).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(teacherRunApi.transcript).toHaveBeenCalledTimes(calls + 2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("pauses pending transcript polling when hidden and stops on unmount",async()=>{vi.useFakeTimers();const hidden=vi.spyOn(document,"hidden","get").mockReturnValue(true);const transcript=vi.spyOn(teacherRunApi,"transcript").mockResolvedValue({state:"PENDING",text:null,transcript_revision:null,transcript_sha256:null});const {unmount}=render(<TeacherRunInputs run={run()} refresh={async()=>{}} fail={vi.fn()} lifecycle={vi.fn()}/>);await vi.waitFor(()=>expect(transcript).toHaveBeenCalledTimes(1));await vi.advanceTimersByTimeAsync(5000);expect(transcript).toHaveBeenCalledTimes(1);hidden.mockReturnValue(false);await vi.advanceTimersByTimeAsync(10000);expect(transcript.mock.calls.length).toBeGreaterThan(1);unmount();const count=transcript.mock.calls.length;await vi.advanceTimersByTimeAsync(30000);expect(transcript).toHaveBeenCalledTimes(count);vi.useRealTimers();});
 it("stops transcript polling after a 404",async()=>{vi.useFakeTimers();const fail=vi.fn();const transcript=vi.spyOn(teacherRunApi,"transcript").mockResolvedValueOnce({state:"PENDING",text:null,transcript_revision:null,transcript_sha256:null}).mockRejectedValue(new BackendApiError("missing","RESOURCE_NOT_FOUND",404));const {unmount}=render(<TeacherRunInputs run={run()} refresh={async()=>{}} fail={fail} lifecycle={vi.fn()}/>);await vi.waitFor(()=>expect(transcript).toHaveBeenCalledTimes(1));await vi.advanceTimersByTimeAsync(2000);expect(fail).toHaveBeenCalledTimes(1);await vi.advanceTimersByTimeAsync(20000);expect(transcript).toHaveBeenCalledTimes(2);unmount();vi.useRealTimers();});
 it("submits audio alone with its run revision",async()=>{setup();vi.spyOn(uploads,"uploadFileForPurpose").mockResolvedValue("upl_secret");const send=vi.spyOn(teacherRunApi,"idea").mockResolvedValue({} as never);fireEvent.change(screen.getByLabelText(c.audio),{target:{files:[new File(["x"],"sound.wav")]}});fireEvent.click(screen.getByRole("button",{name:c.submitIdea}));await waitFor(()=>expect(send).toHaveBeenCalledWith("run",{expected_run_revision:4,audio_ref:"upl_secret"},expect.any(String)));});
@@ -106,3 +140,4 @@ it("warns about a possible subject mismatch and clears it when the teacher corre
   fireEvent.change(screen.getByLabelText(c.subject), {target: {value: "fish"}});
   expect(screen.queryByText(/fish/)).toBeNull();
 });
+it("sends the ready-script choice with the context confirmation",async()=>{setup(run({run_state:"PREPARATION_REVIEW"}));const confirm=vi.spyOn(teacherRunApi,"confirmContext").mockResolvedValue({} as never);fireEvent.click(screen.getByRole("radio",{name:c.scriptReady}));fireEvent.click(screen.getByRole("button",{name:c.confirmContext}));await waitFor(()=>expect(confirm).toHaveBeenCalledWith("run",2,"abc",expect.any(String),"READY"));});

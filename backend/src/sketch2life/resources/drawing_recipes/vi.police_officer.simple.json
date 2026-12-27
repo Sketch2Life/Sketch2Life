@@ -1,0 +1,340 @@
+{
+ "schema_version": "sketch2life.drawing-recipe.v1",
+ "subject_id": "police_officer",
+ "level": "simple",
+ "title_vi": "Vẽ công an",
+ "aliases": [
+  "công an",
+  "cảnh sát",
+  "police officer"
+ ],
+ "steps": [
+  {
+   "part": "đầu",
+   "instruction_vi": "Vẽ một hình tròn làm đầu.",
+   "strokes": [
+    {
+     "shape": "curve",
+     "points": [
+      [
+       30,
+       26
+      ],
+      [
+       28.7,
+       28.4
+      ],
+      [
+       28,
+       31.1
+      ],
+      [
+       28,
+       34
+      ],
+      [
+       28,
+       40
+      ],
+      [
+       31,
+       45
+      ],
+      [
+       35,
+       48
+      ],
+      [
+       38,
+       50.6
+      ],
+      [
+       42,
+       52
+      ],
+      [
+       46,
+       52
+      ],
+      [
+       50,
+       52
+      ],
+      [
+       54,
+       50.6
+      ],
+      [
+       57,
+       48
+      ],
+      [
+       61,
+       45
+      ],
+      [
+       64,
+       40
+      ],
+      [
+       64,
+       34
+      ],
+      [
+       64,
+       31.1
+      ],
+      [
+       63.3,
+       28.4
+      ],
+      [
+       62,
+       26
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "mặt",
+   "instruction_vi": "Chấm hai mắt, vẽ miệng cười trên mặt.",
+   "strokes": [
+    {
+     "shape": "dot",
+     "center": [
+      40,
+      35
+     ],
+     "radius": 1.5
+    },
+    {
+     "shape": "dot",
+     "center": [
+      52,
+      35
+     ],
+     "radius": 1.5
+    },
+    {
+     "shape": "curve",
+     "points": [
+      [
+       41,
+       41
+      ],
+      [
+       44,
+       45
+      ],
+      [
+       48,
+       45
+      ],
+      [
+       51,
+       41
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "thân",
+   "instruction_vi": "Vẽ thân áo dưới đầu.",
+   "strokes": [
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       35,
+       48
+      ],
+      [
+       31,
+       73
+      ],
+      [
+       61,
+       73
+      ],
+      [
+       57,
+       48
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "tay",
+   "instruction_vi": "Vẽ hai tay hai bên.",
+   "strokes": [
+    {
+     "shape": "line",
+     "from": [
+      34,
+      54
+     ],
+     "to": [
+      24,
+      66
+     ]
+    },
+    {
+     "shape": "line",
+     "from": [
+      58,
+      54
+     ],
+     "to": [
+      68,
+      66
+     ]
+    }
+   ]
+  },
+  {
+   "part": "chân",
+   "instruction_vi": "Vẽ hai chân và bàn chân.",
+   "strokes": [
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       32,
+       92
+      ],
+      [
+       36,
+       92
+      ],
+      [
+       39,
+       73
+      ],
+      [
+       53,
+       73
+      ],
+      [
+       56,
+       92
+      ],
+      [
+       60,
+       92
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "mũ",
+   "instruction_vi": "Vẽ mũ công an có vành.",
+   "strokes": [
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       27,
+       22
+      ],
+      [
+       30,
+       26
+      ],
+      [
+       62,
+       26
+      ],
+      [
+       65,
+       22
+      ]
+     ]
+    },
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       27,
+       22
+      ],
+      [
+       34,
+       12
+      ],
+      [
+       58,
+       12
+      ],
+      [
+       65,
+       22
+      ],
+      [
+       27,
+       22
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "part": "ngôi sao",
+   "instruction_vi": "Vẽ ngôi sao trên áo.",
+   "strokes": [
+    {
+     "shape": "polyline",
+     "points": [
+      [
+       46,
+       55
+      ],
+      [
+       48,
+       60
+      ],
+      [
+       54,
+       60
+      ],
+      [
+       49,
+       64
+      ],
+      [
+       51,
+       70
+      ],
+      [
+       46,
+       66
+      ],
+      [
+       41,
+       70
+      ],
+      [
+       43,
+       64
+      ],
+      [
+       38,
+       60
+      ],
+      [
+       44,
+       60
+      ],
+      [
+       46,
+       55
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

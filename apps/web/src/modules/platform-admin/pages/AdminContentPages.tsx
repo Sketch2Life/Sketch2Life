@@ -30,7 +30,7 @@ const blankLesson = (): LessonContent => ({
   locale: "vi-VN",
   title: "",
   topic: "",
-  target_age_band_ref: "36-71",
+  target_age_band_ref: "age-36-71-months-v1",
   target_age_band_version: 1,
   objectives: [""],
   drawing_subject: "",
@@ -38,11 +38,6 @@ const blankLesson = (): LessonContent => ({
   subject_learning_notes: "",
   activities: [blankActivity()],
 });
-const AGE_BAND_MIDPOINT: Record<string, number> = {
-  "36-71": 54,
-  "72-107": 90,
-  "108-120": 114,
-};
 const aiActivityCount = (blocks: number) => Math.min(Math.max(blocks, 1), 6);
 function useLessonSuggestion(
   content: LessonContent,
@@ -72,7 +67,7 @@ function useLessonSuggestion(
     try {
       const { suggestion } = await suggestLessonPlan({
         topic,
-        target_age_months: AGE_BAND_MIDPOINT[content.target_age_band_ref] ?? 54,
+        target_age_months: 54,
         objectives,
         drawing_subject: drawingSubject,
         activity_count: aiActivityCount(content.activities.length),
@@ -116,8 +111,7 @@ function AgeField({
     <Field label="Độ tuổi">
       <AdminSelect value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="36-71">3–5 tuổi</option>
-        <option value="72-107">6–8 tuổi</option>
-        <option value="108-120">9–10 tuổi</option>
+        {value !== "36-71" && <option disabled value={value}>Nhóm tuổi khác</option>}
       </AdminSelect>
     </Field>
   );
@@ -259,10 +253,19 @@ function LessonEditor({
               onChange={(e) => change("topic", e.target.value)}
             />
           </Field>
-          <AgeField
-            value={content.target_age_band_ref}
-            onChange={(v) => change("target_age_band_ref", v)}
-          />
+          <Field label="Độ tuổi">
+            <AdminSelect
+              value={content.target_age_band_version === 1 ? content.target_age_band_ref : ""}
+              onChange={(event) => {
+                const ref = event.target.value;
+                setContent((current) => ({ ...current, target_age_band_ref: ref, target_age_band_version: 1 }));
+              }}
+            >
+              {(content.target_age_band_ref !== "age-36-71-months-v1" || content.target_age_band_version !== 1) &&
+                <option disabled value={content.target_age_band_version === 1 ? content.target_age_band_ref : ""}>Nhóm tuổi khác</option>}
+              <option value="age-36-71-months-v1">36–71 tháng</option>
+            </AdminSelect>
+          </Field>
           <Field label="Chủ thể vẽ">
             <input
               required
@@ -497,28 +500,25 @@ export function LessonsPage() {
           <div className={"pa-content-layout" + (!selected ? " lesson-list-only" : "") + (!q.data?.items.length ? " is-list-empty" : "")}>
             <section className="pa-panel">
               <h2 className="pa-library-title">Danh sách học liệu {q.data?.total != null && <small>{q.data.total}</small>}</h2>
-              <div className="lesson-list-filter"><Field label="Trạng thái duyệt">
-            <AdminSelect
-              value={state}
-              onChange={(e) => {
-                const next = e.target.value;
-                leave.ask(() => {
-                  setState(next);
-                  setSelected("");
-                  setEditing(false);
-                });
-              }}
-            >
-              <option value="">Tất cả học liệu</option>
-              {["DRAFT", "PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED"].map(
-                (s) => (
-                  <option key={s} value={s}>
-                    {label(s)}
-                  </option>
-                ),
-              )}
-            </AdminSelect>
-          </Field></div>
+              <div className="lesson-list-filter">
+                <AdminSelect
+                  aria-label="Trạng thái duyệt"
+                  value={state}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    leave.ask(() => {
+                      setState(next);
+                      setSelected("");
+                      setEditing(false);
+                    });
+                  }}
+                >
+                  <option value="">Tất cả học liệu</option>
+                  {["DRAFT", "PENDING_REVIEW", "APPROVED", "CHANGES_REQUESTED"].map((s) => (
+                    <option key={s} value={s}>{label(s)}</option>
+                  ))}
+                </AdminSelect>
+              </div>
               <LoadBoundary {...q}>
                 {q.data?.items.length ? (
                   q.data.items.map((r) => (
@@ -862,8 +862,9 @@ export function CatalogPage() {
                   <h2>Hoạt động</h2>
                   {q.data && <span>{q.data.total} mục</span>}
                 </div>
-                <Field label="Trạng thái">
+                <div className="pa-catalog-filter">
                   <AdminSelect
+                    aria-label="Trạng thái hoạt động"
                     value={state}
                     onChange={(e) => {
                       setState(e.target.value);
@@ -879,7 +880,7 @@ export function CatalogPage() {
                       ),
                     )}
                   </AdminSelect>
-                </Field>
+                </div>
               </div>
               <LoadBoundary {...q}>
                 {q.data?.items.length ? (

@@ -3,12 +3,12 @@ from PIL import Image, ImageDraw, ImageStat
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer, _water_band
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.stage import draw_effect
-from sketch2life.infrastructure.story_video.layers.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.stage import draw_effect
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer, _water_band
 
 
 @pytest.mark.parametrize('size', [(640, 360), (1280, 720)])
@@ -20,6 +20,15 @@ def test_rain_reaches_all_grid_cells(size):
             cell = image.crop((col * size[0] // 4, row * size[1] // 3,
                                (col + 1) * size[0] // 4, (row + 1) * size[1] // 3))
             assert cell.getextrema()[0][0] < 255
+
+
+def _beach(size):
+    """A painted beach: sand above, blue water in the middle, sand below."""
+
+    wide, tall = size
+    image = Image.new('RGB', size, (230, 210, 160))
+    ImageDraw.Draw(image).rectangle((0, int(tall * .35), wide, int(tall * .75)), fill=(40, 120, 200))
+    return image
 
 
 def test_prop_palette_moves_towards_backdrop_and_has_soft_edges():
@@ -40,14 +49,14 @@ def test_prop_palette_moves_towards_backdrop_and_has_soft_edges():
 def test_seaweed_box_in_detected_water():
     prop = PaintedProp('seaweed', 'right', 'medium', prop_picture('seaweed', 180))
     setting = setting_for(Stage('beach', action='stay'), 0, (320, 180), key='water',
-                          painted=ScenePictures(props=(prop,)))
+                          painted=ScenePictures(_beach((320, 180)), props=(prop,)))
     top, bottom = _water_band(setting.backdrop)
     item = setting.things[0]
     assert item.corner[1] >= 180 * top - 1
     assert item.corner[1] + item.picture.height <= 180 * bottom + 1
 
 
-def test_boat_drifts_ten_percent_between_crossings():
+def test_boat_holds_its_place_between_crossings():
     image = Image.new('RGBA', (80, 60))
     ImageDraw.Draw(image).rectangle((5, 5, 75, 55), fill='blue')
     renderer = LayerRenderer(SubjectArt(image), size=(320, 180), fps=12,
@@ -57,7 +66,7 @@ def test_boat_drifts_ten_percent_between_crossings():
                                 enter=True, leave=True)
     start = renderer._way(scene, renderer._entry_end)[0]
     end = renderer._way(scene, renderer._exit_start)[0]
-    assert .08 <= end - start <= .15
+    assert abs(end - start) <= .03
     assert abs(renderer._entry.target / 320 - start) < .02
     assert abs(renderer._exit.x / 320 - end) < .02
 
@@ -69,7 +78,7 @@ def test_seaweed_is_never_pasted_over_boat_during_crossings(monkeypatch):
                              family='boat', facing='right')
     prop = PaintedProp('seaweed', 'right', 'medium', prop_picture('seaweed', 180))
     setting = setting_for(Stage('beach', action='stay'), 0, (320, 180), key='water',
-                          painted=ScenePictures(props=(prop,)))
+                          painted=ScenePictures(_beach((320, 180)), props=(prop,)))
     item = setting.things[0]
     pasted = []
     original = Image.Image.paste
@@ -116,7 +125,7 @@ def test_ground_prop_has_dark_contact_mark():
     assert sum(result.getpixel((x, y))) < sum(plain.getpixel((x, y)))
 
 
-def test_two_scene_boat_crossing_keeps_drift_continuous():
+def test_two_scene_boat_crossing_keeps_the_boat_steady():
     image = Image.new('RGBA', (80, 60))
     ImageDraw.Draw(image).rectangle((5, 5, 75, 55), fill='blue')
     scene = LayerScene(3000, 'sway', 'none', ())
@@ -131,7 +140,7 @@ def test_two_scene_boat_crossing_keeps_drift_continuous():
         start = round(renderer._entry_end * renderer.fps / 1000)
         end = (round(renderer._exit_start * renderer.fps / 1000)
                if renderer._exit_start is not None else len(frames) - 1)
-        assert .08 * 320 <= centres[end] - centres[start] <= .15 * 320
+        assert abs(centres[end] - centres[start]) <= .03 * 320
         first = max(0, start - 1)
         last = min(len(centres) - 1, end + 1)
         assert max(abs(centres[i + 1] - centres[i])
@@ -141,7 +150,7 @@ def test_two_scene_boat_crossing_keeps_drift_continuous():
 def test_drawn_beach_seaweed_is_sized_to_water_band():
     prop = PaintedProp('seaweed', 'right', 'medium', prop_picture('seaweed', 300))
     setting = setting_for(Stage('beach', action='stay'), 0, (640, 360), key='proof',
-                          painted=ScenePictures(props=(prop,)))
+                          painted=ScenePictures(_beach((640, 360)), props=(prop,)))
     top, bottom = _water_band(setting.backdrop)
     item = setting.things[0]
     assert .60 * (bottom - top) * 360 <= item.picture.height <= .95 * (bottom - top) * 360
@@ -150,7 +159,7 @@ def test_drawn_beach_seaweed_is_sized_to_water_band():
 
 
 def test_raindrops_prop_names_are_recognised_but_rainbow_is_not():
-    from sketch2life.infrastructure.story_video.layers.engine import _is_raindrops
+    from sketch2life.infrastructure.story_video.layers.scene.engine import _is_raindrops
 
     assert _is_raindrops("raindrops")
     assert _is_raindrops("Blue raindrops")

@@ -20,6 +20,8 @@ type Props = Readonly<{
   sourceExactPathSequence?: boolean;
   guide: ProgressiveStrokeGuideV1;
   stageIndex: number;
+  onReplay?: () => void;
+  finalQuestion?: string;
 }>;
 
 export function ProgressiveSvgGuide({
@@ -29,6 +31,8 @@ export function ProgressiveSvgGuide({
   sourceExactPathSequence = false,
   guide,
   stageIndex,
+  onReplay,
+  finalQuestion,
 }: Props): React.JSX.Element {
   const currentStage = guide.stages[stageIndex];
   const pathById = new Map(document.paths.map((path) => [path.path_id, path] as const));
@@ -221,16 +225,23 @@ export function ProgressiveSvgGuide({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Xem lại cách vẽ"
-        onPress={() => setReplayCount((count) => count + 1)}
+        onPress={() => {
+          setReplayCount((count) => count + 1);
+          onReplay?.();
+        }}
         style={styles.replay}
       >
         <Text style={styles.replayLabel}>Xem lại cách vẽ</Text>
       </Pressable>
+      {currentStageComplete && stageIndex === guide.stages.length - 1 && finalQuestion ? (
+        <Text accessibilityLiveRegion="polite" style={styles.question}>{finalQuestion}</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  question: { color: COMPLETED_STROKE, textAlign: 'center', fontSize: 17, lineHeight: 24, marginTop: 12 },
   replay: {
     alignSelf: 'center',
     marginTop: 8,

@@ -92,10 +92,10 @@ describe("Teacher profile revision panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lịch sử hồ sơ" }));
     await screen.findByText("Phiên bản 2");
     fireEvent.click(screen.getByRole("button", { name: "Sửa hồ sơ" }));
-    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "72" } });
+    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "71" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() => expect(api.editProfile).toHaveBeenCalledTimes(1));
-    expect(api.editProfile).toHaveBeenCalledWith("org-1", "class-1", "child-1", { expected_revision: 2, age_months: 72 }, expect.stringMatching(/^[\x21-\x7E]{1,128}$/));
+    expect(api.editProfile).toHaveBeenCalledWith("org-1", "class-1", "child-1", { expected_revision: 2, age_months: 71 }, expect.stringMatching(/^[\x21-\x7E]{1,128}$/));
     expect(onProfileSaved).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(api.listProfileRevisions).toHaveBeenCalledTimes(2));
   });
@@ -109,7 +109,7 @@ describe("Teacher profile revision panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lịch sử hồ sơ" }));
     await screen.findByText("Phiên bản 2");
     fireEvent.click(screen.getByRole("button", { name: "Sửa hồ sơ" }));
-    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "72" } });
+    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "71" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     expect(await screen.findByText("Chưa thể hoàn tất thao tác lúc này. Hãy thử lại sau.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Thử lại cùng yêu cầu" }));
@@ -117,7 +117,7 @@ describe("Teacher profile revision panel", () => {
     const firstKey = api.editProfile.mock.calls[0][4];
     const retryKey = api.editProfile.mock.calls[1][4];
     expect(retryKey).toBe(firstKey);
-    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "84" } });
+    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "65" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     await waitFor(() => expect(api.editProfile).toHaveBeenCalledTimes(3));
     expect(api.editProfile.mock.calls[2][4]).not.toBe(firstKey);
@@ -132,7 +132,7 @@ describe("Teacher profile revision panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lịch sử hồ sơ" }));
     await screen.findByText("Phiên bản 2");
     fireEvent.click(screen.getByRole("button", { name: "Sửa hồ sơ" }));
-    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "84" } });
+    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "65" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     expect(await screen.findByText("Thông tin đã thay đổi. Đã tải bản mới nhất; hãy kiểm tra lại trước khi lưu.")).toBeTruthy();
     expect((screen.getByLabelText("Tên hiển thị") as HTMLInputElement).value).toBe("Updated");
@@ -183,7 +183,7 @@ describe("Teacher profile revision panel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Lịch sử hồ sơ" }));
     await screen.findByText("Phiên bản 2");
     fireEvent.click(screen.getByRole("button", { name: "Sửa hồ sơ" }));
-    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "72" } });
+    fireEvent.change(screen.getByLabelText("Tuổi (tháng)"), { target: { value: "71" } });
     fireEvent.click(screen.getByRole("button", { name: "Lưu thay đổi" }));
     expect(await screen.findByText(safeText)).toBeTruthy();
     expect(screen.queryByText("private server message")).toBeNull();

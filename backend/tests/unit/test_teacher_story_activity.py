@@ -177,6 +177,9 @@ def test_teacher_direction_is_plain_text_and_stays_within_worker_limit() -> None
         "Hoạt động: Draw with fingers"
     )
     assert "must not travel" not in rendered
+    assert teacher_lesson_direction_text({
+        "teacher_direction": " ", "objectives": ["Observe"], "activity_title": "Draw"
+    }) == "Mục tiêu: Observe\nHoạt động: Draw"
     assert teacher_lesson_direction_text({}) is None
     assert len(teacher_lesson_direction_text({"teacher_direction": "x" * 5000}) or "") <= 2000
 

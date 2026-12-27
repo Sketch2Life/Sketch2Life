@@ -7,8 +7,8 @@ from sketch2life.application.video_pipeline.drawn_text import expected_drawn_tex
 from sketch2life.domain.drawn_part_words import PART_WORDS
 from sketch2life.domain.drawn_text_check import DrawnText, check_drawn_text
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
 @pytest.mark.parametrize("template", ["name", "use", "change", "compare"])

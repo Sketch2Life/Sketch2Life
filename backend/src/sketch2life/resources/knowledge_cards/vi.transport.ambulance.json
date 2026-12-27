@@ -1,7 +1,7 @@
 {
   "card_id": "vi.transport.ambulance",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "xe cứu thương"
   ],
@@ -12,68 +12,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Xe cứu thương là xe chở người bệnh.",
       "key_terms": [
         "xe cứu thương",
         "người bệnh"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "còi",
       "min_age_months": 36,
       "text": "Còi hú báo mọi người nhường đường.",
       "key_terms": [
         "còi hú",
         "nhường đường"
-      ]
+      ],
+      "part": "còi"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "đèn",
       "min_age_months": 36,
       "text": "Đèn nhấp nháy giúp mọi người nhìn thấy xe từ xa.",
       "key_terms": [
         "đèn nhấp nháy",
         "nhìn thấy"
-      ]
+      ],
+      "part": "đèn"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "cáng",
       "min_age_months": 36,
       "text": "Cáng giúp đưa người bệnh lên xe nhẹ nhàng.",
       "key_terms": [
         "cáng",
         "người bệnh"
-      ]
+      ],
+      "part": "cáng"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "dấu chữ thập",
       "min_age_months": 72,
       "text": "Dấu chữ thập giúp nhận ra xe y tế.",
       "key_terms": [
         "chữ thập",
         "y tế"
-      ]
+      ],
+      "part": "dấu chữ thập"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Xe cứu thương đưa người bệnh tới bệnh viện thật nhanh.",
       "key_terms": [
         "bệnh viện",
         "nhanh"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -93,7 +93,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "97271057345fa4737d8682ac7b0b1b53271af5dc826543fd98331aee2b17c1d7"
 }

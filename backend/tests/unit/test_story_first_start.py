@@ -576,7 +576,7 @@ def test_the_first_parent_story_asks_for_a_learning_script_when_it_is_on(
     learning = worker["learning"]
     assert (learning["scene_count"], learning["fact_count"], learning["fact_source"]) == (
         5,
-        5,
+        4,
         "AI_DRAFT",
     )
     canonical = json.dumps(worker, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -889,7 +889,9 @@ def test_a_teacher_context_with_no_direction_still_uses_the_pinned_activity() ->
     )
     assert reservation is not None
     assert reservation.worker_input["primary_activity"]["title"] == "Ve bang ngon tay"
-    assert reservation.worker_input["lesson_direction"] is None
+    assert reservation.worker_input["lesson_direction"] == (
+        "Mục tiêu: Nhận biết màu\nHoạt động: Quan sát lá"
+    )
 
 
 def test_parent_context_stays_outside_the_dev_story_worker_shape() -> None:
@@ -943,3 +945,19 @@ def test_teacher_first_story_passes_lesson_notes_to_story_and_director(
     assert worker["lesson_subject_learning_notes"] == "Fish swim."
     assert worker["learning"]["fact_source"] == "LESSON"
     assert worker["confirmed_subject"] == _run()["subject_label"].strip()
+
+
+@pytest.mark.parametrize("teacher", [False, True])
+@pytest.mark.parametrize(("choice", "sent"), [("READY", "READY"), ("AI", None), (None, None)])
+def test_the_script_choice_reaches_the_first_story(
+    teacher: bool, choice: str | None, sent: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _learning_switched_on(monkeypatch)
+    session = _teacher_session() if teacher else _Session()
+    starter = _teacher_starter(session) if teacher else _starter(session)
+
+    reservation = starter.start_if_ready(RUN_ID, PRINCIPAL, NOW, script_source=choice)
+
+    assert reservation is not None
+    assert reservation.worker_input["learning"].get("script") == sent
+    assert reservation.request_sha256 == _sha256_json(reservation.worker_input)

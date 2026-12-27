@@ -71,7 +71,8 @@ def assign_timing(
 ) -> dict[str, Any]:
     """The timeline document for an untimed model draft (narration first, then the dialogue lines).
 
-    ``seconds`` gives each scene its own length instead of the age band's."""
+    ``seconds`` gives each scene its own length instead of the age band's. These offsets validate
+    the draft. The renderer places each measured line on the scene's speech clock."""
 
     scenes = draft.get("scenes")
     if not isinstance(scenes, list) or len(scenes) != profile.scene_count:

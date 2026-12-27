@@ -31,7 +31,7 @@ MAX_CHARS_PER_WORD = 4  # generous: a sentence cut by the schema would end in th
 MIN_FACTS = 3
 MAX_FACTS = 7
 MAX_FACT_WORDS = 14
-_KINDS = ("WHAT_IT_IS", "PART", "USE")
+_KINDS = ("WHAT_IT_IS", "PART", "USE", "PLACE")
 # FEAT-099: what the picture behind a scene can show; the backend keeps the same lists (a test compares them).
 STAGE_LISTS = {
     "place": ("meadow", "road", "garden", "water", "sky", "night", "room", "forest", "farm", "pond",
@@ -43,7 +43,10 @@ STAGE_LISTS = {
 }
 _MOST_THINGS = 2
 _CLASSIFIERS = frozenset({"con", "chiếc", "cái"})
-_PERSON_WORDS = frozenset({"bé", "người", "mẹ", "bố", "bà", "ông", "gái", "trai"})
+_PERSON_WORDS = frozenset({
+    "bé", "người", "mẹ", "bố", "bà", "ông", "gái", "trai", "bác sĩ", "cô giáo",
+    "thầy giáo", "giáo viên", "công an", "cảnh sát", "cứu hỏa", "đầu bếp",
+})
 _CHILD_OPENINGS = ("bé ", "em bé ", "con yêu ")
 # The same endings the backend's story contract and the video's line check refuse (a test compares the behaviour).
 _DANGLING = frozenset(
@@ -120,7 +123,7 @@ def count_limit(age_months: int) -> int | None:
 
 def _age_rules(age_months: int, *, script: bool) -> str:
     row = next((row for row in reversed(_AGE_RULES) if age_months >= row[0]), _AGE_RULES[0])
-    rule = row[2 if script else 1]
+    rule = row[2] if script else row[1]
     limit = count_limit(age_months)
     return rule if limit is None else f"{rule} When counting, do not exceed {limit}."
 
@@ -185,7 +188,8 @@ def request_valid(block: Any) -> bool:
     }
     if (
         not isinstance(block, dict)
-        or set(block) - {"direction", "plot"} != keys
+        or set(block) - {"direction", "plot", "script"} != keys
+        or block.get("script", "READY") != "READY"
         or not isinstance(block.get("direction", False), bool)
         or not isinstance(block.get("plot", False), bool)
         or block.get("plot") and (not block.get("direction") or block["scene_count"] != 5)
@@ -239,6 +243,13 @@ def _words(value: str) -> list[str]:
     return re.findall(r"\w+", _normal(value), flags=re.UNICODE)
 
 
+def _person_subject(subject: str) -> bool:
+    label = " ".join(_words(subject))
+    if label.startswith(("xe ", "chiếc xe ", "ô tô ", "chiếc ô tô ")):
+        return False
+    return any(f" {phrase} " in f" {label} " for phrase in _PERSON_WORDS)
+
+
 def _plain(value: str) -> str:
     """Lower case without accents, words separated by one space (the video's own comparison)."""
 
@@ -289,6 +300,29 @@ def _data_block(value: Mapping[str, Any]) -> str:
 
 
 # ------------------------------------------------------------------ facts
+# D17 mirrors preschool_content_vi.json. The deployed worker has no backend package.
+_PRESCHOOL_BLOCKED = re.compile(
+    r"\b(?:km|kg|g|cm|m|l|mươi|chục|trăm|nghìn|ngàn|triệu|tỷ|tỉ|quang hợp|động vật có vú|"
+    r"lưỡng cư|bò sát|động vật có xương sống|hệ sinh thái|tế bào|động cơ đốt trong|lực nâng|trọng lực)\b"
+)
+_MEASUREMENT = re.compile(
+    r"\b(?!một ngày nọ\b)(?:một|hai|ba|bốn|năm|sáu|bảy|bẩy|tám|chín|mười(?: (?:lăm|tư|mốt))?) "
+    r"(?:năm|tháng|tuần|ngày|giờ|phút|giây|tiếng|tuổi|mét|cây số|ki lô|ký|kí|cân|lạng|tấn|phân|lít|độ|phần trăm)\b"
+)
+
+
+def _preschool_text(text: str) -> bool:
+    normalized = " ".join(re.findall(r"[^\W_]+", _normal(text)))
+    return not (any(c.isdecimal() for c in text) or _PRESCHOOL_BLOCKED.search(normalized)
+                or _MEASUREMENT.search(normalized))
+
+
+def _four_ideas(data: Mapping[str, Any], block: Mapping[str, Any]) -> bool:
+    # Older callers may still have a three-fact ceiling.
+    return (data["child_age_months"] < 72 and block["fact_source"] == "LESSON"
+            and block["fact_count"] >= 4)
+
+
 def _facts_schema(count: int) -> dict[str, Any]:
     fact = _object(
         {
@@ -302,14 +336,21 @@ def _facts_schema(count: int) -> dict[str, Any]:
 
 
 def _facts_prompt(data: Mapping[str, Any], block: Mapping[str, Any]) -> str:
-    parts = block["fact_count"] - 2
+    preschool = data["child_age_months"] < 72
+    count = min(4, block["fact_count"]) if preschool else block["fact_count"] + 2
     notes = data.get("lesson_subject_learning_notes") if block["fact_source"] == "LESSON" else None
     ground = (
         "Use only facts in lesson_notes.\n"
         if notes
         else "Use well-established facts you are sure of. If unsure, choose a simpler fact.\n"
     )
-    if block.get("plot") and block["fact_source"] == "LESSON":
+    if _four_ideas(data, block):
+        kinds = (
+            "Write exactly 4 distinct facts, one of each kind in this order: WHAT_IT_IS (name), "
+            "PART (a feature), USE (sound or purpose), PLACE (where it lives or works). "
+            "A lesson part need not appear in the drawing.\n"
+        )
+    elif block.get("plot") and block["fact_source"] == "LESSON":
         kinds = (
             "Use two or three distinct supported facts when available: WHAT_IT_IS (what it is), "
             "PART (a visible part, preserving counts), and USE (its function or benefit). "
@@ -323,10 +364,15 @@ def _facts_prompt(data: Mapping[str, Any], block: Mapping[str, Any]) -> str:
         )
     else:
         kinds = (
-            f"Write one WHAT_IT_IS fact, {parts + 2} PART facts about distinct parts and their "
+            f"Write one WHAT_IT_IS fact, {count - 2} PART facts about distinct parts and their "
             "functions (prefer visible parts), and one USE fact about a purpose or benefit.\n"
         )
-    max_words = 10 if block.get("plot") and data["child_age_months"] < 72 else MAX_FACT_WORDS
+    if preschool:
+        kinds += (
+            "No digits, large numbers, units, measurements, durations or science terms. "
+            "Small counts in words like 'hai tai' are allowed.\n"
+        )
+    max_words = 10 if preschool else MAX_FACT_WORDS
     return (
         f"Write age-appropriate facts about '{data['confirmed_subject']}' for a child aged {data['child_age_months']} months.\n"
         + kinds
@@ -403,14 +449,14 @@ def _choose_facts(
 
     names = [fact for fact in candidates if fact["kind"] == "WHAT_IT_IS"]
     uses = [fact for fact in candidates if fact["kind"] == "USE"]
-    seen = _normal(" ".join(features))
+    visible = _normal(" ".join(features))
     parts: dict[str, list[dict[str, Any]]] = {}
     for fact in candidates:
         if fact["kind"] == "PART":
             parts.setdefault(_normal(fact["part"]), []).append(fact)
     ordered = sorted(
         parts.items(),
-        key=lambda item: (item[0] not in seen, causes_first and not _CAUSE_WORDS & set(_words(item[1][0]["text"]))),
+        key=lambda item: (item[0] not in visible, causes_first and not _CAUSE_WORDS & set(_words(item[1][0]["text"]))),
     )
     if not names or not uses or len(ordered) < fewest - 2:
         return None
@@ -443,24 +489,32 @@ def _choose_facts(
 
 
 def _draft_facts(data: Mapping[str, Any], block: Mapping[str, Any], generate_json: GenerateJson) -> list[dict[str, Any]]:
-    count = block["fact_count"] + 2
+    four = _four_ideas(data, block)
+    age = data["child_age_months"]
+    if age < 72:
+        block = {**block, "fact_count": min(4, block["fact_count"])}
+    count = block["fact_count"] if age < 72 else block["fact_count"] + 2
     best_plot: list[dict[str, Any]] = []
-    for attempt in range(1, DRAFT_ATTEMPTS + 1):
+    # Keep both lesson attempts grounded before the non-plot general-knowledge fallback.
+    attempts = DRAFT_ATTEMPTS + int(four and not block.get("plot"))
+    for attempt in range(1, attempts + 1):
         # Lesson notes about another subject (a dog drawn in a fish lesson) leave no usable fact, so the
         # last draft falls back to general knowledge about the drawing.
-        if attempt == DRAFT_ATTEMPTS and data.get("lesson_subject_learning_notes") and not block.get("plot"):
+        if attempt == attempts and data.get("lesson_subject_learning_notes") and not block.get("plot"):
             data = {**data, "lesson_subject_learning_notes": None}
         prompt = _facts_prompt(data, block)
         schema = _facts_schema(count)
-        if block.get("plot"):
-            field = schema["properties"]["facts"]
+        field = schema["properties"]["facts"]
+        if not four:
+            field["items"]["properties"]["kind"]["enum"] = list(_KINDS[:-1])
+        if block.get("plot") and not four:
             field["minItems"] = 0
             if block["fact_source"] != "LESSON":
                 field["items"]["properties"]["kind"]["enum"] = ["PART"]
         try:
             candidates = _load(generate_json(_WRITER, prompt, schema, 1_600)).get("facts")
         except LearningStoryError:
-            if not block.get("plot"):
+            if not block.get("plot") and not four:
                 raise
             continue
         if not isinstance(candidates, list):
@@ -481,28 +535,41 @@ def _draft_facts(data: Mapping[str, Any], block: Mapping[str, Any], generate_jso
                 )
             ).get("doubtful")
         except LearningStoryError:
-            if not block.get("plot"):
+            if not block.get("plot") and not four:
                 raise
             continue
-        if block.get("plot") and not isinstance(review, list):
+        if (block.get("plot") or four) and not isinstance(review, list):
             continue
         doubtful = {number for number in review or [] if type(number) is int}
         usable = [
             fact for number, fact in enumerate(candidates, start=1) if number not in doubtful and _usable_fact(fact)
         ]
-        if block.get("plot"):
-            from video_director import _plot_facts
-
+        if age < 72:
+            limit = count_limit(age)
+            usable = [
+                fact for fact in usable if _preschool_text(fact["text"])
+                and (limit is None or largest_count(fact["text"]) <= limit)
+            ]
+        if block.get("plot") or four:
             drafted = [
                 {"id": f"f{index}", "kind": fact["kind"],
                  "part": fact.get("part") if fact["kind"] == "PART" else None,
                  "text": fact["text"], "key_terms": fact["key_terms"]}
                 for index, fact in enumerate(usable, 1)
             ]
-            selected = _plot_facts(data, drafted)
-            if len(selected) >= 2:
+            selected = drafted
+            if block.get("plot"):
+                from video_director import _plot_facts
+
+                selected = _plot_facts(data, drafted)
+            if four:
+                by_kind = {fact["kind"]: fact for fact in selected}
+                if (len(candidates) == len(by_kind) == 4
+                        and len({_fact_signature(f["text"]) for f in selected}) == 4):
+                    return [by_kind[kind] for kind in _KINDS]
+            elif len(selected) >= 2:
                 return selected
-            if selected:
+            if selected and (not four or len(selected) > len(best_plot)):
                 best_plot = selected
             continue
         # The full number is asked for until the last draft; fewer sure facts are better than no story.
@@ -538,7 +605,7 @@ def _stage(value: Any) -> dict[str, Any]:
         for name, allowed in STAGE_LISTS.items()
         if name != "things" and isinstance(value.get(name), str) and value[name] in allowed
     }
-    listed = value.get("things") if isinstance(value.get("things"), list) else []
+    listed = value["things"] if isinstance(value.get("things"), list) else []
     things = dict.fromkeys(item for item in listed if isinstance(item, str) and item in STAGE_LISTS["things"])
     if things:
         kept["things"] = list(things)[:_MOST_THINGS]
@@ -640,7 +707,7 @@ def _script_prompt(
         "Do not ask the child questions or cast the child as a character.\n"
         "action_en: one English sentence describing one slow, small movement of the drawn subject, "
         "preferably of the part being discussed. Avoid flapping, jumping, spinning or shaking "
-        "that would blur the drawing. Add no person, prop or animal and keep the subject in frame.\n"
+        "that would blur the drawing. Add no other person, prop or animal and keep the subject in frame.\n"
         "setting_en: use English to describe a scene-appropriate place and its objects, with open "
         "level ground at the bottom. Exclude people, animals and the main character.\n"
         "Keep scene titles short. Use interest_tags only for setting or comparisons, never to "
@@ -686,7 +753,7 @@ def _subject_names(subject: str) -> list[str]:
     words = set(_words(subject))
     spoken = _words(subject)
     names = [" ".join(word for word in spoken if word not in _CLASSIFIERS) or " ".join(spoken)]
-    if _PERSON_WORDS & words:
+    if _person_subject(subject):
         names.append("bé")
     if "xe" in words or {"ô", "tô"} <= words or {"car", "bus", "truck"} & words:
         names.append("xe")
@@ -739,7 +806,7 @@ def check_script(
     scenes = script.get("scenes")
     if not isinstance(scenes, list) or len(scenes) != len(assigned) or not str(script.get("title") or "").strip():
         return "LEARNING_SCENE_COUNT"
-    person = bool(_PERSON_WORDS & set(_words(subject)))
+    person = _person_subject(subject)
     for scene, told in zip(scenes, assigned, strict=True):
         if not isinstance(scene, dict) or any(
             not isinstance(scene.get(key), str) or not scene[key].strip()

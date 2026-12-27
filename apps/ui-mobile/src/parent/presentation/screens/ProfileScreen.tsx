@@ -5,8 +5,10 @@ import { quotaCardCopy, type QuotaCardState } from '../../application/parentQuot
 import type { ParentProfileDeletePendingV1, ParentProfileViewV1, ParentStoryRunV1, ParentUser, ParentVideoQuota } from '../../domain/types';
 import { isProfileDeletionPending } from '../navigation/parentFlowV1';
 import type { ParentConsentUiState } from '../navigation/workflowTypes';
+import { ChildAvatar } from '../components/ChildAvatar';
 import { ConfirmButton, ListRow, Notice, ScreenFrame, SettingsSection, SwitchRow, palette, radius } from '../components/ui';
 import { formatAge } from './ChildProfileScreen';
+import { maskEmail } from '../maskEmail';
 
 type Props = {
   profiles: ParentProfileViewV1[];
@@ -75,7 +77,7 @@ export function ProfileScreen({
 
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={email ? `Tài khoản ${email}. Tài khoản và bảo mật` : 'Tài khoản và bảo mật'}
+        accessibilityLabel={email ? `Tài khoản ${maskEmail(email)}. Tài khoản và bảo mật` : 'Tài khoản và bảo mật'}
         onPress={onOpenAccount}
         activeOpacity={0.86}
         style={styles.accountCard}
@@ -86,7 +88,7 @@ export function ProfileScreen({
             : <Ionicons name="person" size={24} color={palette.actionText} accessible={false} />}
         </View>
         <View style={styles.accountCopy}>
-          <Text numberOfLines={1} style={styles.accountEmail}>{email || 'Tài khoản phụ huynh'}</Text>
+          <Text numberOfLines={1} style={styles.accountEmail}>{email ? maskEmail(email) : 'Tài khoản phụ huynh'}</Text>
           <Text style={styles.accountHint}>Tài khoản và bảo mật</Text>
         </View>
         <Ionicons name="chevron-forward" size={20} color={palette.muted} accessible={false} />
@@ -98,6 +100,7 @@ export function ProfileScreen({
           {profiles.map((profile) => (
             <ProfileChoice
               key={profile.profile_id}
+              seed={profile.profile_id || profile.display_name}
               name={profile.display_name}
               age={formatAge(profile.age_months)}
               selected={selectedProfileId === profile.profile_id}
@@ -169,7 +172,8 @@ export function ProfileScreen({
   );
 }
 
-function ProfileChoice({ name, age, selected, pendingDeletion, onPress }: {
+function ProfileChoice({ seed, name, age, selected, pendingDeletion, onPress }: {
+  seed: string;
   name: string;
   age: string;
   selected: boolean;
@@ -185,8 +189,13 @@ function ProfileChoice({ name, age, selected, pendingDeletion, onPress }: {
       activeOpacity={0.86}
       style={styles.profileChoice}
     >
-      <View style={[styles.profileAvatar, selected && styles.profileAvatarSelected, pendingDeletion && styles.disabledControl]}>
-        <Text style={[styles.profileInitial, selected && styles.profileInitialSelected]}>{name.trim().slice(0, 1).toLocaleUpperCase('vi-VN')}</Text>
+      <View style={pendingDeletion && styles.disabledControl}>
+        <ChildAvatar
+          seed={seed}
+          size={64}
+          ringColor={selected ? palette.violet : palette.cardBorder}
+          ringWidth={selected ? 3 : 2}
+        />
       </View>
       <Text style={styles.profileName} numberOfLines={1}>{name}</Text>
       <Text style={styles.profileDetail}>{age}</Text>
@@ -214,5 +223,5 @@ const styles = StyleSheet.create({
   profileDetail: { color: palette.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
   disabledControl: { opacity: 0.55 },
   signOutGroup: { borderRadius: radius.m, backgroundColor: palette.white, overflow: 'hidden' },
-  version: { color: palette.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  version: { color: palette.muted, fontSize: 13, lineHeight: 18, textAlign: 'center', paddingBottom: 18 },
 });

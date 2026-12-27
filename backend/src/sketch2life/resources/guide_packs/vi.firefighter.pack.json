@@ -1,0 +1,470 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "firefighter",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Lính cứu hỏa dập lửa, cứu người và giúp mọi người an toàn. Nhờ họ, đám cháy được dập tắt trước khi lan rộng.",
+    "group_vi": "Lính cứu hỏa là nghề cứu hộ, phục vụ cộng đồng, làm việc ở trạm cứu hỏa.",
+    "daily_life_vi": "Khi con thấy xe cứu hỏa màu đỏ hú còi, đó là lính cứu hỏa đang đến giúp mọi người.",
+    "safety_vi": "Khi có cháy, ra ngoài nhanh theo lối thoát hiểm, không trốn trong nhà. Số cứu hỏa là 114; người lớn sẽ gọi.",
+    "try_at_home_vi": "Cùng người lớn tìm lối thoát hiểm trong nhà và nơi con học.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ lính cứu hỏa.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về lính cứu hỏa."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo",
+      "term_vi": "áo chữa cháy",
+      "callout_vi": "Áo nhiều lớp chịu nóng",
+      "knowledge": {
+        "core_vi": "Lính cứu hỏa mặc áo nhiều lớp chịu nóng để bảo vệ cơ thể khi vào gần đám cháy.",
+        "more_vi": "Cả bộ đồ rất nặng nhưng giúp lính cứu hỏa làm việc an toàn. Nhờ họ, đám cháy được dập tắt.",
+        "challenge_vi": "Vì sao lính cứu hỏa cần áo đặc biệt?"
+      },
+      "voice": {
+        "core": [
+          "Đây là áo của lính cứu hỏa.",
+          "Lính cứu hỏa mặc áo nhiều lớp chịu nóng để bảo vệ cơ thể khi vào gần đám cháy."
+        ],
+        "more": [
+          "Cả bộ đồ rất nặng nhưng giúp lính cứu hỏa làm việc an toàn.",
+          "Nhờ họ, đám cháy được dập tắt."
+        ]
+      },
+      "videos": [
+        "fire_tokyo"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Lính cứu hỏa luôn bình tĩnh",
+      "knowledge": {
+        "core_vi": "Lính cứu hỏa giữ bình tĩnh để làm việc đúng cách khi có cháy.",
+        "more_vi": "Khi bình tĩnh, ta nghĩ rõ và làm đúng. Khi có cháy, con cũng cần nghe lời người lớn và ra ngoài.",
+        "challenge_vi": "Khi sợ, con làm gì để bình tĩnh lại?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt lính cứu hỏa.",
+          "Lính cứu hỏa giữ bình tĩnh để làm đúng khi có cháy."
+        ],
+        "more": [
+          "Khi bình tĩnh, ta nghĩ rõ và làm đúng.",
+          "Con cũng cần nghe lời người lớn và ra ngoài."
+        ]
+      }
+    },
+    {
+      "part": "mũ bảo hộ",
+      "term_vi": "mũ bảo hộ",
+      "callout_vi": "Mũ cứng bảo vệ đầu",
+      "highlight_strokes": [
+        0,
+        1,
+        2
+      ],
+      "knowledge": {
+        "core_vi": "Mũ bảo hộ cứng bảo vệ đầu khỏi vật rơi.",
+        "more_vi": "Mũ có vành rộng che gáy. Dưới mũ còn có khăn trùm bảo vệ đầu, cổ và tai.",
+        "challenge_vi": "Vì sao cần bảo vệ đầu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mũ bảo hộ của lính cứu hỏa.",
+          "Mũ bảo hộ cứng bảo vệ đầu khỏi vật rơi."
+        ],
+        "more": [
+          "Mũ có vành rộng che gáy.",
+          "Dưới mũ còn có khăn trùm bảo vệ đầu, cổ và tai."
+        ]
+      }
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Lính cứu hỏa quan sát lối thoát",
+      "knowledge": {
+        "core_vi": "Lính cứu hỏa quan sát để tìm người cần cứu và lối thoát.",
+        "more_vi": "Trong khói, họ cúi thấp cho dễ thở. Khi có khói, con cũng cúi thấp và bịt mũi miệng.",
+        "challenge_vi": "Khi có khói, con cúi thấp hay đứng thẳng?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng lính cứu hỏa.",
+          "Lính cứu hỏa quan sát để tìm người cần cứu và lối thoát."
+        ],
+        "more": [
+          "Khi có khói, ta cúi thấp cho dễ thở.",
+          "Con nhớ bịt mũi và miệng nhé."
+        ]
+      }
+    },
+    {
+      "part": "vạch phản quang",
+      "term_vi": "vạch phản quang",
+      "callout_vi": "Vạch sáng giúp nhìn thấy trong tối",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Vạch phản quang sáng lên khi có ánh đèn chiếu vào.",
+        "more_vi": "Vạch này giúp mọi người nhìn thấy lính cứu hỏa trong khói hoặc ban đêm.",
+        "challenge_vi": "Vì sao cần dễ nhìn thấy trong bóng tối?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vạch phản quang.",
+          "Vạch này sáng lên khi có ánh đèn chiếu vào."
+        ],
+        "more": [
+          "Nhờ vạch sáng, mọi người nhìn thấy lính cứu hỏa trong khói.",
+          "Ban đêm cũng nhìn thấy rõ."
+        ]
+      }
+    },
+    {
+      "part": "vòi nước",
+      "term_vi": "vòi nước",
+      "callout_vi": "Vòi dẫn nước dập lửa",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Vòi nước dẫn nước từ xe cứu hỏa tới đám cháy.",
+        "more_vi": "Xe chở bồn nước, vòi và thang. Máy bơm đẩy nước chạy mạnh qua vòi tới nơi có lửa.",
+        "challenge_vi": "Nước làm gì với ngọn lửa?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vòi nước.",
+          "Vòi nước dẫn nước từ xe cứu hỏa tới đám cháy."
+        ],
+        "more": [
+          "Xe chở bồn nước, vòi và thang.",
+          "Máy bơm đẩy nước chạy mạnh qua vòi tới nơi có lửa."
+        ]
+      },
+      "videos": [
+        "fire_truck"
+      ]
+    },
+    {
+      "part": "tia nước",
+      "term_vi": "tia nước",
+      "callout_vi": "Tia nước dập tắt lửa",
+      "highlight_strokes": [
+        0,
+        1,
+        2
+      ],
+      "knowledge": {
+        "core_vi": "Tia nước phun mạnh vào gốc lửa để dập tắt ngọn lửa.",
+        "more_vi": "Nước làm lửa nguội đi rồi tắt. Lính cứu hỏa làm việc theo nhóm: người cầm vòi, người cứu người. Khi có cháy, người lớn gọi 114.",
+        "challenge_vi": "Vì sao lính cứu hỏa làm việc theo nhóm?"
+      },
+      "voice": {
+        "core": [
+          "Đây là tia nước.",
+          "Tia nước phun mạnh vào gốc lửa để dập tắt ngọn lửa."
+        ],
+        "more": [
+          "Nước làm lửa nguội đi rồi tắt.",
+          "Lính cứu hỏa làm việc theo nhóm: người cầm vòi, người cứu người.",
+          "Khi có cháy, người lớn gọi 114."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mũ bảo hộ của lính cứu hỏa ở đâu nào?",
+    "ask_recall_vi": "Vì sao mọi người cần lính cứu hỏa nhỉ?",
+    "riddle_vi": "Mình đội mũ cứng, mặc áo dày, cầm vòi nước để dập lửa. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ lính cứu hỏa và biết: mũ bảo vệ đầu, vòi nước dập lửa, khi có cháy gọi 114.",
+    "say_vi": [
+      "Con vẽ xong lính cứu hỏa rồi!",
+      "Con chỉ giúp mình vòi nước nào?",
+      "Vì sao mọi người cần lính cứu hỏa nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "lính cứu hỏa",
+      "name_en": "firefighter",
+      "scientific_name": "",
+      "aliases_vi": [
+        "chú lính cứu hỏa",
+        "cứu hỏa",
+        "chú cứu hỏa"
+      ],
+      "one_line_vi": "Lính cứu hỏa là người dập lửa và cứu mọi người khi có hỏa hoạn."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng.",
+      "group_vi": "nghề cứu hộ, cứu nạn",
+      "sorting_vi": "khác chú công an (giữ trật tự) và bác sĩ (chữa bệnh)"
+    },
+    "parts": [
+      {
+        "part": "áo",
+        "term_vi": "áo chữa cháy",
+        "function_vi": "Áo nhiều lớp chịu nóng",
+        "extra_vi": "Cả bộ đồ rất nặng nhưng giúp lính cứu hỏa làm việc an toàn. Nhờ họ, đám cháy được dập tắt."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "Lính cứu hỏa luôn bình tĩnh",
+        "extra_vi": "Khi bình tĩnh, ta nghĩ rõ và làm đúng. Khi có cháy, con cũng cần nghe lời người lớn và ra ngoài."
+      },
+      {
+        "part": "mũ bảo hộ",
+        "term_vi": "mũ bảo hộ",
+        "function_vi": "Mũ cứng bảo vệ đầu",
+        "extra_vi": "Mũ có vành rộng che gáy. Dưới mũ còn có khăn trùm bảo vệ đầu, cổ và tai."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Lính cứu hỏa quan sát lối thoát",
+        "extra_vi": "Trong khói, họ cúi thấp cho dễ thở. Khi có khói, con cũng cúi thấp và bịt mũi miệng."
+      },
+      {
+        "part": "vạch phản quang",
+        "term_vi": "vạch phản quang",
+        "function_vi": "Vạch sáng giúp nhìn thấy trong tối",
+        "extra_vi": "Vạch này giúp mọi người nhìn thấy lính cứu hỏa trong khói hoặc ban đêm."
+      },
+      {
+        "part": "vòi nước",
+        "term_vi": "vòi nước",
+        "function_vi": "Vòi dẫn nước dập lửa",
+        "extra_vi": "Xe cứu hỏa chở bồn nước, vòi và thang. Nước làm lửa nguội và tắt đi."
+      },
+      {
+        "part": "tia nước",
+        "term_vi": "tia nước",
+        "function_vi": "Tia nước dập tắt lửa",
+        "extra_vi": "Lính cứu hỏa làm việc theo nhóm. Khi có cháy, người lớn gọi số 114."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "lính cứu hỏa",
+        "plain_vi": "người dập lửa và cứu người"
+      },
+      {
+        "term": "xe cứu hỏa",
+        "plain_vi": "xe chở lính và dụng cụ chữa cháy"
+      },
+      {
+        "term": "vòi nước",
+        "plain_vi": "ống dẫn nước dài"
+      },
+      {
+        "term": "lối thoát hiểm",
+        "plain_vi": "đường để ra ngoài khi có cháy"
+      },
+      {
+        "term": "phản quang",
+        "plain_vi": "sáng lên khi có đèn chiếu"
+      },
+      {
+        "term": "hỏa hoạn",
+        "plain_vi": "đám cháy lớn"
+      },
+      {
+        "term": "trạm cứu hỏa",
+        "plain_vi": "nơi lính cứu hỏa làm việc và chờ"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trạm cứu hỏa, đường phố khi có xe cứu hỏa, trường học khi diễn tập",
+      "roles_vi": [
+        "dập lửa",
+        "cứu người",
+        "hướng dẫn phòng cháy"
+      ],
+      "care_vi": [
+        "kiểm tra xe và dụng cụ",
+        "tập luyện thể lực",
+        "diễn tập thoát hiểm"
+      ],
+      "habits_vi": [
+        "trực sẵn sàng",
+        "báo động khi có cháy",
+        "luôn đi theo nhóm"
+      ]
+    },
+    "safety": [
+      "Khi có cháy, ra ngoài nhanh theo lối thoát hiểm, không trốn trong nhà.",
+      "Có khói thì cúi thấp, bịt mũi và miệng.",
+      "Không chơi với diêm, bật lửa, ổ điện.",
+      "Số cứu hỏa là 114 (cần kiểm tra lại); người lớn sẽ gọi.",
+      "Không lại gần xe cứu hỏa đang làm việc."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mũ bảo hộ. Đây là vòi nước. Đây là vạch phản quang.",
+        "find_vi": "Chỉ cho mình mũ bảo hộ. Chỉ cho mình vòi nước.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo chữa cháy",
+        "khuôn mặt",
+        "mũ bảo hộ",
+        "mắt và miệng",
+        "vạch phản quang",
+        "vòi nước",
+        "tia nước"
+      ],
+      "classification_vi": "Xếp lính cứu hỏa vào nhóm người giúp ích cho cộng đồng, cùng bác sĩ, giáo viên, đầu bếp, chú công an.",
+      "activities_vi": [
+        "Diễn tập thoát hiểm: cúi thấp, ra khỏi phòng theo lối thoát.",
+        "Ghép thẻ hình nghề nghiệp với dụng cụ của nghề.",
+        "Thí nghiệm nước: đổ nước vào khay để hiểu nước làm mát.",
+        "Thực hành đời sống: nhận biết lối thoát hiểm ở trường."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình và từ vựng về nghề nghiệp, người giúp việc trong cộng đồng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng, thực hành đời sống",
+        "Sách Herrmann không có mục riêng về nghề nghiệp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Lính cứu hỏa dùng gì để dập lửa?",
+        "Con chỉ mũ bảo hộ nào?",
+        "Xe cứu hỏa màu gì?"
+      ],
+      "age_5_6": [
+        "Khi có khói, con cần làm gì?",
+        "Vì sao mũ phải cứng?",
+        "Con cần làm gì khi nghe chuông báo cháy?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "trạm cứu hỏa, đường phố, buổi diễn tập ở trường",
+      "characters_vi": [
+        "lính cứu hỏa",
+        "bé học diễn tập",
+        "người lớn"
+      ],
+      "safe_actions_vi": [
+        "xe cứu hỏa chạy trên đường",
+        "lính cứu hỏa kiểm tra bình chữa cháy",
+        "cả lớp diễn tập thoát hiểm",
+        "lính cứu hỏa giúp mèo xuống từ cây"
+      ],
+      "tone_vi": "dũng cảm, bình tĩnh, tập trung",
+      "motion_hints": [
+        "tia nước phun",
+        "xe hú còi",
+        "lính cứu hỏa kiểm tra dụng cụ"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh cháy lớn, trẻ mắc kẹt hay bị thương.",
+      "Không đưa cảnh trẻ chơi với lửa.",
+      "Không dạy trẻ tự dập lửa; hãy ra ngoài và gọi người lớn.",
+      "Không nói lính cứu hỏa không biết sợ."
+    ],
+    "what_they_do": {
+      "vi": "dập lửa, cứu người, cứu hộ, hướng dẫn phòng cháy"
+    },
+    "tools": {
+      "vi": [
+        "vòi nước",
+        "xe cứu hỏa",
+        "thang",
+        "bình chữa cháy",
+        "mũ bảo hộ"
+      ]
+    },
+    "workplace": {
+      "vi": "trạm cứu hỏa, hiện trường có cháy"
+    },
+    "who_they_help": {
+      "vi": "người gặp nạn, gia đình, cả cộng đồng"
+    },
+    "skills": {
+      "vi": [
+        "bình tĩnh",
+        "khỏe mạnh",
+        "làm việc nhóm",
+        "tập luyện thường xuyên",
+        "dũng cảm"
+      ]
+    },
+    "uniform": {
+      "vi": "mũ bảo hộ, áo chữa cháy dày có vạch phản quang, ủng"
+    }
+  },
+  "facts": [
+    {
+      "id": "fire-gear",
+      "text": "Áo chữa cháy gồm nhiều lớp vải chịu nhiệt; toàn bộ đồ bảo hộ rất nặng.",
+      "sources": [
+        "mcmd-fire",
+        "fdny-gear"
+      ]
+    },
+    {
+      "id": "fire-helmet",
+      "text": "Mũ bảo hộ che đầu khỏi vật rơi; khăn trùm bảo vệ đầu, cổ và tai.",
+      "sources": [
+        "mcmd-fire",
+        "fdny-gear"
+      ]
+    },
+    {
+      "id": "fire-114",
+      "text": "Số cứu hỏa ở Việt Nam là 114.",
+      "sources": [
+        "gov-vn",
+        "mfat-vn"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "fdny-gear",
+      "kind": "WEB_REFERENCE",
+      "title": "FDNY Smart: protective gear",
+      "url": "https://www.fdnysmart.org/protective-gear/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "gov-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "UK government: Vietnam, getting help",
+      "url": "https://gov.uk/foreign-travel-advice/vietnam/getting-help",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "mcmd-fire",
+      "kind": "WEB_REFERENCE",
+      "title": "Montgomery County Fire and Rescue: firefighter gear",
+      "url": "https://www2.montgomerycountymd.gov/content/frs-safe/kids/firefighter_gear/firefighter_gear.pdf",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "mfat-vn",
+      "kind": "WEB_REFERENCE",
+      "title": "New Zealand MFAT: essential numbers in Viet Nam",
+      "url": "https://mfat.govt.nz/en/countries-and-regions/asia/viet-nam/new-zealand-embassy/essential-numbers",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

@@ -1,0 +1,74 @@
+<!doctype html><meta charset=utf-8><title>Thử phương án B: tô vùng</title>
+<style>
+body{margin:0;background:#2a2238;color:#f4efe6;font:15px/1.4 system-ui,sans-serif;padding:16px}
+h2{margin:0 0 8px;font-size:16px}.wrap{display:flex;gap:20px;flex-wrap:wrap}
+.card{background:#fbf7ee;border-radius:16px;padding:10px;color:#2b2438;width:500px}
+svg{display:block;width:480px;height:480px;background:#fbf7ee;border-radius:10px;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;border:1px solid #cfc6b4;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:#2b2438}
+button.on{background:#6d3ad0;color:#fff;border-color:#6d3ad0}
+.say{min-height:44px;padding:6px 4px;font-weight:600}
+.small{font-size:13px;color:#6b6277}
+.gl{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 2px #ff9f1c)}
+.past{filter:grayscale(.55) opacity(.7)}
+.m{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.anim .m{stroke-dashoffset:1;animation:dr .9s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+</style>
+<h2>Thử phương án B: một ảnh, giáo viên tô vùng từng bộ phận (con mèo)</h2>
+<div class=wrap>
+ <div class=card><b>Màn của bé</b><svg id=kid viewBox="0 0 768 768"></svg>
+  <div class=say id=say></div>
+  <div class=row id=kidsteps></div>
+  <div class=row><button id=prev>‹ Lùi</button><button id=next>Tiếp ›</button><button id=replay>Xem lại bước này</button></div></div>
+ <div class=card><b>Màn của giáo viên: tô lên ảnh để chọn bộ phận của bước</b><svg id=ed viewBox="0 0 768 768"></svg>
+  <div class=row id=edsteps></div>
+  <div class=row>Cọ: <input id=bw type=range min=20 max=140 value=60><button id=undo>Xóa nét cuối</button><button id=clr>Xóa cả bước</button></div>
+  <div class=small>Kéo chuột trên ảnh để tô. Bên trái tự cập nhật. Không cần biết SVG hay toạ độ.</div></div>
+</div>
+<script>
+const NS="http://www.w3.org/2000/svg",IMG="cat.jpg";
+const N=["thân","đầu","tai","mắt","miệng","râu","chân","đuôi","tô màu"];
+const SAY=["Mèo có thân tròn như quả bóng, ngồi xuống thật êm.","Đầu mèo tròn, nằm trên thân.","Hai tai nhọn, nghe rất giỏi.","Mắt cười và mũi hồng nhỏ xíu.","Miệng cong như chữ ω.","Râu giúp mèo cảm nhận xung quanh.","Hai chân trước có đệm thịt mềm.","Đuôi cong giúp mèo giữ thăng bằng.","Giờ tô màu cho chú mèo thật xinh nhé!"];
+const L=(w,...p)=>({w,p});
+const S=[
+ [L(55,[235,470],[205,535],[160,590],[135,640],[150,690],[245,702]),L(55,[500,470],[530,540],[570,600],[588,650],[560,696],[470,702])],
+ [L(52,...Array.from({length:37},(_,i)=>{const t=(i*10)*Math.PI/180;return[Math.round(368+212*Math.cos(t)),Math.round(285+172*Math.sin(t))]}))],
+ [L(80,[205,155],[225,100]),L(60,[230,165],[250,130]),L(80,[545,155],[525,100]),L(60,[505,160],[490,130])],
+ [L(55,[250,262],[320,262]),L(55,[420,262],[490,262]),L(50,[350,300],[395,300])],
+ [L(52,[300,340],[330,372],[370,378],[410,372],[440,340])],
+ [L(45,[105,285],[230,300]),L(45,[100,335],[230,335]),L(45,[120,385],[230,360]),L(45,[510,300],[625,285]),L(45,[510,335],[625,335]),L(45,[510,360],[610,390])],
+ [L(115,[270,650],[460,650]),L(26,[120,695],[600,695])],
+ [L(62,[600,435],[640,470],[620,540],[590,585]),L(55,[558,600],[568,500])],
+ [L(170,[60,700],[700,700]),L(170,[60,590],[700,590]),L(170,[60,480],[700,480]),L(170,[60,370],[700,370]),L(170,[60,260],[700,260]),L(170,[60,150],[700,150]),L(170,[60,60],[700,60])]
+];
+const BOX=[[.17,.5,.62,.43],[.2,.07,.58,.46],[.22,.07,.55,.25],[.31,.3,.34,.11],[.37,.39,.24,.1],[.11,.33,.71,.15],[.3,.63,.36,.3],[.68,.5,.2,.3],[0,0,1,1]];
+let cur=0,sel=0;
+const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const pts=l=>l.p.map(q=>q.join(",")).join(" ");
+function mask(id,list,anim){const m=el("mask",{id,maskUnits:"userSpaceOnUse",x:0,y:0,width:768,height:768});const f=el("filter",{id:id+"f",filterUnits:"userSpaceOnUse",x:0,y:0,width:768,height:768},m);el("feGaussianBlur",{stdDeviation:5},f);const g=el("g",{class:anim?"anim":"",filter:`url(#${id}f)`},m);
+ list.forEach((l,i)=>{const p=el("polyline",{points:pts(l),"stroke-width":l.w,class:"m",pathLength:1},g);if(anim)p.style.animationDelay=(i*.35)+"s"});return m}
+function paintKid(anim){const s=document.getElementById("kid");s.innerHTML="";const d=el("defs",{},s);
+ const colourStep=cur===8;const past=S.slice(0,Math.min(cur,8)).flat();d.appendChild(mask("mp",past,false));d.appendChild(mask("mc",S[cur],anim));
+ const A=el("g",{},s);el("image",{href:"line_black.png",x:0,y:0,width:768,height:768,mask:"url(#mp)"},A);
+ if(colourStep){el("image",{href:IMG,x:0,y:0,width:768,height:768,mask:"url(#mc)"},s)}
+ else{const B=el("g",{class:"gl"},s);el("image",{href:"line_red.png",x:0,y:0,width:768,height:768,mask:"url(#mc)"},B)}
+ const bx=BOX[cur],pad=.18,x=Math.max(0,bx[0]-pad)*768,y=Math.max(0,bx[1]-pad)*768,w=Math.min(1,bx[2]+2*pad)*768,h=Math.min(1,bx[3]+2*pad)*768,sz=Math.max(w,h);
+ const tx=Math.min(768-sz,Math.max(0,x+w/2-sz/2)),ty=Math.min(768-sz,Math.max(0,y+h/2-sz/2));
+ s.setAttribute("viewBox",colourStep?"0 0 768 768":`${tx} ${ty} ${sz} ${sz}`);
+ document.getElementById("say").textContent=`Bước ${cur+1}: ${N[cur]}. ${SAY[cur]}`;
+ [...document.querySelectorAll("#kidsteps button")].forEach((b,i)=>b.classList.toggle("on",i===cur))}
+const COL=["#e63946","#2a9d8f","#e9c46a","#264653","#f4a261","#6d3ad0","#4cc9f0","#d62828"];
+function paintEd(){const s=document.getElementById("ed");s.innerHTML="";el("image",{href:IMG,x:0,y:0,width:768,height:768,opacity:.85},s);
+ S.slice(0,8).forEach((st,i)=>st.forEach(l=>{el("polyline",{points:pts(l),fill:"none",stroke:COL[i],"stroke-opacity":i===sel?.55:.12,"stroke-width":l.w,"stroke-linecap":"round","stroke-linejoin":"round"},s)}));
+ [...document.querySelectorAll("#edsteps button")].forEach((b,i)=>b.classList.toggle("on",i===sel))}
+function btns(id,fn){const c=document.getElementById(id);N.forEach((n,i)=>{const b=document.createElement("button");b.textContent=`${i+1} ${n}`;b.onclick=()=>fn(i);c.appendChild(b)})}
+btns("kidsteps",i=>{cur=i;sel=i;paintKid(true);paintEd()});btns("edsteps",i=>{sel=i;cur=i;paintEd();paintKid(false)});
+prev.onclick=()=>{cur=Math.max(0,cur-1);sel=cur;paintKid(true);paintEd()};next.onclick=()=>{cur=Math.min(8,cur+1);sel=cur;paintKid(true);paintEd()};replay.onclick=()=>paintKid(true);
+undo.onclick=()=>{S[sel].pop();paintEd();paintKid(false)};clr.onclick=()=>{S[sel].length=0;paintEd();paintKid(false)};
+const ed=document.getElementById("ed");let draw=null;const pt=e=>{const r=ed.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*768),Math.round((e.clientY-r.top)/r.height*768)]};
+ed.onpointerdown=e=>{ed.setPointerCapture(e.pointerId);draw=L(+bw.value,pt(e));S[sel].push(draw);draw.p.push(pt(e))};
+ed.onpointermove=e=>{if(!draw)return;draw.p.push(pt(e));paintEd()};
+ed.onpointerup=()=>{draw=null;paintEd();cur=sel;paintKid(false)};
+paintEd();paintKid(true);
+</script>

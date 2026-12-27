@@ -15,6 +15,7 @@ if str(MODAL) not in sys.path:
 from story_writer.pipeline import generate_reviewed_story
 from story_writer.plan import _make_plot_plan
 from story_writer.scene_sheet import (
+    lively_rows,
     default_sheet,
     read_sheet,
     repaired_rows,
@@ -279,3 +280,23 @@ def test_a_goal_comes_to_a_character_that_cannot_travel():
     assert sheet_faults(plan, rows) == []
     rows[3]["props"], rows[4]["props"] = ["raindrops"], []
     assert sheet_faults(plan, rows) == ["SHEET_GOAL"]
+
+
+def test_a_planned_sheet_that_only_stands_is_made_to_move_when_it_tries_and_succeeds():
+    plan = _plan(adult_confirmed_idea="Chó tên là Mít.")
+    rows = _planned(
+        ("garden", [], "stay"), ("garden", [], "stay"), ("garden", [], "stay"),
+        ("garden", [], "stay"), ("garden", [], "wag"),
+    )
+
+    moved = lively_rows(plan, rows)
+
+    assert [row["action"] for row in moved] == ["stay", "stay", "cross", "cross", "wag"]
+    assert sheet_faults(plan, moved) == []
+
+
+def test_a_character_that_cannot_travel_keeps_its_planned_actions():
+    plan = _plan(confirmed_subject="cây", adult_confirmed_idea=None)
+    rows = _planned(*[("garden", [], "stay")] * 5)
+
+    assert [row["action"] for row in lively_rows(plan, rows)] == ["stay"] * 5

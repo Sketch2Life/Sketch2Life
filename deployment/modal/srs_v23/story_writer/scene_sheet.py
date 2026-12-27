@@ -46,7 +46,7 @@ from story_writer.kinds import (
     motion_family,
 )
 from story_writer.lexicon import PLACE_WORDS, PROP_WORDS, named_props, spoken
-from story_writer.plan import STORY_KEYS, _idea_text, _Plan, code_name
+from story_writer.plan import STORY_KEYS, _idea_text, _Plan, template_name
 from story_writer.prompts import prompt_text
 
 _LOG = logging.getLogger("video_director")
@@ -82,6 +82,9 @@ _PLACE_NAMES = {
     "lake_bottom": "đáy hồ", "lake_surface": "mặt hồ", "village_road": "đường làng",
     "village_market": "chợ", "classroom": "lớp học",
     "beach": "bãi biển", "snowy_field": "cánh đồng tuyết", "mountain_meadow": "đồi núi",
+    "living_room": "phòng khách", "kitchen": "nhà bếp", "stream": "con suối", "airport": "sân bay",
+    "hospital_room": "phòng khám", "police_station": "đồn công an", "fire_station": "trạm cứu hỏa",
+    "parking_lot": "bãi đỗ xe",
 }
 
 
@@ -278,7 +281,7 @@ def default_sheet(plan: _Plan) -> Sheet:
     a family without a template stays in one place with no prop."""
 
     named = copy.copy(plan)
-    named.name = plan.name or code_name(plan, 0)
+    named.name = plan.name or template_name(plan, 0)
     template = approved_scene_rows(named)
     if template:
         rows = [{
@@ -299,6 +302,25 @@ def default_sheet(plan: _Plan) -> Sheet:
         return Sheet(rows, True)
     rows, idea_scenes = _with_idea_goal(plan, rows)
     return Sheet(rows, True, idea_scenes)
+
+
+# The scenes of the try and the success: a story in which the character only stands is dull.
+_MOVING_BEATS = (2, 3)
+
+
+def lively_rows(plan: _Plan, rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """A planned sheet in which a character that can travel does so when it tries and when it
+    succeeds. The planned rows are kept when that change would break a sheet rule."""
+
+    actions = FAMILY_ACTIONS[motion_family(plan.subject)]
+    ways = ("cross", "go_to", *actions)
+    way = next((a for a in ways if a in actions and a in TRAVEL_ACTIONS), None)
+    moved = [dict(row) for row in rows]
+    if way is not None:
+        for i in _MOVING_BEATS:
+            if moved[i]["action"] not in TRAVEL_ACTIONS:
+                moved[i]["action"] = way
+    return moved if not sheet_faults(plan, moved) else [dict(row) for row in rows]
 
 
 def read_sheet(plan: _Plan, context: str, model: ls.GenerateJson) -> Sheet:
@@ -323,6 +345,7 @@ def read_sheet(plan: _Plan, context: str, model: ls.GenerateJson) -> Sheet:
     if faults:
         _LOG.warning("story_sheet_default codes=%s", ",".join(sorted(set(faults))))
         return default_sheet(plan)
+    rows = lively_rows(plan, rows)
     parts = allowed_parts(plan)
     return Sheet([{
         "beat": row["beat"], "place": row["place"], "props": list(dict.fromkeys(row["props"])),

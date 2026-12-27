@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { request } from "../teacherHttp";
 import { BackendApiError } from "../backendApi";
 import { OccurrenceApiError } from "../teacherOccurrenceApi";
 import { ABORT_STALE_ATTEMPTS, JOB_POLL_MAX_MS, JOB_POLL_MAX_TRANSIENT_FAILURES, MAX_UPLOAD_PART_BYTES, pollJob, sha256Hex, teacherOccurrenceApi, type JobStatus, type UploadSession } from "../teacherOccurrenceApi";
@@ -258,10 +259,35 @@ describe("Teacher occurrence API: upload chunking", () => {
   });
 
   it("passes the abort signal to each part request", async () => {
-    const fetcher = setup([response(200, { contract: "GenericUploadPartReceiptV1" })]);
+    const fetcher = setup([]).mockImplementation(() => new Promise(() => {}));
     const controller = new AbortController();
-    await teacherOccurrenceApi.putPart("upl-1", 1, new Blob([new Uint8Array([1])]), "b".repeat(64), controller.signal);
-    expect(call(fetcher).init.signal).toBe(controller.signal);
+    const pending = teacherOccurrenceApi.putPart("upl-1", 1, new Blob([new Uint8Array([1])]), "b".repeat(64), controller.signal);
+    await vi.waitFor(() => expect(fetcher).toHaveBeenCalled());
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(call(fetcher).init.signal?.aborted).toBe(true);
+  });
+
+  it.each([
+    ["/v1/lesson-occurrences", "GET", 30_000],
+    ["/v1/upload-sessions/id/complete", "POST", 120_000],
+    ["/v1/story-runs/id/story-rewrites", "POST", 300_000],
+    ["/v1/lesson-occurrences/id/presentation/svg-drafts", "POST", 300_000],
+    ["/v1/lesson-occurrences/id/sketch-decks", "POST", 300_000],
+  ] as const)("bounds a stalled request to %s", async (path, method, ms) => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = setup([]).mockImplementation(() => new Promise(() => {}));
+      const failure = expect(request(path, { method })).rejects.toMatchObject({ code: "REQUEST_TIMEOUT", status: 0 });
+      await vi.advanceTimersByTimeAsync(ms - 1);
+      expect(call(fetcher).init.signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await failure;
+      expect(call(fetcher).init.signal?.aborted).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns the asset of a session that completed although the replayed create says OPEN", async () => {

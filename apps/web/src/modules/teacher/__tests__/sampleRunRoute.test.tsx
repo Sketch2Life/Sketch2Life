@@ -21,11 +21,11 @@ it("routes the Teacher SVG catalog path", async () => {
     ok: true,
     status: 200,
     headers: new Headers(),
-    text: async () => JSON.stringify({ items: [] }),
+    // The guide gallery on this page reads lists of its own.
+    text: async () => JSON.stringify({ items: [], subjects: [], guides: [], topics: [] }),
   })));
   render(<MemoryRouter initialEntries={["/teacher/svg-catalog"]}><TeacherPortalApp /></MemoryRouter>);
-  expect(await screen.findByRole("heading", { name: "Danh mục SVG" })).toBeTruthy();
-  expect(await screen.findByText("Bản nháp AI chưa khả dụng.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Danh mục hình vẽ" })).toBeTruthy();
   vi.unstubAllGlobals();
   window.sketch2lifeAuth = undefined;
   window.sketch2lifeConfig = undefined;

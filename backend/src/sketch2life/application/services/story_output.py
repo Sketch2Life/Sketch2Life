@@ -117,7 +117,8 @@ def complete_generated_story(
             step = "check_learning_script"
             try:
                 learning = check_learning_script(
-                    normalized, answered_learning, request=requested, subject=subject
+                    normalized, answered_learning, request=requested, subject=subject,
+                    age_months=reservation.worker_input.get("child_age_months"),
                 )
                 if fact_sources:  # FEAT-101: the page of each looked-up fact, for the adult
                     learning["sources"] = {

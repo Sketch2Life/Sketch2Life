@@ -1,0 +1,23 @@
+[
+  {
+    "id": "montessori-method",
+    "kind": "OWNER_BOOKS",
+    "title": "Montessori method: three-period lesson, nomenclature, classified picture cards, parts of the animal",
+    "ref": "Lillard, Montessori: A Modern Approach (the Fundamental Lesson; language and vocabulary enrichment; classified picture cards); Nguyen Minh, Phuong phap Montessori nghe thuat nuoi day tre dinh cao, pp. 129-131 (naming and testing); Herrmann, 100 hoat dong Montessori, activities 43-54 (riddles, classification, vertebrates, mammals, parts-of-animal puzzles, homes, hair/feather/skin, birds)",
+    "note": "Owner-supplied books, kept local and not published. Method only; they carry no subject facts for vehicles or professions."
+  },
+  {
+    "id": "montessori-registered-refs",
+    "kind": "REGISTERED_REFERENCE",
+    "title": "AMS biology curriculum article; Montessori Foundation scope and sequence ages 3-12",
+    "ref": "docs/context/SOURCE_REGISTER.md: amshq-montessori-biology-classification, montessori-foundation-scope-sequence-ages-3-12",
+    "note": "Pedagogical planning input; not a substitute for qualified review."
+  },
+  {
+    "id": "subject-facts-draft",
+    "kind": "AUTHOR_DRAFT_NEEDS_VERIFICATION",
+    "title": "Subject facts written by the project team",
+    "ref": "To be checked against two independent references and a qualified reviewer before status APPROVED.",
+    "note": "A fact that cites only this source is a draft claim, never shown to a child as approved."
+  }
+]

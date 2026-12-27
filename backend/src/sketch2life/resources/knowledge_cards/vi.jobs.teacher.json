@@ -1,0 +1,101 @@
+{
+  "card_id": "vi.jobs.teacher",
+  "version": 1,
+  "status": "APPROVED",
+  "subject_labels": [
+    "giáo viên",
+    "cô giáo",
+    "thầy giáo"
+  ],
+  "topic_ids": [
+    "occupations"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "min_age_months": 36,
+      "text": "Giáo viên là người dạy các bạn học bài.",
+      "key_terms": [
+        "giáo viên",
+        "dạy"
+      ],
+      "part": null
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Bảng là nơi thầy cô viết bài giảng.",
+      "key_terms": [
+        "bảng",
+        "bài giảng"
+      ],
+      "part": "bảng"
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Viên phấn để lại nét chữ trên bảng.",
+      "key_terms": [
+        "phấn",
+        "nét chữ"
+      ],
+      "part": "phấn"
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Quyển sách có nhiều bài học và câu chuyện.",
+      "key_terms": [
+        "sách",
+        "câu chuyện"
+      ],
+      "part": "sách"
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Giọng nói rõ ràng giúp cả lớp dễ hiểu bài.",
+      "key_terms": [
+        "giọng nói",
+        "hiểu bài"
+      ],
+      "part": "miệng"
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "min_age_months": 36,
+      "text": "Thầy cô giúp em biết đọc, biết viết.",
+      "key_terms": [
+        "biết đọc",
+        "biết viết"
+      ],
+      "part": null
+    }
+  ],
+  "motion_hints": [
+    "cô giáo vẫy tay",
+    "cô giáo đi bộ"
+  ],
+  "setting": "trong lớp học",
+  "sources": [
+    {
+      "title": "Giáo viên",
+      "url": "https://vi.wikipedia.org/wiki/Gi%C3%A1o_vi%C3%AAn",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "title": "Teacher",
+      "url": "https://en.wikipedia.org/wiki/Teacher",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "c1e697660423d0222cdacae55a77a1f80aad8ffabf0b2fea26716302577193f0"
+}

@@ -1,8 +1,8 @@
 from PIL import Image
 
 from sketch2life.domain.layer_stage import Proposal, SceneWords, Stage, plan_stages
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp
-from sketch2life.infrastructure.story_video.layers.setting import _standing
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp
+from sketch2life.infrastructure.story_video.layers.core.setting import _standing
 
 
 def test_props_start_opposite_subject_even_if_director_chooses_left():

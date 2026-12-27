@@ -1,0 +1,41 @@
+{
+  "subject_id": "airplane",
+  "recipe_sha256": "d776ae9e8db2b4e50a33e50cd3aa89736b4fb7829172cc3ea5db8ddb2b54e637",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ một nét dài làm thân nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ cánh lớn phía dưới."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ cánh xa phía trên."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ đuôi đứng phía sau."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ cánh đuôi nhỏ."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ ba cửa sổ tròn."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ kính buồng lái."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

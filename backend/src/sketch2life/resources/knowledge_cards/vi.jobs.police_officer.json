@@ -1,0 +1,115 @@
+{
+  "card_id": "vi.jobs.police_officer",
+  "version": 1,
+  "status": "APPROVED",
+  "subject_labels": [
+    "công an",
+    "chú công an",
+    "cô công an",
+    "cảnh sát",
+    "chú cảnh sát",
+    "cô cảnh sát"
+  ],
+  "topic_ids": [
+    "occupations"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "min_age_months": 36,
+      "text": "Công an là người giữ gìn trật tự.",
+      "key_terms": [
+        "công an",
+        "trật tự"
+      ],
+      "part": null
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Mũ có huy hiệu giúp nhận ra công an.",
+      "key_terms": [
+        "mũ",
+        "huy hiệu"
+      ],
+      "part": "mũ"
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Đồng phục cho biết công an đang làm nhiệm vụ.",
+      "key_terms": [
+        "đồng phục",
+        "nhiệm vụ"
+      ],
+      "part": "áo"
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Tiếng còi giúp nhắc nhở xe cộ chú ý.",
+      "key_terms": [
+        "còi",
+        "xe cộ"
+      ],
+      "part": "còi"
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Gậy chỉ huy giúp hướng dẫn xe đi lại.",
+      "key_terms": [
+        "gậy",
+        "hướng dẫn"
+      ],
+      "part": "gậy"
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "min_age_months": 36,
+      "text": "Công an giúp đỡ và bảo vệ mọi người.",
+      "key_terms": [
+        "bảo vệ",
+        "mọi người"
+      ],
+      "part": null
+    },
+    {
+      "id": "use-2",
+      "kind": "USE",
+      "min_age_months": 72,
+      "text": "Khi bị lạc, em hãy nhờ công an giúp.",
+      "key_terms": [
+        "bị lạc",
+        "công an"
+      ],
+      "part": null
+    }
+  ],
+  "motion_hints": [
+    "chú công an vẫy tay",
+    "chú công an đi bộ"
+  ],
+  "setting": "trước đồn công an",
+  "sources": [
+    {
+      "title": "Công an nhân dân Việt Nam",
+      "url": "https://vi.wikipedia.org/wiki/C%C3%B4ng_an_nh%C3%A2n_d%C3%A2n_Vi%E1%BB%87t_Nam",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "title": "Police officer",
+      "url": "https://en.wikipedia.org/wiki/Police_officer",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "26aedb3f9ed46060441535cf185056f9291294e71d105b1e997e90ee60b81f95"
+}

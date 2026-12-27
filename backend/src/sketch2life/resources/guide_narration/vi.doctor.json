@@ -1,0 +1,41 @@
+{
+  "subject_id": "doctor",
+  "recipe_sha256": "28b1728045347e1ef968d5ee6806f174e530ca36ac4d25cf859bf023e9e14dca",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ một hình tròn làm đầu nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Chấm hai mắt, vẽ miệng cười trên mặt."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ thân áo dưới đầu."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ hai tay hai bên."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ hai chân và bàn chân."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ cổ áo bác sĩ."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ ống nghe trước ngực."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

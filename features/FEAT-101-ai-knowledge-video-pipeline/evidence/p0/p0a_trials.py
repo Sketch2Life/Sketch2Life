@@ -36,7 +36,7 @@ from sketch2life.domain.video_direction import checked_direction  # noqa: E402
 from sketch2life.infrastructure.knowledge.learning_request import (  # noqa: E402
     build_learning_request,
 )
-from sketch2life.infrastructure.story_video.layers.art import paper_mask  # noqa: E402
+from sketch2life.infrastructure.story_video.layers.core.art import paper_mask  # noqa: E402
 
 CAP_MINUTES = 60.0  # the approved ceiling of this sitting (about 40 expected)
 # (subject, what is seen, topic, age in months)

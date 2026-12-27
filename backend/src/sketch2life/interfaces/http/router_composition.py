@@ -18,7 +18,7 @@ from sketch2life.infrastructure.lesson_occurrences.upload_target import (
 from sketch2life.infrastructure.persistence.be1_teacher_invitations import (
     SqlTeacherInvitationRepository,
 )
-from sketch2life.infrastructure.uploads.purposes import OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE
+from sketch2life.infrastructure.uploads.purposes import OCCURRENCE_DOCUMENT, PRESENTATION_IMAGE, PRESENTATION_VIDEO
 from sketch2life.interfaces.http.routers.auth_registration import (
     router as auth_registration_router,
 )
@@ -45,6 +45,13 @@ from sketch2life.interfaces.http.routers.parent_ai import router as parent_ai_ro
 from sketch2life.interfaces.http.routers.parent_consent_policy import (
     router as parent_consent_policy_router,
 )
+from sketch2life.interfaces.http.routers.parent_learning_path import (
+    router as parent_learning_path_router,
+)
+
+from sketch2life.interfaces.http.routers.parent_guide_audio import router as parent_guide_audio_router
+from sketch2life.interfaces.http.routers.parent_guide_library import router as parent_guide_library_router
+from sketch2life.interfaces.http.routers.guide_custom import router as guide_custom_router
 from sketch2life.interfaces.http.routers.parent_profiles import router as parent_profiles_router
 from sketch2life.interfaces.http.routers.parent_share_grants import (
     router as parent_share_grants_router,
@@ -191,7 +198,11 @@ def mount_all_routers(
     application.include_router(lesson_feedback_router)
     application.include_router(parent_ai_router)
     application.include_router(parent_topic_suggestions_router)
+    application.include_router(parent_learning_path_router)
     application.include_router(svg_catalog_router)
+    application.include_router(parent_guide_audio_router)
+    application.include_router(parent_guide_library_router)
+    application.include_router(guide_custom_router)
     if include_parent_story_runs:
         application.include_router(parent_story_runs_router)
         application.include_router(parent_story_inputs_router)
@@ -221,4 +232,5 @@ def mount_all_routers(
     factories.setdefault(OCCURRENCE_DOCUMENT, OccurrenceUploadTargetResolver)
     # FEAT-114 revision 6: the same purpose also takes a lesson picture (``lesson:<id>``).
     factories.setdefault(PRESENTATION_IMAGE, _presentation_image_target_resolver)
+    factories.setdefault(PRESENTATION_VIDEO, OccurrenceUploadTargetResolver)
     application.state.upload_target_resolver_factories = factories

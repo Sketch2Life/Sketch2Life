@@ -1,0 +1,479 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "chicken",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Gà là loài chim nuôi quen thuộc ở nông thôn và trong nhiều gia đình. Gà mái đẻ trứng.",
+    "group_vi": "Gà thuộc nhóm chim: có xương sống, thân phủ lông vũ, có cánh và đẻ trứng.",
+    "daily_life_vi": "Gà kiếm hạt và sâu nhỏ trong sân, gà trống gáy buổi sáng, trứng gà làm thành nhiều món ăn.",
+    "safety_vi": "Rửa tay thật sạch sau khi chạm vào gà hoặc trứng gà. Không đuổi hay trêu gà mẹ đang dẫn đàn con.",
+    "try_at_home_vi": "Nhìn gà thật hoặc ảnh gà: gà dùng chân làm gì khi tìm thức ăn? Gà mổ hạt bằng gì?",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ con gà.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về gà."
+    ]
+  },
+  "steps": [
+    {
+      "part": "bụng",
+      "term_vi": "bụng và thân",
+      "callout_vi": "Thân gà tròn, phủ lông vũ",
+      "knowledge": {
+        "core_vi": "Thân gà tròn và được phủ lông vũ để giữ ấm và che chở cơ thể.",
+        "more_vi": "Gà thuộc nhóm chim. Chim là loài duy nhất có lông vũ. Cá có vảy, thú có lông mao, còn chim có lông vũ.",
+        "challenge_vi": "Con nói xem: gà, mèo và cá, con nào có lông vũ?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân gà.",
+          "Thân gà tròn và phủ đầy lông vũ."
+        ],
+        "more": [
+          "Gà thuộc nhóm chim.",
+          "Chim có lông vũ, thú có lông mao, còn cá thì có vảy."
+        ]
+      },
+      "videos": [
+        "chicken_family",
+        "chicken_hatch"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu",
+      "callout_vi": "Đầu nhỏ, mắt tinh",
+      "knowledge": {
+        "core_vi": "Đầu gà nhỏ, có mắt tinh để tìm hạt và sâu nhỏ trên mặt đất.",
+        "more_vi": "Mắt gà nằm hai bên đầu nên gà nhìn được rộng sang hai phía, dễ phát hiện nguy hiểm.",
+        "challenge_vi": "Con thử xem: gà hay cúi đầu xuống để làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu gà.",
+          "Mắt gà tinh để tìm hạt và sâu nhỏ trên mặt đất."
+        ],
+        "more": [
+          "Mắt gà nằm ở hai bên đầu.",
+          "Nhờ vậy gà nhìn được rộng sang hai phía."
+        ]
+      },
+      "videos": [
+        "chicken_crow"
+      ]
+    },
+    {
+      "part": "lưng",
+      "term_vi": "lưng",
+      "callout_vi": "Lưng nối đầu với đuôi",
+      "knowledge": {
+        "core_vi": "Lưng gà nối đầu với đuôi, có lông phủ dày giúp che nắng và mưa nhỏ.",
+        "more_vi": "Gà tự rỉa lông bằng mỏ để lông gọn và sạch. Gà cũng hay tắm bụi để làm sạch lông.",
+        "challenge_vi": "Gà làm sạch lông của mình bằng cách nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là lưng gà.",
+          "Lông phủ dày trên lưng giúp che nắng và mưa nhỏ."
+        ],
+        "more": [
+          "Gà tự rỉa lông bằng mỏ cho gọn và sạch.",
+          "Gà cũng hay tắm bụi để làm sạch lông."
+        ]
+      }
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi",
+      "callout_vi": "Lông đuôi dài, cong",
+      "knowledge": {
+        "core_vi": "Đuôi gà có những chiếc lông dài và cong. Gà trống thường có đuôi dài và đẹp hơn gà mái.",
+        "more_vi": "Gà trống và gà mái khác nhau: gà trống to hơn, có đuôi dài cong, mào lớn và biết gáy.",
+        "challenge_vi": "Gà trống khác gà mái ở những điểm nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi gà.",
+          "Đuôi gà có những chiếc lông dài và cong."
+        ],
+        "more": [
+          "Gà trống thường có đuôi dài và đẹp hơn gà mái.",
+          "Gà trống còn biết gáy vào buổi sáng."
+        ]
+      },
+      "videos": [
+        "hen_rooster"
+      ]
+    },
+    {
+      "part": "mào",
+      "term_vi": "mào và mỏ",
+      "callout_vi": "Mào đỏ, mỏ nhọn để mổ",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Mào là chiếc mũ thịt màu đỏ trên đầu gà. Mỏ nhọn và cứng giúp gà mổ hạt.",
+        "more_vi": "Gà không có răng. Gà nuốt hạt, rồi dạ dày có sạn nghiền nhỏ thức ăn. Gà trống thường có mào to hơn gà mái.",
+        "challenge_vi": "Gà không có răng. Vậy gà ăn hạt bằng gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mào gà.",
+          "Mào là chiếc mũ thịt màu đỏ trên đầu gà.",
+          "Mỏ nhọn và cứng giúp gà mổ hạt."
+        ],
+        "more": [
+          "Gà không có răng.",
+          "Gà nuốt hạt, rồi dạ dày có sạn nghiền nhỏ thức ăn.",
+          "Gà trống thường có mào to hơn gà mái."
+        ]
+      },
+      "videos": [
+        "chicken_peck"
+      ]
+    },
+    {
+      "part": "chân",
+      "term_vi": "chân",
+      "callout_vi": "Chân cào đất tìm thức ăn",
+      "knowledge": {
+        "core_vi": "Chân gà có móng chắc, giúp gà đi và cào đất để tìm hạt, giun.",
+        "more_vi": "Mỗi chân gà có bốn ngón. Ban đêm gà đậu trên cành hoặc thanh ngang, ngón chân giúp bám chắc.",
+        "challenge_vi": "Con đếm xem mỗi bàn chân gà có mấy ngón?"
+      },
+      "voice": {
+        "core": [
+          "Đây là chân gà.",
+          "Chân gà có móng chắc, giúp gà cào đất tìm thức ăn."
+        ],
+        "more": [
+          "Mỗi chân gà có bốn ngón.",
+          "Ngón chân giúp gà bám chắc khi đậu trên cành."
+        ]
+      }
+    },
+    {
+      "part": "cánh",
+      "term_vi": "cánh",
+      "callout_vi": "Cánh vỗ nhưng bay không xa",
+      "knowledge": {
+        "core_vi": "Gà có cánh nhưng chỉ bay được một đoạn ngắn, như lên cành hay qua hàng rào.",
+        "more_vi": "Gà mẹ xòe cánh che chở đàn gà con. Gà mái ấp trứng khoảng hai mốt ngày thì gà con nở.",
+        "challenge_vi": "Gà có cánh mà ít bay xa. Con nghĩ vì sao?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh gà.",
+          "Gà có cánh nhưng chỉ bay được một đoạn ngắn, như lên cành hay qua hàng rào."
+        ],
+        "more": [
+          "Gà mẹ xòe cánh che chở đàn gà con.",
+          "Gà mái ấp trứng khoảng hai mốt ngày thì gà con nở."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mỏ của con gà ở đâu nào?",
+    "ask_recall_vi": "Gà dùng gì để mổ hạt, vì gà không có răng?",
+    "riddle_vi": "Mình có hai cánh, mào đỏ, mỏ nhọn và đẻ trứng. Mình là con gì?",
+    "recap_vi": "Hôm nay con đã vẽ gà và biết: gà có lông vũ, mỏ mổ hạt, chân cào đất, mào đỏ trên đầu.",
+    "say_vi": [
+      "Con vẽ xong con gà rồi!",
+      "Con chỉ giúp mình mỏ của gà nào?",
+      "Gà dùng gì để mổ hạt nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "gà",
+      "name_en": "chicken",
+      "scientific_name": "Gallus gallus domesticus",
+      "aliases_vi": [
+        "con gà",
+        "gà mái",
+        "gà trống",
+        "gà con"
+      ],
+      "one_line_vi": "Gà là chim nuôi có mào, có lông vũ, gà mái đẻ trứng và gà trống gáy buổi sáng."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, nhóm chim.",
+      "body_cover_vi": "lông vũ",
+      "feeds_young_vi": "đẻ trứng; gà con nở từ trứng rồi ăn hạt nhỏ, gà mẹ dẫn đi kiếm ăn",
+      "domestic": true,
+      "diet_group_vi": "ăn tạp: hạt, rau, sâu, giun"
+    },
+    "parts": [
+      {
+        "part": "bụng",
+        "term_vi": "bụng và thân",
+        "function_vi": "Thân gà tròn, phủ lông vũ",
+        "extra_vi": "Gà thuộc nhóm chim. Chim là loài duy nhất có lông vũ. Cá có vảy, thú có lông mao, còn chim có lông vũ."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu",
+        "function_vi": "Đầu nhỏ, mắt tinh",
+        "extra_vi": "Mắt gà nằm hai bên đầu nên gà nhìn được rộng sang hai phía, dễ phát hiện nguy hiểm."
+      },
+      {
+        "part": "lưng",
+        "term_vi": "lưng",
+        "function_vi": "Lưng nối đầu với đuôi",
+        "extra_vi": "Gà tự rỉa lông bằng mỏ để lông gọn và sạch. Gà cũng hay tắm bụi để làm sạch lông."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi",
+        "function_vi": "Lông đuôi dài, cong",
+        "extra_vi": "Gà trống và gà mái khác nhau: gà trống to hơn, có đuôi dài cong, mào lớn và biết gáy."
+      },
+      {
+        "part": "mào",
+        "term_vi": "mào và mỏ",
+        "function_vi": "Mào đỏ, mỏ nhọn để mổ",
+        "extra_vi": "Gà không có răng. Gà dùng mỏ để nhặt hạt, mổ sâu và rỉa lông. Gà trống thường có mào to hơn gà mái."
+      },
+      {
+        "part": "chân",
+        "term_vi": "chân",
+        "function_vi": "Chân cào đất tìm thức ăn",
+        "extra_vi": "Mỗi chân gà có bốn ngón. Ban đêm gà đậu trên cành hoặc thanh ngang, ngón chân giúp bám chắc."
+      },
+      {
+        "part": "cánh",
+        "term_vi": "cánh",
+        "function_vi": "Cánh vỗ nhưng bay không xa",
+        "extra_vi": "Gà mẹ xòe cánh che chở đàn gà con. Chim khác như bồ câu hay chim én có thể bay rất xa."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "chim",
+        "plain_vi": "nhóm động vật có lông vũ, có cánh và đẻ trứng"
+      },
+      {
+        "term": "lông vũ",
+        "plain_vi": "lông của chim, nhẹ và mềm"
+      },
+      {
+        "term": "mào",
+        "plain_vi": "phần thịt đỏ trên đỉnh đầu gà"
+      },
+      {
+        "term": "mỏ",
+        "plain_vi": "phần cứng, nhọn ở miệng chim"
+      },
+      {
+        "term": "ấp trứng",
+        "plain_vi": "gà mẹ nằm giữ ấm trứng cho đến khi gà con nở"
+      },
+      {
+        "term": "gáy",
+        "plain_vi": "tiếng kêu của gà trống"
+      },
+      {
+        "term": "chuồng gà",
+        "plain_vi": "nơi gà ở và ngủ an toàn"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "sân nhà, vườn, chuồng gà, trang trại, chợ",
+      "roles_vi": [
+        "cho trứng",
+        "cho thịt",
+        "gà trống báo sáng"
+      ],
+      "care_vi": [
+        "cho ăn hạt và rau",
+        "luôn có nước sạch",
+        "chuồng sạch và an toàn",
+        "dọn phân thường xuyên"
+      ],
+      "habits_vi": [
+        "cào đất tìm thức ăn",
+        "tắm bụi",
+        "đậu trên cành hoặc thanh ngang khi ngủ",
+        "gà mẹ gọi con"
+      ]
+    },
+    "safety": [
+      "Rửa tay với xà phòng sau khi chạm vào gà, lông gà hoặc trứng gà.",
+      "Không đuổi gà hay làm gà mẹ hoảng sợ.",
+      "Đừng lại gần gà trống đang xù lông; gà có thể mổ hoặc đạp.",
+      "Chỉ ăn trứng và thịt gà đã nấu chín, theo lời người lớn."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mỏ. Đây là mào. Đây là cánh.",
+        "find_vi": "Chỉ cho mình mỏ của gà. Chỉ cho mình cái chân gà.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, chưa sửa; thử lại vào dịp khác."
+      },
+      "nomenclature_parts": [
+        "bụng và thân",
+        "đầu",
+        "lưng",
+        "đuôi",
+        "mào và mỏ",
+        "chân",
+        "cánh"
+      ],
+      "classification_vi": "Xếp gà vào nhóm chim cùng vịt, bồ câu, chim sẻ: có lông vũ, có cánh, đẻ trứng.",
+      "activities_vi": [
+        "Ghép cặp: thú với lông mao, chim với lông vũ, cá với vảy (hoạt động Lông mao, lông vũ, bộ da).",
+        "Xếp hình các bộ phận của chim rồi gắn nhãn tên.",
+        "Phân biệt gà trống và gà mái qua ảnh.",
+        "Hỏi về ngôi nhà của chim: chuồng gà và ổ đẻ khác tổ chim thế nào."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 48 Các bộ xếp hình động vật (chim), 52 Ngôi nhà của các loài vật, 53 Lông mao, lông vũ, bộ da, 54 Các loài chim",
+        "Lillard, Montessori: A Modern Approach: thẻ phân loại và thẻ bộ phận động vật"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Gà kêu thế nào?",
+        "Gà có mấy chân?",
+        "Con chỉ mỏ gà nào?"
+      ],
+      "age_5_6": [
+        "Gà ăn bằng gì khi không có răng?",
+        "Gà đẻ gì?",
+        "Gà trống khác gà mái ở đâu?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "sân nhà, vườn rau, chuồng gà",
+      "characters_vi": [
+        "gà mẹ",
+        "đàn gà con",
+        "gà trống",
+        "bé cho gà ăn cùng người lớn"
+      ],
+      "safe_actions_vi": [
+        "gà mẹ dẫn đàn con",
+        "gà cào đất tìm hạt",
+        "gà trống gáy buổi sáng",
+        "gà con nở từ trứng",
+        "gà uống nước"
+      ],
+      "tone_vi": "vui, ấm áp, có tiếng cục tác, chiếp chiếp, ò ó o",
+      "motion_hints": [
+        "gà mổ hạt",
+        "gà con chạy theo mẹ",
+        "gà vỗ cánh"
+      ]
+    },
+    "avoid": [
+      "Không nói gà bay giỏi như các loài chim khác.",
+      "Không đưa cảnh làm hại hay giết gà.",
+      "Không nói trứng gà nào cũng nở thành gà con; chỉ trứng được gà mẹ ấp mới nở.",
+      "Không nhầm gà con với vịt con hay chim non khác."
+    ],
+    "habitat": {
+      "home_vi": "sân, vườn, chuồng gà",
+      "needs_vi": [
+        "chuồng an toàn",
+        "chỗ đậu ngủ",
+        "nước sạch",
+        "đất để cào"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "hạt thóc, ngô",
+        "rau xanh",
+        "sâu, giun nhỏ"
+      ],
+      "note_vi": "Gà dùng sạn nhỏ trong mề để nghiền hạt."
+    },
+    "young": {
+      "name_vi": "gà con",
+      "care_vi": "gà mẹ ấp trứng khoảng ba tuần rồi dẫn con đi kiếm ăn, xòe cánh che chở",
+      "note_vi": "Gà con nở ra đã có lông tơ và biết đi theo mẹ."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "cục tác",
+        "cục cục",
+        "chiếp chiếp (gà con)",
+        "ò ó o (gà trống gáy)"
+      ],
+      "movement_vi": [
+        "đi bộ",
+        "chạy",
+        "vỗ cánh",
+        "nhảy lên cành"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "nhìn tinh",
+        "nghe tốt",
+        "mổ tìm thức ăn bằng mỏ"
+      ]
+    },
+    "body_covering": {
+      "vi": "lông vũ; lông tơ ở gà con"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "trứng",
+        "gà con nở ra từ trứng",
+        "gà lớn",
+        "gà mái đẻ trứng"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "chicken-comb",
+      "text": "Mào giúp gà tỏa bớt nhiệt và cho biết gà khỏe hay không.",
+      "sources": [
+        "ext-chicken",
+        "nzp-chicken"
+      ]
+    },
+    {
+      "id": "chicken-beak",
+      "text": "Mỏ gà cứng, dùng để mổ thức ăn và chải lông.",
+      "sources": [
+        "ext-chicken",
+        "nzp-chicken"
+      ]
+    },
+    {
+      "id": "chicken-wing",
+      "text": "Gà có cánh nhưng chỉ bay được quãng ngắn.",
+      "sources": [
+        "ext-chicken",
+        "nzp-chicken"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "ext-chicken",
+      "kind": "WEB_REFERENCE",
+      "title": "eXtension: external anatomy of chickens",
+      "url": "https://poultry.extension.org/articles/poultry-anatomy/external-anatomy-of-chickens/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "nzp-chicken",
+      "kind": "WEB_REFERENCE",
+      "title": "Smithsonian National Zoo: domestic chicken",
+      "url": "https://nationalzoo.si.edu/animals/domestic-chicken",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

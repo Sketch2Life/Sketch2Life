@@ -3,7 +3,7 @@ from dataclasses import replace
 from motion_drawings import girl_drawing
 from test_video_layers_engine import Reader, job
 
-from sketch2life.infrastructure.story_video.layers.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 
 
 class FrontReader(Reader):

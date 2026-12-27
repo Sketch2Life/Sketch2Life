@@ -2,7 +2,7 @@ import math
 
 from PIL import Image
 
-from sketch2life.infrastructure.story_video.layers.bend import undulating
+from sketch2life.infrastructure.story_video.layers.families.swimmer.body_wave import undulating
 
 
 def _rows(picture, x):

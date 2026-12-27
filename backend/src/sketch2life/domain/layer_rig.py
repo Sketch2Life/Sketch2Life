@@ -269,24 +269,31 @@ def plan_walk(
 
 def plan_crossing(
     *, distance: float, duration: float, legs: int, leg_length: float,
+    standing: float = STANDING_SHARE, least_step: float = 0.10,
 ) -> Walk:
-    """Cover an edge crossing in full, using shorter strides as the required speed rises."""
+    """Cover an edge crossing in full, using shorter strides as the required speed rises.
+
+    ``standing`` is the share of a stride a foot is on the ground and ``least_step`` the
+    shortest stride in seconds: a quick small walker (a bird) keeps its feet in the air long
+    enough to be seen stepping.
+    """
     # Leave time for the last planted foot to catch up before handing off to the scene.
     ramp = duration * 0.16
-    reach = 1.55 * leg_length * math.tan(SWING) / STANDING_SHARE
+    reach = 1.55 * leg_length * math.tan(SWING) / standing
     step = min(0.42, duration * 0.25, reach * duration * 0.59 / distance)
     # An unusually short leg or shot can require steps that are below frame resolution.
-    step = max(min(0.10, duration * 0.25), step)
+    step = max(min(least_step, duration * 0.25), step)
     moving = duration - step
     speed = distance / (moving - ramp)
-    return _steps(distance, speed, moving, ramp, legs, step)
+    return _steps(distance, speed, moving, ramp, legs, step, standing)
 
 
 def _steps(
     walked: float, speed: float, moving: float, ramp: float, legs: int, step_seconds: float,
+    standing: float = STANDING_SHARE,
 ) -> Walk:
-    swing = (1 - STANDING_SHARE) * step_seconds
-    ahead = STANDING_SHARE * step_seconds / 2  # a foot lands where the body is mid-stand
+    swing = (1 - standing) * step_seconds
+    ahead = standing * step_seconds / 2  # a foot lands where the body is mid-stand
     steps: list[tuple[_Step, ...]] = []
     for phase in _PHASES[legs]:
         taken: list[_Step] = []

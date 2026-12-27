@@ -1,0 +1,14 @@
+[
+  {
+    "voice_id": "vieneu-cloud/hai-dang",
+    "label_vi": "Nam · Hải Đăng",
+    "engine_name": "hai-dang",
+    "gender": "male"
+  },
+  {
+    "voice_id": "vieneu-cloud/duyen-ha-my",
+    "label_vi": "Nữ · Hà My",
+    "engine_name": "duyen-ha-my",
+    "gender": "female"
+  }
+]

@@ -1,9 +1,10 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, CalendarDays, RefreshCw, School, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { KoiHero } from "../../../shared/koi/KoiHero";
 import { TeacherQuotaCard } from "../components/TeacherQuotaCard";
-import { Alert, DataTable, EmptyState, StatCard, StatusBadge } from "../../../shared/ui";
+import { Alert, DataTable, StatCard, StatusBadge } from "../../../shared/ui";
 import { TeacherPanelHeading } from "../components/TeacherDirectory";
 import { teacherStatusMeta } from "../services/teacherStatus";
 import {

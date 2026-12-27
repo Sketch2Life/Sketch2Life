@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { waitChecklist } from '../../application/videoWait';
 import { loadTicks, saveTicks } from '../../infrastructure/device/videoWaitStorage';
-import { Card, SectionTitle, palette } from './ui';
+import { Card, SectionTitle, palette, radius } from './ui';
 
 type Props = {
   runId: string;
@@ -34,10 +35,19 @@ export function WhileYouWaitSection({ runId, activity }: Props): React.JSX.Eleme
   }
 
   const done = items.filter((item) => ticked.includes(item.id)).length;
+  const progress = items.length > 0 ? Math.round((done / items.length) * 100) : 0;
   return (
     <Card style={styles.card}>
-      <SectionTitle>Trong lúc chờ</SectionTitle>
-      <Text style={styles.hint}>Cùng bé thử vài việc nhỏ ngoài trời ({done}/{items.length}).</Text>
+      <View style={styles.headerRow}>
+        <SectionTitle>Trong lúc chờ</SectionTitle>
+        <View style={styles.counterPill}>
+          <Text style={styles.counterText}>{done}/{items.length}</Text>
+        </View>
+      </View>
+      <Text style={styles.hint}>Cùng bé thử vài việc nhỏ ngoài trời nhé.</Text>
+      <View style={styles.progressTrack} accessible={false}>
+        <View style={[styles.progressFill, { width: `${progress}%` }]} />
+      </View>
       {items.map((item) => {
         const checked = ticked.includes(item.id);
         return (
@@ -46,9 +56,12 @@ export function WhileYouWaitSection({ runId, activity }: Props): React.JSX.Eleme
             accessibilityRole="checkbox"
             accessibilityState={{ checked }}
             onPress={() => toggle(item.id)}
+            activeOpacity={0.85}
             style={[styles.row, checked ? styles.rowChecked : null]}
           >
-            <Text style={styles.box}>{checked ? '✓' : '○'}</Text>
+            <View style={[styles.checkCircle, checked && styles.checkCircleDone]} accessible={false}>
+              {checked ? <Ionicons name="checkmark" size={14} color={palette.actionText} accessible={false} /> : null}
+            </View>
             <Text style={[styles.label, checked ? styles.labelChecked : null]}>{item.label}</Text>
           </TouchableOpacity>
         );
@@ -58,11 +71,17 @@ export function WhileYouWaitSection({ runId, activity }: Props): React.JSX.Eleme
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 9, minWidth: 0 },
+  card: { gap: 10, minWidth: 0 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  counterPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.full, backgroundColor: palette.leafSoft },
+  counterText: { color: palette.success, fontSize: 13, lineHeight: 16, fontWeight: '800' },
   hint: { color: palette.muted, fontSize: 13, lineHeight: 18 },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, minHeight: 48, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
-  rowChecked: { backgroundColor: palette.lavender },
-  box: { color: palette.violet, fontSize: 16, lineHeight: 20, fontWeight: '800', width: 18 },
-  label: { flex: 1, color: palette.ink, fontSize: 13, lineHeight: 19, minWidth: 0 },
+  progressTrack: { height: 6, borderRadius: radius.full, backgroundColor: palette.line, overflow: 'hidden' },
+  progressFill: { height: 6, borderRadius: radius.full, backgroundColor: palette.leafBorder },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radius.s, borderWidth: 1.2, borderColor: palette.line, backgroundColor: palette.white },
+  rowChecked: { backgroundColor: palette.leafSoft, borderColor: palette.leafBorder },
+  checkCircle: { width: 22, height: 22, borderRadius: radius.full, borderWidth: 2, borderColor: palette.fieldBorder, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
+  checkCircleDone: { borderColor: palette.success, backgroundColor: palette.success },
+  label: { flex: 1, color: palette.ink, fontSize: 14, lineHeight: 20, fontWeight: '600', minWidth: 0 },
   labelChecked: { color: palette.muted, textDecorationLine: 'line-through' },
 });

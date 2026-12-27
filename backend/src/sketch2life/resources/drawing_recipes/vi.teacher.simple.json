@@ -1,0 +1,326 @@
+{
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "teacher",
+  "level": "simple",
+  "title_vi": "Vẽ giáo viên",
+  "aliases": [
+    "giáo viên",
+    "cô giáo",
+    "thầy giáo",
+    "teacher"
+  ],
+  "steps": [
+    {
+      "part": "áo",
+      "instruction_vi": "Vẽ áo len rộng ở phía dưới.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              12,
+              96
+            ],
+            [
+              14,
+              74
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              70,
+              62
+            ],
+            [
+              86,
+              74
+            ],
+            [
+              88,
+              96
+            ]
+          ],
+          "fill": "#6aa84f"
+        },
+        {
+          "shape": "line",
+          "from": [
+            50,
+            70
+          ],
+          "to": [
+            50,
+            96
+          ]
+        }
+      ]
+    },
+    {
+      "part": "đầu",
+      "instruction_vi": "Vẽ cổ và đầu tròn.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            44,
+            57
+          ],
+          "width": 12,
+          "height": 8,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            42
+          ],
+          "radius": 19,
+          "fill": "#f6d3b3"
+        }
+      ]
+    },
+    {
+      "part": "tóc",
+      "instruction_vi": "Vẽ tóc có búi cao.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              31,
+              42
+            ],
+            [
+              30,
+              27
+            ],
+            [
+              40,
+              19
+            ],
+            [
+              50,
+              19
+            ],
+            [
+              60,
+              19
+            ],
+            [
+              70,
+              27
+            ],
+            [
+              69,
+              42
+            ],
+            [
+              62,
+              33
+            ],
+            [
+              50,
+              29
+            ],
+            [
+              38,
+              33
+            ]
+          ],
+          "fill": "#6b4423"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            14
+          ],
+          "radius": 7,
+          "fill": "#6b4423"
+        }
+      ]
+    },
+    {
+      "part": "mắt",
+      "instruction_vi": "Vẽ kính, hai mắt và miệng cười.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            43,
+            45
+          ],
+          "radius": 5
+        },
+        {
+          "shape": "circle",
+          "center": [
+            57,
+            45
+          ],
+          "radius": 5
+        },
+        {
+          "shape": "dot",
+          "center": [
+            43,
+            45
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "dot",
+          "center": [
+            57,
+            45
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              43,
+              52
+            ],
+            [
+              46.5,
+              56
+            ],
+            [
+              53.5,
+              56
+            ],
+            [
+              57,
+              52
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "part": "cổ áo",
+      "instruction_vi": "Vẽ cổ áo tròn.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              38,
+              62
+            ],
+            [
+              40,
+              72
+            ],
+            [
+              60,
+              72
+            ],
+            [
+              62,
+              62
+            ]
+          ],
+          "fill": "#9bd17f"
+        }
+      ]
+    },
+    {
+      "part": "sách",
+      "instruction_vi": "Vẽ quyển sách mở trước ngực.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              26,
+              78
+            ],
+            [
+              50,
+              73
+            ],
+            [
+              74,
+              78
+            ],
+            [
+              74,
+              94
+            ],
+            [
+              50,
+              95
+            ],
+            [
+              26,
+              94
+            ],
+            [
+              26,
+              78
+            ]
+          ],
+          "fill": "#e76f51"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              29,
+              79
+            ],
+            [
+              49,
+              76
+            ],
+            [
+              49,
+              92
+            ],
+            [
+              29,
+              91
+            ],
+            [
+              29,
+              79
+            ]
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              71,
+              79
+            ],
+            [
+              51,
+              76
+            ],
+            [
+              51,
+              92
+            ],
+            [
+              71,
+              91
+            ],
+            [
+              71,
+              79
+            ]
+          ],
+          "fill": "#ffffff"
+        }
+      ]
+    }
+  ]
+}

@@ -23,11 +23,10 @@ from sketch2life.domain.lesson_occurrences.model import (
 )
 from sketch2life.domain.lesson_occurrences.safety_checklist import ChecklistEntry
 
-# Technical limits (T-3d-DEC-2, not SRS numbers): they equal the Lesson Library limits so a whole
-# library lesson can be copied, and the database CHECKs of DDL-A.
+# New plan directions fit the story input. Older revisions retain their original text.
 OBJECTIVES_MAX: Final = 12
 OBJECTIVE_MAX_CHARS: Final = 1000
-DIRECTION_MAX_CHARS: Final = 2000
+DIRECTION_MAX_CHARS: Final = 600
 SAFETY_NOTES_MAX_CHARS: Final = 2000
 ACTIVITIES_MAX: Final = 24
 CUSTOM_TITLE_MAX_CHARS: Final = 160

@@ -16,53 +16,74 @@ import os
 import signal
 import sys
 import threading
+import time
 from collections.abc import Callable, Collection, Sequence
 from contextlib import suppress
+from datetime import UTC, datetime, timedelta
 from types import FrameType
 from typing import Any
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, exists, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
-from sketch2life.application.ports.object_storage import ObjectStoragePort
+from sketch2life.application.ports.object_storage import (
+    ObjectStorageFailure,
+    ObjectStoragePort,
+)
 from sketch2life.application.ports.story_video import StoryVideoAdapters, VideoRenderRequest
 from sketch2life.application.video_pipeline.orchestrator import VideoPipeline
-from sketch2life.application.video_pipeline.ports import PipelineResult
+from sketch2life.application.video_pipeline.ports import NarrationPort, PipelineResult
 from sketch2life.application.video_pipeline.text_free_check import TextFreeTolerance
 from sketch2life.domain.story_video.model import GenerationState
 from sketch2life.infrastructure.config.settings import Settings, get_settings
+from sketch2life.infrastructure.gemini.flow import (
+    drawing_designer,
+    picture_studio_override,
+    ride_scenery,
+)
 from sketch2life.infrastructure.persistence.database import (
     create_core_engine,
     create_core_session_factory,
 )
+from sketch2life.infrastructure.story_run_lite import tables as story_tables
 from sketch2life.infrastructure.story_video.composition import build_story_video_adapters
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import FfmpegAssembler
 from sketch2life.infrastructure.story_video.ffmpeg_tempo import FfmpegVoiceTempo
 from sketch2life.infrastructure.story_video.fixture_runner import FixtureVideoRunner
-from sketch2life.infrastructure.story_video.layers.backdrop import load_reviewed
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import load_reviewed
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.core.picture_library import (
+    LIBRARY,
+    PictureLibrary,
+)
+from sketch2life.infrastructure.story_video.layers.core.things import load_reviewed_things
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     PAINTED_THINGS,
     PICTURES,
     LayersScenePreparation,
     LayersSceneRenderer,
 )
-from sketch2life.infrastructure.story_video.layers.things import load_reviewed_things
-from sketch2life.infrastructure.story_video.modal_narration import ModalNarrationSynthesizer
 from sketch2life.infrastructure.story_video.modal_part_cutter import ModalPartCutter
 from sketch2life.infrastructure.story_video.modal_part_reading import ModalPartReading
 from sketch2life.infrastructure.story_video.modal_picture_check import ModalPictureCheck
-from sketch2life.infrastructure.story_video.modal_picture_painter import modal_picture_studio
 from sketch2life.infrastructure.story_video.modal_timeline import ModalVideoTimelineGenerator
 from sketch2life.infrastructure.story_video.narration_silence import measure_silence
+from sketch2life.infrastructure.story_video.picture_store import PictureStore
 from sketch2life.infrastructure.story_video.pipeline_renderer import PipelineVideoRenderer
 from sketch2life.infrastructure.story_video.progress_store import SqlVideoProgressStore
 from sketch2life.infrastructure.story_video.repository import SqlStoryVideoRepository
+from sketch2life.infrastructure.story_video.saved_pictures import (
+    LibraryScenery,
+    SavedDrawingDesigner,
+    SavedRideScenery,
+)
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
 from sketch2life.infrastructure.story_video.technical_validator import TechnicalVideoValidator
 from sketch2life.infrastructure.story_video.video_safety import (
     VideoAssetReceipts,
     VideoPublicationGate,
 )
+from sketch2life.infrastructure.story_video.vieneu_narration import narrator
 
 _LOG = logging.getLogger(__name__)
 LOCK_NAME = "sketch2life.video-worker.v1"
@@ -78,6 +99,20 @@ def render_processes(asked: int, *, cpus: int | None = None) -> int:
     return max(1, min(MOST_RENDER_PROCESSES, (cpus or os.cpu_count() or 1) - 1))
 
 
+class _NothingToCheck:
+    """The checker of a studio that paints nothing: the library's pictures are already approved."""
+
+    def __getattr__(self, name: str) -> Any:
+        raise RuntimeError(f"no picture is painted in this run, so none is checked: {name}")
+
+
+def library_studio() -> PictureStudio:
+    """A studio that paints nothing and gives each scene the approved library pictures only (the
+    bone a dog finds, the bush it sniffs); what the library lacks is reported missing."""
+
+    return PictureStudio(None, _NothingToCheck(), library=PictureLibrary())
+
+
 def build_modal_pipeline(
     check_mode: str = "off",
     *,
@@ -86,6 +121,10 @@ def build_modal_pipeline(
     part_threshold: float = 0.3,
     processes: int = 0,
     paint: bool = False,  # FEAT-101: paint each scene's background and props (``layers`` only)
+    painted_by: PictureStudio | None = None,
+    designer: Any | None = None,  # the redraw of a vehicle's drawing; off unless given
+    scenery: Any | None = None,  # the painted places of a ride story; off unless given
+    narration: NarrationPort | None = None,  # the VieNeu cloud voice unless given
 ) -> VideoPipeline:
     if engine != "layers":
         raise ValueError("Unsupported video engine")
@@ -95,7 +134,9 @@ def build_modal_pipeline(
         cutter=ModalPartCutter(part_route, threshold=part_threshold) if cutting else None,
         pictures=load_reviewed(PICTURES),
         things=load_reviewed_things(PAINTED_THINGS),
-        studio=modal_picture_studio() if paint else None,
+        studio=painted_by if paint else library_studio(),
+        designer=designer,
+        scenery=scenery,
     )
     renderer = LayersSceneRenderer(
         processes=render_processes(processes),
@@ -107,11 +148,27 @@ def build_modal_pipeline(
         timeline_generator=ModalVideoTimelineGenerator(),
         preparation=preparation,
         renderer=renderer,
-        narration=ModalNarrationSynthesizer(),
+        narration=narration or narrator(get_settings()),
         voice_tempo=FfmpegVoiceTempo(),
         assembler=FfmpegAssembler(),
         validator=TechnicalVideoValidator(),
     )
+
+
+def _designer(settings: Settings, pictures: PictureStore | None = None) -> Any | None:
+    folder = settings.story_video_saved_pictures
+    painter = drawing_designer(settings)  # None unless the redraw setting is on
+    if pictures is not None and painter is not None:
+        return SavedDrawingDesigner(pictures.run_folder, painter)
+    return SavedDrawingDesigner(folder, painter) if folder else painter
+
+
+def _scenery(settings: Settings) -> Any | None:
+    folder = settings.story_video_saved_pictures
+    painter = ride_scenery(settings)
+    asked = SavedRideScenery(folder, painter) if folder else painter
+    # Places painted once are kept with the product and read before anything is asked.
+    return None if asked is None else LibraryScenery(asked)
 
 
 def revoked_checker_versions(listed: str) -> tuple[str, ...]:
@@ -130,6 +187,7 @@ def build_runner(
     revoked_checkers: Collection[str] = (),
     drawn_text_check: bool = False,
     text_free_tolerance: TextFreeTolerance | None = None,
+    pictures: PictureStore | None = None,
 ) -> FixtureVideoRunner:
     progress = SqlVideoProgressStore(sessions)
 
@@ -150,7 +208,13 @@ def build_runner(
             GenerationState.SAFETY_VALIDATING,
         )
 
+    around = None
+    if pictures is not None:
+        def around(request: VideoRenderRequest) -> Any:
+            return pictures.rendering(request.run_id, wanted=lambda: not is_cancelled(request))
+
     renderer = PipelineVideoRenderer(
+        around=around,
         pipeline=pipeline,
         reader=SqlVideoSourceReader(sessions, storage),
         on_progress=on_progress,
@@ -191,6 +255,47 @@ class VideoWorker:
                 _LOG.warning("video_worker_generation_failed kind=%s", type(error).__name__)
             handled += 1
         return handled
+
+
+class ClosedRunPictures:
+    """A closed run's video is never made again, so its kept pictures are deleted (FEAT-122).
+    Cancel and delete are the run purge's work; this covers ``COMPLETED``, ``ABANDONED`` (the
+    168-hour closeout) and ``FAILED``."""
+
+    EVERY_SECONDS = 3600.0
+    LOOK_BACK = timedelta(days=14)
+
+    def __init__(
+        self, sessions: sessionmaker[Session] | Callable[[], Session], pictures: PictureStore,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._sessions = sessions
+        self._pictures = pictures
+        self._clock = clock
+        self._next = 0.0
+        self._done: set[str] = set()
+
+    def run_once(self) -> None:
+        if self._clock() < self._next:
+            return
+        self._next = self._clock() + self.EVERY_SECONDS
+        runs, videos = story_tables.story_runs, story_tables.video_generations
+        query = select(runs.c.run_id).where(
+            runs.c.run_state.in_(("COMPLETED", "ABANDONED", "FAILED")),
+            runs.c.finished_at >= datetime.now(UTC) - self.LOOK_BACK,
+            exists().where(videos.c.story_run_id == runs.c.run_id),
+        )
+        with self._sessions() as session:
+            closed = [str(row[0]) for row in session.execute(query)]
+        for run_id in closed:
+            if run_id in self._done:
+                continue
+            try:
+                self._pictures.forget_run(run_id)
+            except ObjectStorageFailure:
+                _LOG.warning("story_picture_store_delete_failed")
+                continue
+            self._done.add(run_id)
 
 
 def _acquire_lock(engine: Engine) -> Any | None:
@@ -246,6 +351,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             secret_key=secret.get_secret_value() if secret else None,
         )
         sessions = create_core_session_factory(engine)
+        pictures = (
+            PictureStore(storage, LIBRARY) if settings.story_video_picture_store else None
+        )
+        forget = None if pictures is None else ClosedRunPictures(sessions, pictures)
         worker = VideoWorker(
             sessions,
             build_runner(
@@ -259,14 +368,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                     part_threshold=settings.story_video_part_threshold,
                     processes=settings.story_video_render_processes,
                     paint=settings.story_pipeline,
+                    painted_by=picture_studio_override(settings),
+                    designer=_designer(settings, pictures),
+                    scenery=_scenery(settings),
+                    narration=narrator(settings),
                 ),
                 revoked_checkers=revoked_checker_versions(settings.story_video_revoked_checkers),
                 drawn_text_check=settings.story_video_drawn_text_check,
                 text_free_tolerance=text_free_tolerance,
+                pictures=pictures,
             ),
         )
         if args.once:
             worker.run_once()
+            if forget is not None:
+                forget.run_once()
             return 0
         stop = threading.Event()
 
@@ -278,6 +394,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         while not stop.is_set():
             try:
                 worker.run_once()
+                if forget is not None:
+                    forget.run_once()
             except Exception as error:  # noqa: BLE001
                 _LOG.warning("video_worker_pass_failed kind=%s", type(error).__name__)
             stop.wait(args.interval_seconds)

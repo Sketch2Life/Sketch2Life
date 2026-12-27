@@ -53,7 +53,7 @@ describe("Platform Admin accounts cursor paging (FEAT-066 C5)", () => {
     await screen.findByText('Người dùng 1');
     expect(screen.getAllByRole('button', { name: 'Gửi email thiết lập' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Gửi email thiết lập' }));
-    expect(screen.getByRole('dialog').textContent).toContain('user1@example.test');
+    expect(screen.getByRole('dialog').textContent).toContain('us***@example.test');
     expect(send).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Xác nhận gửi' }));
     await waitFor(() => expect(send).toHaveBeenCalledWith('/accounts/account-1/setup-email'));

@@ -3,9 +3,9 @@
 import pytest
 
 from sketch2life.domain.layer_places import PLACES, grounded
-from sketch2life.domain.layer_stage import SceneWords, _suits, plan_stages
+from sketch2life.domain.layer_stage import _BACKDROP_OF, SceneWords, _suits, plan_stages
 from sketch2life.domain.story_video.approved_catalogue import nearest_place
-from sketch2life.infrastructure.story_video.layers.backdrop import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     GROUND_HIGHEST,
     GROUND_LOWEST,
     drawn_backdrop,
@@ -65,3 +65,24 @@ def test_painted_descriptions_align_with_stage(setting: str, place: str) -> None
         (SceneWords(1, "", setting),), base_place="meadow", family="legs", subject="chó"
     )[0]
     assert stage.place == place
+
+
+@pytest.mark.parametrize(
+    ("words", "code"),
+    [
+        ("a police station", "police_station"), ("the police post", "police_station"),
+        ("police", "police_station"), ("a fire station", "fire_station"),
+        ("the firehouse", "fire_station"), ("an old fire house", "fire_station"),
+    ],
+)
+def test_station_words_resolve_to_station_codes(words: str, code: str) -> None:
+    assert nearest_place(words) == code
+
+
+@pytest.mark.parametrize(
+    ("code", "words"),
+    [("police_station", "police station"), ("fire_station", "fire station")],
+)
+def test_station_codes_stand_on_the_road_backdrop(code: str, words: str) -> None:
+    assert nearest_place(words) == code
+    assert _BACKDROP_OF[code] == "road"

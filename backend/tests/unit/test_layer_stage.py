@@ -16,6 +16,7 @@ from sketch2life.domain.layer_stage import (
     checked_proposal,
     plan_stages,
     scene_words,
+    things_named,
 )
 
 BEE = (
@@ -269,3 +270,8 @@ def test_directed_boat_scenes_follow_spoken_place_changes() -> None:
                        narrations, ("pond", "beach", "beach", "beach", "beach"), strict=True)))
     stages = plan_stages(scenes, base_place="beach", family="boat", subject="boat")
     assert [stage.place for stage in stages] == ["pond", "pond", "pond", "beach", "beach"]
+
+
+def test_a_dry_branch_lies_on_the_ground_and_is_no_hanging_branch() -> None:
+    assert things_named("Cốm bước qua cành khô.") == ()
+    assert things_named("Chim đậu trên cành cây.") == ("branch",)

@@ -75,7 +75,7 @@ def test_the_request_carries_the_age_numbers_and_only_controlled_interest_tags()
 
     assert block is not None
     names = ("scene_count", "scene_seconds", "max_words", "fact_count")
-    assert tuple(block[name] for name in names) == (5, 7, 23, 5)
+    assert tuple(block[name] for name in names) == (5, 7, 23, 4)
     assert block["fact_source"] == "AI_DRAFT" and block["facts"] == []
     sent = str(block)
     assert "Minh" not in sent and "0900000000" not in sent and "tên" not in sent
@@ -93,16 +93,19 @@ def test_pipeline_requests_a_five_scene_plot_and_keeps_the_age_word_cap(age, wor
 def test_an_approved_card_gives_the_facts_motion_and_setting() -> None:
     block = _build(cards=_Cards(_card()))
 
+    assert block is not None
     assert block["fact_source"] == "CARD"
-    assert [fact["id"] for fact in block["facts"]] == ["what", "beak", "tail", "feet", "use"]
-    assert block["facts"][:2] == FACTS[:2] and block["fact_count"] == 5
+    assert [fact["id"] for fact in block["facts"]] == ["what", "beak", "tail", "use"]
+    assert block["facts"][:2] == FACTS[:2] and block["fact_count"] == 4
     assert block["motion_hints"] == ["con gà mổ thóc"] and block["setting"] == "sân vườn"
 
 
 def test_lesson_notes_come_before_the_card() -> None:
     block = _build(cards=_Cards(_card()), lesson_notes="Gà có mỏ.")
 
+    assert block is not None
     assert block["fact_source"] == "LESSON" and block["facts"] == []
+    assert block["fact_count"] == 4 and block["schema_version"] == "sketch2life.learning-request.v1"
 
 
 def test_a_card_without_enough_facts_falls_back_to_drafting() -> None:

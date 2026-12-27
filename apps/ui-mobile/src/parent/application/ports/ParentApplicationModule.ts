@@ -35,7 +35,9 @@ export interface ParentApplicationModule {
     | 'archive'>;
   lessons: Pick<ParentLessonUseCases,
     | 'list'
+    | 'getLearningPath'
     | 'get'
+    | 'slides'
     | 'listInvitations'
     | 'acceptInvitation'
     | 'declineInvitation'
@@ -69,7 +71,13 @@ export interface ParentApplicationModule {
     | 'listTopicSuggestions'
     | 'listDrawingSubjectSuggestions'
     | 'validateCustomSubject'
-    | 'generateSketchGuide'> & {
+    | 'getPathGuide'
+    | 'generateSketchGuide'
+    | 'guideAudioSource'
+    | 'guidePhotoSource'
+    | 'guideVideoSource'
+    | 'sharedGuides'
+    | 'openSharedGuide'> & {
       getActiveRunV1(): Promise<ParentActiveStoryRunEnvelopeV1>;
     };
   platform: Pick<ParentPlatformUseCases,

@@ -1,0 +1,40 @@
+{
+  "family_id": "plant",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "lắc lư"
+  ],
+  "moves": [
+    "stay",
+    "bob"
+  ],
+  "places": [
+    "garden",
+    "mountain_meadow",
+    "garden_path",
+    "meadow",
+    "yard"
+  ],
+  "props": [
+    "puddle",
+    "raindrops",
+    "cloud",
+    "rainbow",
+    "fence",
+    "flower_bush",
+    "fallen_leaves"
+  ],
+  "sounds": [],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "moving from place to place",
+    "growing or blooming",
+    "sound",
+    "safety lesson"
+  ]
+}

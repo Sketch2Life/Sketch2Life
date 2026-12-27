@@ -8,9 +8,9 @@ from PIL import Image, ImageDraw
 from test_layer_bend import BROWN, PAPER, RED, SIZE, where
 
 from sketch2life.domain.layer_rig import plan_walk
-from sketch2life.infrastructure.story_video.layers.bend import build_bending_rig
-from sketch2life.infrastructure.story_video.layers.cutout import claim_strokes
-from sketch2life.infrastructure.story_video.layers.parts import PartMask, without_repeats
+from sketch2life.infrastructure.story_video.layers.core.bend import build_bending_rig
+from sketch2life.infrastructure.story_video.layers.core.cutout import claim_strokes
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask, without_repeats
 
 BLACK = (20, 20, 20)
 
@@ -80,7 +80,9 @@ def test_legs_with_thick_outlines_around_their_masks_walk() -> None:
 def test_a_stroke_that_a_moving_leg_would_tear_keeps_the_legs_still() -> None:
     image, parts = outlined(across=True)
 
-    assert build_bending_rig(image, "legs", parts, PAPER) == (None, "PART_BREAKS")
+    rig, status = build_bending_rig(image, "legs", parts, PAPER)
+
+    assert status == "ok" and rig.held  # the drawing moves as one piece
 
 
 def test_legs_that_touch_step_together() -> None:

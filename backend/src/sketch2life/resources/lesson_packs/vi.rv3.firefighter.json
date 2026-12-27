@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.firefighter",
+  "topic_key": "occupations",
+  "order": 4,
+  "subject_id": "firefighter",
+  "content": {
+    "title": "Lính cứu hỏa",
+    "topic": "Nghề nghiệp",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên nghề lính cứu hỏa.",
+      "Biết mũ che đầu cho chú, vòi nước đưa nước tới chỗ cháy.",
+      "Biết nước giúp dập lửa; trẻ thấy cháy thì tránh xa, gọi người lớn.",
+      "Nói được chú ở trạm cùng xe cứu hỏa để đi giúp thật nhanh."
+    ],
+    "drawing_subject": "lính cứu hỏa",
+    "drawing_steps_text": "Vẽ một hình tròn làm đầu, chấm hai mắt và vẽ miệng cười, rồi vẽ thân áo, hai tay và chân, mũ cứu hỏa vành rộng, vòi cứu hỏa cong và vài giọt nước.",
+    "subject_learning_notes": "Đây là chú lính cứu hỏa. Chú đội mũ để che đầu khỏi vật rơi. Chú phun nước để dập lửa, cứu người. Chú ở trạm để đi giúp thật nhanh.",
+    "script_direction": "Mèo Con thấy đống lá khô góc sân bốc khói nhè nhẹ. Mèo Con không lại gần mà chạy đi gọi người lớn ngay. Chú lính cứu hỏa ở trạm nghe gọi, lái xe tới liền. Chú đội mũ che đầu, cầm vòi phun nước cho khói tắt. Hết khói, chú lái xe cứu hỏa về trạm, Mèo cảm ơn.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Tưới cây như chú lính cứu hỏa",
+        "objective": "Bé cầm bình tưới đưa nước đến đúng chỗ, như chú cầm vòi nước.",
+        "materials_text": "Một bình tưới cây nhỏ có nước.",
+        "preparation_text": "Người lớn chọn vài chậu cây ngoài sân cần tưới.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé cầm bình tưới như chú cầm vòi, tưới đúng vào từng chậu cây. Bé quan sát nước đi đến đâu thì đất ướt đến đó. Người lớn nói: “Chú phun nước vào chỗ cháy để dập lửa. Thấy khói, con tránh xa và gọi người lớn ngay. Người lớn gọi 114, không ai được gọi đùa.” Bé tập chạy ra xa và gọi thật to. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là chú lính cứu hỏa.” Rồi hỏi: “Con chỉ chú lính cứu hỏa nào?” Sau cùng hỏi: “Đây là ai?”",
+        "observation_notes": "Bé có nói được chú dùng nước để làm gì và con cần gọi ai không.",
+        "safety_notes": "Không chơi với lửa. Sân ướt dễ trơn, bé đi chậm. Người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

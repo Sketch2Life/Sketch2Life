@@ -9290,6 +9290,15 @@ MOUNTED_OPERATIONS: Final[dict[tuple[str, str], OperationMetadata]] = {('post', 
                                                                                           'Error',
                                                                            'media_type': 'application/json',
                                                                            'schema_name': 'HTTPValidationError'})},
+ ('get', '/api/lesson-library/v1/me/lessons/{lesson_id}/slides'): {'purpose': 'Parent xem lesson dạng slide (chỉ đọc), cùng định dạng khối với slide của giáo viên.',
+ 'request_inputs': 'path `lesson_id*`: string',
+ 'surface': 'Lesson Library',
+ 'tag': 'Parent — Invitations & Lesson Library',
+ 'handler': 'lesson_library.py::get_parent_lesson_slides',
+ 'authentication': 'HTTPBearer (bearer)',
+ 'verification': 'Mounted in OpenAPI; covered by FEAT-118 tests',
+ 'responses': ({'status': '200', 'description': 'Successful Response', 'media_type': 'application/json', 'schema_name': 'ParentLessonSlidesV1'},
+               {'status': '422', 'description': 'Validation Error', 'media_type': 'application/json', 'schema_name': 'HTTPValidationError'})},
  ('get', '/api/lesson-library/v1/me/lessons/{lesson_id}/download'): {'purpose': 'Parent tải bản '
                                                                                 'xuất nội dung '
                                                                                 'lesson; không tải '
@@ -11829,7 +11838,7 @@ _UPLOAD_VERIFICATION: Final = "SRS l.1654-1658; FR-C-12; goal v3 T-2a"
 MOUNTED_OPERATIONS[("post", "/v1/upload-sessions")] = {
     "purpose": "Create an upload session for a Parent run artwork or a Teacher occurrence document.",
     "request_inputs": "header `Idempotency-Key*`: string; application/json (required): "
-    "CreateGenericUploadRequestV1 {purpose*:RUN_ARTWORK|RUN_AUDIO|OCCURRENCE_DOCUMENT|PRESENTATION_IMAGE, "
+    "CreateGenericUploadRequestV1 {purpose*:RUN_ARTWORK|RUN_AUDIO|OCCURRENCE_DOCUMENT|PRESENTATION_IMAGE|PRESENTATION_VIDEO, "
     "target_ref*:string, media_type*:string, expected_size_bytes*:integer, "
     "expected_sha256*:string, file_name:string}",
     "handler": "upload_sessions.py::create_upload_session",
@@ -12419,7 +12428,7 @@ def _selection_responses(
 MOUNTED_OPERATIONS[("post", "/v1/lesson-occurrences/{occurrence_id}/child-selections")] = {
     "purpose": "Offer one randomly selected eligible child of the occurrence's class for the sample "
     "run (the responsible Teacher at the current assignment only). The server draws with equal "
-    "probability among the active, enrolled, synthetic children of 36 to 120 months; the body names "
+    "probability among the active, enrolled, synthetic children of 36 to 71 months; the body names "
     "no child and no field filters or orders the set. The same live offer is returned while it stays "
     "valid (200); an offer that expired, a re-approved plan or a failed run re-offers the SAME "
     "child; a child that became ineligible is replaced once per occurrence (a second stale offer, "
@@ -12602,6 +12611,17 @@ MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation"
     "authentication": _OCCURRENCE_AUTHENTICATION,
     "verification": _PRESENTATION_VERIFICATION,
 }
+MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/guide-slides")] = {
+    "purpose": "List the drawing-guide subjects, or build unsaved slides from one subject's guide pack, "
+    "after occurrence authorization.",
+    "request_inputs": "path `occurrence_id*`: string; query `subject_id`, `age_group`",
+    "handler": "lesson_presentations.py::get_guide_slides",
+    "responses": _occurrence_responses(("200", "Guide subjects or unsaved slides", ""), "401", "403", "404", "503"),
+    "surface": _OCCURRENCE_SURFACE,
+    "tag": _OCCURRENCE_TAG,
+    "authentication": _OCCURRENCE_AUTHENTICATION,
+    "verification": _PRESENTATION_VERIFICATION,
+}
 MOUNTED_OPERATIONS[("post", "/v1/lesson-occurrences/{occurrence_id}/presentation/revisions")] = {
     "purpose": "Apply 1-50 ordered operations on a copy of the presentation head and create a new "
     "immutable DRAFT revision. Image handles are scope-checked and verified; URLs are parsed but never fetched.",
@@ -12656,6 +12676,33 @@ MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/
             "status": "200",
             "description": "Original image bytes with nosniff and an SHA-256 ETag",
             "media_type": "image/*",
+            "schema_name": "binary",
+        },
+        *(
+            ResponseMetadata(
+                status=code,
+                description=_OCCURRENCE_ERROR_DESCRIPTIONS[code],
+                media_type="application/json",
+                schema_name="Be1Error",
+            )
+            for code in ("401", "403", "404", "422", "503")
+        ),
+    ),
+    "surface": _OCCURRENCE_SURFACE,
+    "tag": _OCCURRENCE_TAG,
+    "authentication": _OCCURRENCE_AUTHENTICATION,
+    "verification": _PRESENTATION_VERIFICATION,
+}
+MOUNTED_OPERATIONS[("get", "/v1/lesson-occurrences/{occurrence_id}/presentation/videos/{asset_ref}")] = {
+    "purpose": "Serve the verified original video bytes only when a revision of this presentation "
+    "references the upload handle. The response uses the stored video media type and no-store caching.",
+    "request_inputs": "path `occurrence_id*`: string; path `asset_ref*`: string",
+    "handler": "lesson_presentations.py::get_presentation_video",
+    "responses": (
+        {
+            "status": "200",
+            "description": "Original video bytes with nosniff and an SHA-256 ETag",
+            "media_type": "video/mp4",
             "schema_name": "binary",
         },
         *(
@@ -13726,7 +13773,7 @@ MOUNTED_OPERATIONS[
     "revision and move the head, with the display name, age and interests projected in the same "
     "transaction. Send `Idempotency-Key` and the `expected_revision` (the head `revision_no`) "
     "in the body, with at least one of `display_name` (it must start with `Synthetic `), "
-    "`age_months` (36 to 120) and `structured_interests` (at most 20 labels of at most 80 "
+    "`age_months` (36 to 71) and `structured_interests` (at most 20 labels of at most 80 "
     "characters, no duplicates; `[]` clears them); an omitted field keeps its value and an "
     "explicit null is 400. A stale `expected_revision` is 409 `STALE_REVISION` with "
     "`current_version`; a reused key with another request is 400 `INVALID_IDEMPOTENCY_KEY`; an "

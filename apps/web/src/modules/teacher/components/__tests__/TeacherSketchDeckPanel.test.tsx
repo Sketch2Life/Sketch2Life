@@ -305,6 +305,21 @@ describe("TeacherSketchDeckPanel", () => {
     expect(create).toHaveBeenCalledTimes(2);
   });
 
+  it("reloads the current state when the creation request times out", async () => {
+    vi.spyOn(teacherOccurrenceApi, "getPlan").mockResolvedValue({ data: plan, etag: null, notModified: false });
+    const getDeck = vi.spyOn(teacherOccurrenceApi, "getSketchDeck")
+      .mockResolvedValueOnce(emptyDeck)
+      .mockResolvedValueOnce(current());
+    vi.spyOn(teacherOccurrenceApi, "createSketchDeck").mockRejectedValue(
+      new BackendApiError("Đã hết thời gian chờ. Hãy kiểm tra lại trạng thái.", "REQUEST_TIMEOUT", 0),
+    );
+    render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
+    await fillAndSubmit();
+
+    await vi.waitFor(() => expect(getDeck).toHaveBeenCalledTimes(2));
+    expect((await screen.findByRole("alert")).textContent).toContain("Đã hết thời gian chờ");
+  });
+
   it("keeps the successful generation notice after reloading current state", async () => {
     vi.spyOn(teacherOccurrenceApi, "getPlan").mockResolvedValue({ data: plan, etag: null, notModified: false });
     vi.spyOn(teacherOccurrenceApi, "getSketchDeck")

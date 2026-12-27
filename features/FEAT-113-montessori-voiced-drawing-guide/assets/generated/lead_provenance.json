@@ -1,0 +1,212 @@
+{
+ "cat": {
+  "article": "Cat",
+  "title": "File:Siam_lilacpoint.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Siam_lilacpoint.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "author": "Karin Langner-Bahmann, upload von Martin Bahmann",
+  "file": "cat.jpg",
+  "bytes": 176941
+ },
+ "dog": {
+  "article": "Dog",
+  "title": "File:Lengthy_body_Kanni.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Lengthy_body_Kanni.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "Crkuberan",
+  "file": "dog.jpg",
+  "bytes": 182814
+ },
+ "chicken": {
+  "article": "Chicken",
+  "title": "File:Male_and_female_chicken_sitting_together.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Male_and_female_chicken_sitting_together.jpg",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "author": "Andrei Niemimäki from Turku, Finland",
+  "file": "chicken.jpg",
+  "bytes": 789469
+ },
+ "fish": {
+  "article": "Goldfish",
+  "title": "File:Gold_fish1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Gold_fish1.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "author": "לינה אבוגוש",
+  "file": "fish.jpg",
+  "bytes": 142903
+ },
+ "elephant": {
+  "article": "African bush elephant",
+  "title": "File:178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "Giles Laurent",
+  "file": "elephant.jpg",
+  "bytes": 161916
+ },
+ "car": {
+  "article": "Car",
+  "title": "File:White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:White_Toyota_Corolla_sedan_in_San_Jose_California_dllu.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "Daniel Lu (User:dllu)",
+  "file": "car.jpg",
+  "bytes": 142776
+ },
+ "bicycle": {
+  "article": "Bicycle",
+  "title": "File:Left_side_of_Flying_Pigeon.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Left_side_of_Flying_Pigeon.jpg",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "author": "齐健 from Peking, People's Republic of China",
+  "file": "bicycle.jpg",
+  "bytes": 120927
+ },
+ "train": {
+  "article": "Steam locomotive",
+  "title": "File:Number_4468_Mallard_in_York.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Number_4468_Mallard_in_York.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "author": "PTG Dudva",
+  "file": "train.jpg",
+  "bytes": 207768
+ },
+ "airplane": {
+  "article": "Airliner",
+  "title": "File:United_A320_N405UA_at_BOS_(33787222465).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:United_A320_N405UA_at_BOS_(33787222465).jpg",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "author": "G B_NZ",
+  "file": "airplane.jpg",
+  "bytes": 116292
+ },
+ "teacher": {
+  "article": "Teacher",
+  "title": "File:A_public_high_school_teacher_in_a_classroom_in_the_United_States_08.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_public_high_school_teacher_in_a_classroom_in_the_United_States_08.jpg",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "author": "Harrison Keely",
+  "file": "teacher.jpg",
+  "bytes": 167548
+ },
+ "firefighter": {
+  "article": "Firefighter",
+  "title": "File:FiremenFightBurningBarn.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:FiremenFightBurningBarn.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "DallasPenner",
+  "file": "firefighter.jpg",
+  "bytes": 303070
+ },
+ "police": {
+  "article": "Police officer",
+  "title": "File:Day_273_-_West_Midlands_Police_-_Policing_outside_the_Bullring_(8033001219).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Day_273_-_West_Midlands_Police_-_Policing_outside_the_Bullring_(8033001219).jpg",
+  "license": "CC BY-SA 2.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+  "author": "West Midlands Police from West Midlands, United Kingdom",
+  "file": "police.jpg",
+  "bytes": 131378
+ },
+ "boat": {
+  "article": "Yacht",
+  "title": "File:Bavaria_Cruiser_45.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bavaria_Cruiser_45.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "author": "Justin Leighton",
+  "file": "boat.jpg",
+  "bytes": 197016
+ },
+ "doctor": {
+  "article": "General practitioner",
+  "title": "File:Doctors_stethoscope_1.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Doctors_stethoscope_1.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "author": "Stethoscopes",
+  "file": "doctor.jpg",
+  "bytes": 90930
+ },
+ "chef": {
+  "article": "Chef's uniform",
+  "title": "File:William_Orpen_Le_Chef_de_l'Hôtel_Chatham,_Paris.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:William_Orpen_Le_Chef_de_l%27H%C3%B4tel_Chatham,_Paris.jpg",
+  "license": "Public domain",
+  "license_url": "",
+  "author": "William Orpen",
+  "file": "chef.jpg",
+  "bytes": 211004
+ },
+ "rabbit": {
+  "article": "Domestic rabbit",
+  "title": "File:Heimtier_004_2023_08_26.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Heimtier_004_2023_08_26.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "Friedrich Haag",
+  "file": "rabbit.jpg",
+  "bytes": 304629
+ },
+ "duck": {
+  "article": "Mallard",
+  "title": "File:Anas_platyrhynchos_male_female_quadrat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Anas_platyrhynchos_male_female_quadrat.jpg",
+  "license": "CC BY-SA 2.5",
+  "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+  "author": "This picture was realized by Richard Bartz by using a Canon EF 70-300mm f/4-5.6 IS USM Lens",
+  "file": "duck.jpg",
+  "bytes": 291637
+ },
+ "bus": {
+  "article": "Bus",
+  "title": "File:LTZ1328-19-20241030-160332.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:LTZ1328-19-20241030-160332.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "SIA321",
+  "file": "bus.jpg",
+  "bytes": 225743
+ },
+ "truck": {
+  "article": "Truck",
+  "title": "File:2001_Ford_F-250_Super_Duty_XL_regular_cab_flatbed,_front_left,_05-17-2025.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:2001_Ford_F-250_Super_Duty_XL_regular_cab_flatbed,_front_left,_05-17-2025.jpg",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "MercurySable99",
+  "file": "truck.jpg",
+  "bytes": 271527
+ },
+ "astronaut": {
+  "article": "Astronaut",
+  "title": "File:A_Man_on_the_Moon,_AS11-40-5903.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:A_Man_on_the_Moon,_AS11-40-5903.jpg",
+  "license": "Public domain",
+  "license_url": "",
+  "author": "Neil Armstrong",
+  "file": "astronaut.jpg",
+  "bytes": 326120
+ },
+ "farmer": {
+  "article": "Farmer",
+  "title": "File:Woman_at_work,_Gujarat.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Woman_at_work,_Gujarat.jpg",
+  "license": "CC BY-SA 3.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+  "author": "Bernard Gagnon",
+  "file": "farmer.jpg",
+  "bytes": 350352
+ }
+}

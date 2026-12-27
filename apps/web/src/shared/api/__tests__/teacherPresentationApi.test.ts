@@ -47,6 +47,16 @@ describe("Teacher presentation API", () => {
     expect(call(fetcher).body).toEqual(input);
   });
 
+  it("hands canvas elements on without the null options the server writes", async () => {
+    const element = { id: "t1", type: "TEXT", x: 0, y: 0, w: 10, h: 10, rotation: 0, text: "a", font: "SANS", font_size: 20, bold: false, italic: false, align: "left", color: "#000000" };
+    const slide = { ...revision.slides[0], layout: "FREE", notes: "", blocks: [{ type: "CANVAS", background: "#FFFFFF", elements: [{ ...element, opacity: null, underline: null, effect: null }] }] };
+    setup([response(200, { ...presentation, head: { ...revision, slides: [slide] } }), response(200, { ...revision, slides: [slide] })]);
+    const current = await teacherPresentationApi.get("occ-1");
+    expect(current.head.slides[0].blocks).toEqual([{ type: "CANVAS", background: "#FFFFFF", elements: [element] }]);
+    const old = await teacherPresentationApi.getRevision("occ-1", 1);
+    expect(old.slides[0].blocks).toEqual(current.head.slides[0].blocks);
+  });
+
   it("rejects malformed presentation responses at runtime", async () => {
     const fetcher = setup([response(200, { ...presentation, head: { ...revision, content_hash: "bad" } })]);
     await expect(teacherPresentationApi.get("occ-1")).rejects.toMatchObject<Partial<BackendApiError>>({ code: "INVALID_RESPONSE", status: 502 });
@@ -66,9 +76,11 @@ describe("Teacher presentation API", () => {
   });
 
   it("preserves Retry-After for an SVG cooldown", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
     const fetcher = setup([response(429, { code: "RATE_LIMITED", message: "safe", retryable: true }, { "Retry-After": "3600" })]);
     await expect(teacherPresentationApi.createSvgDraft("occ-1", { plan_activity_id: "activity-1", subject_text: "cat" }, "svg-key"))
       .rejects.toMatchObject({ code: "RATE_LIMITED", status: 429, retryAfterSeconds: 3600 });
+    expect(timeout).toHaveBeenCalledWith(300_000);
     expect(call(fetcher).headers.get("Idempotency-Key")).toBe("svg-key");
   });
 

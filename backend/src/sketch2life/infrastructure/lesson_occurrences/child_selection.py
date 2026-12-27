@@ -109,7 +109,7 @@ def synthetic_gate_from_settings(settings: Any) -> SyntheticGate:
 def candidate_statement(organization_ref: str, class_ref: str) -> Select[Any]:
     """The one SQL statement of the candidate predicate (D1, D2); REAL children never match.
 
-    Active enrollment in the class and organization, an active profile of that class, 36 to 120
+    Active enrollment in the class and organization, an active profile of that class, 36 to 71
     months (l.2742), an active class, origin ``SYNTHETIC_DEV`` only, and no pending deletion request
     that names the child, the class or the organization (OPEN-6: ``target_ref`` is free-form).
     """

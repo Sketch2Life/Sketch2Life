@@ -1,0 +1,431 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "airplane",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Máy bay là phương tiện bay trên bầu trời. Máy bay chở người đi rất xa trong thời gian ngắn.",
+    "group_vi": "Máy bay là phương tiện đường không (đi trên bầu trời), có động cơ và có phi công lái.",
+    "daily_life_vi": "Nhiều người đi máy bay để về quê hay đi du lịch xa. Máy bay cất cánh và hạ cánh ở sân bay.",
+    "safety_vi": "Trên máy bay phải thắt dây an toàn, ngồi yên và nghe lời tiếp viên. Ở sân bay luôn đi cùng người lớn.",
+    "try_at_home_vi": "Ngước nhìn bầu trời cùng người lớn: con có thấy máy bay không? Máy bay nhỏ xíu vì đang bay rất cao.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chiếc máy bay.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về máy bay."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân máy bay",
+      "callout_vi": "Thân dài như chiếc ống chở khách",
+      "knowledge": {
+        "core_vi": "Thân máy bay dài như chiếc ống. Bên trong có ghế cho hành khách ngồi.",
+        "more_vi": "Máy bay chở người và hàng đi rất xa, nhanh hơn xe và tàu. Thân thon dài giúp máy bay lướt qua không khí.",
+        "challenge_vi": "Vì sao thân máy bay có hình thon dài?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân máy bay.",
+          "Thân máy bay dài như chiếc ống.",
+          "Bên trong có ghế cho hành khách ngồi."
+        ],
+        "more": [
+          "Máy bay chở người và hàng đi rất xa, nhanh hơn xe và tàu.",
+          "Thân thon dài giúp máy bay lướt qua không khí."
+        ]
+      },
+      "videos": [
+        "plane_land"
+      ]
+    },
+    {
+      "part": "cánh",
+      "term_vi": "cánh",
+      "callout_vi": "Cánh nâng máy bay lên",
+      "knowledge": {
+        "core_vi": "Cánh giúp máy bay bay lên. Không khí chạy qua cánh nâng máy bay lên cao.",
+        "more_vi": "Khi động cơ đẩy máy bay chạy thật nhanh, không khí chảy qua cánh và nâng máy bay lên khỏi mặt đất.",
+        "challenge_vi": "Chim có cánh, máy bay cũng có cánh. Con thấy điểm nào giống nhau?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh máy bay.",
+          "Không khí chạy qua cánh nâng máy bay lên cao."
+        ],
+        "more": [
+          "Động cơ đẩy máy bay chạy thật nhanh.",
+          "Không khí chảy qua cánh và nâng máy bay lên khỏi mặt đất."
+        ]
+      },
+      "videos": [
+        "plane_take"
+      ]
+    },
+    {
+      "part": "cánh xa",
+      "term_vi": "cánh phía xa",
+      "callout_vi": "Máy bay có hai cánh, mỗi bên một cánh",
+      "knowledge": {
+        "core_vi": "Máy bay có hai cánh, mỗi bên một cánh, giúp máy bay bay cân bằng.",
+        "more_vi": "Hai cánh giống nhau nên máy bay bay thăng bằng. Trong tranh, cánh ở xa trông nhỏ hơn vì ở phía sau.",
+        "challenge_vi": "Nếu máy bay chỉ có một cánh thì sao?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh phía xa.",
+          "Máy bay có hai cánh, mỗi bên một cánh, giúp bay cân bằng."
+        ],
+        "more": [
+          "Hai cánh giống nhau nên máy bay bay thăng bằng.",
+          "Trong tranh, cánh ở xa trông nhỏ hơn vì ở phía sau."
+        ]
+      },
+      "videos": [
+        "air_wing"
+      ]
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi đứng",
+      "callout_vi": "Đuôi đứng giữ hướng bay thẳng",
+      "knowledge": {
+        "core_vi": "Đuôi đứng giúp máy bay giữ hướng bay thẳng.",
+        "more_vi": "Phía sau đuôi đứng có bánh lái. Phi công điều khiển bánh lái để máy bay rẽ sang trái hoặc phải.",
+        "challenge_vi": "Vì sao máy bay cần có đuôi?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi máy bay.",
+          "Đuôi đứng giúp máy bay giữ hướng bay thẳng."
+        ],
+        "more": [
+          "Phía sau đuôi có bánh lái.",
+          "Phi công dùng bánh lái để máy bay rẽ trái hoặc phải."
+        ]
+      }
+    },
+    {
+      "part": "cánh đuôi",
+      "term_vi": "cánh đuôi",
+      "callout_vi": "Cánh đuôi giữ máy bay không chúi",
+      "knowledge": {
+        "core_vi": "Cánh đuôi nhỏ giữ cho đầu máy bay không chúi lên hay chúi xuống quá nhiều.",
+        "more_vi": "Phi công điều khiển cánh đuôi để máy bay bay lên cao hoặc hạ xuống thấp.",
+        "challenge_vi": "Muốn máy bay hạ xuống, phi công cần chỉnh bộ phận nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cánh đuôi.",
+          "Cánh đuôi giữ cho đầu máy bay không chúi lên hay chúi xuống."
+        ],
+        "more": [
+          "Phi công điều khiển cánh đuôi.",
+          "Nhờ vậy máy bay bay lên cao hoặc hạ xuống thấp."
+        ]
+      }
+    },
+    {
+      "part": "cửa sổ",
+      "term_vi": "cửa sổ",
+      "callout_vi": "Cửa sổ nhỏ để ngắm bầu trời",
+      "knowledge": {
+        "core_vi": "Cửa sổ máy bay nhỏ và tròn góc để hành khách nhìn ra ngoài.",
+        "more_vi": "Từ cửa sổ có thể thấy mây, núi và thành phố nhỏ xíu. Cửa sổ làm rất chắc để chịu được sức ép trên cao.",
+        "challenge_vi": "Từ trên cao nhìn xuống, ngôi nhà trông như thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cửa sổ máy bay.",
+          "Cửa sổ nhỏ để hành khách nhìn ra ngoài."
+        ],
+        "more": [
+          "Từ cửa sổ có thể thấy mây, núi và thành phố nhỏ xíu.",
+          "Cửa sổ được làm rất chắc."
+        ]
+      },
+      "videos": [
+        "air_window"
+      ]
+    },
+    {
+      "part": "buồng lái",
+      "term_vi": "buồng lái",
+      "callout_vi": "Phi công ngồi lái ở buồng lái",
+      "knowledge": {
+        "core_vi": "Buồng lái là nơi phi công ngồi điều khiển máy bay.",
+        "more_vi": "Phi công xem đồng hồ, nói chuyện với tháp không lưu ở sân bay và đưa máy bay đến nơi an toàn.",
+        "challenge_vi": "Ai là người lái máy bay?"
+      },
+      "voice": {
+        "core": [
+          "Đây là buồng lái.",
+          "Buồng lái là nơi phi công ngồi điều khiển máy bay."
+        ],
+        "more": [
+          "Phi công xem đồng hồ và nói chuyện với tháp không lưu.",
+          "Họ đưa máy bay đến nơi an toàn."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cánh của chiếc máy bay ở đâu nào?",
+    "ask_recall_vi": "Ai ngồi trong buồng lái để lái máy bay?",
+    "riddle_vi": "Mình có hai cánh to, bay trên trời cao, chở nhiều người đi xa và đỗ ở sân bay. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ máy bay và biết: cánh nâng máy bay, đuôi giữ hướng, phi công lái và hành khách thắt dây an toàn.",
+    "say_vi": [
+      "Con vẽ xong chiếc máy bay rồi!",
+      "Con chỉ giúp mình cánh máy bay nào?",
+      "Ai lái máy bay nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "máy bay",
+      "name_en": "airplane",
+      "scientific_name": "",
+      "aliases_vi": [
+        "chiếc máy bay",
+        "phi cơ"
+      ],
+      "one_line_vi": "Máy bay là phương tiện có cánh, bay trên bầu trời và chở người hoặc hàng đi xa."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện đường không (bay trên bầu trời).",
+      "medium_vi": "đường không",
+      "powered_vi": "có động cơ",
+      "sorting_vi": "khác ô tô (đường bộ) và thuyền (đường thủy)"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân máy bay",
+        "function_vi": "Thân dài như chiếc ống chở khách",
+        "extra_vi": "Trong thân có lối đi, nhiều hàng ghế và khoang để hành lý. Thân thon giúp máy bay lướt qua không khí dễ dàng."
+      },
+      {
+        "part": "cánh",
+        "term_vi": "cánh",
+        "function_vi": "Cánh nâng máy bay lên",
+        "extra_vi": "Khi động cơ đẩy máy bay chạy thật nhanh, không khí chảy qua cánh và nâng máy bay lên khỏi mặt đất."
+      },
+      {
+        "part": "cánh xa",
+        "term_vi": "cánh phía xa",
+        "function_vi": "Máy bay có hai cánh, mỗi bên một cánh",
+        "extra_vi": "Hai cánh giống nhau nên máy bay bay thăng bằng. Trong tranh, cánh ở xa trông nhỏ hơn vì ở phía sau."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi đứng",
+        "function_vi": "Đuôi đứng giữ hướng bay thẳng",
+        "extra_vi": "Phía sau đuôi đứng có bánh lái. Phi công điều khiển bánh lái để máy bay rẽ sang trái hoặc phải."
+      },
+      {
+        "part": "cánh đuôi",
+        "term_vi": "cánh đuôi",
+        "function_vi": "Cánh đuôi giữ máy bay không chúi",
+        "extra_vi": "Phi công điều khiển cánh đuôi để máy bay bay lên cao hoặc hạ xuống thấp."
+      },
+      {
+        "part": "cửa sổ",
+        "term_vi": "cửa sổ",
+        "function_vi": "Cửa sổ nhỏ để ngắm bầu trời",
+        "extra_vi": "Từ cửa sổ có thể thấy mây, núi và thành phố nhỏ xíu. Cửa sổ làm rất chắc để chịu được sức ép trên cao."
+      },
+      {
+        "part": "buồng lái",
+        "term_vi": "buồng lái",
+        "function_vi": "Phi công ngồi lái ở buồng lái",
+        "extra_vi": "Phi công xem đồng hồ, nói chuyện với tháp không lưu ở sân bay và đưa máy bay đến nơi an toàn."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "phi công",
+        "plain_vi": "người lái máy bay"
+      },
+      {
+        "term": "tiếp viên",
+        "plain_vi": "người giúp đỡ hành khách trên máy bay"
+      },
+      {
+        "term": "sân bay",
+        "plain_vi": "nơi máy bay cất cánh và hạ cánh"
+      },
+      {
+        "term": "đường băng",
+        "plain_vi": "dải đường dài để máy bay chạy"
+      },
+      {
+        "term": "cất cánh",
+        "plain_vi": "máy bay rời mặt đất bay lên"
+      },
+      {
+        "term": "hạ cánh",
+        "plain_vi": "máy bay xuống đất"
+      },
+      {
+        "term": "hành khách",
+        "plain_vi": "người đi trên máy bay"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trên bầu trời, sân bay, tranh sách và đồ chơi",
+      "roles_vi": [
+        "chở hành khách đi xa",
+        "chở hàng hóa nhanh",
+        "cứu hộ và chữa cháy rừng (loại chuyên dụng)"
+      ],
+      "care_vi": [
+        "kiểm tra máy bay trước chuyến bay",
+        "đổ nhiên liệu",
+        "phi công và tiếp viên được huấn luyện"
+      ],
+      "habits_vi": [
+        "thắt dây an toàn",
+        "nghe tiếp viên hướng dẫn",
+        "xếp hàng lên máy bay"
+      ]
+    },
+    "safety": [
+      "Trên máy bay phải thắt dây an toàn khi có hiệu lệnh.",
+      "Ngồi yên tại chỗ và nghe lời tiếp viên.",
+      "Ở sân bay luôn đi cùng người lớn, không chạy lạc.",
+      "Không chơi gần đường băng hay khu vực máy bay chạy."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là cánh. Đây là đuôi. Đây là buồng lái.",
+        "find_vi": "Chỉ cho mình cánh máy bay. Chỉ cho mình buồng lái.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; dạy lại vào dịp khác."
+      },
+      "nomenclature_parts": [
+        "thân máy bay",
+        "cánh",
+        "cánh phía xa",
+        "đuôi đứng",
+        "cánh đuôi",
+        "cửa sổ",
+        "buồng lái"
+      ],
+      "classification_vi": "Máy bay thuộc nhóm phương tiện đường không; so sánh với chim cũng có cánh nhưng là động vật.",
+      "activities_vi": [
+        "Gấp và phóng máy bay giấy, quan sát cánh và đuôi.",
+        "Phân loại thẻ phương tiện: đường bộ, đường thủy, đường không.",
+        "So sánh cánh chim với cánh máy bay.",
+        "Ghép thẻ tên bộ phận với hình máy bay."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình phương tiện cho từ vựng và phân loại",
+        "Herrmann, 100 hoạt động Montessori: phần Thế giới vật chất có các thí nghiệm về không khí (63 đến 71) làm nền cho hiểu về bay"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Máy bay bay ở đâu?",
+        "Con chỉ cánh máy bay nào?",
+        "Máy bay có mấy cánh?"
+      ],
+      "age_5_6": [
+        "Ai lái máy bay?",
+        "Đuôi máy bay giúp gì?",
+        "Máy bay cất cánh ở đâu?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "sân bay, bầu trời có mây, bên cửa sổ máy bay",
+      "characters_vi": [
+        "phi công",
+        "tiếp viên",
+        "bé cùng gia đình đi máy bay"
+      ],
+      "safe_actions_vi": [
+        "máy bay chạy trên đường băng",
+        "máy bay cất cánh",
+        "bé nhìn mây qua cửa sổ",
+        "máy bay hạ cánh êm"
+      ],
+      "tone_vi": "thoáng đãng, mơ mộng, tiếng động cơ êm",
+      "motion_hints": [
+        "máy bay cất cánh",
+        "máy bay lướt qua mây",
+        "bánh hạ cánh chạm đường băng"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh máy bay rơi, cháy hay bay vào bão.",
+      "Không nói máy bay đập cánh như chim.",
+      "Không nói máy bay chạm vào mây như vào bông gòn.",
+      "Không cho trẻ đứng khi máy bay đang di chuyển trong cảnh minh họa."
+    ],
+    "power": {
+      "vi": "động cơ đẩy máy bay về phía trước",
+      "note_vi": "Không khí chảy qua cánh tạo lực nâng."
+    },
+    "carries": {
+      "vi": [
+        "hành khách",
+        "hành lý",
+        "hàng hóa"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường không: bay giữa các sân bay, có thể rất xa",
+      "stops_vi": [
+        "sân bay",
+        "đường băng"
+      ]
+    },
+    "who_operates": {
+      "vi": "phi công; tiếp viên chăm sóc hành khách; nhân viên sân bay hỗ trợ"
+    },
+    "how_it_works": {
+      "vi": "Động cơ đẩy máy bay chạy nhanh trên đường băng. Không khí chảy qua cánh nâng máy bay lên. Đuôi và bánh lái giúp giữ và đổi hướng."
+    },
+    "history": {
+      "vi": "Chuyến bay đầu tiên có người lái bằng máy bay có động cơ xảy ra hơn một trăm năm trước."
+    }
+  },
+  "facts": [
+    {
+      "id": "plane-lift",
+      "text": "Cánh có hình dạng riêng nên không khí chảy qua tạo lực nâng giữ máy bay trên cao.",
+      "sources": [
+        "nasa-lift",
+        "nasa-aero"
+      ]
+    },
+    {
+      "id": "plane-thrust",
+      "text": "Cánh không đẩy máy bay tới trước; động cơ làm việc đó.",
+      "sources": [
+        "nasa-lift",
+        "nasa-aero"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "nasa-aero",
+      "kind": "WEB_REFERENCE",
+      "title": "NASA: what is aerodynamics (kids)",
+      "url": "https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-aerodynamics/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "nasa-lift",
+      "kind": "WEB_REFERENCE",
+      "title": "NASA Glenn: how wings make lift",
+      "url": "https://www.grc.nasa.gov/WWW/k-12/airplane/right2.html",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

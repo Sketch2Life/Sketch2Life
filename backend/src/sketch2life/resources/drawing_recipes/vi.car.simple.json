@@ -1,230 +1,233 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "car",
- "level": "simple",
- "title_vi": "Vẽ ô tô",
- "aliases": [
-  "ô tô",
-  "chiếc ô tô",
-  "xe ô tô",
-  "xe hơi",
-  "ô tô đồ chơi",
-  "car"
- ],
- "steps": [
-  {
-   "part": "thân xe",
-   "instruction_vi": "Vẽ viền ngoài của thân xe.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "car",
+  "level": "simple",
+  "title_vi": "Vẽ ô tô",
+  "aliases": [
+    "ô tô",
+    "chiếc ô tô",
+    "xe ô tô",
+    "xe hơi",
+    "ô tô đồ chơi",
+    "car"
+  ],
+  "steps": [
     {
-     "shape": "polyline",
-     "points": [
-      [
-       6,
-       74
-      ],
-      [
-       6,
-       56
-      ],
-      [
-       21,
-       52
-      ],
-      [
-       33,
-       31
-      ],
-      [
-       67,
-       31
-      ],
-      [
-       79,
-       52
-      ],
-      [
-       94,
-       56
-      ],
-      [
-       94,
-       74
-      ],
-      [
-       6,
-       74
+      "part": "thân xe",
+      "instruction_vi": "Vẽ thân xe có mui và cửa.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              8,
+              66
+            ],
+            [
+              8,
+              54
+            ],
+            [
+              24,
+              51
+            ],
+            [
+              32,
+              35
+            ],
+            [
+              66,
+              35
+            ],
+            [
+              78,
+              51
+            ],
+            [
+              92,
+              55
+            ],
+            [
+              92,
+              66
+            ],
+            [
+              8,
+              66
+            ]
+          ],
+          "fill": "#e84c4c"
+        },
+        {
+          "shape": "line",
+          "from": [
+            50,
+            39
+          ],
+          "to": [
+            50,
+            64
+          ]
+        },
+        {
+          "shape": "line",
+          "from": [
+            55,
+            54
+          ],
+          "to": [
+            62,
+            54
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "bánh xe",
-   "instruction_vi": "Vẽ hai bánh xe tròn.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      27,
-      76
-     ],
-     "radius": 10
     },
     {
-     "shape": "circle",
-     "center": [
-      73,
-      76
-     ],
-     "radius": 10
-    }
-   ]
-  },
-  {
-   "part": "trục",
-   "instruction_vi": "Vẽ trục giữa mỗi bánh.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      27,
-      76
-     ],
-     "radius": 4
-    },
-    {
-     "shape": "circle",
-     "center": [
-      73,
-      76
-     ],
-     "radius": 4
-    }
-   ]
-  },
-  {
-   "part": "cửa sổ",
-   "instruction_vi": "Vẽ hai cửa sổ.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       28,
-       52
-      ],
-      [
-       37,
-       37
-      ],
-      [
-       46,
-       37
-      ],
-      [
-       46,
-       52
-      ],
-      [
-       28,
-       52
+      "part": "bánh xe",
+      "instruction_vi": "Vẽ hai bánh xe tròn.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            28,
+            68
+          ],
+          "radius": 11,
+          "fill": "#3d3d4e"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            72,
+            68
+          ],
+          "radius": 11,
+          "fill": "#3d3d4e"
+        }
       ]
-     ]
     },
     {
-     "shape": "polyline",
-     "points": [
-      [
-       72,
-       52
-      ],
-      [
-       63,
-       37
-      ],
-      [
-       54,
-       37
-      ],
-      [
-       54,
-       52
-      ],
-      [
-       72,
-       52
+      "part": "trục",
+      "instruction_vi": "Vẽ trục giữa mỗi bánh.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            28,
+            68
+          ],
+          "radius": 5,
+          "fill": "#cfd8dc"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            72,
+            68
+          ],
+          "radius": 5,
+          "fill": "#cfd8dc"
+        },
+        {
+          "shape": "dot",
+          "center": [
+            28,
+            68
+          ],
+          "radius": 1.5
+        },
+        {
+          "shape": "dot",
+          "center": [
+            72,
+            68
+          ],
+          "radius": 1.5
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cửa xe",
-   "instruction_vi": "Vẽ đường cửa xe và tay nắm.",
-   "strokes": [
-    {
-     "shape": "line",
-     "from": [
-      50,
-      31
-     ],
-     "to": [
-      50,
-      74
-     ]
     },
     {
-     "shape": "line",
-     "from": [
-      54,
-      60
-     ],
-     "to": [
-      63,
-      60
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đèn",
-   "instruction_vi": "Vẽ hai đèn xe.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      12,
-      63
-     ],
-     "radius": 3.5
+      "part": "cửa sổ",
+      "instruction_vi": "Vẽ hai cửa sổ trong suốt.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              36,
+              39
+            ],
+            [
+              48,
+              39
+            ],
+            [
+              48,
+              50
+            ],
+            [
+              35,
+              50
+            ],
+            [
+              36,
+              39
+            ]
+          ],
+          "fill": "#bfe6ff"
+        },
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              53,
+              39
+            ],
+            [
+              65,
+              39
+            ],
+            [
+              72,
+              50
+            ],
+            [
+              53,
+              50
+            ],
+            [
+              53,
+              39
+            ]
+          ],
+          "fill": "#bfe6ff"
+        }
+      ]
     },
     {
-     "shape": "circle",
-     "center": [
-      88,
-      63
-     ],
-     "radius": 3.5
+      "part": "đèn",
+      "instruction_vi": "Vẽ đèn trước và đèn sau.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            88,
+            59
+          ],
+          "radius": 4,
+          "fill": "#ffe066"
+        },
+        {
+          "shape": "rect",
+          "corner": [
+            9,
+            57
+          ],
+          "width": 4,
+          "height": 6,
+          "fill": "#ff8c42"
+        }
+      ]
     }
-   ]
-  },
-  {
-   "part": "đường",
-   "instruction_vi": "Vẽ một đường thẳng làm đường.",
-   "strokes": [
-    {
-     "shape": "line",
-     "from": [
-      5,
-      88
-     ],
-     "to": [
-      95,
-      88
-     ]
-    }
-   ]
-  }
- ]
+  ]
 }

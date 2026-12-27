@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.teacher",
+  "topic_key": "occupations",
+  "order": 2,
+  "subject_id": "teacher",
+  "content": {
+    "title": "Giáo viên",
+    "topic": "Nghề nghiệp",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên nghề giáo viên: cô giáo, thầy giáo.",
+      "Biết sách có tranh, có chuyện để đọc; bảng để vẽ cho cả lớp xem.",
+      "Biết cô giáo dạy hát, kể chuyện để các bạn biết thêm điều mới.",
+      "Nói được cô giáo làm việc ở trường mầm non, nơi các bạn cùng học."
+    ],
+    "drawing_subject": "cô giáo",
+    "drawing_steps_text": "Vẽ một hình tròn làm đầu, chấm hai mắt và vẽ miệng cười, rồi vẽ thân áo, hai tay, hai chân và bàn chân, quyển sách mở trên tay và tấm bảng có chân.",
+    "subject_learning_notes": "Đây là cô giáo. Cô giáo có sách để đọc chuyện hay. Cô giáo dạy hát, kể chuyện cho bạn biết thêm. Cô giáo làm việc ở trường mầm non.",
+    "script_direction": "Cô giáo Mai muốn dạy cả lớp bài hát về chú chim. Bạn Thỏ chưa biết chim ra sao nên chưa dám hát theo. Cô mở quyển sách tranh, kể chuyện để Thỏ biết về chim. Cô vẽ chú chim thật to lên bảng cho cả lớp cùng nhìn. Thỏ hát theo cô, cả lớp hát vang ở trường mầm non.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Bé làm cô giáo nhỏ",
+        "objective": "Bé thử dùng sách và bảng để dạy người lớn, như cô giáo.",
+        "materials_text": "Một quyển sách tranh và một viên phấn to.",
+        "preparation_text": "Người lớn chọn một khoảng sân bằng phẳng để làm lớp học.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé làm cô giáo: vẽ một bông hoa thật to bằng phấn trên nền sân làm bảng, rồi mời người lớn đứng xa nhìn xem có thấy không. Bé mở sách tranh, kể lại điều bé thấy, rồi dạy người lớn hát một câu. Người lớn làm học trò và hỏi: “Cô vẽ lên bảng để làm gì?” Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là cô giáo.” Rồi hỏi: “Con chỉ cô giáo nào?” Sau cùng hỏi: “Đây là ai?”",
+        "observation_notes": "Bé có nói được sách để đọc, bảng để mọi người cùng nhìn không.",
+        "safety_notes": "Không cho phấn vào miệng, rửa tay sau khi chơi. Người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

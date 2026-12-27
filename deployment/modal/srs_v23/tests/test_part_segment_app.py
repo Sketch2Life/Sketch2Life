@@ -123,3 +123,9 @@ def test_the_painting_takes_no_words_from_its_caller() -> None:
     assert [argument.arg for argument in painter.args.args] == []
     assert "part_benchmark_prompts.PROMPTS" in ast.get_source_segment(source, painter)
     assert source.count('"/root/part_benchmark_prompts.py"') == 1
+
+
+def test_the_part_models_are_loaded_once_per_container() -> None:
+    assert "_part_models: dict[str, Any] = {}" in SOURCE
+    body = SOURCE.split("def loaded(name: str, load: Any) -> Any:")[1].split("def freshly_loaded")[0]
+    assert "if name in _part_models" in body and "return _part_models[name]" in body

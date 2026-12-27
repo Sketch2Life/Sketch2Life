@@ -377,7 +377,7 @@ def test_a_prop_cut_is_waited_for_45_seconds_then_cancelled_once(
     assert 45 <= seconds <= 50 and function.call.cancelled == 1
 
 
-def test_a_part_cut_is_waited_for_90_seconds_then_cancelled_once(
+def test_a_part_cut_is_waited_for_240_seconds_then_cancelled_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     function = _Never()
@@ -386,7 +386,7 @@ def test_a_part_cut_is_waited_for_90_seconds_then_cancelled_once(
         "sam3_text", function=function, sleep=sleep
     ).cut(white(), [("wing", (0.0, 0.0, 1.0, 1.0))], (0, 0, 64, 64)))
 
-    assert 90 <= seconds <= 96 and function.call.cancelled == 1
+    assert 240 <= seconds <= 246 and function.call.cancelled == 1
 
 
 def test_a_wait_broken_off_from_outside_also_cancels_the_call() -> None:

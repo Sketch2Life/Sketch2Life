@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Final
 
 from sketch2life.domain.layer_places import PLACES
+from sketch2life.domain.story_video.approved_catalogue import nearest_place
 
 LIGHTS: Final = ("day", "evening", "night")
 VIEWS: Final = ("wide", "medium", "close")
@@ -49,6 +50,14 @@ _PLACE_WORDS: Final = {
     "garden": "garden", "meadow": "meadow", "field": "meadow", "grassland": "meadow",
     "road": "road", "street": "road", "sky": "sky", "room": "room", "indoors": "room",
 }
+# Where a person works, heard only for a person: indoors, or the station by the road.
+_PERSON_PLACE_WORDS: Final = {
+    **_PLACE_WORDS,
+    "bệnh viện": "room", "phòng khám": "room", "nhà bếp": "room", "lớp học": "room",
+    "trường học": "room", "trường mầm non": "room", "đồn công an": "road", "trạm": "road",
+    "hospital": "room", "clinic": "room", "kitchen": "room", "classroom": "room",
+    "school": "room", "police station": "road", "fire station": "road",
+}
 _LIGHT_WORDS: Final = {
     "ban đêm": "night", "đêm": "night", "trời tối": "night", "buổi tối": "night",
     "ánh trăng": "night", "trăng": "night",
@@ -61,7 +70,8 @@ _LIGHT_WORDS: Final = {
 _THING_WORDS: Final = {
     "bông hoa": "flower", "khóm hoa": "flower", "hoa": "flower", "hoa quả": "-",
     "tổ ong": "hive", "tổ chim": "nest", "tổ rơm": "nest", "về tổ": "home", "trong tổ": "home",
-    "bên tổ": "home", "cành cây": "branch", "cành": "branch", "bụi cây": "bush",
+    "bên tổ": "home", "cành khô": "-", "cành cây khô": "-", "nhánh khô": "-",
+    "cành cây": "branch", "cành": "branch", "bụi cây": "bush",
     "trái cây": "-", "cây cầu": "-", "gốc cây": "tree", "bóng cây": "tree", "cái cây": "tree",
     "trên cây": "tree", "cây to": "tree", "hàng cây": "tree",
     "ngôi nhà": "house", "căn nhà": "house", "về nhà": "house", "giữ nhà": "house",
@@ -85,6 +95,28 @@ _CROSSING: Final = (
 )
 _LEAVING: Final = ("tạm biệt", "rời đi", "đi xa")
 _ENTERING: Final = ("bay vào", "đi vào", "chạy vào", "bơi vào", "xuất hiện")
+# The backdrop that stands for an approved place of the painter, used while its painting is not
+# there (the painter is cold or failed): each scene still shows the kind of place its script names.
+_BACKDROP_OF: Final = {
+    "garden": "garden", "garden_pond": "pond", "garden_path": "garden", "meadow": "meadow",
+    "yard": "farm", "tree_branch": "forest", "sky_clouds": "sky", "lake_bottom": "water",
+    "lake_surface": "pond", "village_road": "road", "village_market": "road", "classroom": "room",
+    "beach": "beach", "snowy_field": "snow", "mountain_meadow": "mountain", "living_room": "room",
+    "kitchen": "room", "stream": "pond", "airport": "road", "hospital_room": "room",
+    "police_station": "road", "fire_station": "road", "parking_lot": "road",
+    # Places of the subjects' own library folders (READY scripts): the kind of backdrop each stands
+    # for. A library code not listed has no kind and is shown by its picture alone.
+    "pond": "pond", "meadow_sunset": "meadow", "forest": "forest", "crossing": "road",
+    "park": "garden", "station": "road", "street": "road", "street_sunset": "road",
+    "yard_path": "farm", "bike_shed": "room", "dock": "pond", "farmyard": "farm",
+    "front_gate": "road", "railway": "road", "train_market": "road", "street_smoke": "road",
+    "yellow_flower": "garden",
+}
+# Words of a quiet moment: something small is looked at, heard or felt, so the camera comes near.
+_NEAR_WORDS: Final = (
+    "nhìn", "ngắm", "lắng nghe", "nghe", "thì thầm", "ngủ", "nằm", "kêu", "gọi", "cười", "buồn",
+    "vui", "mừng", "ôm", "thơm", "ngửi", "đôi mắt", "đôi tai", "bộ râu", "cái mũi",
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,11 +192,25 @@ def scene_words(learning: Mapping[str, Any]) -> tuple[SceneWords, ...]:
             str(scene.get("setting_en") or ""),
             str(scene.get("action_en") or ""),
             str(scene.get("part") or "").strip() or None,
-            checked_proposal(scene.get("stage")),
+            _with_place(checked_proposal(scene.get("stage")), scene.get("direction")),
             bool(scene.get("direction")),
         )
         for place, scene in enumerate(learning.get("scenes", ()), start=1)
     )
+
+
+def _with_place(proposal: Proposal | None, direction: Any) -> Proposal | None:
+    """The proposal with the place its direction asks to be painted, when it names none itself."""
+
+    if proposal is not None and proposal.place:
+        return proposal
+    words = direction.get("background_en") if isinstance(direction, Mapping) else None
+    if not isinstance(words, str) or not words.strip():
+        return proposal
+    place = _BACKDROP_OF.get(nearest_place(words))
+    if place is None:
+        return proposal
+    return replace(proposal or Proposal(), place=place)
 
 
 def _normal(value: str) -> str:
@@ -216,18 +262,25 @@ def _suits(place: str, family: str | None) -> bool:
 def _place(
     words: SceneWords, base: str, family: str | None, wanted: list[str], previous: str | None
 ) -> str:
-    """The heard place, previous place, or a suitable proposed or described place."""
+    """The heard place, previous place, or a suitable proposed or described place. A person's
+    directed scene is set where its script says: a job takes a person from the road into the
+    hospital, and the words of a scene may only name where the person is going.
+    """
 
-    heard = _found(words.narration, _PLACE_WORDS)
+    proposal = words.proposed.place if words.proposed else None
+    if (family == "person" and words.directed and proposal in PLACES
+            and _suits(proposal, family)):
+        return proposal
+    heard = _found(words.narration, _PERSON_PLACE_WORDS if family == "person" else _PLACE_WORDS)
     suited = [place for place in heard if place in PLACES and _suits(place, family)]
     if suited:
         if family == "boat" and suited[0] == "water" and previous in _WATERS:
             return previous
         return suited[0]
     wanted.extend(heard)
+    proposed = words.proposed.place if words.proposed else None
     if previous is not None:
         return previous
-    proposed = words.proposed.place if words.proposed else None
     for place in ([proposed] if proposed else []) + _found(words.setting, _PLACE_WORDS):
         if place in PLACES and _suits(place, family):
             return place
@@ -259,9 +312,21 @@ def _things(words: SceneWords, subject: str, place: str) -> tuple[str, ...]:
         named = list(words.proposed.things)
     if not named:
         named = listed(_found(words.setting, _THING_WORDS))
+    if _said(words.narration, ("cành khô", "cành cây khô", "nhánh khô")):
+        named = [thing for thing in named if thing != "branch"]  # it lies on the ground
     if place in _WATERS:
         named = [thing for thing in named if thing in ("rock", "house")]
     return tuple(named)
+
+
+def departs(narration: str) -> bool:
+    """Whether the words say that the subject goes away for good: it says goodbye, or goes home.
+    A story that ends so shows the subject going out of the picture, not standing in it.
+    """
+
+    return _said(narration, _LEAVING) or _said(
+        _TOWARD.sub(" ", _normal(narration)), _GOING_HOME
+    )
 
 
 def _heard_movement(
@@ -302,6 +367,17 @@ def _movement(
     """What the narration tells, else what the writer proposes if it can be shown, else a start."""
 
     proposed = words.proposed.action if words.proposed else None
+    if family == "wings" and words.part is None and proposed in (None, "stay", "land_on"):
+        # Bind the stop to the object following it, even if another prop was named first.
+        spoken = unicodedata.normalize("NFC", words.narration).casefold()
+        for phrase in ("dừng lại trên", "dừng trên", "đậu trên", "đậu lên", "đáp xuống",
+                       "lands on", "stops on", "rests on"):
+            match = re.search(rf"\b{phrase}\s+([^.,!?;]+)", spoken)
+            if match:
+                named = things_named(match[1])
+                target = next((name for name in named if name in things), None)
+                if target:
+                    return "land_on", target, (target, *(item for item in things if item != target))
     if proposed == "wave" and family == "person":
         return "wave", None, things
     if words.directed and proposed in ("rise", "descend") and family in ("wings", "swim"):
@@ -324,21 +400,33 @@ def _movement(
     return ("enter" if first and words.part is None else "stay"), None, things
 
 
-def _view(words: SceneWords, action: str, first: bool) -> str:
-    proposed = words.proposed.view if words.proposed else None
+def _view(words: SceneWords, action: str, first: bool, chosen: bool = True) -> str:
+    """``chosen`` is false when the writer gave every scene the same view: that is no choice, so
+    the view is read from what the scene does and says.
+    """
+
+    proposed = words.proposed.view if words.proposed and chosen else None
     if words.part is not None:  # near enough to see the part; the next such scene comes closer
         return proposed if proposed in ("medium", "close") else "medium"
     if proposed:
         return proposed
+    if not chosen and not first and action not in ("go_to", "leave") and _said(
+        words.narration, _NEAR_WORDS
+    ):
+        return "close"
     return "wide" if first or action in ("go_to", "leave", "cross", "enter") else "medium"
 
 
-def _unlike(stage: Stage, before: Stage, teaches: bool) -> Stage:
-    """``stage`` seen from another distance when it would look like the scene before."""
+def _unlike(stage: Stage, before: Stage, teaches: bool, nearest: bool = False) -> Stage:
+    """``stage`` seen from another distance when it would look like the scene before; with
+    ``nearest``, from the distance next to its own.
+    """
 
     if (stage.place, stage.view, stage.light) != (before.place, before.view, before.light):
         return stage
     choices = ("medium", "close") if teaches else ("wide", "medium", "close")
+    if nearest and not teaches:
+        choices = ("medium", "wide")
     return replace(stage, view=next(view for view in choices if view != stage.view))
 
 
@@ -350,6 +438,8 @@ def plan_stages(
     """
 
     stages: list[Stage] = []
+    views = {scene.proposed.view if scene.proposed else None for scene in words}
+    chosen = len(words) < 3 or len(views) > 1 or views == {None}
     for number, scene in enumerate(words):
         wanted = _found(scene.narration, _LACKING)
         place = _place(scene, base_place, family, wanted, stages[-1].place if stages else None)
@@ -361,7 +451,9 @@ def plan_stages(
         stage = Stage(
             place=place,
             light=_light(scene),
-            view=_view(scene, action, number == 0),
+            # A scripted (directed) scene keeps the view it was given: one subject size on its
+            # library plate in every scene (one world scale), not a size read from the words.
+            view=_view(scene, action, number == 0, chosen or scene.directed),
             things=things,
             action=action,
             goal=goal if goal in things else None,
@@ -369,12 +461,12 @@ def plan_stages(
         )
         directed_view = scene.directed and scene.proposed and scene.proposed.view
         if stages and not directed_view:
-            stage = _unlike(stage, stages[-1], scene.part is not None)
+            stage = _unlike(stage, stages[-1], scene.part is not None, nearest=not chosen)
         stages.append(stage)
     return tuple(stages)
 
 
 __all__ = [
     "ACTIONS", "LIGHTS", "THINGS", "VIEWS", "Proposal", "SceneWords", "Stage", "checked_proposal",
-    "light_of", "plan_stages", "proposal_record", "scene_words", "things_named",
+    "departs", "light_of", "plan_stages", "proposal_record", "scene_words", "things_named",
 ]

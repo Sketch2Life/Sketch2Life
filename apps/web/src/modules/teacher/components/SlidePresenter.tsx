@@ -5,6 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 export interface SlidePresenterRenderState {
   isPresenting: boolean;
   trigger: ReactNode;
+  /** Starts presenting from another control (the full-screen editor); focus goes back to that control afterwards. */
+  open: (returnFocusTo?: HTMLElement | null) => void;
 }
 
 interface SlidePresenterProps {
@@ -25,8 +27,14 @@ function getFocusableElements(root: HTMLElement): HTMLElement[] {
 export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevious, onNext, children }: SlidePresenterProps) {
   const [isPresenting, setIsPresenting] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const placeholderRef = useRef<HTMLDivElement>(null);
+  const placeholderRef = useRef<HTMLDivElement | null>(null);
   const [portalHost] = useState(() => { const host = document.createElement("div"); host.style.display = "contents"; return host; });
+  // The placeholder's ref runs before the portal children's layout effects (this component's own layout effect runs
+  // after them), so the host is in the document when the children first measure themselves.
+  const attachPlaceholder = useCallback((node: HTMLDivElement | null) => {
+    placeholderRef.current = node;
+    if (node && !portalHost.isConnected) node.appendChild(portalHost);
+  }, [portalHost]);
 
   useLayoutEffect(() => {
     (isPresenting ? document.body : placeholderRef.current)?.appendChild(portalHost);
@@ -35,6 +43,7 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
   const triggerRef = useRef<HTMLButtonElement>(null);
   const exitRef = useRef<HTMLButtonElement>(null);
   const openRef = useRef(false);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
   const enteredFullscreenRef = useRef(false);
 
   const close = useCallback(() => {
@@ -44,11 +53,16 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
     if (root && document.fullscreenElement === root && document.exitFullscreen) {
       void document.exitFullscreen().catch(() => undefined);
     }
-    window.setTimeout(() => triggerRef.current?.focus(), 0);
+    window.setTimeout(() => {
+      const back = returnFocusRef.current;
+      returnFocusRef.current = null;
+      (back?.isConnected ? back : triggerRef.current)?.focus();
+    }, 0);
   }, []);
 
-  const open = () => {
+  const open = (returnFocusTo?: HTMLElement | null) => {
     if (slideCount === 0 || openRef.current) return;
+    returnFocusRef.current = returnFocusTo ?? null;
     openRef.current = true;
     enteredFullscreenRef.current = false;
     flushSync(() => setIsPresenting(true));
@@ -158,6 +172,7 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
       )}
       {children({
         isPresenting,
+        open,
         trigger: (
           <Button
             ref={triggerRef}
@@ -167,7 +182,7 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
             aria-hidden={isPresenting || undefined}
             tabIndex={isPresenting ? -1 : undefined}
             disabled={slideCount === 0}
-            onClick={open}
+            onClick={() => open()}
           >
             Trình chiếu
           </Button>
@@ -175,5 +190,5 @@ export function SlidePresenter({ revisionLabel, slideIndex, slideCount, onPrevio
       })}
     </div>
   );
-  return <><div ref={placeholderRef} style={{ display: "contents" }} />{createPortal(content, portalHost)}</>;
+  return <><div ref={attachPlaceholder} style={{ display: "contents" }} />{createPortal(content, portalHost)}</>;
 }

@@ -19,6 +19,7 @@ import { apiBaseUrl, BackendApiError } from '../../../../shared/api/backendApi'
 import { parseApiError } from '../../../../shared/api/errorEnvelope'
 import { clearSessionScopedDrafts } from '../../../../shared/hooks/useSessionScopedDraft'
 import { clearWebSession, webSessionHeaders } from '../../../../shared/auth/webSessionStore'
+import { sameOriginIfLoopback } from '../../../../shared/api/backendRuntimeConfig'
 import { clearRememberedLogin } from '../../../../shared/auth/rememberLogin'
 
 const emulatorConnectedAuths = new WeakSet<object>()
@@ -90,7 +91,7 @@ export const authService = {
   getAccountRole: async (): Promise<string> => {
     const auth = configuredAuth()
     const user = auth.currentUser
-    const baseUrl = import.meta.env.VITE_BE1_BASE_URL?.trim()
+    const baseUrl = sameOriginIfLoopback(import.meta.env.VITE_BE1_BASE_URL?.trim())
     if (!user) throw new Error('Sign in to continue.')
     if (!baseUrl) throw new Error('Set VITE_BE1_BASE_URL before connecting the account service.')
     const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/auth/v1/me`, {

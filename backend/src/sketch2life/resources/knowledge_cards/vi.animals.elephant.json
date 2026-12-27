@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.elephant",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con voi",
     "voi",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Voi là con vật lớn nhất sống trên cạn.",
       "key_terms": [
         "voi",
         "trên cạn"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "vòi",
       "min_age_months": 36,
-      "text": "Voi dùng vòi để lấy thức ăn và hút nước.",
+      "text": "Voi dùng vòi để lấy thức ăn và hút nước đưa vào miệng.",
       "key_terms": [
         "vòi",
         "nước"
-      ]
+      ],
+      "part": "vòi"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "tai",
       "min_age_months": 36,
       "text": "Đôi tai to giúp voi mát hơn khi trời nóng.",
       "key_terms": [
         "tai",
         "mát"
-      ]
+      ],
+      "part": "tai"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Bốn chân to như cột đỡ thân voi.",
       "key_terms": [
         "chân",
         "cột"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "ngà",
       "min_age_months": 72,
       "text": "Ngà voi là hai chiếc răng mọc rất dài.",
       "key_terms": [
         "ngà",
         "răng"
-      ]
+      ],
+      "part": "ngà"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Voi ăn cây cỏ và góp phần gieo hạt trong rừng.",
       "key_terms": [
         "voi",
         "gieo hạt"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "6b4a0fa9d4829832dc4822dc35d529df161be58c8a1989d57bd39577e242588f"
 }

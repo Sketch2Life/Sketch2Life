@@ -5,6 +5,7 @@ import {
   Bell,
   BookOpen,
   BookOpenCheck,
+  PencilRuler,
   CalendarDays,
   Check,
   ChevronDown,
@@ -44,6 +45,7 @@ import { AccessibleDialog } from "../components/ui";
 import { Alert, Button, FormField } from "../ui";
 import { authService } from "../../modules/school-manager/be1/services/authService";
 import { ThemeToggle } from "../theme/ThemeToggle";
+import { maskEmail } from "../ui/maskEmail";
 
 export type PortalNavigationItem = {
   href: string;
@@ -74,7 +76,7 @@ export const TEACHER_NAVIGATION: PortalNavigationGroup[] = [
     items: [
       { href: "/teacher/t01-lesson-workspace", label: "Tổng quan", icon: LayoutDashboard, state: "available" },
       { href: "/teacher/t02-lesson-authoring", label: "Giáo án", icon: BookOpen, state: "available", alsoActive: ["/teacher/t03-document-import-review", "/teacher/t12-activities"] },
-      { href: "/teacher/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
+      { href: "/teacher/svg-catalog", label: "Danh mục hình vẽ", icon: Shapes, state: "available" },
       { href: "/teacher/t14-feedback", label: "Phản hồi giáo án", icon: MessageSquareText, state: "available" },
       { href: "/teacher/t05-classes-and-children", label: "Lớp được phân công", icon: Users, state: "available", matchPrefix: true },
       { href: "/teacher/t04-session-sketch-deck", label: "Buổi dạy", icon: CalendarDays, state: "available", alsoActive: ["/teacher/t09-history"] },
@@ -100,6 +102,7 @@ export const SCHOOL_MANAGER_NAVIGATION: PortalNavigationGroup[] = [
     items: [
       { href: "/school/review-content", label: "Duyệt học liệu", icon: BookOpenCheck, state: "available" },
       { href: "/school/svg-catalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
+      { href: "/school/guide-review", label: "Duyệt hình vẽ mới", icon: PencilRuler, state: "available" },
       { href: "/school/feedback", label: "Phản hồi trong trường", icon: MessageSquareText, state: "available" },
     ],
   },
@@ -158,7 +161,7 @@ export const PLATFORM_ADMIN_NAVIGATION: PortalNavigationGroup[] = [
     { href: "/platform/a01-content-moderation", label: "Học liệu", icon: BookOpen, state: "available" },
     { href: "/platform/a02-platform-operations?panel=catalog", label: "Hoạt động", icon: Puzzle, state: "available" },
     { href: "/platform/a02-platform-operations?panel=feedback", label: "Phản hồi", icon: MessageSquareText, state: "available" },
-    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG", icon: Shapes, state: "available" },
+    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục hình vẽ", icon: Shapes, state: "available" },
   ] },
   { label: "Tài chính & hạn mức", items: [
     { href: "/platform/a02-platform-operations?panel=billing", label: "Thanh toán", icon: CreditCard, state: "available" },
@@ -179,7 +182,7 @@ export const PLATFORM_ADMIN_SECTIONS = [
     { href: "/platform/a01-content-moderation", label: "Học liệu" },
     { href: "/platform/a02-platform-operations?panel=catalog", label: "Hoạt động" },
     { href: "/platform/a02-platform-operations?panel=feedback", label: "Phản hồi" },
-    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục SVG" },
+    { href: "/platform/a02-platform-operations?panel=svgcatalog", label: "Danh mục hình vẽ" },
   ] },
   { href: "/platform/a02-platform-operations?panel=billing", label: "Tài chính & hạn mức", icon: CreditCard, tabs: [
     { href: "/platform/a02-platform-operations?panel=billing", label: "Thanh toán" },
@@ -267,8 +270,8 @@ export function WebAppShell({
   const isTeacher = portal === "teacher";
   const hasInbox = isTeacher || navigation.some((group) => group.items.some((item) => item.href === "/school/inbox"));
   const unreadCount = useUnreadCount(hasInbox, location.pathname + location.search + location.hash);
-  const unreadLabel = unreadCount === null ? null : unreadCount > 99 ? "hơn 99 thông báo chưa đọc" : `${unreadCount} thông báo chưa đọc`;
-  const badge = unreadCount === null ? null : <span className="s2l-nav-unread" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>;
+  const unreadLabel = unreadCount && unreadCount > 0 ? unreadCount > 99 ? "hơn 99 thông báo chưa đọc" : `${unreadCount} thông báo chưa đọc` : null;
+  const badge = unreadCount && unreadCount > 0 ? <span className="s2l-nav-unread" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span> : null;
   const [menuOpen, setMenuOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState([false, false, false]);
@@ -499,7 +502,7 @@ export function WebAppShell({
               <div className="s2l-account-popover s2l-topbar-popover">
                 <div className="s2l-topbar-account-info">
                   <strong>{accountDisplayName}</strong>
-                  <span>{account.email || "Tài khoản của tôi"}</span>
+                  <span>{account.email ? maskEmail(account.email) : "Tài khoản của tôi"}</span>
                   {accountDisplayName !== accountRoleName && <span>{accountRoleName}</span>}
                 </div>
                 <div className="s2l-account-theme"><span>Giao diện</span><ThemeToggle /></div>

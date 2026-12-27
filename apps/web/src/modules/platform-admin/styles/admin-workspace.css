@@ -2038,7 +2038,8 @@ html[data-portal="platform"] .pa-catalog-list-toolbar { display: flex; align-ite
 html[data-portal="platform"] .pa-catalog-list-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; min-width: 0; }
 html[data-portal="platform"] .pa-catalog-list-heading h2 { margin: 0; color: var(--pa-ink-strong); font-size: 15px; font-weight: 700; }
 html[data-portal="platform"] .pa-catalog-list-heading > span { padding: 3px 8px; border: 1px solid var(--s2l-ui-primary-300); border-radius: 7px; background: var(--s2l-ui-primary-100); color: var(--pa-primary-hover); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-html[data-portal="platform"] .pa-catalog-list-toolbar .pa-field { width: min(190px, 50%); gap: 4px; color: var(--pa-muted-strong); font-size: 11px; }
+html[data-portal="platform"] .pa-catalog-list-toolbar .pa-catalog-filter { width: min(240px, 50%); flex: 0 1 240px; }
+html[data-portal="platform"] .pa-catalog-list-toolbar .pa-catalog-filter [role="combobox"] { box-sizing: border-box; width: 100%; min-height: 42px; }
 html[data-portal="platform"] .pa-catalog-list-toolbar select { min-height: 40px; padding: 8px 10px; font-size: 12px; font-weight: 600; }
 html[data-portal="platform"] .pa-catalog-list-panel .pa-content-item { display: block; width: 100%; padding: 16px 16px 16px 19px; border-bottom: 1px solid var(--s2l-ui-primary-200); border-left: 3px solid transparent; background: var(--s2l-ui-neutral-50); color: var(--pa-ink); text-align: left; transition: background-color .16s ease, border-color .16s ease; }
 html[data-portal="platform"] .pa-catalog-list-panel .pa-content-item:hover { background: var(--s2l-ui-primary-50); }

@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from sketch2life.contracts.schemas.guide_learning import GuideLearningV1
+
 
 SvgId = Annotated[str, StringConstraints(min_length=1, max_length=96, pattern=r"^[A-Za-z0-9._:-]+$")]
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
@@ -229,6 +231,8 @@ class SvgTopicStrokeGuideSourceDraftResponseV1(StrictSvgModel):
     document: SvgDocumentV1
     document_sha256: Sha256Hex
     guide: SvgTopicStrokeGuideV1
+    # FEAT-113: what each step teaches, when the subject has a guide pack. Older apps ignore it.
+    learning: GuideLearningV1 | None = None
     path_count: int = Field(ge=1, le=400)
     stage_count: int = Field(ge=4, le=8)
     quality_gates_passed: list[str] = Field(min_length=4, max_length=16)

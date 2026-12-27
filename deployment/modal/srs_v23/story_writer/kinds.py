@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 import re
+from typing import TYPE_CHECKING
+
+from typing import Final
 
 import learning_story as ls
-
 from story_writer.lexicon import PLACE_DESCRIPTIONS
 
 if TYPE_CHECKING:
@@ -52,6 +53,30 @@ _WALKER = re.compile(
 )
 
 
+# Owner rule: a person at work has no given name; the story says "Chú công an", "Cô giáo".
+_JOBS: Final = (
+    ("công an", "chú"), ("cảnh sát", "chú"), ("cứu hỏa", "chú"), ("cứu hoả", "chú"),
+    ("đầu bếp", "chú"), ("bác sĩ", "bác"), ("cô giáo", "cô"), ("giáo viên", "cô"),
+    ("thầy giáo", "thầy"),
+)
+_ADDRESSES: Final = ("chú", "cô", "bác", "thầy", "anh", "chị")
+
+
+def job_title(subject: str) -> tuple[str, str] | None:
+    """How a story addresses a person at work, ("chú", "Chú công an"); ``None`` for anyone else."""
+
+    words = ls._normal(subject)
+    for job, address in _JOBS:
+        if f" {job} " not in f" {words} ":
+            continue
+        first = words.split()[0]
+        if first in _ADDRESSES:
+            address = first
+        called = words if words.startswith(f"{address} ") else f"{address} {words}"
+        return address, called[:1].upper() + called[1:]
+    return None
+
+
 def _subject_kind(subject: str) -> str:
     from story_writer.checks import _says
 
@@ -63,7 +88,8 @@ def _subject_kind(subject: str) -> str:
         if pattern.search(subject):
             return kind
     words = set(ls._words(subject))
-    if _says(subject, "bạn nhỏ") or words & (ls._PERSON_WORDS | {"girl", "boy", "person", "child", "human", "woman", "man"}):
+    if (_says(subject, "bạn nhỏ") or ls._person_subject(subject)
+            or words & {"girl", "boy", "person", "child", "human", "woman", "man"}):
         return "person"
     return "object"
 
@@ -148,7 +174,7 @@ TRAVEL_ACTIONS = frozenset({"enter", "cross", "leave", "go_to", "land_on", "rise
 IN_PLACE_ACTIONS = frozenset({"stay", "bob", "wag", "wave"})
 # Mirrored from the renderer; parity is checked without importing backend at runtime.
 PACES = {'stroll': (0.07, 0.75), 'walk': (0.11, 0.6), 'run': (0.2, 0.4)}
-ENGINE_TRAVEL_VERBS = {'đi dạo': 'stroll', 'dạo chơi': 'stroll', 'dạo quanh': 'stroll', 'bò đi': 'stroll', 'bơi chậm': 'stroll', 'bay chậm': 'stroll', 'lượn': 'stroll', 'đi bộ': 'walk', 'bước đi': 'walk', 'đi tới': 'walk', 'đi đến': 'walk', 'đi tiếp': 'walk', 'đi về phía': 'walk', 'đi qua': 'walk', 'đi ra': 'walk', 'đi vào': 'walk', 'đi tìm': 'walk', 'đi khắp': 'walk', 'tiến tới': 'walk', 'tiến đến': 'walk', 'lại gần': 'walk', 'đi thật': 'walk', 'đi cẩn thận': 'walk', 'đi chậm': 'walk', 'đi từ từ': 'walk', 'đi thong thả': 'walk', 'đi nhẹ nhàng': 'walk', 'đi chầm chậm': 'walk', 'đi lên': 'walk', 'đi xuống': 'walk', 'đi theo': 'walk', 'đi dọc': 'walk', 'đi quanh': 'walk', 'đi vòng': 'walk', 'đi sang': 'walk', 'đi trên': 'walk', 'đi thẳng': 'walk', 'đi mãi': 'walk', 'bước tới': 'walk', 'bước ra': 'walk', 'bước vào': 'walk', 'bước qua': 'walk', 'bước lên': 'walk', 'rảo bước': 'walk', 'tìm đến': 'walk', 'bơi': 'walk', 'bay': 'walk', 'lăn bánh': 'walk', 'chạy': 'run', 'phóng': 'run', 'đi nhanh': 'run', 'bơi nhanh': 'run', 'bay nhanh': 'run', 'bay lên': '-', 'máy bay': '-', 'bể bơi': '-', 'hồ bơi': '-', 'áo bơi': '-', 'đồ bơi': '-', 'strolls': 'stroll', 'wanders': 'stroll', 'crawls': 'stroll', 'glides': 'stroll', 'walks': 'walk', 'walk': 'walk', 'steps': 'walk', 'goes': 'walk', 'swims': 'walk', 'flies': 'walk', 'drives': 'walk', 'rolls': 'walk', 'runs': 'run', 'run': 'run', 'races': 'run', 'dashes': 'run', 'hurries': 'run', 'gallops': 'run', 'trots': 'run', 'zooms': 'run'}
+ENGINE_TRAVEL_VERBS = {'đi dạo': 'stroll', 'dạo chơi': 'stroll', 'dạo quanh': 'stroll', 'bò đi': 'stroll', 'bơi chậm': 'stroll', 'bay chậm': 'stroll', 'lượn': 'stroll', 'đi bộ': 'walk', 'bước đi': 'walk', 'đi tới': 'walk', 'đi đến': 'walk', 'đi tiếp': 'walk', 'đi về phía': 'walk', 'đi qua': 'walk', 'đi ra': 'walk', 'đi vào': 'walk', 'đi tìm': 'walk', 'đi khắp': 'walk', 'tiến tới': 'walk', 'tiến đến': 'walk', 'lại gần': 'walk', 'đi thật': 'walk', 'đi cẩn thận': 'walk', 'đi chậm': 'walk', 'đi từ từ': 'walk', 'đi thong thả': 'walk', 'đi nhẹ nhàng': 'walk', 'đi chầm chậm': 'walk', 'đi lên': 'walk', 'đi xuống': 'walk', 'đi theo': 'walk', 'đi dọc': 'walk', 'đi quanh': 'walk', 'đi vòng': 'walk', 'đi sang': 'walk', 'đi trên': 'walk', 'đi thẳng': 'walk', 'đi mãi': 'walk', 'bước tới': 'walk', 'bước ra': 'walk', 'bước vào': 'walk', 'bước qua': 'walk', 'bước lên': 'walk', 'rảo bước': 'walk', 'tìm đến': 'walk', 'bước vòng': 'walk', 'bơi': 'walk', 'bay': 'walk', 'lăn bánh': 'walk', 'chạy': 'run', 'phóng': 'run', 'đi nhanh': 'run', 'bơi nhanh': 'run', 'bay nhanh': 'run', 'bay lên': '-', 'máy bay': '-', 'bể bơi': '-', 'hồ bơi': '-', 'áo bơi': '-', 'đồ bơi': '-', 'strolls': 'stroll', 'wanders': 'stroll', 'crawls': 'stroll', 'glides': 'stroll', 'walks': 'walk', 'walk': 'walk', 'steps': 'walk', 'goes': 'walk', 'swims': 'walk', 'flies': 'walk', 'drives': 'walk', 'rolls': 'walk', 'runs': 'run', 'run': 'run', 'races': 'run', 'dashes': 'run', 'hurries': 'run', 'gallops': 'run', 'trots': 'run', 'zooms': 'run'}
 IN_PLACE_VERBS = {'stay': ('đứng', 'đứng yên', 'dừng lại', 'ngồi', 'nhìn', 'ngắm', 'thấy', 'nghỉ', 'thở', 'stands', 'stops', 'looks', 'sees', 'rests', 'sits'), 'wag': ('vẫy đuôi', 'ngoe nguẩy', 'wags'), 'wave': ('vẫy tay', 'giơ tay chào', 'waves'), 'bob': ('nhún nhảy', 'lắc lư', 'gật gù', 'bobs', 'nods', 'sways'), 'play': ('chơi', 'đùa', 'lăn bóng', 'mổ', 'plays', 'pecks'), 'land_on': ('đậu', 'đáp xuống', 'lands', 'perches'), 'rise': ('bay lên', 'cất cánh', 'ngoi lên', 'rises', 'takes off')}
 NOT_SHOWN = ('nhảy', 'leo', 'trèo', 'ăn', 'uống', 'ngủ', 'nằm', 'cười', 'khóc', 'hát', 'sủa', 'kêu', 'đào', 'cầm', 'ôm', 'ném', 'mở', 'đóng', 'quay đầu', 'jumps', 'climbs', 'eats', 'drinks', 'sleeps', 'lies down', 'sings', 'barks', 'digs', 'holds', 'throws', 'turns round')
 ENGINE_VERBS = {
@@ -180,6 +206,8 @@ def family_verbs(subject: str, *, tail: bool = False) -> dict[str, tuple[str, ..
 
     spoken = ls._normal(subject)
     family = motion_family(subject)
+    travel: tuple[str, ...]
+    in_place: tuple[str, ...]
     if family == "walker4":
         travel = ("bò đi", *_WALKS) if _CRAWLER.search(spoken) else _WALKS
         in_place = (*_RESTS, "vẫy đuôi") if tail else _RESTS
@@ -292,6 +320,7 @@ def unsupported_motion(text: str, action: str, family: str = "walker4") -> str |
 APPROVED_PROPS = (
     "flower", "flower_bush", "puddle", "dry_branch", "white_pebble", "perch_branch", "seaweed",
     "fallen_leaves", "rainbow", "cloud", "raindrops", "market_stall", "ball",
+    "yarn_ball", "chair", "fence", "vegetables",
 )
 _PROP_WORDS = (
     ("dry_branch", ("dry branch", "fallen branch", "dry twig", "twig", "stick", "log")),
@@ -308,6 +337,10 @@ _PROP_WORDS = (
     ("cloud", ("clouds", "cloud")),
     ("raindrops", ("raindrops", "raindrop", "rain", "drops")),
     ("market_stall", ("market stalls", "market stall", "stalls", "stall")),
+    ("yarn_ball", ("yarn ball", "yarn")),
+    ("chair", ("chairs", "chair", "stool")),
+    ("fence", ("fences", "fence")),
+    ("vegetables", ("vegetables", "vegetable", "veggies")),
     ("ball", ("ball", "football", "toy ball", "beach ball")),
 )
 
@@ -329,8 +362,10 @@ APPROVED_PLACES = (
     "garden", "garden_pond", "garden_path", "meadow", "yard", "tree_branch", "sky_clouds",
     "lake_bottom", "lake_surface", "village_road", "village_market", "classroom",
     "beach", "snowy_field", "mountain_meadow",
+    "living_room", "kitchen", "stream", "airport", "hospital_room",
+    "police_station", "fire_station", "parking_lot",
 )
-VEHICLE_ONLY_PLACES = frozenset({"village_road"})
+VEHICLE_ONLY_PLACES = frozenset({"village_road", "parking_lot"})
 # One English description per code: stored as the scene background, so it names no separate object.
 PLACE_EXAMPLES = PLACE_DESCRIPTIONS
 # The first place a description names is its place. A lake bottom wins over a lake surface.
@@ -344,12 +379,20 @@ _PLACE_PATTERNS = (
     ("tree_branch", r"tree branch|branch of a tree|high branch"),
     ("sky_clouds", r"sky|clouds"),
     ("lake_surface", r"lake|water surface|surface of the water"),
+    ("police_station", r"police station|police|police post"),
+    ("fire_station", r"fire station|firehouse|fire house"),
+    ("parking_lot", r"parking lot|car park|parking"),
     ("village_road", r"village road|road|street|lane"),
     ("village_market", r"market|stalls?"),
     ("classroom", r"classroom|school"),
     ("beach", r"beach|seashore|sandy shore|seaside"),
     ("snowy_field", r"snow|snowy|winter"),
     ("mountain_meadow", r"mountain|mountains|hill|hills"),
+    ("living_room", r"living room|sitting room|indoors"),
+    ("kitchen", r"kitchen"),
+    ("hospital_room", r"hospital|clinic"),
+    ("airport", r"airport|runway"),
+    ("stream", r"stream|brook|creek"),
 )
 
 

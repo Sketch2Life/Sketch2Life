@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.cat",
+  "topic_key": "animals",
+  "order": 1,
+  "subject_id": "cat",
+  "content": {
+    "title": "Con mèo",
+    "topic": "Động vật",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con mèo.",
+      "Chỉ ra tai nhọn giúp mèo nghe rõ, râu dài giúp mèo biết chỗ hẹp.",
+      "Nhận ra tiếng meo meo và biết mèo kêu để gọi người.",
+      "Nói được mèo sống trong nhà để được mọi người cho ăn, chăm sóc."
+    ],
+    "drawing_subject": "con mèo",
+    "drawing_steps_text": "Vẽ thân mèo, rồi vẽ đầu, hai tai nhọn, mắt và mũi, miệng, râu, hai chân trước và cái đuôi cong.",
+    "subject_learning_notes": "Đây là con mèo. Mèo có tai nhọn nghe rõ, râu dài dò đường. Mèo kêu meo meo để gọi người. Mèo sống trong nhà để được chăm sóc.",
+    "script_direction": "Mèo Mướp muốn tìm lại quả bóng đỏ của mình. Bóng lăn vào gầm ghế tối, Mướp chưa nhìn thấy đâu. Mướp vểnh tai nhọn để nghe tiếng bóng lăn lộc cộc. Râu dài báo gầm ghế đủ rộng, Mướp chui vào lấy bóng. Mướp kêu meo meo gọi bạn nhỏ cho ăn, rồi ngủ trong nhà.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Nghe và dò đường như mèo",
+        "objective": "Bé thử lắng nghe như tai mèo và dò chỗ rộng hẹp như râu mèo.",
+        "materials_text": "Hai chiếc thìa để gõ, hai chiếc ghế.",
+        "preparation_text": "Người lớn chọn một góc sân nhà an toàn và đặt hai chiếc ghế cách nhau.",
+        "instructions_text": "Người lớn cùng bé ra sân nhà. Bé đứng yên, nhắm mắt, người lớn gõ thìa. Bé lắng nghe rồi chỉ về phía có tiếng, như mèo vểnh tai. Người lớn nói: “Mèo nghe để biết con vật hay người đang ở đâu.” Bé dang tay làm râu mèo, thử đi qua giữa hai chiếc ghế xem có lọt không. Người lớn nói: “Râu giúp mèo biết chỗ có chui lọt không.” Người lớn kêu “meo meo” ở một góc sân; bé lắng nghe rồi chỉ về phía có tiếng mèo gọi. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con mèo.” Rồi hỏi: “Con chỉ con mèo nào?” Sau cùng hỏi: “Đây là con gì?”",
+        "observation_notes": "Bé có chỉ đúng phía có tiếng và nói được mèo dùng tai, râu để làm gì không.",
+        "safety_notes": "Không gõ sát tai bé. Không chạm vào mèo lạ. Người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

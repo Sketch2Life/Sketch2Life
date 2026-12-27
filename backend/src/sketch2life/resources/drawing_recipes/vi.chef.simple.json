@@ -1,0 +1,286 @@
+{
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "chef",
+  "level": "simple",
+  "title_vi": "Vẽ đầu bếp",
+  "aliases": [
+    "đầu bếp",
+    "bếp trưởng",
+    "thợ nấu ăn",
+    "chef"
+  ],
+  "steps": [
+    {
+      "part": "áo",
+      "instruction_vi": "Vẽ áo bếp trắng rộng.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              12,
+              96
+            ],
+            [
+              14,
+              74
+            ],
+            [
+              30,
+              62
+            ],
+            [
+              70,
+              62
+            ],
+            [
+              86,
+              74
+            ],
+            [
+              88,
+              96
+            ]
+          ],
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "line",
+          "from": [
+            50,
+            70
+          ],
+          "to": [
+            50,
+            96
+          ]
+        }
+      ]
+    },
+    {
+      "part": "đầu",
+      "instruction_vi": "Vẽ cổ và đầu tròn.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            44,
+            59
+          ],
+          "width": 12,
+          "height": 8,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            50,
+            44
+          ],
+          "radius": 19,
+          "fill": "#f6d3b3"
+        }
+      ]
+    },
+    {
+      "part": "mũ",
+      "instruction_vi": "Vẽ mũ bếp cao có nếp.",
+      "strokes": [
+        {
+          "shape": "rect",
+          "corner": [
+            32,
+            24
+          ],
+          "width": 36,
+          "height": 9,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            50,
+            14
+          ],
+          "rx": 20,
+          "ry": 9,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            34,
+            17
+          ],
+          "radius": 8,
+          "fill": "#ffffff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            66,
+            17
+          ],
+          "radius": 8,
+          "fill": "#ffffff"
+        }
+      ]
+    },
+    {
+      "part": "mắt",
+      "instruction_vi": "Vẽ hai mắt và miệng cười.",
+      "strokes": [
+        {
+          "shape": "dot",
+          "center": [
+            43,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "dot",
+          "center": [
+            57,
+            47
+          ],
+          "radius": 1.9
+        },
+        {
+          "shape": "curve",
+          "points": [
+            [
+              43,
+              54
+            ],
+            [
+              46.5,
+              58
+            ],
+            [
+              53.5,
+              58
+            ],
+            [
+              57,
+              54
+            ]
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            38,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        },
+        {
+          "shape": "oval",
+          "center": [
+            62,
+            52
+          ],
+          "rx": 3,
+          "ry": 2,
+          "fill": "#f8a5b0"
+        }
+      ]
+    },
+    {
+      "part": "khăn quàng",
+      "instruction_vi": "Vẽ khăn quàng cổ màu đỏ.",
+      "strokes": [
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              38,
+              63
+            ],
+            [
+              62,
+              63
+            ],
+            [
+              50,
+              80
+            ]
+          ],
+          "fill": "#e63946"
+        }
+      ]
+    },
+    {
+      "part": "cúc áo",
+      "instruction_vi": "Vẽ hàng cúc áo ở giữa.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            44,
+            84
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            44,
+            91
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            56,
+            87
+          ],
+          "radius": 2.8,
+          "fill": "#d9d9d9"
+        }
+      ]
+    },
+    {
+      "part": "muôi",
+      "instruction_vi": "Vẽ tay cầm chiếc muôi.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            86,
+            86
+          ],
+          "radius": 5,
+          "fill": "#f6d3b3"
+        },
+        {
+          "shape": "line",
+          "from": [
+            86,
+            86
+          ],
+          "to": [
+            90,
+            58
+          ]
+        },
+        {
+          "shape": "oval",
+          "center": [
+            90,
+            52
+          ],
+          "rx": 5,
+          "ry": 4.5,
+          "fill": "#b0b7c3"
+        }
+      ]
+    }
+  ]
+}

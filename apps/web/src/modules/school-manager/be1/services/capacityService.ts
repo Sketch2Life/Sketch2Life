@@ -1,6 +1,7 @@
 import { parseApiError } from "../../../../shared/api/errorEnvelope";
 import { PAYMENT_PROVIDER_REQUEST_TIMEOUT_MS } from "../../../../shared/api/paymentTimeout";
 import { AdminBe1Error } from "./be1Client";
+import { sameOriginIfLoopback } from '../../../../shared/api/backendRuntimeConfig'
 import { authService } from "./authService";
 
 export interface ScheduledCapacityChange {
@@ -47,7 +48,7 @@ export class CapacityServiceError extends AdminBe1Error {
 type CapacityRequestResponse<T> = { data: T; etag: string | null };
 
 async function requestCapacity<T>(path: string, init: RequestInit = {}): Promise<CapacityRequestResponse<T>> {
-  const baseUrl = import.meta.env.VITE_BE1_BASE_URL?.trim();
+  const baseUrl = sameOriginIfLoopback(import.meta.env.VITE_BE1_BASE_URL?.trim());
   if (!baseUrl) throw new Error("BE1 is not configured.");
 
   const headers = new Headers(init.headers);

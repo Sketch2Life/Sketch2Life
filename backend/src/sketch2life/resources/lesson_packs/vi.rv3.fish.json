@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.fish",
+  "topic_key": "animals",
+  "order": 3,
+  "subject_id": "fish",
+  "content": {
+    "title": "Con cá",
+    "topic": "Động vật",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con cá.",
+      "Chỉ ra đuôi giúp cá bơi tới, vây giúp cá giữ thăng bằng và rẽ.",
+      "Biết cá quẫy đuôi đẩy nước ra sau để bơi tới trước.",
+      "Nói được cá sống dưới nước vì cá cần nước để thở."
+    ],
+    "drawing_subject": "con cá",
+    "drawing_steps_text": "Vẽ thân cá, rồi vẽ cái đuôi xòe, mang, mắt tròn và miệng, vây trên, vây dưới và vài nét cong làm vảy.",
+    "subject_learning_notes": "Đây là con cá. Cá có vây giữ thăng bằng và có đuôi. Cá quẫy đuôi đẩy nước để bơi tới. Cá sống dưới nước vì cần nước để thở.",
+    "script_direction": "Cá Vàng muốn bơi tới đám rong xanh. Một hòn đá nằm phía trước đường đi. Cá Vàng có vây giữ thăng bằng khi bơi. Rồi cá quẫy đuôi đẩy nước ra sau, lao về phía trước. Cá Vàng tới giữa đám rong dưới nước mát.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Quẫy tay như đuôi cá",
+        "objective": "Bé thử đẩy nước bằng tay để thấy đuôi cá đẩy nước khi bơi.",
+        "materials_text": "Một chậu nước nông, một chiếc lá.",
+        "preparation_text": "Người lớn đặt chậu nước nông ở chỗ bằng phẳng ngoài sân.",
+        "instructions_text": "Người lớn và bé ngồi cạnh chậu nước ngoài sân. Bé thả chiếc lá lên mặt nước. Bé khép bàn tay như đuôi cá, quẫy nhẹ sau chiếc lá và quan sát lá trôi đi. Bé thử quẫy nhanh, quẫy chậm rồi so sánh. Người lớn nói: “Cá quẫy đuôi đẩy nước ra sau nên cá tiến lên.” Bé đứng dậy, lắc người như cá đang bơi. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con cá.” Rồi hỏi: “Con chỉ con cá nào?” Sau cùng hỏi: “Đây là con gì?”",
+        "observation_notes": "Bé có thấy tay đẩy nước đi và nói được đuôi giúp cá bơi không.",
+        "safety_notes": "Chỉ dùng chậu nước nông. Không để bé ở một mình gần nước, người lớn luôn ngồi cạnh bé.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

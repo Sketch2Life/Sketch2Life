@@ -15,7 +15,7 @@ export function lessonPreviewValues(content: LessonContent): PreviewValues {
   return {
     topic: content.topic,
     ageMonths: ageBand ? Number(ageBand.ref.match(/^age-(\d+)-/)?.[1]) || 0 : 0,
-    ageLabel: ageBand ? teacherAgeBandLabel(ageBand.ref) : undefined,
+    ageLabel: content.target_age_band_ref ? teacherAgeBandLabel(content.target_age_band_ref) : undefined,
     title: content.title,
     drawingSubject: content.drawing_subject,
     showDrawingSubject: true,

@@ -2,20 +2,45 @@
 
 Facts come from the pinned lesson notes, else from an approved card of the confirmed main subject, else the worker
 drafts them. Only age, the allow-listed interest tags and card text leave the backend; no profile identity or free text.
+Where no card gave motion hints or a setting, the subject's motion family gives what the video can
+show.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from typing import Any, Final
 
 from sketch2life.application.services.parent_activity_suggestions import interest_tags
 from sketch2life.domain.knowledge_card import KnowledgeCardError, facts_for_child
 from sketch2life.domain.learning_script import LearningScriptError, band_for_age_months
+from sketch2life.domain.story_video.approved_catalogue import place_description
 from sketch2life.infrastructure.knowledge.card_repository import KnowledgeCardRepository
+from sketch2life.infrastructure.knowledge.family_repository import KnowledgeFamilyRepository
+
+_LOG: Final = logging.getLogger(__name__)
 
 REQUEST_SCHEMA: Final = "sketch2life.learning-request.v1"
 MAX_INTEREST_TAGS: Final = 8
+_MAX_HINTS: Final = 6
+_HINT_PLACES: Final = 3
+
+
+def _family_hints(
+    subject: str, families: KnowledgeFamilyRepository | None
+) -> tuple[list[str], str]:
+    """The actions and places the video can show for this subject; nothing when it has no family."""
+
+    try:
+        family = (families or KnowledgeFamilyRepository()).for_subject(subject)
+        if family is None:
+            return [], ""
+        places = ", ".join(place_description(code) for code in family.places[:_HINT_PLACES])
+        return list(family.actions[:_MAX_HINTS]), places
+    except Exception as error:  # noqa: BLE001 - a lookup never blocks a story
+        _LOG.warning("knowledge_family_unavailable error=%s", type(error).__name__)
+        return [], ""
 
 
 def build_learning_request(
@@ -27,6 +52,7 @@ def build_learning_request(
     enabled: bool,
     cards: KnowledgeCardRepository | None = None,
     pipeline: bool = False,
+    families: KnowledgeFamilyRepository | None = None,
 ) -> dict[str, Any] | None:
     """The block to send, or ``None`` when learning scripts are off or the age has no band."""
 
@@ -65,6 +91,10 @@ def build_learning_request(
                     source = "CARD"
         except KnowledgeCardError:
             facts = []  # a card that cannot serve this child never blocks the story
+    if not lesson_notes:  # a lesson's own notes say where its story goes
+        actions, places = _family_hints(subject, families)
+        motion = motion or actions
+        setting = setting or places
     return {
         **({"direction": True, "plot": True} if pipeline else {}),
         "schema_version": REQUEST_SCHEMA,

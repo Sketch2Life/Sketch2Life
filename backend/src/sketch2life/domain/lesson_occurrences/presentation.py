@@ -17,6 +17,15 @@ MAX_TITLE_CHARS = 200
 MAX_BODY_CHARS = 2_000
 MAX_ALT_TEXT_CHARS = 300
 MAX_VIDEO_URL_CHARS = 2_048
+MAX_BLOCKS = 8
+MAX_NOTES_CHARS = 1_000
+SLIDE_LAYOUTS = frozenset(
+    {"TEXT", "TITLE", "PHOTO_TEXT", "OBSERVE", "DRAW_STEPS", "CLIP", "QUESTIONS", "VOCAB", "SAFETY", "FREE"}
+)
+BLOCK_TYPES = frozenset(
+    {"TEXT", "BULLETS", "PHOTO", "CLIP", "DRAW_STEPS", "QUESTIONS", "VOCAB", "SAFETY", "CANVAS"}
+)
+MAX_CANVAS_ELEMENTS = 60
 YOUTUBE_VIDEO_ID = re.compile(r"^[A-Za-z0-9_-]{11}$")
 VIMEO_VIDEO_ID = re.compile(r"^[0-9]{1,12}$")
 
@@ -170,16 +179,93 @@ def make_slide(
     position: int,
     *,
     slide_id: str | None = None,
+    layout: str | None = None,
+    blocks: Sequence[Mapping[str, Any]] | None = None,
+    notes: str | None = None,
+    field: str = "slide",
 ) -> dict[str, Any]:
     from uuid import uuid4
 
-    return {
+    slide: dict[str, Any] = {
         "slide_id": slide_id or str(uuid4()),
         "position": position,
         "title": title,
         "body_text": body_text,
         "media": None,
     }
+    # A plain text slide keeps the original shape, so its content hash is the one it always had.
+    if layout is not None or blocks is not None or notes is not None:
+        content = checked_content(layout, blocks, notes, field=field)
+        if content["layout"] != "TEXT" or content["blocks"] or content["notes"]:
+            slide.update(content)
+    return slide
+
+
+def checked_content(
+    layout: str | None,
+    blocks: Sequence[Mapping[str, Any]] | None,
+    notes: str | None,
+    *,
+    field: str,
+) -> dict[str, Any]:
+    """The layout, blocks and notes of one slide, refused with the field that broke a rule."""
+    chosen = layout or "TEXT"
+    if chosen not in SLIDE_LAYOUTS:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.layout")
+    items = [dict(item) for item in (blocks or [])]
+    if len(items) > MAX_BLOCKS:
+        raise PresentationRuleError("OUT_OF_RANGE", f"{field}.blocks")
+    for index, item in enumerate(items):
+        if item.get("type") not in BLOCK_TYPES:
+            raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks[{index}].type")
+    canvases = [index for index, item in enumerate(items) if item["type"] == "CANVAS"]
+    if chosen == "FREE" and len(canvases) != 1:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks")
+    if chosen != "FREE" and canvases:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.blocks[{canvases[0]}].type")
+    for index in canvases:
+        items[index] = _checked_canvas(items[index], f"{field}.blocks[{index}]")
+    text = notes or ""
+    if not isinstance(text, str) or len(text) > MAX_NOTES_CHARS:
+        raise PresentationRuleError("INVALID_FORMAT", f"{field}.notes")
+    return {"layout": chosen, "blocks": items, "notes": text}
+
+
+# Optional canvas styling (FEAT-121). Unset ones are not stored, so content saved without them keeps
+# the shape and the hash it always had.
+CANVAS_OPTIONAL_KEYS = frozenset({
+    "opacity", "font_family", "underline", "strike", "uppercase", "letter_spacing", "line_height",
+    "effect", "effect_color", "crop", "flip_x", "flip_y", "radius", "stroke", "stroke_width",
+})
+
+
+def _checked_canvas(block: Mapping[str, Any], field: str) -> dict[str, Any]:
+    """Cap the elements, drop unset styling and store each video as its normalised embed URL."""
+    elements = block.get("elements") or []
+    if not isinstance(elements, list) or len(elements) > MAX_CANVAS_ELEMENTS:
+        raise PresentationRuleError("OUT_OF_RANGE", f"{field}.elements")
+    checked: list[Any] = []
+    for index, element in enumerate(elements):
+        if isinstance(element, Mapping) and element.get("type") == "VIDEO":
+            where = f"{field}.elements[{index}]"
+            url = element.get("url")
+            ref = element.get("asset_ref")
+            if url is not None:
+                if ref is not None:
+                    raise PresentationRuleError("INVALID_FORMAT", f"{where}.asset_ref")
+                parsed = parse_video_url(cast("str", url), field=f"{where}.url")
+                element = {**element, "url": embed_url(parsed["provider"], parsed["video_id"])}
+            elif not isinstance(ref, str) or not ref.startswith("upl_"):
+                raise PresentationRuleError("INVALID_FORMAT", f"{where}.asset_ref")
+            element = {key: value for key, value in element.items() if key not in ("url", "asset_ref") or value is not None}
+        if isinstance(element, Mapping):
+            element = {
+                key: value
+                for key, value in element.items()
+                if value is not None or key not in CANVAS_OPTIONAL_KEYS
+            }
+        checked.append(element)
+    return {**block, "elements": checked}
 
 
 def _slide_index(slides: list[dict[str, Any]], slide_id: Any, field: str) -> int:
@@ -268,7 +354,18 @@ def apply_operations(
                 insert_at = 0
             else:
                 insert_at = _slide_index(slides, after, f"{prefix}.after_slide_id") + 1
-            slides.insert(insert_at, make_slide(title, body, 1))
+            slides.insert(
+                insert_at,
+                make_slide(
+                    title,
+                    body,
+                    1,
+                    layout=operation.get("layout"),
+                    blocks=operation.get("blocks"),
+                    notes=operation.get("notes"),
+                    field=prefix,
+                ),
+            )
             _renumber(slides)
         elif op == "DELETE_SLIDE":
             position = _slide_index(slides, operation.get("slide_id"), f"{prefix}.slide_id")
@@ -300,6 +397,15 @@ def apply_operations(
                 **normalize_media(media, field=f"{prefix}.media"),
                 "placement": placement,
             }
+        elif op == "SET_SLIDE_CONTENT":
+            position = _slide_index(slides, operation.get("slide_id"), f"{prefix}.slide_id")
+            content = checked_content(
+                operation.get("layout"), operation.get("blocks"), operation.get("notes"), field=prefix
+            )
+            for key in ("layout", "blocks", "notes"):
+                slides[position].pop(key, None)
+            if content["layout"] != "TEXT" or content["blocks"] or content["notes"]:
+                slides[position].update(content)
         elif op == "CLEAR_MEDIA":
             position = _slide_index(slides, operation.get("slide_id"), f"{prefix}.slide_id")
             slides[position]["media"] = None
@@ -361,7 +467,12 @@ def etag(revision: int) -> str:
 
 
 __all__ = [
+    "BLOCK_TYPES",
     "MAX_ALT_TEXT_CHARS",
+    "MAX_BLOCKS",
+    "MAX_CANVAS_ELEMENTS",
+    "MAX_NOTES_CHARS",
+    "SLIDE_LAYOUTS",
     "MAX_BODY_CHARS",
     "MAX_OPERATIONS",
     "MAX_PRESENTATION_JSON_BYTES",
@@ -371,6 +482,7 @@ __all__ = [
     "PresentationRuleError",
     "apply_operations",
     "canonical_json",
+    "checked_content",
     "command_fingerprint",
     "content_hash",
     "embed_url",

@@ -97,7 +97,7 @@ def test_create_replay_short_circuits_profile_lookup_and_normalizes_payload() ->
     assert repository.arguments["lesson_version_ref"] == lesson_version_ref
 
 
-@pytest.mark.parametrize("age_months", (36, 120))
+@pytest.mark.parametrize("age_months", (36, 71))
 def test_create_accepts_boundary_ages_before_repository_admission(age_months: int) -> None:
     repository = _CreateRepository()
     service = ParentStoryRunService(
@@ -117,7 +117,7 @@ def test_create_accepts_boundary_ages_before_repository_admission(age_months: in
     assert repository.arguments["intended_drawing_subject"] == "butterfly with orange wings"
 
 
-@pytest.mark.parametrize("age_months", (121, 155))
+@pytest.mark.parametrize("age_months", (35, 72, 100, 120, 121, 155))
 def test_create_refuses_out_of_range_ages_before_repository_admission(age_months: int) -> None:
     repository = _CreateRepository()
     service = ParentStoryRunService(
@@ -134,5 +134,5 @@ def test_create_refuses_out_of_range_ages_before_repository_admission(age_months
             adult_confirmed_idea="A butterfly",
         )
     assert refused.value.status_code == 422
-    assert refused.value.code == "INVALID_REQUEST"
+    assert refused.value.code == "PROFILE_AGE_OUT_OF_SCOPE"
     assert repository.calls == 0

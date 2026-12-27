@@ -1,0 +1,49 @@
+{
+  "family_id": "flying_bird",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "bay",
+    "bay lên",
+    "bay chậm",
+    "đậu",
+    "đáp xuống"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to",
+    "land_on",
+    "rise",
+    "descend"
+  ],
+  "places": [
+    "sky_clouds",
+    "tree_branch",
+    "garden",
+    "meadow",
+    "yard",
+    "mountain_meadow"
+  ],
+  "props": [
+    "perch_branch",
+    "cloud",
+    "rainbow",
+    "flower"
+  ],
+  "sounds": [],
+  "crossers": [
+    "cloud"
+  ],
+  "lessons": [],
+  "not_supported": [
+    "bird calls: no sound file for dove, owl, parrot or sparrow",
+    "a side view with folded wings and two legs walks and does not hover",
+    "safety lesson"
+  ]
+}

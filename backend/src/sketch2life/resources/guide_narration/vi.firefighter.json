@@ -1,0 +1,41 @@
+{
+  "subject_id": "firefighter",
+  "recipe_sha256": "7da4e8ea245bc928a601eb8648c504e5984c53414ced40f61cb46b37f30ef602",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ một hình tròn làm đầu nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Chấm hai mắt, vẽ miệng cười trên mặt."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ thân áo dưới đầu."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Mình vẽ thêm tay và chân cho chú lính cứu hỏa."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ mũ cứu hỏa vành rộng."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ vòi cứu hỏa cong."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ ba giọt nước."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

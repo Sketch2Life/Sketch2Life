@@ -1,6 +1,8 @@
 import { BackendApiError, apiBaseUrl, createIdempotencyKey } from "./backendApi";
 import { parseApiError } from "./errorEnvelope";
-import { authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
+import { TEACHER_AI_TIMEOUT_MS, mediaReadSignal, authorizedHeaders, data, enc, request, visibleAscii, write } from "./teacherHttp";
+import { isSlideBlock, isSlideLayout, type SlideBlock, type SlideLayout } from "../slides/slideBlocks";
+import { normalizeSlide } from "../../modules/teacher/canvas/canvasTypes";
 
 export type PresentationPlacement = "FULL" | "LEFT" | "RIGHT";
 export type PresentationSourceState = "CURRENT" | "STALE";
@@ -19,7 +21,15 @@ export interface PresentationSlide {
   body_text: string;
   media: PresentationMedia | null;
   media_state: "CURRENT" | "STALE" | null;
+  /** FEAT-118: absent on a slide saved before blocks existed; read it as a plain text slide. */
+  layout?: SlideLayout;
+  blocks?: SlideBlock[];
+  notes?: string;
 }
+
+export interface GuideSlideDraft { title: string; body_text: string; layout: SlideLayout; blocks: SlideBlock[]; notes: string }
+export interface GuideSlideSubject { subject_id: string; name_vi: string }
+export interface GuideSlideSet { subject_id: string; name_vi: string; age_group: "3_4" | "5_6"; slides: GuideSlideDraft[] }
 
 export interface PresentationRevision {
   contract: "LessonPresentationRevisionV1";
@@ -52,7 +62,8 @@ export interface LessonPresentation {
 
 export type PresentationOperation =
   | { op: "UPDATE_SLIDE"; slide_id: string; title?: string; body_text?: string }
-  | { op: "ADD_SLIDE"; after_slide_id: string | null; title: string; body_text: string }
+  | { op: "ADD_SLIDE"; after_slide_id: string | null; title: string; body_text: string; layout?: SlideLayout; blocks?: SlideBlock[]; notes?: string }
+  | { op: "SET_SLIDE_CONTENT"; slide_id: string; layout: SlideLayout; blocks: SlideBlock[]; notes: string }
   | { op: "DELETE_SLIDE"; slide_id: string }
   | { op: "MOVE_SLIDE"; slide_id: string; to_position: number }
   | { op: "SET_MEDIA"; slide_id: string; placement: PresentationPlacement; media: { kind: "IMAGE"; asset_ref: string; alt_text: string } | { kind: "SVG_CATALOG"; catalog_entry_id: string; alt_text: string } | { kind: "SVG_AI"; svg_draft_id: string; alt_text: string } | { kind: "VIDEO_EMBED"; url: string } }
@@ -101,6 +112,9 @@ function isSlide(value: unknown): value is PresentationSlide {
   return record(value) && string(value.slide_id) && Number.isInteger(value.position) && Number(value.position) >= 1
     && string(value.title) && value.title.length <= 200 && string(value.body_text) && value.body_text.length <= 2000
     && (value.media === null || isMedia(value.media))
+    && (value.layout === undefined || isSlideLayout(value.layout))
+    && (value.blocks === undefined || (Array.isArray(value.blocks) && value.blocks.length <= 8 && value.blocks.every(isSlideBlock)))
+    && (value.notes === undefined || (string(value.notes) && value.notes.length <= 1000))
     && (value.media_state === null || value.media_state === "CURRENT" || value.media_state === "STALE");
 }
 
@@ -137,14 +151,17 @@ export function isPresentationSvgDraft(value: unknown): value is PresentationSvg
     && (path.stroke_width === null || (typeof path.stroke_width === "number" && Number.isFinite(path.stroke_width))));
 }
 
+/** The server writes unset canvas options as null; nothing past this point should see them. */
+const withCleanElements = (revision: PresentationRevision): PresentationRevision => ({ ...revision, slides: revision.slides.map(normalizeSlide) });
+
 function requirePresentation(value: unknown): LessonPresentation {
   if (!isLessonPresentation(value)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
-  return value;
+  return { ...value, head: withCleanElements(value.head) };
 }
 
 function requireRevision(value: unknown): PresentationRevision {
   if (!isPresentationRevision(value)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
-  return value;
+  return withCleanElements(value);
 }
 
 function requireDraft(value: unknown): PresentationSvgDraft {
@@ -184,9 +201,9 @@ async function uploadRequest<T>(path: string, init: RequestInit = {}): Promise<T
   return data(result) as T;
 }
 
-async function loadUpload(uploadId: string, occurrenceId: string) {
+async function loadUpload(uploadId: string, occurrenceId: string, purpose = "PRESENTATION_IMAGE") {
   const value = await uploadRequest<unknown>(uploadPath(uploadId));
-  if (!uploadSession(value) || value.purpose !== "PRESENTATION_IMAGE" || value.target_ref !== occurrenceId) throw new BackendApiError("Dịch vụ trả về dữ liệu tải ảnh không hợp lệ.", "INVALID_RESPONSE", 502);
+  if (!uploadSession(value) || value.purpose !== purpose || value.target_ref !== occurrenceId) throw new BackendApiError("Dịch vụ trả về dữ liệu tải ảnh không hợp lệ.", "INVALID_RESPONSE", 502);
   return value;
 }
 
@@ -207,8 +224,11 @@ async function writeWithRetryAfter(path: string, key: string, body: unknown): Pr
   headers.set("Idempotency-Key", key);
   headers.set("X-Request-ID", requestId);
   let response: Response;
-  try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "POST", headers, body: JSON.stringify(body) }); }
-  catch { throw new BackendApiError("Không kết nối được dịch vụ.", "NETWORK_ERROR", 0, requestId); }
+  try { response = await fetch(`${apiBaseUrl()}${path}`, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(TEACHER_AI_TIMEOUT_MS) }); }
+  catch (cause) {
+    if (cause instanceof Error && cause.name === "TimeoutError") throw new BackendApiError("Đã hết thời gian chờ. Hãy kiểm tra lại trạng thái.", "REQUEST_TIMEOUT", 0, requestId);
+    throw new BackendApiError("Không kết nối được dịch vụ.", "NETWORK_ERROR", 0, requestId);
+  }
   const text = await response.text();
   let result: unknown = null;
   if (text) {
@@ -232,19 +252,19 @@ async function writeWithRetryAfter(path: string, key: string, body: unknown): Pr
  * Uploads one picture through the generic upload sessions (purpose PRESENTATION_IMAGE). The target
  * is a lesson occurrence id, or `lesson:<lesson_id>` for the picture of a lesson.
  */
-export async function uploadPresentationImage(file: File, targetRef: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void): Promise<string> {
-  const mediaType = imageType(file);
+async function uploadPresentationMedia(file: File, targetRef: string, keys: PresentationUploadKeys = { create: createIdempotencyKey(), complete: createIdempotencyKey() }, onProgress?: (done: number, total: number) => void, purpose = "PRESENTATION_IMAGE"): Promise<string> {
+  const mediaType = purpose === "PRESENTATION_VIDEO" ? (/\.mp4$/i.test(file.name) ? "video/mp4" : null) : imageType(file);
   if (!mediaType || (file.type && file.type.toLowerCase() !== mediaType) || file.size < 1 || file.size > MAX_IMAGE_BYTES) {
     throw new BackendApiError("Chọn ảnh JPEG, PNG hoặc WebP có kích thước tối đa 20 MiB.", "INVALID_REQUEST", 400);
   }
   const bytes = await file.arrayBuffer();
   const fullHash = await sha256Hex(bytes);
   const created = await write<unknown>("/v1/upload-sessions", "POST", keys.create, {
-    purpose: "PRESENTATION_IMAGE", target_ref: targetRef, media_type: mediaType,
+    purpose, target_ref: targetRef, media_type: mediaType,
     expected_size_bytes: file.size, expected_sha256: fullHash,
   });
-  if (!uploadSession(created) || created.purpose !== "PRESENTATION_IMAGE" || created.target_ref !== targetRef || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
-  const session = await loadUpload(created.upload_id, targetRef);
+  if (!uploadSession(created) || created.purpose !== purpose || created.target_ref !== targetRef || created.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh chưa sẵn sàng. Hãy thử lại.", "INVALID_RESPONSE", 502);
+  const session = await loadUpload(created.upload_id, targetRef, purpose);
   if (session.state === "COMPLETED" && session.asset_ref) return session.asset_ref;
   if (session.state !== "OPEN") throw new BackendApiError("Phiên tải ảnh không còn mở. Hãy chọn ảnh khác.", "UPLOAD_SESSION_NOT_OPEN", 409);
   const accepted = new Set(session.accepted_parts.map((part) => part.part_no));
@@ -261,9 +281,14 @@ export async function uploadPresentationImage(file: File, targetRef: string, key
     onProgress?.(Math.min(offset + chunk.byteLength, file.size), file.size);
   }
   const complete = await write<unknown>(`${uploadPath(session.upload_id)}/complete`, "POST", keys.complete, { expected_size_bytes: file.size, expected_sha256: fullHash });
-  if (!uploadSession(complete) || complete.purpose !== "PRESENTATION_IMAGE" || complete.target_ref !== targetRef || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
+  if (!uploadSession(complete) || complete.purpose !== purpose || complete.target_ref !== targetRef || complete.state !== "COMPLETED" || !complete.asset_ref) throw new BackendApiError("Ảnh chưa sẵn sàng để đính kèm.", "UPLOAD_INCOMPLETE", 422);
   return complete.asset_ref;
 }
+
+export const uploadPresentationImage = (file: File, targetRef: string, keys?: PresentationUploadKeys, onProgress?: (done: number, total: number) => void) =>
+  uploadPresentationMedia(file, targetRef, keys, onProgress);
+export const uploadPresentationVideo = (file: File, targetRef: string, keys?: PresentationUploadKeys, onProgress?: (done: number, total: number) => void) =>
+  uploadPresentationMedia(file, targetRef, keys, onProgress, "PRESENTATION_VIDEO");
 
 export const teacherPresentationApi = {
   get: async (occurrenceId: string): Promise<LessonPresentation> =>
@@ -275,6 +300,22 @@ export const teacherPresentationApi = {
   createRevision: async (occurrenceId: string, revision: number, input: { repin_to_current_plan: boolean; operations: PresentationOperation[] }, key = createIdempotencyKey()): Promise<LessonPresentation> => {
     if (!Number.isInteger(revision) || revision < 1) throw new BackendApiError("Hãy tải lại bản trình bày trước khi sửa.", "INVALID_REQUEST", 400);
     return requirePresentation(await write<unknown>(`${occurrencePath(occurrenceId)}/revisions`, "POST", key, input, { "If-Match": `"${revision}"` }));
+  },
+
+  guideSlideSubjects: async (occurrenceId: string): Promise<GuideSlideSubject[]> => {
+    const value = data(await request<unknown>(`${occurrencePath(occurrenceId)}/guide-slides`));
+    if (!record(value) || !Array.isArray(value.subjects)) throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
+    return value.subjects.filter((item): item is GuideSlideSubject => record(item) && string(item.subject_id) && string(item.name_vi));
+  },
+
+  guideSlides: async (occurrenceId: string, subjectId: string, ageGroup: "3_4" | "5_6"): Promise<GuideSlideSet> => {
+    const value = data(await request<unknown>(`${occurrencePath(occurrenceId)}/guide-slides?subject_id=${enc(subjectId)}&age_group=${ageGroup}`));
+    if (!record(value) || value.contract !== "GuideSlideSetV1" || !Array.isArray(value.slides)
+      || !value.slides.every((slide) => record(slide) && string(slide.title) && string(slide.body_text) && isSlideLayout(slide.layout) && Array.isArray(slide.blocks) && slide.blocks.every(isSlideBlock) && string(slide.notes))) {
+      throw new BackendApiError("Dịch vụ trả về dữ liệu không hợp lệ.", "INVALID_RESPONSE", 502);
+    }
+    const set = value as unknown as GuideSlideSet;
+    return { ...set, slides: set.slides.map(normalizeSlide) };
   },
 
   getRevision: async (occurrenceId: string, revisionNo: number): Promise<PresentationRevision> => {
@@ -304,7 +345,7 @@ export const teacherPresentationApi = {
     headers.set("Accept", "image/jpeg, image/png, image/webp");
     headers.set("X-Request-ID", requestId);
     let response: Response;
-    try { response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/images/${enc(assetRef)}`, { method: "GET", headers, signal }); }
+    try { response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/images/${enc(assetRef)}`, { method: "GET", headers, signal: mediaReadSignal(signal) }); }
     catch (cause) {
       if (cause instanceof Error && cause.name === "AbortError") throw cause;
       throw new BackendApiError(NO_IMAGE, "NETWORK_ERROR", 0, requestId);
@@ -317,5 +358,14 @@ export const teacherPresentationApi = {
     return response.blob();
   },
 
+  async video(occurrenceId: string, assetRef: string, signal?: AbortSignal): Promise<Blob> {
+    const headers = await authorizedHeaders();
+    headers.set("Accept", "video/mp4");
+    const response = await fetch(`${apiBaseUrl()}${occurrencePath(occurrenceId)}/videos/${enc(assetRef)}`, { headers, signal });
+    if (!response.ok) throw await errorForImage(response, createIdempotencyKey());
+    if (response.headers.get("Content-Type")?.split(";")[0] !== "video/mp4") throw new Error("INVALID_VIDEO");
+    return response.blob();
+  },
+  uploadVideo: uploadPresentationVideo,
   uploadImage: uploadPresentationImage,
 };

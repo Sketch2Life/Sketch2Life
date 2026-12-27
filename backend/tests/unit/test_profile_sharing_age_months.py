@@ -233,6 +233,7 @@ def test_apply_shared_age_skips_an_equal_age_and_a_value_outside_the_range() -> 
     db = _Db(scalars=[])
     assert apply_shared_age(_session(db), profile, 48) is False
     assert apply_shared_age(_session(db), profile, 35) is False
+    assert apply_shared_age(_session(db), profile, 72) is False
     assert apply_shared_age(_session(db), profile, 121) is False
     assert db.added == []
     assert (profile.age_months, profile.profile_revision_no, profile.age_revision) == (48, 1, 1)

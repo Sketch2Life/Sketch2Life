@@ -1,0 +1,1 @@
+export const EDITOR_SELECTION_COLOR = "#00A1FF";

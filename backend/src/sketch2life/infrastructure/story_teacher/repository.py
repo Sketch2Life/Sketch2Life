@@ -36,6 +36,7 @@ from sketch2life.application.ports.story_run_actor import TEACHER_COMMAND_SCOPE_
 from sketch2life.application.ports.story_run_lifecycle import AUDIT_RESOURCE_TYPE
 from sketch2life.contracts.schemas.teacher_story_runs import TeacherStoryRunCreateRequestV1
 from sketch2life.domain.lesson_occurrences.child_selection import (
+    candidate_age_ok,
     decide_child_data,
     selection_sha256,
 )
@@ -201,6 +202,8 @@ class TeacherStoryRunCreator:
         # (7) the confirmed selection, bound to this plan, this body and the one child
         selection = self._selection(body, account, plan)
         child = self._child(organization, str(selection["selected_child_ref"]))
+        if not candidate_age_ok(int(child["age_months"])):
+            raise ParentStoryRunError(422, "PROFILE_AGE_OUT_OF_SCOPE")
         if not child_is_candidate(
             session,
             self._gate,

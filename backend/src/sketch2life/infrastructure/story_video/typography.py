@@ -11,7 +11,7 @@ FONT_PATHS: Final = (
     "/usr/share/fonts/truetype/nunito/Nunito-Bold.ttf",
     "/usr/local/share/fonts/Nunito-Regular.ttf",
     "C:/Windows/Fonts/Nunito-Regular.ttf",
-    str(Path(__file__).with_name("layers") / "fonts" / "Nunito-wght.ttf"),
+    str(Path(__file__).with_name("layers") / "core" / "fonts" / "Nunito-wght.ttf"),
     "/usr/share/fonts/truetype/baloo2/Baloo2-Regular.ttf",
     "/usr/local/share/fonts/Baloo2-Regular.ttf",
     "C:/Windows/Fonts/Baloo2-Regular.ttf",

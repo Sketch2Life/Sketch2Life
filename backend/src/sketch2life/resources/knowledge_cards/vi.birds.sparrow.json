@@ -1,7 +1,7 @@
 {
   "card_id": "vi.birds.sparrow",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con chim sẻ",
     "chim sẻ"
@@ -13,68 +13,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Chim sẻ là loài chim nhỏ sống gần người.",
       "key_terms": [
         "chim sẻ",
         "chim nhỏ"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "mỏ",
       "min_age_months": 36,
       "text": "Mỏ ngắn và chắc giúp chim sẻ nhặt hạt.",
       "key_terms": [
         "mỏ",
         "hạt"
-      ]
+      ],
+      "part": "mỏ"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Đôi cánh giúp chim sẻ bay từ cành này sang cành khác.",
       "key_terms": [
         "cánh",
         "bay"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Ngón chân bám chặt giúp chim đậu trên cành.",
       "key_terms": [
         "chân",
         "đậu"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "lông",
       "min_age_months": 36,
       "text": "Bộ lông giúp chim giữ ấm cơ thể.",
       "key_terms": [
         "lông",
         "ấm"
-      ]
+      ],
+      "part": "lông"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Chim sẻ ăn hạt và bắt sâu trong vườn.",
       "key_terms": [
         "hạt",
         "bắt sâu"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -99,7 +99,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "b95c368000e91fe7e937f6560ffdddb92fcec9c7bf5855b563763abe56ccf3aa"
 }

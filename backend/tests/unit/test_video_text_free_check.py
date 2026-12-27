@@ -37,8 +37,8 @@ from sketch2life.infrastructure.story_video.ffmpeg_assembler import (
     FfmpegAssembler,
     encode_text_free_pair_clip,
 )
-from sketch2life.infrastructure.story_video.layers.encoder import encode_mp4
-from sketch2life.infrastructure.story_video.layers.safety_grid import grid_png
+from sketch2life.infrastructure.story_video.layers.core.encoder import encode_mp4
+from sketch2life.infrastructure.story_video.layers.core.safety_grid import grid_png
 from sketch2life.infrastructure.story_video.pipeline_renderer import PipelineVideoRenderer
 from sketch2life.infrastructure.story_video.technical_validator import _faststart, ffprobe
 from sketch2life.infrastructure.story_video.video_safety import (

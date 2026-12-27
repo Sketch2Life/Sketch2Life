@@ -1,0 +1,187 @@
+{
+  "operation": {
+    "tags": [
+      "Parent learning path v1"
+    ],
+    "summary": "Get Learning Path",
+    "operationId": "get_learning_path_api_parent_v1_learning_path_get",
+    "security": [
+      {
+        "HTTPBearer": []
+      }
+    ],
+    "parameters": [
+      {
+        "name": "X-Web-Session-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "X-Web-Session-Id"
+        }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Successful Response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ParentLearningPathV1"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Validation Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/HTTPValidationError"
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ParentLearningPathV1": {
+      "properties": {
+        "revision": {
+          "type": "string",
+          "title": "Revision"
+        },
+        "topics": {
+          "items": {
+            "$ref": "#/components/schemas/PathTopic"
+          },
+          "type": "array",
+          "title": "Topics"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "revision",
+        "topics"
+      ],
+      "title": "ParentLearningPathV1"
+    },
+    "PathTopic": {
+      "properties": {
+        "topic_key": {
+          "type": "string",
+          "title": "Topic Key"
+        },
+        "title_vi": {
+          "type": "string",
+          "title": "Title Vi"
+        },
+        "lessons": {
+          "items": {
+            "$ref": "#/components/schemas/PathLesson"
+          },
+          "type": "array",
+          "title": "Lessons"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "topic_key",
+        "title_vi",
+        "lessons"
+      ],
+      "title": "PathTopic"
+    },
+    "PathLesson": {
+      "properties": {
+        "pack_key": {
+          "type": "string",
+          "title": "Pack Key"
+        },
+        "order": {
+          "type": "integer",
+          "title": "Order"
+        },
+        "title_vi": {
+          "type": "string",
+          "title": "Title Vi"
+        },
+        "subject_id": {
+          "type": "string",
+          "title": "Subject Id"
+        },
+        "topic_vi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Topic Vi"
+        },
+        "drawing_subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Drawing Subject"
+        },
+        "lesson_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Lesson Id"
+        },
+        "version_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Version Id"
+        },
+        "available": {
+          "type": "boolean",
+          "title": "Available"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "pack_key",
+        "order",
+        "title_vi",
+        "subject_id",
+        "topic_vi",
+        "drawing_subject",
+        "lesson_id",
+        "version_id",
+        "available"
+      ],
+      "title": "PathLesson"
+    }
+  }
+}

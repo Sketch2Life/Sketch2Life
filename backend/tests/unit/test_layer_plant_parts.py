@@ -20,13 +20,13 @@ from sketch2life.domain.drawn_text_check import DrawnText, DrawnTextCheckResult,
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_scene import Beat
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.families.plant.parts import plant_part_boxes
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
     subject_of,
 )
-from sketch2life.infrastructure.story_video.layers.parts import plant_part_boxes
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 _GREEN, _BROWN = (52, 172, 42), (120, 75, 40)
 
@@ -156,6 +156,13 @@ def test_the_named_part_of_a_tree_is_ringed_and_labelled_in_its_scene(text, part
     assert report.texts == {part}
 
 
+def _orange(colour) -> bool:
+    """Either tone of the crayon orange the ring and its leader are drawn in."""
+
+    red, green, blue = colour
+    return red > 200 and 80 < green < 180 and blue < 80
+
+
 @pytest.mark.parametrize(("label", "part"), [
     ("cái cây", "thân cây"), ("cái cây", "vỏ cây"), ("bông hoa", "thân hoa"),
 ])
@@ -184,10 +191,11 @@ def test_lower_plant_label_stays_beside_the_part_and_leader_joins_its_ring(
     assert first_label.box == last_label.box
     index = max(leaders)
     start, end, endpoint_color, (silhouette, origin) = leaders[index]
-    assert endpoint_color == (214, 100, 0)
+    assert _orange(endpoint_color)
     assert start[1] == end[1]
     assert abs(start[0] - end[0]) >= 3
-    assert frames[index].getpixel((round((start[0] + end[0]) / 2), end[1]))[:3] == endpoint_color
+    assert frames[index].getpixel((round((start[0] + end[0]) / 2), end[1]))[:3] != (255, 255, 255)
+    assert _orange(frames[index].getpixel(end)[:3])
 
     left, top, right, bottom = last_label.box
     assert 0 <= left < right <= frames[index].width

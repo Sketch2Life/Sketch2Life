@@ -10,7 +10,6 @@ from itertools import takewhile
 from typing import TYPE_CHECKING, Any
 
 import learning_story as ls
-
 from story_writer.kinds import (
     _AIR_VEHICLE,
     ENGINE_VERBS,
@@ -234,7 +233,7 @@ def _code_problems(
     spoken = [*([] if plan.observation else plan.facts_of(number)), *sentences]
     if any(_picture_action(sentence, scene, own) for sentence in spoken):
         found.append("PICTURE_ACTION")
-    person = bool(ls._PERSON_WORDS & set(ls._words(plan.subject)))
+    person = ls._person_subject(plan.subject)
     written = plan.written_of(number, scene)
     if not sentences and written:
         found.append("META" if any(map(plan.about_the_picture, written)) else "REPEAT")
@@ -512,7 +511,7 @@ def _plot_line_issues(plan: _Plan, n: int, line: str) -> tuple[str, str] | None:
     kind = _subject_kind(plan.subject)
     if (issue := _sentence_problem(line, person=kind == "person")) and issue != "PICTURE_ACTION":
         return "TEXT", line
-    if plan.about_the_picture(line):
+    if plan.about_the_picture(_without_checked_facts(plan, n, line) if ls._four_ideas(plan.data, plan.block) else line):
         return "META", line
     line = neutralise(line, sought_person(str(plan.data.get("adult_confirmed_idea") or "")), plan.subject)
     core = _subject_core(plan)
@@ -786,10 +785,10 @@ def visual_findings(
 
     movement = re.sub(r"\b(?:bóng bay|máy bay)\b", " ", text)
     for pattern, families in _NARRATED_MOTIONS:
-        if (match := pattern.search(movement)) and family not in families and not (
-            match[0] == "bay" and _AIR_VEHICLE.search(ls._normal(plan.subject))
+        if (motion := pattern.search(movement)) and family not in families and not (
+            motion[0] == "bay" and _AIR_VEHICLE.search(ls._normal(plan.subject))
         ):
-            findings.append(("OUT_OF_FAMILY_ACTION", match[0]))
+            findings.append(("OUT_OF_FAMILY_ACTION", motion[0]))
 
     if word := unlisted_motion(_without_checked_facts(plan, n, line), (plan.subject, plan.name)):
         findings.append(("UNLISTED_MOTION_VERB", word))

@@ -1,0 +1,43 @@
+{
+  "family_id": "swimmer",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "bơi",
+    "bơi chậm",
+    "bơi nhanh",
+    "ngoi lên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to",
+    "rise",
+    "descend"
+  ],
+  "places": [
+    "lake_bottom",
+    "stream",
+    "lake_surface"
+  ],
+  "props": [
+    "seaweed",
+    "white_pebble"
+  ],
+  "sounds": [
+    "fish"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "crab and starfish: the engine does not name them swimmers",
+    "no sound file for dolphin, octopus, seahorse or whale",
+    "bubbles and water are effects, not prop codes",
+    "safety lesson"
+  ]
+}

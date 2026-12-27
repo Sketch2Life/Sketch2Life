@@ -90,8 +90,8 @@ def test_directed_plot_can_keep_only_the_grounded_part_facts() -> None:
 @pytest.mark.parametrize(
     "months, expected",
     [
-        (36, (5, 23, 5)),
-        (71, (5, 23, 5)),
+        (36, (5, 23, 4)),
+        (71, (5, 23, 4)),
         (72, (6, 32, 6)),
         (107, (6, 32, 6)),
         (108, (7, 32, 7)),
@@ -529,3 +529,31 @@ def test_one_scene_with_the_subject_word_or_an_unusable_name_is_refused(
 
     with pytest.raises(LearningScriptError, match="LEARNING_SUBJECT_NOT_REPEATED"):
         _check(story, learning)
+
+
+def test_preschool_lesson_plot_retains_place_and_logs_only_codes(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    block = _learning()
+    block["fact_source"] = "LESSON"
+    block["facts"].append({
+        "id": "place", "kind": "PLACE", "part": None,
+        "text": "Gà ở vườn 123.", "key_terms": ["vườn"],
+    })
+    block["scenes"][-1]["fact_id"] = "place"
+    request = _request(plot=True, fact_count=4)
+    checked = check_learning_script(
+        _story(), block, request=request, subject="gà", age_months=71
+    )
+    assert tuple(item["kind"] for item in checked["facts"]) == (
+        "WHAT_IT_IS", "PART", "USE", "PLACE",
+    )
+    assert "preschool_fact_warning code=DIGIT" in caplog.messages
+    assert "123" not in caplog.text
+    with pytest.raises(LearningScriptError, match="LEARNING_FACT_NOT_TOLD_ONCE"):
+        check_learning_script(_story(), block, request=request, subject="gà", age_months=72)
+    block["fact_source"] = "AI_DRAFT"
+    for item in block["facts"]:
+        item.update(kind="PART", part="mỏ")
+    with pytest.raises(LearningScriptError, match="LEARNING_FACT_NOT_TOLD_ONCE"):
+        check_learning_script(_story(), block, request=request, subject="gà", age_months=48)

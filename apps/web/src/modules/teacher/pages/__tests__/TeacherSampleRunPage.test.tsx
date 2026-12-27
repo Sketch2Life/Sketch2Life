@@ -78,6 +78,21 @@ describe("sample run page", () => {
  it("creates once with the exact teacher body", async () => { const m=setup(); await confirmed(); chooseActivity(); fireEvent.click(screen.getByRole("button",{name:copy.create})); await screen.findByRole("button",{name:copy.refresh}); expect(m.create).toHaveBeenCalledTimes(1); expect(m.create).toHaveBeenCalledWith({profile_ref:{kind:"MANAGED_PROFILE",id:"child-id"},occurrence_id:id,plan:{revision_no:1,plan_hash:hash},activity_id:"act-1",selection_id:"sel",selection_sha256:hash},expect.any(String)); });
  it.each([id,"87654321-4321-4321-4321-cba987654321"])("loads the active run after a create conflict for occurrence %s", async occurrence_id => {const m=setup(); m.active.mockResolvedValueOnce({request_id:"r",story_run:run({occurrence_id})}); m.create.mockRejectedValue(new BackendApiError("conflict","ACTIVE_RUN_EXISTS",409)); await confirmed(); chooseActivity(); fireEvent.click(screen.getByRole("button",{name:copy.create})); await screen.findByRole("button",{name:copy.refresh}); expect(Boolean(screen.queryByText(copy.openOther))).toBe(occurrence_id !== id);});
  it("disables create and explains missing activity ID", async () => {setup({activities:[{title:"Vẽ"}]}); await confirmed(); expect(screen.getByText(copy.activityGap)).toBeTruthy(); expect((screen.getByRole("button",{name:copy.create}) as HTMLButtonElement).disabled).toBe(true);});
+ it("shows the polling timeout and restarts the same run on refresh", async () => {
+   vi.useFakeTimers();
+   const current = run({ run_state: "VIDEO_GENERATING" });
+   const { get } = setup({ active: { request_id: "r", story_run: current }, byId: current });
+   await act(async () => {});
+   await act(async () => { await vi.advanceTimersByTimeAsync(600_000); });
+   expect(screen.getByText("Đang lâu hơn dự kiến")).toBeTruthy();
+   const calls = get.mock.calls.length;
+   await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+   expect(get).toHaveBeenCalledTimes(calls);
+   await act(async () => { fireEvent.click(screen.getByRole("button", { name: copy.refresh })); });
+   expect(screen.queryByText("Đang lâu hơn dự kiến")).toBeNull();
+   await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+   expect(get).toHaveBeenCalledTimes(calls + 2);
+ });
  it("clears the run on 404 and stops polling", async () => {const m=setup({active:{request_id:"r",story_run:run({run_state:"VIDEO_GENERATING"})}}); m.get.mockRejectedValue(new BackendApiError("missing","RESOURCE_NOT_FOUND",404)); fireEvent.click(await screen.findByRole("button",{name:copy.refresh})); await screen.findByRole("alert"); expect(screen.queryByRole("button",{name:copy.refresh})).toBeNull(); await new Promise(resolve => setTimeout(resolve,2200)); expect(m.get).toHaveBeenCalledTimes(1); expect(screen.queryByText(/Bé Hoa/)).toBeNull();});
  it("clears a consumed selection after its run read returns 404", async () => {const m=setup(); const consumed=selection({state:"CONSUMED",consumed_run_ref:"run-1"}); m.draw.mockResolvedValue(consumed); m.getSelection.mockResolvedValue(response(consumed)); m.get.mockRejectedValue(new BackendApiError("missing","RESOURCE_NOT_FOUND",404)); fireEvent.click(await screen.findByRole("button",{name:copy.draw})); fireEvent.click(await screen.findByRole("button",{name:copy.openRun})); await screen.findByRole("alert"); expect(screen.queryByRole("button",{name:copy.openRun})).toBeNull(); expect(screen.queryByText(copy.consumed)).toBeNull(); expect(m.get).toHaveBeenCalledTimes(1);});
  it("shows deleting state when a run read returns a lifecycle envelope", async () => {const m=setup({active:{request_id:"r",story_run:run()}}); m.get.mockResolvedValue(response({request_id:"r",lifecycle:{run_state:"DELETE_PENDING"}})); fireEvent.click(await screen.findByRole("button",{name:copy.refresh})); expect(await screen.findByText("\u0110ang x\u00f3a l\u01b0\u1ee3t n\u00e0y")).toBeTruthy(); expect(screen.queryByRole("button",{name:copy.refresh})).toBeNull();});

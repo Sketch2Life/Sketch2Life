@@ -1,228 +1,258 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "boat",
- "level": "simple",
- "title_vi": "Vẽ chiếc thuyền",
- "aliases": [
-  "thuyền",
-  "chiếc thuyền",
-  "con thuyền",
-  "thuyền buồm",
-  "boat"
- ],
- "steps": [
-  {
-   "part": "thân thuyền",
-   "instruction_vi": "Vẽ thân thuyền rộng.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "boat",
+  "level": "simple",
+  "title_vi": "Vẽ chiếc thuyền",
+  "aliases": [
+    "thuyền",
+    "chiếc thuyền",
+    "con thuyền",
+    "thuyền buồm",
+    "boat"
+  ],
+  "steps": [
     {
-     "shape": "polyline",
-     "points": [
-      [
-       7,
-       64
-      ],
-      [
-       93,
-       64
-      ],
-      [
-       76,
-       84
-      ],
-      [
-       24,
-       84
-      ],
-      [
-       7,
-       64
+      "part": "thân thuyền",
+      "instruction_vi": "Vẽ thân thuyền rộng có sọc.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              10,
+              66
+            ],
+            [
+              90,
+              66
+            ],
+            [
+              78,
+              86
+            ],
+            [
+              22,
+              86
+            ],
+            [
+              10,
+              66
+            ]
+          ],
+          "fill": "#d9534f"
+        },
+        {
+          "shape": "line",
+          "from": [
+            14,
+            72
+          ],
+          "to": [
+            86,
+            72
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cột buồm",
-   "instruction_vi": "Vẽ cột buồm thẳng đứng.",
-   "strokes": [
-    {
-     "shape": "line",
-     "from": [
-      50,
-      64
-     ],
-     "to": [
-      50,
-      8
-     ]
-    }
-   ]
-  },
-  {
-   "part": "buồm to",
-   "instruction_vi": "Vẽ cánh buồm to căng gió.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       50,
-       13
-      ],
-      [
-       72,
-       23
-      ],
-      [
-       83,
-       40
-      ],
-      [
-       82,
-       57
-      ]
-     ]
     },
     {
-     "shape": "line",
-     "from": [
-      82,
-      57
-     ],
-     "to": [
-      50,
-      57
-     ]
-    }
-   ]
-  },
-  {
-   "part": "buồm nhỏ",
-   "instruction_vi": "Vẽ cánh buồm nhỏ.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       50,
-       19
-      ],
-      [
-       21,
-       57
-      ],
-      [
-       50,
-       57
+      "part": "cột buồm",
+      "instruction_vi": "Vẽ cột buồm thẳng đứng.",
+      "strokes": [
+        {
+          "shape": "line",
+          "from": [
+            50,
+            66
+          ],
+          "to": [
+            50,
+            10
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cờ",
-   "instruction_vi": "Vẽ lá cờ trên đỉnh.",
-   "strokes": [
-    {
-     "shape": "triangle",
-     "points": [
-      [
-       50,
-       8
-      ],
-      [
-       35,
-       12
-      ],
-      [
-       50,
-       17
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cửa sổ",
-   "instruction_vi": "Vẽ ba cửa sổ tròn.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      31,
-      74
-     ],
-     "radius": 4.5
     },
     {
-     "shape": "circle",
-     "center": [
-      50,
-      74
-     ],
-     "radius": 4.5
+      "part": "buồm to",
+      "instruction_vi": "Vẽ cánh buồm to căng gió.",
+      "strokes": [
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              52,
+              16
+            ],
+            [
+              52,
+              60
+            ],
+            [
+              86,
+              60
+            ]
+          ],
+          "fill": "#fff7e6"
+        },
+        {
+          "shape": "line",
+          "from": [
+            52,
+            38
+          ],
+          "to": [
+            69,
+            60
+          ]
+        }
+      ]
     },
     {
-     "shape": "circle",
-     "center": [
-      69,
-      74
-     ],
-     "radius": 4.5
-    }
-   ]
-  },
-  {
-   "part": "sóng",
-   "instruction_vi": "Vẽ sóng nước phía dưới.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       5,
-       88
-      ],
-      [
-       13,
-       80
-      ],
-      [
-       22,
-       96
-      ],
-      [
-       32,
-       88
-      ],
-      [
-       40,
-       81
-      ],
-      [
-       50,
-       96
-      ],
-      [
-       60,
-       88
-      ],
-      [
-       70,
-       81
-      ],
-      [
-       80,
-       96
-      ],
-      [
-       95,
-       86
+      "part": "buồm nhỏ",
+      "instruction_vi": "Vẽ cánh buồm nhỏ.",
+      "strokes": [
+        {
+          "shape": "triangle",
+          "points": [
+            [
+              48,
+              24
+            ],
+            [
+              48,
+              56
+            ],
+            [
+              22,
+              56
+            ]
+          ],
+          "fill": "#ffb703"
+        }
       ]
-     ]
+    },
+    {
+      "part": "cờ",
+      "instruction_vi": "Vẽ lá cờ trên đỉnh.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              50,
+              10
+            ],
+            [
+              66,
+              14
+            ],
+            [
+              50,
+              19
+            ]
+          ],
+          "fill": "#e63946"
+        }
+      ]
+    },
+    {
+      "part": "sóng",
+      "instruction_vi": "Vẽ sóng nước phía dưới.",
+      "strokes": [
+        {
+          "shape": "curve",
+          "points": [
+            [
+              5,
+              82
+            ],
+            [
+              10,
+              75
+            ],
+            [
+              18,
+              75
+            ],
+            [
+              26,
+              82
+            ],
+            [
+              34,
+              89
+            ],
+            [
+              42,
+              89
+            ],
+            [
+              50,
+              82
+            ],
+            [
+              58,
+              75
+            ],
+            [
+              66,
+              75
+            ],
+            [
+              74,
+              82
+            ],
+            [
+              82,
+              89
+            ],
+            [
+              90,
+              89
+            ],
+            [
+              95,
+              82
+            ],
+            [
+              95,
+              86
+            ],
+            [
+              95,
+              90
+            ],
+            [
+              95,
+              94
+            ],
+            [
+              70,
+              94
+            ],
+            [
+              30,
+              94
+            ],
+            [
+              5,
+              94
+            ],
+            [
+              5,
+              90
+            ],
+            [
+              5,
+              86
+            ],
+            [
+              5,
+              82
+            ]
+          ],
+          "fill": "#7ec8f0"
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

@@ -8,9 +8,9 @@ import json
 from PIL import Image, ImageDraw
 
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.backdrop import approve, load_reviewed
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.things import (
+from sketch2life.infrastructure.story_video.layers.core.backdrop import approve, load_reviewed
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.things import (
     add_thing_draft,
     load_reviewed_things,
     things_for,
@@ -90,7 +90,7 @@ def test_a_scene_shows_the_painted_thing_in_place_of_the_drawn_one(tmp_path) -> 
 
 
 def test_rainbow_bands_touch_at_the_centre() -> None:
-    from sketch2life.infrastructure.story_video.layers.things import prop_picture
+    from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
 
     picture = prop_picture("rainbow", 300)
     alpha = picture.getchannel("A")

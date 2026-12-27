@@ -42,8 +42,6 @@ const TEACHER_AGE_BAND_OPTIONS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "age-36-71-months-v1", label: "36–71 tháng" },
-  { value: "age-72-107-months-v1", label: "72–107 tháng" },
-  { value: "age-108-120-months-v1", label: "108–120 tháng" },
 ];
 
 const textLength = (value: string) => Array.from(value).length;
@@ -331,6 +329,11 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
       if (cause instanceof BackendApiError && cause.status === 409 && cause.code === "STALE_REVISION") {
         setNotice("Kế hoạch hoặc nguồn đã thay đổi. Đang tải lại trạng thái hiện tại.");
         await reload(true);
+      } else if (cause instanceof BackendApiError && cause.code === "REQUEST_TIMEOUT") {
+        // The server may still finish the deck, so show its current state rather than only the error.
+        await reload();
+        setError(panelError(cause, "Tạo Sketch Deck", "POST", deckPath, drawingSteps));
+        setNotice("");
       } else if (cause instanceof BackendApiError && cause.status === 409 && cause.code === "SKETCH_DECK_PLAN_INCOMPLETE") {
         setError({
           ...panelError(cause, "Tạo Sketch Deck", "POST", deckPath, drawingSteps),

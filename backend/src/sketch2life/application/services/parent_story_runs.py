@@ -165,6 +165,7 @@ class ParentStoryRunService:
         on_story_started: StoryStartedCallback | None = None,
         generator_supports_role: bool = True,
         selected_context_entry_ids: Sequence[UUID] | None = None,
+        script_source: str | None = None,
     ) -> ParentStoryRunView:
         selected: tuple[UUID, ...] | None = None
         resolve = None
@@ -194,6 +195,7 @@ class ParentStoryRunService:
             generator_supports_role=generator_supports_role,
             selected_context_entry_ids=selected,
             resolve_context_entries=resolve,
+            script_source=script_source,
         )
 
     def confirm_subject(
@@ -208,6 +210,7 @@ class ParentStoryRunService:
         rerun_on_edit: bool = False,
         on_story_started: StoryStartedCallback | None = None,
         generator_supports_role: bool = True,
+        script_source: str | None = None,
     ) -> SubjectConfirmOutcome | ParentStoryLifecycleRecord:
         subject = confirmed_subject.strip()
         if not subject or len(subject) > 160:
@@ -226,6 +229,7 @@ class ParentStoryRunService:
             rerun_on_edit=rerun_on_edit,
             on_story_started=on_story_started,
             generator_supports_role=generator_supports_role,
+            script_source=script_source,
         )
 
     def reserve_story_revision(
@@ -312,8 +316,8 @@ class ParentStoryRunService:
             raise ParentStoryRunServiceError(503, "PARENT_PROFILE_REVISION_UNAVAILABLE") from None
         if profile is None or profile.state != "ACTIVE" or profile.data_origin != "SYNTHETIC_DEV":
             raise ParentStoryRunServiceError(404, "RESOURCE_NOT_FOUND")
-        if not 36 <= profile.age_months <= 120:
-            raise ParentStoryRunServiceError(422, "INVALID_REQUEST")
+        if not 36 <= profile.age_months <= 71:
+            raise ParentStoryRunServiceError(422, "PROFILE_AGE_OUT_OF_SCOPE")
         return profile
 
 

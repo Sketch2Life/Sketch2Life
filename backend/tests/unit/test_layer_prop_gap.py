@@ -7,9 +7,9 @@ from PIL import Image, ImageDraw
 from test_layer_renderer import _art, _scene
 
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 
 SIZE = (640, 360)
 

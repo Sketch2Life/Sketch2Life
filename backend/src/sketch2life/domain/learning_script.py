@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 from sketch2life.domain.layer_stage import checked_proposal, proposal_record
+from sketch2life.domain.preschool_content import IDEA_KINDS, check_fact_text
 from sketch2life.domain.video_direction import checked_direction, checked_review
 
 _LOG: Final = logging.getLogger(__name__)
@@ -44,7 +45,10 @@ FACT_SOURCES: Final = ("CARD", "LESSON", "AI_DRAFT", "CHECKED", "OBSERVATION")
 _VERIFIED_SOURCES: Final = ("CARD",)
 _FACT_KEYS: Final = ("id", "kind", "part", "text", "key_terms")
 _CLASSIFIERS: Final = frozenset({"con", "chiếc", "cái"})
-_PERSON_WORDS: Final = frozenset({"bé", "người", "mẹ", "bố", "bà", "ông", "gái", "trai"})
+_PERSON_WORDS: Final = frozenset({
+    "bé", "người", "mẹ", "bố", "bà", "ông", "gái", "trai",
+    "bác sĩ", "cô giáo", "thầy giáo", "công an", "cảnh sát", "cứu hỏa", "đầu bếp",
+})
 _CHILD_OPENINGS: Final = ("bé ", "em bé ", "con yêu ")
 _PEOPLE_EN: Final = re.compile(
     r"\b(child|children|kid|kids|boy|boys|girl|girls|baby|toddler|person|people|man|woman|mother|father|mom|dad|"
@@ -74,7 +78,7 @@ class LearningBand:
 BANDS: Final = (
     # FEAT-098: about twice the words and more facts in the same scene length. The word caps keep
     # today's caption reading speed inside a 10 s scene.
-    LearningBand(36, 71, 5, 7, 23, 5),
+    LearningBand(36, 71, 5, 7, 23, 4),
     LearningBand(72, 107, 6, SCENE_SECONDS, 32, 6),
     LearningBand(108, 120, 7, SCENE_SECONDS, 32, 7),
 )
@@ -183,6 +187,13 @@ def _subject_core(subject: str) -> str:
     return " ".join(word for word in words if word not in _CLASSIFIERS) or " ".join(words)
 
 
+def _is_person(subject: str) -> bool:
+    label = " ".join(_words(subject))
+    if label.startswith(("xe ", "chiếc xe ", "ô tô ", "chiếc ô tô ")):
+        return False
+    return any(f" {phrase} " in f" {label} " for phrase in _PERSON_WORDS)
+
+
 def _subject_names(subject: str) -> list[str]:
     """The words that name the subject in a narration: its label, and the short word the approved
     templates use for it ("bé" for a person, "xe" for a road vehicle, "chó", "mèo", "chim", "cá",
@@ -190,7 +201,7 @@ def _subject_names(subject: str) -> list[str]:
 
     words = set(_words(subject))
     names = [_subject_core(subject)]
-    if _PERSON_WORDS & words:
+    if _is_person(subject):
         names.append("bé")
     if "xe" in words or {"ô", "tô"} <= words or {"car", "bus", "truck"} & words:
         names.append("xe")
@@ -266,7 +277,7 @@ def _facts(raw: Any) -> list[dict[str, Any]]:
         raise LearningScriptError("LEARNING_SHAPE_INVALID")
     facts = []
     for item in raw:
-        if not isinstance(item, Mapping) or item.get("kind") not in ("WHAT_IT_IS", "PART", "USE"):
+        if not isinstance(item, Mapping) or item.get("kind") not in IDEA_KINDS:
             raise LearningScriptError("LEARNING_SHAPE_INVALID")
         terms = item.get("key_terms")
         if not isinstance(terms, Sequence) or isinstance(terms, str) or not 1 <= len(terms) <= 4:
@@ -329,6 +340,7 @@ def check_learning_script(
     *,
     request: Mapping[str, Any],
     subject: str,
+    age_months: int | None = None,
 ) -> dict[str, Any]:
     """The learning block to store, or ``LearningScriptError``."""
 
@@ -364,7 +376,7 @@ def check_learning_script(
     else:
         lengths = [request["scene_seconds"]] * count
     by_id = {fact["id"]: fact for fact in facts}
-    subject_is_person = bool(_PERSON_WORDS & set(_words(subject)))
+    subject_is_person = _is_person(subject)
     told: list[str] = []
     narrations: list[str] = []
     checked = []
@@ -414,11 +426,22 @@ def check_learning_script(
         fewest = 1  # Equivalent statements from lesson notes can collapse to one fact.
     else:
         fewest = len(given) if given else MIN_FACTS
-    most = min(3, request["fact_count"]) if plot else request["fact_count"]
+    preschool = (
+        36 <= age_months <= 71
+        if age_months is not None
+        else request["max_words"] == BANDS[0].max_words
+    )
+    plot_limit = 4 if preschool and learning["fact_source"] == "LESSON" else 3
+    most = min(plot_limit, request["fact_count"]) if plot else request["fact_count"]
     if sorted(told) != sorted(by_id) or not fewest <= len(by_id) <= most:
         raise LearningScriptError("LEARNING_FACT_NOT_TOLD_ONCE")
     if not subject_repeated(narrations, subject=subject, character_name=_character_name(learning)):
         raise LearningScriptError("LEARNING_SUBJECT_NOT_REPEATED")
+    if preschool:
+        # Preserve legacy facts and report only codes, never lesson or child text.
+        for fact in facts:
+            for code in check_fact_text(fact["text"]):
+                _LOG.warning("preschool_fact_warning code=%s", code)
     review = checked_review(learning.get("review"), count)
     return {
         "fact_source": learning["fact_source"],

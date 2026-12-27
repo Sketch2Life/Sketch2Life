@@ -20,7 +20,7 @@ from sketch2life.benchmark.part_masks.report import (
     scoring_cases,
     subject_window,
 )
-from sketch2life.infrastructure.story_video.layers.parts import PartMask
+from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 
 
 def one_bit(mask: Image.Image) -> bytes:

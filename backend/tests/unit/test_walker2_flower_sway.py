@@ -8,12 +8,13 @@ from test_video_layers_engine import Reader, job
 
 from sketch2life.domain.layer_scene import LayerScene
 from sketch2life.domain.layer_stage import Proposal, SceneWords
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
+from sketch2life.infrastructure.story_video.layers.scene import renderer as rendering
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     setting_of,
 )
-from sketch2life.infrastructure.story_video.layers.painted import PaintedProp, ScenePictures
-from sketch2life.infrastructure.story_video.layers.things import prop_picture
 
 SIZE = (1280, 720)
 
@@ -37,14 +38,15 @@ def test_the_walker2_success_flower_sways(action, monkeypatch) -> None:
     renderer = assets.renderer
     scene, _ = renderer._ready(LayerScene(3000, "rest", "none", ()), setting)
     angles: list[float] = []
-    rotate = Image.Image.rotate
+    sway = rendering.swayed
 
-    def record(picture, angle, *args, **kwargs):
+    # The flower leans inside a widened copy of its picture, so the turn is read where it is asked.
+    def record(picture, angle, most):
         if picture is thing.picture:
             angles.append(angle)
-        return rotate(picture, angle, *args, **kwargs)
+        return sway(picture, angle, most)
 
-    monkeypatch.setattr(Image.Image, "rotate", record)
+    monkeypatch.setattr(rendering, "swayed", record)
     renderer._frame(scene, 550, 1)
     renderer._frame(scene, 1650, 1)
 

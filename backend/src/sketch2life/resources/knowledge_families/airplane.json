@@ -1,0 +1,41 @@
+{
+  "family_id": "airplane",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "lăn bánh",
+    "chạy",
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "airport",
+    "village_road"
+  ],
+  "props": [
+    "cloud",
+    "rainbow",
+    "fence"
+  ],
+  "sounds": [
+    "airplane",
+    "wind"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "flying in the sky: the engine places only winged subjects there",
+    "safety lesson"
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "card_id": "vi.birds.dove",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con chim bồ câu",
     "chim bồ câu",
@@ -14,67 +14,67 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Bồ câu là loài chim hiền, thường sống gần người.",
       "key_terms": [
         "bồ câu",
         "gần người"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Cánh khỏe giúp bồ câu bay đường dài.",
       "key_terms": [
         "cánh",
         "bay"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "mỏ",
       "min_age_months": 36,
       "text": "Bồ câu dùng mỏ nhỏ nhặt hạt.",
       "key_terms": [
         "mỏ",
         "hạt"
-      ]
+      ],
+      "part": "mỏ"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Bồ câu bước đi và gật gù cái đầu.",
       "key_terms": [
         "bước",
         "đầu"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "diều",
       "min_age_months": 72,
       "text": "Bồ câu bố mẹ đều nuôi con bằng sữa diều.",
       "key_terms": [
         "sữa diều"
-      ]
+      ],
+      "part": "diều"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Bồ câu giỏi tìm đường về tổ từ rất xa.",
       "key_terms": [
         "bồ câu",
         "về tổ"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -94,7 +94,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "900f0dac589739ef9298aad4f477d72940315d652f3ed4c74c5129d746c375b6"
 }

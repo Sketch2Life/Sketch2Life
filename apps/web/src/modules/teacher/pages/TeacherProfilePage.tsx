@@ -7,6 +7,7 @@ import { teacherWorkspaceApi, type TeacherAccountProfile } from "../../../shared
 
 import { TeacherNameForm } from "../components/TeacherNameForm";
 import { TeacherBackLink } from "../components/TeacherBackLink";
+import { maskEmail } from "../../../shared/ui/maskEmail";
 
 function safeProfileError(cause: unknown): string {
   if (cause instanceof BackendApiError) {
@@ -50,7 +51,7 @@ export function TeacherProfilePage() {
             </div>
           </div>
           <dl className="teacher-properties">
-            <div><dt>Thư điện tử</dt><dd>{profile.email ?? "Chưa có thông tin"}</dd></div>
+            <div><dt>Thư điện tử</dt><dd>{profile.email ? maskEmail(profile.email) : "Chưa có thông tin"}</dd></div>
             <div><dt>Vai trò</dt><dd>Giáo viên</dd></div>
           </dl>
         </section>

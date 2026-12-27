@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SvgThumbnail } from "../../../shared/components/SvgDrawing";
 import { ConfirmDialog } from "../../../shared/ui";
+import { GuideStudio } from "../../../shared/guides/GuideStudio";
 import { AdminSelect } from "../components/AdminSelect";
 import { svgAudienceLabel, SvgCreatePanel, SvgItemWorkspace, SvgReadinessState, SvgState } from "../components/AdminSvgPanels";
 import { Button, CursorPager, Feedback, Heading, LoadBoundary, SearchForm, Table } from "../components/AdminUI";
@@ -32,6 +33,7 @@ type Filters = { reviewState: SvgReviewStateFilter | ""; source: SvgVisibilitySc
 type View = { name: "list" } | { name: "create" } | { name: "detail"; catalogEntryId: string };
 
 export function AdminSvgCatalogPage() {
+  const [tab] = useState<"shapes" | "guide">(() => (new URLSearchParams(window.location.search).get("tab") === "shapes" ? "shapes" : "guide"));
   const [view, setView] = useState<View>({ name: "list" });
   // The create form stays mounted once opened, so going back keeps the typed source and the submit lock.
   const [createOpened, setCreateOpened] = useState(false);
@@ -49,20 +51,18 @@ export function AdminSvgCatalogPage() {
 
   return (
     <div className="pa-page pa-svg-catalog">
-      <Heading title="Danh mục SVG" description="Xem hình SVG của Sketch2Life và hình do trường gửi duyệt, tạo mục mới, thêm hướng dẫn nét vẽ và duyệt.">
-        {view.name === "list" && (
+      <Heading title="Danh mục hình vẽ" description="Hình vẽ và hướng dẫn vẽ từng bước.">
+        {view.name === "list" && tab === "shapes" && (
           <>
-            <Button primary onClick={() => { setCreateOpened(true); setView({ name: "create" }); }}>Tạo SVG mới</Button>
-            <Button disabled={sampleImport.busy} onClick={() => setConfirmImport(true)}>{sampleImport.busy ? "Đang nạp…" : "Nạp SVG mẫu"}</Button>
+            <Button primary onClick={() => { setCreateOpened(true); setView({ name: "create" }); }}>Tạo hình mới</Button>
+            <Button disabled={sampleImport.busy} onClick={() => setConfirmImport(true)}>{sampleImport.busy ? "Đang nạp…" : "Nạp hình mẫu"}</Button>
           </>
         )}
       </Heading>
 
-      <aside className="pa-panel pa-padded pa-svg-catalog-note">
-        <strong>Phạm vi quản trị</strong>
-        <p>Quản trị viên có quyền duyệt nội dung duyệt một lần cho mỗi mục và không tự duyệt mục của mình. Hình của trường chỉ dùng trong trường đó, trừ khi trường xin công khai và được duyệt. Nạp SVG mẫu không tự duyệt nội dung.</p>
-      </aside>
+      {/* The hand-made SVG drawings are replaced by the drawing guides; only a link with ?tab=shapes reaches the old list. */}
 
+      {tab === "guide" && view.name === "list" ? <GuideStudio role="admin" /> : <>
       <SampleImportStatus state={sampleImport} />
 
       {view.name === "list" && (
@@ -84,6 +84,8 @@ export function AdminSvgCatalogPage() {
         </div>
       )}
       {view.name === "detail" && <SvgCatalogDetail key={view.catalogEntryId} catalogEntryId={view.catalogEntryId} canReview={canReview} onBack={showList} />}
+
+      </>}
 
       <ConfirmDialog
         open={confirmImport}

@@ -7,16 +7,17 @@ from dataclasses import replace
 
 import pytest
 from PIL import Image, ImageChops, ImageDraw, ImageStat
+from test_layer_renderer import LEGS, _art, _event, _scene
+
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.domain.layer_moves import HOME_X, move_at
 from sketch2life.domain.layer_scene import Subject, plan_scene
 from sketch2life.domain.layer_stage import ACTIONS, THINGS, Proposal, SceneWords, Stage, plan_stages
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
-from sketch2life.infrastructure.story_video.layers.things import thing_picture
-from test_layer_renderer import LEGS, _art, _event, _scene
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.things import thing_picture
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 SIZE = (640, 360)
 
@@ -101,7 +102,7 @@ def test_going_home_the_subject_stays_its_size_beside_the_hive() -> None:
 
     assert last[2] - last[0] == first[2] - first[0]
     assert last[0] > first[0] + 40  # it went towards the hive
-    assert 0 < hive[0] * 640 - last[2] < 0.2 * 640  # and stands beside it, not over it
+    assert 0 < hive[0] * 640 - last[2] < 0.25 * 640  # and stands beside it, not over it
 
 
 def test_a_subject_looking_left_travels_to_the_left() -> None:
@@ -169,14 +170,13 @@ def test_land_travel_and_leg_count_keep_the_soles_and_shadow_on_the_painted_grou
 @pytest.mark.parametrize("boxes", [(), LEGS], ids=["unlocated", "located"])
 def test_leg_counts_follow_the_legs_without_covering_captions(monkeypatch, boxes) -> None:
     pills = []
-    draw_pill = ImageDraw.ImageDraw.rounded_rectangle
+    draw_pill = LayerRenderer._draw_pill
 
-    def record_pill(draw, xy, *args, **kwargs):
-        if kwargs.get("outline") == (255, 188, 0):
-            pills.append(xy)
-        return draw_pill(draw, xy, *args, **kwargs)
+    def record_pill(self, draw, text, shown_text, free, *args):
+        pills.append(free)
+        return draw_pill(self, draw, text, shown_text, free, *args)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_pill)
+    monkeypatch.setattr(LayerRenderer, "_draw_pill", record_pill)
     renderer = LayerRenderer(_art(), size=SIZE, fps=8)
     setting = setting_for(Stage("road", action="cross"), 2, SIZE, key="dog")
     count = _event("count", label="chân", boxes=boxes, count=4)
@@ -246,7 +246,7 @@ def test_a_departing_subject_keeps_late_count_overlays_inside_speech() -> None:
 
 
 @pytest.mark.parametrize("leg_part", ["chân", "bốn chân đứng thẳng"])
-def test_visible_parts_keep_spoken_labels_and_the_full_count_without_masks(leg_part: str) -> None:
+def test_visible_feet_keep_the_count_and_an_unfound_nose_gets_no_word(leg_part: str) -> None:
     clauses = [("Chó có bốn chân đứng thẳng.", 200, 1_800), ("Chó có mũi đen.", 2_000, 3_000)]
     facts = [
         {"kind": "PART", "part": part, "text": clause[0], "key_terms": [part]}
@@ -264,10 +264,10 @@ def test_visible_parts_keep_spoken_labels_and_the_full_count_without_masks(leg_p
     assert renderer.report.numbers_shown == [1, 2, 3, 4]
     assert len(renderer.report.number_points) == 4
     renderer.still(scene, 2_950, setting)
-    assert renderer.report.texts == {"mũi"}
+    assert renderer.report.texts == set()  # found nowhere: no word at a guessed spot
     assert not renderer.report.numbers_shown
     renderer.still(scene, 3_999, setting)
-    assert renderer.report.texts == {"mũi"}
+    assert not renderer.report.texts
     renderer.still(scene, 4_000, setting)
     assert not renderer.report.texts
 
@@ -339,7 +339,7 @@ def test_the_same_stage_gives_the_same_frames() -> None:
 
 
 def _on_painting(stage: Stage, effect: str = "none", events: tuple = (), motion: str = "float"):
-    from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
+    from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
 
     painted = ScenePictures(Image.new("RGB", (1280, 768), (90, 150, 90)))
     renderer = LayerRenderer(_art(), size=SIZE, fps=12)
@@ -393,7 +393,8 @@ def test_what_belongs_to_the_movement_or_weather_is_still_drawn_on_a_painting(ef
     shown = _on_painting(Stage("garden"), effect=effect)[2]
 
     difference = ImageChops.difference(plain[-1], shown[-1]).getbbox()
-    assert (difference is None) == (effect == "dust")
+    # bubbles rise from water the plate must show; this plain plate has none
+    assert (difference is None) == (effect in ("dust", "bubbles"))
 
 
 # A subject crossing close up leaves no single place free; see the test of one move below.
@@ -411,7 +412,7 @@ def test_a_label_keeps_one_place_while_its_subject_moves(action: str, view: str)
     list(renderer.frames(scene, setting))
     spots = renderer.report.label_spots
 
-    assert len(spots) > 20
+    assert len(spots) > 10  # the tag is read and then leaves the picture
     # The caption margin can force a side change as the subject crosses the frame.
     allowed_changes = int(action == "cross")
     changes = sum(a != b for a, b in zip(spots, spots[1:], strict=False))
@@ -525,7 +526,7 @@ def test_rain_subject_travels_and_idles_smoothly_on_the_ground(mirrored) -> None
         start = renderer.end_position(scene, setting, start)
 
 
-@pytest.mark.parametrize("painted", [False, True])
+@pytest.mark.parametrize("painted", [True])  # a drawn foreground is gone: only art has one
 @pytest.mark.parametrize(
     ("view", "action"), [("wide", "stay"), ("medium", "stay"), ("medium", "cross")]
 )

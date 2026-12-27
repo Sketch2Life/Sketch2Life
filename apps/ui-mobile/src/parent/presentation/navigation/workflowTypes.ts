@@ -100,6 +100,7 @@ export type AppStep =
   | 'lesson-history'
   | 'lesson-library'
   | 'entry'
+  | 'preschool-path'
   | 'topic'
   | 'subject'
   | 'idea'
@@ -135,7 +136,7 @@ export function toParentProfileMutationInput(draft: ParentProfileDraftInput): Pa
   };
 }
 
-export type ParentProfileAgeEligibility = 'supported' | 'legacy-read-only' | 'unavailable';
+export type ParentProfileAgeEligibility = 'supported' | 'outside-preschool' | 'legacy-read-only' | 'unavailable';
 
 export function parentProfileAgeEligibility(
   profile: Pick<ParentProfileViewV1, 'age_months' | 'age_band_ref' | 'age_band_version'>,
@@ -144,6 +145,9 @@ export function parentProfileAgeEligibility(
   const hasAgeBandVersion = Boolean(profile.age_band_version?.trim());
   if (hasAgeBandRef !== hasAgeBandVersion) return 'unavailable';
   if (profile.age_months >= 121 && profile.age_months <= 155) return 'legacy-read-only';
+  if (Number.isInteger(profile.age_months) && profile.age_months >= 72 && profile.age_months <= 120) {
+    return 'outside-preschool';
+  }
   if (!isSupportedChildAge(profile.age_months)) return 'unavailable';
   return 'supported';
 }

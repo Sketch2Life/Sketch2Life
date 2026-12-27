@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { backendMessage, type LessonIllustration } from "../../../shared/api/backendApi";
 import { teacherLessonIllustrationApi } from "../../../shared/api/teacherLessonIllustrationApi";
-import { getSvgCatalogAsset, listSvgCatalogAssets, type SvgCatalogAssetResponseV1 } from "../../../shared/api/teacherSvgCatalogApi";
-import { SvgDrawing, SvgThumbnail } from "../../../shared/components/SvgDrawing";
+import { guideApi } from "../../../shared/guides/guideApi";
+import { SUBJECT_NAMES, subjectName } from "../../../shared/guides/guideEditorLogic";
 import { Button } from "../../../shared/ui";
 import { lessonPictureProblem, NO_ILLUSTRATION } from "../services/lessonIllustration";
-import { findLessonSvg } from "../services/lessonSvgMatch";
+import { foldVietnamese } from "../services/lessonSvgMatch";
 
 interface Props {
   organizationId: string;
@@ -21,59 +21,49 @@ interface Props {
   onLocalPicture?: (assetRef: string, file: File) => void;
 }
 
-type SvgState = { key: string; asset: SvgCatalogAssetResponseV1 | null };
+/** The drawing guide a lesson shows is stored as "guide:<subject>" in the same field the old catalogue id used. */
+const GUIDE_PREFIX = "guide:";
 
-/**
- * Illustrations of one lesson (FEAT-114 revision 6): the catalog drawing that fits the topic, and
- * one picture the Teacher uploads. Nothing here calls an AI model.
- */
+/** The guide whose name appears in the words of the lesson; the longest name wins. */
+export function guideForWords(...words: string[]): string | null {
+  const text = ` ${foldVietnamese(words.join(" "))} `;
+  let best: string | null = null;
+  let bestLength = 0;
+  for (const [id, name] of Object.entries(SUBJECT_NAMES)) {
+    const folded = foldVietnamese(name);
+    if (folded.length > bestLength && text.includes(` ${folded} `)) { best = id; bestLength = folded.length; }
+  }
+  return best;
+}
+
 export function LessonIllustrationPanel({ organizationId, lessonId, subject, topic, illustration, editing, disabled = false, onChange, onLocalPicture }: Props) {
   const current = illustration ?? NO_ILLUSTRATION;
-  const pickedId = current.svg_hidden ? null : current.svg_catalog_entry_id;
+  const pickedGuide = current.svg_catalog_entry_id?.startsWith(GUIDE_PREFIX) ? current.svg_catalog_entry_id.slice(GUIDE_PREFIX.length) : null;
+  const pickedId = pickedGuide && SUBJECT_NAMES[pickedGuide] ? current.svg_catalog_entry_id : null;
   const headingId = useId();
   const searchId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // The drawing: the Teacher's pick, or the best catalog match for the subject and topic.
-  const svgKey = current.svg_hidden ? "hidden" : pickedId ? `pick:${pickedId}` : `match:${subject.trim()}|${topic.trim()}`;
-  const [svg, setSvg] = useState<SvgState | null>(null);
-  const askedOnce = useRef(false);
+  // The drawing: the Teacher's pick, or the guide that fits the subject and topic.
+  const guideId = current.svg_hidden ? null : pickedGuide && SUBJECT_NAMES[pickedGuide] ? pickedGuide : guideForWords(subject, topic);
+  const [guidePicture, setGuidePicture] = useState<{ id: string; url: string | null } | null>(null);
   useEffect(() => {
-    if (!organizationId || svgKey === "hidden") return undefined;
-    const controller = new AbortController();
-    const wait = askedOnce.current && editing && !pickedId ? 500 : 0;
-    askedOnce.current = true;
-    // Typing in the form changes the words; wait for a pause before asking the catalog.
-    const timer = window.setTimeout(() => {
-      const load = async () => {
-        if (pickedId) return getSvgCatalogAsset(organizationId, pickedId, controller.signal);
-        const match = await findLessonSvg(organizationId, subject, topic, controller.signal);
-        return match ? getSvgCatalogAsset(organizationId, match.catalog_entry_id, controller.signal) : null;
-      };
-      load()
-        .then((asset) => { if (!controller.signal.aborted) setSvg({ key: svgKey, asset: asset?.document ? asset : null }); })
-        .catch(() => { if (!controller.signal.aborted) setSvg({ key: svgKey, asset: null }); });
-    }, wait);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [organizationId, svgKey, pickedId, editing, subject, topic]);
-  const svgAsset = svg?.key === svgKey ? svg.asset : null;
-  const svgLoading = svgKey !== "hidden" && svg?.key !== svgKey;
+    if (!guideId || !organizationId) return undefined;
+    let cancelled = false;
+    let created: string | null = null;
+    guideApi.photoUrl(`ill_${guideId}`)
+      .then((url) => { created = url; if (cancelled) URL.revokeObjectURL(url); else setGuidePicture({ id: guideId, url }); })
+      .catch(() => { if (!cancelled) setGuidePicture({ id: guideId, url: null }); });
+    return () => { cancelled = true; if (created) URL.revokeObjectURL(created); };
+  }, [organizationId, guideId]);
+  const shownGuide = guideId && guidePicture?.id === guideId ? guidePicture : null;
+  const svgLoading = Boolean(guideId) && !shownGuide;
 
-  // Catalog search, opened by "Đổi hình vẽ".
+  // The choice of drawing, opened by "Đổi hình vẽ".
   const [choosing, setChoosing] = useState(false);
   const [searchText, setSearchText] = useState("");
-  const [results, setResults] = useState<{ query: string; items: SvgCatalogAssetResponseV1[]; failed: boolean } | null>(null);
-  useEffect(() => {
-    if (!choosing || !organizationId) return undefined;
-    const controller = new AbortController();
-    const query = searchText.trim();
-    const timer = window.setTimeout(() => {
-      listSvgCatalogAssets(organizationId, { query: query || undefined, reviewState: "APPROVED", limit: 12, signal: controller.signal })
-        .then((page) => { if (!controller.signal.aborted) setResults({ query, items: page.items, failed: false }); })
-        .catch(() => { if (!controller.signal.aborted) setResults({ query, items: [], failed: true }); });
-    }, 300);
-    return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [choosing, organizationId, searchText]);
+  const wanted = foldVietnamese(searchText);
+  const choices = Object.entries(SUBJECT_NAMES).filter(([, name]) => !wanted || foldVietnamese(name).includes(wanted));
 
   // The uploaded picture, shown from the file the Teacher chose or read back from the backend.
   const imageRef = current.image_asset_ref;
@@ -132,7 +122,7 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
     }
   };
 
-  if (!editing && !svgAsset && !imageRef) {
+  if (!editing && !guideId && !imageRef) {
     return svgLoading ? null : (
       <section className="teacher-lesson-illustration is-empty" aria-labelledby={headingId}>
         <h3 id={headingId}>Hình minh họa</h3>
@@ -145,27 +135,25 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
     <section className="teacher-lesson-illustration" aria-labelledby={headingId}>
       <h3 id={headingId}>Hình minh họa</h3>
       <div className="teacher-lesson-illustration-grid">
-        {(editing || svgAsset) && (
+        {(editing || guideId) && (
           <div className="teacher-lesson-illustration-box">
             <h4>Hình vẽ mẫu</h4>
-            {svgAsset?.document ? (
+            {guideId && shownGuide?.url ? (
               <figure>
-                <div className="s2l-svg-detail-preview teacher-lesson-illustration-svg">
-                  <SvgDrawing document={svgAsset.document} label={"Hình vẽ mẫu: " + svgAsset.title_vi} />
-                </div>
-                <figcaption>{svgAsset.title_vi}{!pickedId && <span className="tw-sub"> · gợi ý theo chủ đề</span>}</figcaption>
+                <img className="teacher-lesson-illustration-picture" src={shownGuide.url} alt={"Hình vẽ mẫu: " + subjectName(guideId)} />
+                <figcaption>{subjectName(guideId)}{!pickedId && <span className="tw-sub"> · gợi ý theo chủ đề</span>}</figcaption>
               </figure>
             ) : (
               <p className="tw-sub">
-                {current.svg_hidden ? "Đã bỏ hình vẽ mẫu khỏi giáo án này." : svgLoading ? "Đang tìm hình vẽ mẫu…" : "Chưa có hình vẽ mẫu phù hợp với chủ đề."}
+                {current.svg_hidden ? "Đã bỏ hình vẽ mẫu khỏi giáo án này." : svgLoading ? "Đang tìm hình vẽ mẫu…" : guideId ? "Chưa tải được hình vẽ mẫu." : "Chưa có hình vẽ mẫu phù hợp với chủ đề."}
               </p>
             )}
             {editing && (
               <div className="teacher-lesson-illustration-actions">
                 <Button type="button" variant="secondary" size="sm" disabled={disabled} aria-expanded={choosing} onClick={() => setChoosing((open) => !open)}>
-                  {svgAsset ? "Đổi hình vẽ" : "Chọn hình vẽ"}
+                  {guideId ? "Đổi hình vẽ" : "Chọn hình vẽ"}
                 </Button>
-                {svgAsset && (
+                {guideId && (
                   <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => { setChoosing(false); change({ svg_catalog_entry_id: null, svg_hidden: true }); }}>
                     Bỏ hình vẽ
                   </Button>
@@ -179,18 +167,16 @@ export function LessonIllustrationPanel({ organizationId, lessonId, subject, top
             )}
             {editing && choosing && (
               <div className="teacher-lesson-illustration-picker">
-                <label htmlFor={searchId}>Tìm trong kho hình vẽ</label>
+                <label htmlFor={searchId}>Tìm hình hướng dẫn vẽ</label>
                 <input id={searchId} className="cozy-input" type="search" maxLength={100} value={searchText} placeholder="Ví dụ: con cá" onChange={(event) => setSearchText(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }} />
-                {results?.failed && <p className="tw-sub" role="status">Chưa tải được kho hình vẽ. Hãy thử lại.</p>}
-                {results && !results.failed && results.items.length === 0 && <p className="tw-sub" role="status">Không có hình vẽ phù hợp.</p>}
-                {results && results.items.length > 0 && (
+                {choices.length === 0 && <p className="tw-sub" role="status">Không có hình vẽ phù hợp.</p>}
+                {choices.length > 0 && (
                   <ul>
-                    {results.items.map((asset) => (
-                      <li key={asset.catalog_entry_id}>
-                        <SvgThumbnail cacheKey={asset.catalog_entry_id} title={asset.title_vi} load={() => getSvgCatalogAsset(organizationId, asset.catalog_entry_id)} />
-                        <span>{asset.title_vi}</span>
-                        <Button type="button" variant="secondary" size="sm" disabled={disabled} aria-label={"Chọn hình " + asset.title_vi}
-                          onClick={() => { setChoosing(false); change({ svg_catalog_entry_id: asset.catalog_entry_id, svg_hidden: false }); }}>
+                    {choices.map(([id, name]) => (
+                      <li key={id}>
+                        <span>{name}</span>
+                        <Button type="button" variant="secondary" size="sm" disabled={disabled} aria-label={"Chọn hình " + name}
+                          onClick={() => { setChoosing(false); change({ svg_catalog_entry_id: GUIDE_PREFIX + id, svg_hidden: false }); }}>
                           Chọn
                         </Button>
                       </li>

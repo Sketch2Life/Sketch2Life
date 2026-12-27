@@ -31,8 +31,10 @@ import { VideoWatcher } from './components/VideoWatcher';
 import { LessonGalleryScreen } from './screens/LessonGalleryScreen';
 import { LessonSlidesScreen } from './screens/LessonSlidesScreen';
 import { useLessonGuide, type LessonGuideState } from './navigation/useLessonGuide';
+import { useLessonBlockSlides, type LessonBlockSlidesState } from './navigation/useLessonBlockSlides';
 import { LessonPickerScreen } from './screens/LessonPickerScreen';
 import { LearningPathScreen } from './screens/LearningPathScreen';
+import { PreschoolPathScreen } from './screens/PreschoolPathScreen';
 import { NotificationsScreen } from './screens/NotificationsScreen';
 import { ParentBottomBar } from './screens/ParentBottomBar';
 import { ParentVisualPreviewHarness } from './ParentVisualPreviewHarness';
@@ -58,6 +60,7 @@ import { LearningHomeNavigation, Notice, palette, ScreenFrame } from './componen
 import { useAppBack } from './components/useHardwareBack';
 import { usePendingInvitations } from './navigation/usePendingInvitations';
 import { useRunContents } from './navigation/useRunContents';
+import { useRunCovers } from './navigation/useRunCovers';
 import type { QuotaCardState } from '../application/parentQuotaCard';
 import type { LessonDetail, ParentProfileViewV1, ParentVideoQuota } from '../domain/types';
 
@@ -80,6 +83,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
   const accountSubject = parent.currentUser?.subject ?? null;
   React.useEffect(() => { platform.resetAccountData(); }, [accountSubject]);
   const runContents = useRunContents(application, platform.runs, parent.step === 'history' || parent.step === 'home', accountSubject);
+  const runCovers = useRunCovers(application, platform.runs, runContents.contents, parent.step === 'home', accountSubject);
   const homeLessons = useHomeLessons(application, parent.step === 'home', accountSubject);
   // FEAT-109: groups, notes about a child and feedback on a lesson. Each reads only while its screen is open.
   const [familyScreen, setFamilyScreen] = React.useState<'groups' | 'notes' | 'child' | null>(null);
@@ -107,8 +111,12 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     application,
     parent.step === 'drawing-guide' ? parent.lesson : parent.step === 'lesson-library' ? slidesLesson : null,
   );
+  const lessonBlocks = useLessonBlockSlides(
+    application,
+    parent.step === 'drawing-guide' ? parent.lesson : parent.step === 'lesson-library' ? slidesLesson : null,
+  );
   const lessonFeedback = useLessonFeedback(application, parent.step === 'lesson-library' ? parent.galleryLesson?.lesson_id ?? null : null);
-  React.useEffect(() => { setFamilyScreen(null); setChildPageId(null); setGroupsChildId(null); setGroupsFromChild(false); }, [accountSubject]);
+  React.useEffect(() => { setFamilyScreen(null); setSlidesLesson(null); setChildPageId(null); setGroupsChildId(null); setGroupsFromChild(false); }, [accountSubject]);
   React.useEffect(() => { if (parent.step !== 'profile') setFamilyScreen(null); }, [parent.step]);
   const [teacherReturnStep, setTeacherReturnStep] = React.useState<'home' | 'profile' | 'child'>('profile');
   const [pendingCaptureSource, setPendingCaptureSource] = React.useState<'camera' | 'gallery' | null>(null);
@@ -345,15 +353,19 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       onOpenNotifications={openNotifications}
       onOpenLessons={() => void parent.openLessons('gallery')}
       onResumeRun={parent.resumeActiveRun}
+      onStart={startOrResume}
       unreadCount={platform.notificationsUnreadCount}
       quota={platform.quota}
       quotaState={settingsQuota}
       onOpenQuota={openQuota}
       runs={platform.runs}
       runContents={runContents.contents}
+      runCovers={runCovers}
       onWatchRun={(runId) => void parent.watchHistoryRun(runId)}
       onOpenHistory={openHistory}
-      lessons={homeLessons}
+      lessons={homeLessons.items}
+      lessonStatus={homeLessons.status}
+      onRetryLessons={homeLessons.retry}
       onOpenLesson={(lessonId) => void parent.openLessonInLibrary(lessonId)}
     />);
   }
@@ -377,6 +389,9 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     return mainSection('lessons', <LessonSlidesScreen
       lesson={slidesLesson}
       guide={lessonGuide}
+      blocks={lessonBlocks}
+      photoSource={(photoId) => application.learning.guidePhotoSource(photoId)}
+      videoSource={(videoId) => application.learning.guideVideoSource(videoId)}
       finishLabel="Xong"
       onFinish={() => setSlidesLesson(null)}
       onBack={() => setSlidesLesson(null)}
@@ -487,9 +502,11 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
     }}>
       {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
         (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
-        videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide)}
+        videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide, lessonBlocks,
+        (photoId) => application.learning.guidePhotoSource(photoId),
+        (videoId) => application.learning.guideVideoSource(videoId))}
     </LearningHomeNavigation>
-    <VideoWatcher run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
+    <VideoWatcher connectionNotice={parent.videoConnectionNotice} run={parent.contextRun} onVideoStep={parent.step === 'video'} onOpenVideo={() => parent.setStep('video')} onPoll={() => void parent.pollVideoQuietly()} />
   </View>;
 }
 
@@ -502,6 +519,9 @@ function renderLearningStep(
   quotaSummary: ParentVideoQuota | null,
   onOpenQuota: () => void,
   lessonGuide: LessonGuideState,
+  lessonBlocks: LessonBlockSlidesState,
+  guidePhotoSource: (photoId: string) => Promise<{ uri: string; headers: Record<string, string> }>,
+  guideVideoSource: (videoId: string) => Promise<{ uri: string; headers: Record<string, string> }>,
 ): React.JSX.Element {
   const step: AppStep = parent.step;
   const lessonPin = lessonVersionPinFromDetail(parent.lesson);
@@ -534,8 +554,12 @@ function renderLearningStep(
     error={parent.error}
     onTopic={() => { clearPendingCaptureIntent(); void parent.beginTopicPath(); }}
     onLesson={() => { clearPendingCaptureIntent(); parent.beginLessonPath(); }}
+    onPreschool={() => { clearPendingCaptureIntent(); void parent.openPreschoolPath(); }}
     onBack={() => parent.setStep('home')}
   />;
+  if (step === 'preschool-path') return <PreschoolPathScreen path={parent.preschoolPath} loading={parent.pathLoading}
+    error={parent.pathError} onRetry={() => void parent.openPreschoolPath()}
+    onSelect={(item) => void parent.choosePathLesson(item)} onBack={() => parent.setStep('entry')} />;
   if (step === 'topic') return <TopicScreen
     topic={parent.topic}
     selectedTopicId={parent.selectedTopicId}
@@ -572,6 +596,7 @@ function renderLearningStep(
     onBack={() => parent.setStep('topic')}
   />;
   if (step === 'idea') return <IdeaScreen
+    pathLesson={Boolean(parent.pathLesson)}
     topic={parent.topic}
     idea={parent.idea}
     audio={parent.audio}
@@ -586,14 +611,21 @@ function renderLearningStep(
     onAudio={parent.setAudio}
     onGuideToggle={parent.setGuideEnabled}
     onGenerateGuide={() => void parent.createGuide()}
+    sharedGuides={parent.sharedGuides}
+    onOpenSharedGuide={(item) => void parent.openSharedGuide(item)}
     onOpenLessons={() => void parent.openLessons('picker')}
     onContinue={parent.openDrawingGuide}
-    onBack={() => parent.setStep(parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
+    onBack={() => parent.setStep(parent.pathLesson ? 'preschool-path' : parent.lesson ? 'lessons' : parent.selectedTopicId ? 'subject' : 'topic')}
   />;
   if (step === 'sketch-guide') return <SketchGuideScreen
+    subjectId={parent.pathLesson?.subject_id}
+    packKey={parent.pathLesson?.pack_key}
     topic={parent.topic}
     layout={null}
     draft={parent.guideDraft}
+    audioSource={parent.guideAudioSource}
+    photoSource={parent.guidePhotoSource}
+    videoSource={parent.guideVideoSource}
     catalogChecked
     busy={parent.guideBusy}
     error={parent.guideError}
@@ -606,6 +638,9 @@ function renderLearningStep(
   if (step === 'drawing-guide' && parent.lesson) return <LessonSlidesScreen
     lesson={parent.lesson}
     guide={lessonGuide}
+    blocks={lessonBlocks}
+    photoSource={guidePhotoSource}
+    videoSource={guideVideoSource}
     finishLabel="Xong · chụp tranh"
     onFinish={() => void parent.openContextReview()}
     skipLabel="Bỏ qua · chụp tranh"
@@ -631,7 +666,7 @@ function renderLearningStep(
     onRetryCreate={() => void parent.retryContextCreation()}
     onConfirm={() => void parent.confirmContext()}
     onContinue={parent.continueToCapture}
-    onBack={parent.contextRun?.context_confirmed ? undefined : parent.contextRun ? () => parent.setStep('activity') : () => parent.setStep('drawing-guide')}
+    onBack={parent.contextRun?.context_confirmed ? undefined : parent.contextRun ? () => parent.setStep('activity') : () => parent.setStep(parent.hasDrawingGuide ? 'drawing-guide' : 'idea')}
   />;
   if (step === 'capture') return <CaptureScreen
     photo={parent.photo}
@@ -674,7 +709,7 @@ function renderLearningStep(
     saving={parent.busy === 'activity-selection'}
     attempted={parent.activityAttempted}
     error={parent.activityError || parent.error}
-    onRetry={() => void parent.requestActivityList(true)}
+    onRetry={parent.activityCanRetry ? () => void parent.requestActivityList(true) : undefined}
     onSelect={parent.chooseActivity}
     onContinue={() => void parent.selectActivity()}
     onCancel={() => void parent.cancelEmptyActivityRun()}
@@ -700,7 +735,7 @@ function renderLearningStep(
     runId={parent.contextRun?.run_id ?? null}
     activity={parent.contextRun?.main_activity?.selected ?? null}
     busy={['video-request', 'video-playback', 'video-unsuitable', 'video-complete', 'video-refresh'].includes(parent.busy) ? parent.busy : ''}
-    error={parent.error}
+    error={parent.error || parent.videoConnectionNotice}
     playback={parent.playback}
     reason={parent.videoReason}
     markingUnsuitable={parent.markingUnsuitable}

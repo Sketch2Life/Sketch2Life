@@ -87,6 +87,9 @@ _cut_image = _with_modules(
     "sam3_things.py",  # FEAT-101
 )
 _things_model: Any = None  # loaded once per container for the painted props
+# FEAT-118: the part models of ``cut_parts`` are kept by name too. Loading them on every call
+# made each cut as slow as a cold one, and the backend gave up after 90 s.
+_part_models: dict[str, Any] = {}
 
 
 def _sha256(path: Path) -> str:
@@ -249,6 +252,13 @@ def cut_parts(payload: dict[str, Any]) -> dict[str, Any]:
     load_seconds: dict[str, float] = {}
 
     def loaded(name: str, load: Any) -> Any:
+        if name in _part_models:
+            load_seconds[name] = memory[name] = 0.0
+            return _part_models[name]
+        _part_models[name] = result = freshly_loaded(name, load)
+        return result
+
+    def freshly_loaded(name: str, load: Any) -> Any:
         before, started = torch.cuda.memory_allocated(), time.perf_counter()
         with worker_phase(f"{name}_model_load"):
             result = load()

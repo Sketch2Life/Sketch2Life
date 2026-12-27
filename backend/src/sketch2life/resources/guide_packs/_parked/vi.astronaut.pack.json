@@ -1,0 +1,444 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "astronaut",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Phi hành gia là người bay vào vũ trụ để làm thí nghiệm và khám phá.",
+    "group_vi": "Phi hành gia là một nghề khám phá khoa học.",
+    "daily_life_vi": "Con có thể thấy phi hành gia trong sách, tranh và những đoạn phim về vũ trụ.",
+    "safety_vi": "Đội mũ bảo hiểm khi đi xe đạp, xe trượt, giống như phi hành gia đội mũ để bảo vệ đầu.",
+    "try_at_home_vi": "Đếm ngược từ 10 đến 1, rồi cùng bé bay lên bằng tên lửa giấy.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ phi hành gia.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về phi hành gia."
+    ]
+  },
+  "steps": [
+    {
+      "part": "mũ",
+      "term_vi": "mũ vũ trụ",
+      "callout_vi": "Mũ tròn bảo vệ đầu",
+      "knowledge": {
+        "core_vi": "Mũ vũ trụ tròn và cứng, bảo vệ đầu phi hành gia.",
+        "more_vi": "Trong mũ có không khí để thở. Mũ còn giữ ấm.",
+        "challenge_vi": "Mũ giúp phi hành gia làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mũ vũ trụ.",
+          "Mũ vũ trụ tròn và cứng, bảo vệ đầu phi hành gia."
+        ],
+        "more": [
+          "Trong mũ có không khí để thở.",
+          "Mũ còn giữ ấm."
+        ]
+      },
+      "photo": "astro_helmet"
+    },
+    {
+      "part": "kính",
+      "term_vi": "kính mũ",
+      "callout_vi": "Kính che ánh nắng chói",
+      "knowledge": {
+        "core_vi": "Kính ở phía trước mũ để nhìn ra ngoài.",
+        "more_vi": "Kính che bớt ánh sáng Mặt Trời rất chói trong vũ trụ.",
+        "challenge_vi": "Kính giúp phi hành gia nhìn thấy gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là kính mũ.",
+          "Kính ở phía trước mũ để nhìn ra ngoài."
+        ],
+        "more": [
+          "Kính che bớt ánh sáng Mặt Trời rất chói trong vũ trụ."
+        ]
+      },
+      "photo": "astro_visor"
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Phi hành gia đang mỉm cười",
+      "knowledge": {
+        "core_vi": "Phi hành gia nhìn ngắm và mỉm cười.",
+        "more_vi": "Họ nói chuyện với đội trên Trái Đất qua radio trong mũ.",
+        "challenge_vi": "Phi hành gia nói chuyện bằng gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng.",
+          "Phi hành gia nhìn ngắm và mỉm cười."
+        ],
+        "more": [
+          "Họ nói chuyện với đội trên Trái Đất qua radio trong mũ."
+        ]
+      },
+      "photo": "astro_face"
+    },
+    {
+      "part": "thân",
+      "term_vi": "bộ đồ vũ trụ",
+      "callout_vi": "Bộ đồ giữ ấm và giúp thở",
+      "knowledge": {
+        "core_vi": "Bộ đồ vũ trụ giữ ấm và cung cấp không khí.",
+        "more_vi": "Bộ đồ có nhiều lớp để chống nóng, chống lạnh khi ở ngoài vũ trụ.",
+        "challenge_vi": "Vì sao cần bộ đồ đặc biệt?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bộ đồ vũ trụ.",
+          "Bộ đồ vũ trụ giữ ấm và cung cấp không khí."
+        ],
+        "more": [
+          "Bộ đồ có nhiều lớp để chống nóng, chống lạnh khi ở ngoài vũ trụ."
+        ]
+      },
+      "photo": "astro_suit"
+    },
+    {
+      "part": "tay",
+      "term_vi": "tay áo",
+      "callout_vi": "Cánh tay cử động được",
+      "knowledge": {
+        "core_vi": "Tay áo cử động được để phi hành gia làm việc.",
+        "more_vi": "Phi hành gia dùng tay để vặn ốc, lắp máy và làm thí nghiệm.",
+        "challenge_vi": "Tay giúp phi hành gia làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là tay áo.",
+          "Tay áo cử động được để phi hành gia làm việc."
+        ],
+        "more": [
+          "Phi hành gia dùng tay để vặn ốc, lắp máy và làm thí nghiệm."
+        ]
+      },
+      "photo": "astro_arm"
+    },
+    {
+      "part": "găng",
+      "term_vi": "găng tay",
+      "callout_vi": "Găng dày giúp cầm đồ",
+      "knowledge": {
+        "core_vi": "Găng tay dày bảo vệ bàn tay.",
+        "more_vi": "Găng giúp phi hành gia cầm dụng cụ chắc chắn mà vẫn giữ ấm.",
+        "challenge_vi": "Vì sao phải đeo găng tay?"
+      },
+      "voice": {
+        "core": [
+          "Đây là găng tay.",
+          "Găng tay dày bảo vệ bàn tay."
+        ],
+        "more": [
+          "Găng giúp phi hành gia cầm dụng cụ chắc chắn mà vẫn giữ ấm."
+        ]
+      },
+      "photo": "astro_glove"
+    },
+    {
+      "part": "chân",
+      "term_vi": "ủng vũ trụ",
+      "callout_vi": "Ủng chắc ở chân",
+      "knowledge": {
+        "core_vi": "Phi hành gia đi ủng chắc ở chân.",
+        "more_vi": "Trong vũ trụ mọi thứ nhẹ bẫng nên phi hành gia hay trôi lơ lửng.",
+        "challenge_vi": "Điều gì xảy ra khi không có sức hút?"
+      },
+      "voice": {
+        "core": [
+          "Đây là ủng vũ trụ.",
+          "Phi hành gia đi ủng chắc ở chân."
+        ],
+        "more": [
+          "Trong vũ trụ mọi thứ nhẹ bẫng nên phi hành gia hay trôi lơ lửng."
+        ]
+      },
+      "videos": [
+        "astro_moon"
+      ],
+      "photo": "astro_foot"
+    },
+    {
+      "part": "nút",
+      "term_vi": "bảng điều khiển",
+      "callout_vi": "Nút chỉnh khí và liên lạc",
+      "knowledge": {
+        "core_vi": "Bảng nút trước ngực để điều khiển bộ đồ.",
+        "more_vi": "Phi hành gia bấm nút để chỉnh không khí và nói chuyện với đội trên Trái Đất.",
+        "challenge_vi": "Nút bấm giúp làm gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bảng điều khiển.",
+          "Bảng nút trước ngực để điều khiển bộ đồ."
+        ],
+        "more": [
+          "Phi hành gia bấm nút để chỉnh không khí và nói chuyện với đội trên Trái Đất."
+        ]
+      },
+      "photo": "astro_button"
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mũ của phi hành gia ở đâu nào?",
+    "ask_recall_vi": "Bộ đồ vũ trụ giúp phi hành gia làm gì?",
+    "riddle_vi": "Mình đội mũ có kính, mặc bộ đồ trắng và bay vào vũ trụ. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ phi hành gia và biết: bộ đồ giúp thở và giữ ấm, găng giúp cầm dụng cụ, mũ có kính bảo vệ đầu.",
+    "say_vi": [
+      "Con vẽ xong phi hành gia rồi!",
+      "Con chỉ giúp mình mũ của phi hành gia ở đâu nào?",
+      "Bộ đồ vũ trụ giúp phi hành gia làm gì?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "phi hành gia",
+      "name_en": "astronaut",
+      "scientific_name": "",
+      "aliases_vi": [
+        "phi hành gia",
+        "nhà du hành vũ trụ",
+        "astronaut"
+      ],
+      "one_line_vi": "Phi hành gia là người bay vào vũ trụ để làm khoa học và khám phá."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng",
+      "group_vi": "nghề khám phá khoa học",
+      "sorting_vi": "khác bác sĩ (chữa bệnh) và lính cứu hỏa (dập lửa)"
+    },
+    "parts": [
+      {
+        "part": "mũ",
+        "term_vi": "mũ vũ trụ",
+        "function_vi": "bảo vệ đầu",
+        "extra_vi": "Có không khí để thở."
+      },
+      {
+        "part": "kính",
+        "term_vi": "kính mũ",
+        "function_vi": "nhìn, che nắng",
+        "extra_vi": "Có lớp phản chiếu."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "nhìn, nói chuyện",
+        "extra_vi": "Có radio trong mũ."
+      },
+      {
+        "part": "thân",
+        "term_vi": "bộ đồ vũ trụ",
+        "function_vi": "giữ ấm, thở",
+        "extra_vi": "Nhiều lớp."
+      },
+      {
+        "part": "tay",
+        "term_vi": "tay áo",
+        "function_vi": "làm việc",
+        "extra_vi": "Cử động được."
+      },
+      {
+        "part": "găng",
+        "term_vi": "găng tay",
+        "function_vi": "bảo vệ tay",
+        "extra_vi": "Dày và chắc."
+      },
+      {
+        "part": "chân",
+        "term_vi": "ủng vũ trụ",
+        "function_vi": "bảo vệ chân",
+        "extra_vi": "Đi ủng."
+      },
+      {
+        "part": "nút",
+        "term_vi": "bảng điều khiển",
+        "function_vi": "điều khiển",
+        "extra_vi": "Ở trước ngực."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "phi hành gia",
+        "plain_vi": "người bay vào vũ trụ"
+      },
+      {
+        "term": "vũ trụ",
+        "plain_vi": "khoảng không gian bên ngoài Trái Đất"
+      },
+      {
+        "term": "tên lửa",
+        "plain_vi": "phương tiện đưa người lên vũ trụ"
+      },
+      {
+        "term": "bộ đồ vũ trụ",
+        "plain_vi": "bộ đồ đặc biệt giúp thở và giữ ấm"
+      },
+      {
+        "term": "Trái Đất",
+        "plain_vi": "hành tinh chúng ta sống"
+      },
+      {
+        "term": "trạm vũ trụ",
+        "plain_vi": "ngôi nhà bay trên quỹ đạo"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trung tâm vũ trụ, trạm vũ trụ, trong sách và phim khoa học",
+      "roles_vi": [
+        "làm thí nghiệm",
+        "sửa thiết bị",
+        "chụp ảnh Trái Đất"
+      ],
+      "care_vi": [
+        "tập luyện sức khỏe",
+        "học nhiều môn khoa học",
+        "kiểm tra bộ đồ"
+      ],
+      "habits_vi": [
+        "làm việc theo nhóm",
+        "kiểm tra kỹ mọi thứ",
+        "ghi chép cẩn thận"
+      ]
+    },
+    "safety": [
+      "Đội mũ bảo hiểm khi đi xe đạp hay xe trượt, giống phi hành gia đội mũ bảo vệ đầu.",
+      "Không tự bắt chước chui vào chỗ chật hay đồ vật nguy hiểm."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mũ vũ trụ. Đây là kính mũ. Đây là mắt và miệng.",
+        "find_vi": "Chỉ cho mình mũ vũ trụ. Chỉ cho mình kính mũ.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "mũ",
+        "kính",
+        "mắt",
+        "thân",
+        "tay",
+        "găng",
+        "chân",
+        "nút"
+      ],
+      "classification_vi": "khác bác sĩ (chữa bệnh) và lính cứu hỏa (dập lửa)",
+      "activities_vi": [
+        "Chơi nhập vai phi hành gia với mũ giấy.",
+        "Đếm ngược 10 đến 1 trước khi phóng tên lửa giấy.",
+        "Vẽ Trái Đất, Mặt Trăng và các ngôi sao."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình, từ vựng và bài học ba giai đoạn",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Phi hành gia đội gì trên đầu?",
+        "Con chỉ găng tay ở đâu?",
+        "Phi hành gia bay đi đâu?"
+      ],
+      "age_5_6": [
+        "Vì sao phi hành gia cần bộ đồ đặc biệt?",
+        "Phi hành gia làm gì trên trạm vũ trụ?",
+        "Con muốn khám phá điều gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "trung tâm vũ trụ, trạm vũ trụ",
+      "characters_vi": [
+        "phi hành gia",
+        "bé",
+        "đội kỹ sư"
+      ],
+      "safe_actions_vi": [
+        "phi hành gia vẫy tay",
+        "tên lửa bay lên",
+        "bé nhìn Trái Đất từ xa"
+      ],
+      "tone_vi": "tò mò, vui",
+      "motion_hints": [
+        "phi hành gia trôi nhẹ",
+        "tên lửa bay lên",
+        "sao lấp lánh"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh nguy hiểm hay tai nạn.",
+      "Không khuyến khích trẻ tự chế tên lửa."
+    ],
+    "what_they_do": {
+      "vi": "bay vào vũ trụ, làm thí nghiệm, sửa thiết bị, chụp ảnh Trái Đất"
+    },
+    "tools": {
+      "vi": [
+        "tên lửa",
+        "bộ đồ vũ trụ",
+        "dụng cụ sửa chữa",
+        "máy ảnh"
+      ]
+    },
+    "workplace": {
+      "vi": "trung tâm vũ trụ và trạm vũ trụ trên quỹ đạo"
+    },
+    "who_they_help": {
+      "vi": "các nhà khoa học và mọi người trên Trái Đất"
+    },
+    "skills": {
+      "vi": [
+        "chăm học",
+        "bình tĩnh",
+        "làm việc nhóm",
+        "kiên nhẫn"
+      ]
+    },
+    "uniform": {
+      "vi": "bộ đồ vũ trụ, mũ có kính, găng tay"
+    }
+  },
+  "facts": [
+    {
+      "id": "astronaut-1",
+      "text": "Bộ đồ vũ trụ giúp phi hành gia có không khí để thở.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "astronaut-2",
+      "text": "Kính trên mũ che bớt ánh sáng Mặt Trời rất chói.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "astronaut-3",
+      "text": "Trong vũ trụ mọi thứ có thể trôi lơ lửng.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "astronaut-4",
+      "text": "Phi hành gia làm việc trên trạm vũ trụ quay quanh Trái Đất.",
+      "sources": [
+        "subject-facts-draft"
+      ]
+    },
+    {
+      "id": "astronaut-5",
+      "text": "Từng bộ phận được dạy bằng gọi tên, chỉ vào và nhắc lại.",
+      "sources": [
+        "montessori-method"
+      ]
+    }
+  ],
+  "sources": [],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

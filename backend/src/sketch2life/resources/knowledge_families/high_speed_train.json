@@ -1,0 +1,43 @@
+{
+  "family_id": "high_speed_train",
+  "views": [
+    "wide",
+    "medium",
+    "close",
+    "three_quarter_front",
+    "rear"
+  ],
+  "actions": [
+    "lăn bánh",
+    "chạy",
+    "đi chậm",
+    "dừng lại",
+    "đứng yên"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to"
+  ],
+  "places": [
+    "village_road"
+  ],
+  "props": [
+    "cloud",
+    "rainbow",
+    "fence"
+  ],
+  "sounds": [
+    "high_speed_train",
+    "wind",
+    "tweet"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "no steam or smoke on a high-speed train",
+    "a train runs only on rails: never on a road, parking lot or market"
+  ]
+}

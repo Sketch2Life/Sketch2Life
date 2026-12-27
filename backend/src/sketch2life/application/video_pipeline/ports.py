@@ -76,6 +76,9 @@ class VideoSource:
     context_texts: tuple[str, ...] = ()
     main_subject_parts: tuple[str, ...] = ()
     confirmed_subject: str | None = None
+    # The lesson's own call of its animal or vehicle (16-bit PCM WAV), heard after the line that
+    # invites the child to listen; none when the lesson carries no sound.
+    call_sound: bytes | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +164,9 @@ class AssembleJob:
     part_labels: Mapping[int, str] = field(default_factory=dict)  # scene index -> name of the part it teaches
     expected_drawn_text: ExpectedDrawnText | None = None
     text_free_check: bool = False
+    bed: bytes | None = None  # a quiet WAV mixed under the narration, as long as the video
+    captions_top: bool = False  # the captions at the top: the ground of the picture stays clear
+    effects: Sequence[PlacedChunk] = ()  # scene-scoped library sounds mixed under speech
 
 
 @dataclass(frozen=True, slots=True)

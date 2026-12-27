@@ -79,7 +79,7 @@ describe("ThemeToggle", () => {
   it("switches mode and reports the pressed option", () => {
     mockSystem(false);
     render(<ThemeToggle />);
-    expect(screen.getByRole("button", { name: "Theo hệ thống" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Hệ thống" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Tối" }));
     expect(screen.getByRole("button", { name: "Tối" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.documentElement.dataset.theme).toBe("dark");

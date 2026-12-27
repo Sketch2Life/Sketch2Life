@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.boat",
+  "topic_key": "vehicles",
+  "order": 4,
+  "subject_id": "boat",
+  "content": {
+    "title": "Con thuyền",
+    "topic": "Phương tiện",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên con thuyền.",
+      "Chỉ ra thân rộng giúp thuyền đứng vững và cánh buồm đón gió.",
+      "Biết gió đẩy cánh buồm, thuyền chở người qua sông.",
+      "Nói được thuyền đi trên nước, đậu ở bến để người lên xuống."
+    ],
+    "drawing_subject": "con thuyền",
+    "drawing_steps_text": "Vẽ thân thuyền rộng, rồi vẽ cột buồm thẳng đứng, cánh buồm to, cánh buồm nhỏ, lá cờ trên đỉnh, các cửa sổ tròn và sóng nước phía dưới.",
+    "subject_learning_notes": "Đây là con thuyền. Thuyền có cánh buồm để đón gió đẩy đi. Thuyền chở người và hàng qua sông. Thuyền đậu ở bến để người lên xuống.",
+    "script_direction": "Con thuyền muốn đi sang bờ bên kia. Mưa rơi, sóng lắc, gió thổi vào cánh buồm đẩy thuyền đi. Thuyền nhấp nhô rẽ nước đi qua cơn mưa. Trời quang rồi, thuyền chở người và hàng qua sông. Thuyền đậu ở bến để người lên xuống, lắc lư trên mặt nước.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Thổi thuyền buồm",
+        "objective": "Bé thổi vào cánh buồm để thấy gió đẩy thuyền đi.",
+        "materials_text": "Một chậu nước nông, một thuyền nhỏ bằng nắp hộp và một cánh buồm giấy.",
+        "preparation_text": "Người lớn làm sẵn thuyền có buồm và đặt chậu nước nông ở sân nhà.",
+        "instructions_text": "Người lớn và bé ngồi cạnh chậu nước ngoài sân. Bé thả thuyền lên mặt nước, thổi nhẹ vào cánh buồm và quan sát. Người lớn gỡ buồm ra, bé thổi lại và so sánh thuyền đi nhanh hay chậm. Người lớn nói: “Buồm đón gió nên gió đẩy thuyền đi.” Bé ngồi xuống sân, hai tay làm mái chèo như người chèo thuyền. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là con thuyền.” Rồi hỏi: “Con chỉ con thuyền nào?” Sau cùng hỏi: “Đây là cái gì?”",
+        "observation_notes": "Bé có nhận ra có buồm thì gió đẩy thuyền đi dễ hơn không.",
+        "safety_notes": "Chỉ dùng chậu nước nông. Không để bé ở một mình gần nước. Đi thuyền thật phải mặc áo phao.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

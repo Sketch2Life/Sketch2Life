@@ -60,6 +60,9 @@ HTTP_METHODS = {"get", "post", "put", "patch", "delete", "options", "head"}
 # Web single-session feature: claim and inspect a browser session.
 # School Manager teacher invitations: list the school's teachers.
 RECENT_RUNTIME_OPERATIONS = {
+    # FEAT-118: the preschool learning path.
+    ("get", "/api/parent/v1/learning-path"): "Get Learning Path",
+    ("get", "/api/parent/v1/learning-path/{pack_key}/guide"): "Get Learning Path Guide",
     ("post", "/api/auth/v1/web-session/claim"): "Claim Session",
     ("get", "/api/auth/v1/web-session/status"): "Session Status",
     ("get", "/api/be1/v1/organizations/{organization_id}/teachers"): "List School Teachers",
@@ -765,7 +768,7 @@ def test_runtime_openapi_matches_all_mounted_rev37_operations_and_records_unmoun
     }
     assert set(profile_schema["required"]) == {"display_name", "age_months"}
     assert profile_schema["properties"]["age_months"]["minimum"] == 36
-    assert profile_schema["properties"]["age_months"]["maximum"] == 120
+    assert profile_schema["properties"]["age_months"]["maximum"] == 71
 
     for key, contract in MOUNTED_OPERATIONS.items():
         operation = operations[key]

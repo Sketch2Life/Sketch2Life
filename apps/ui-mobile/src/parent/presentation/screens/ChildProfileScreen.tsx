@@ -2,7 +2,9 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ParentProfileDeletePendingV1, ParentProfileViewV1 } from '../../domain/types';
 import { isProfileDeletionPending } from '../navigation/parentFlowV1';
+import { PRESCHOOL_AGE_NOTICE } from '../../domain/profileRules';
 import { isSyntheticProfileDataOrigin, parentProfileAgeEligibility, type ParentConsentUiState } from '../navigation/workflowTypes';
+import { ChildAvatar } from '../components/ChildAvatar';
 import { ConfirmButton, Notice, ScreenFrame, SecondaryButton, SettingsSection, ListRow, palette, radius } from '../components/ui';
 
 type Props = {
@@ -43,14 +45,13 @@ export function ChildProfileScreen({
 }: Props): React.JSX.Element {
   const eligibility = parentProfileAgeEligibility(profile);
   const deletionPending = isProfileDeletionPending(profile.profile_id, pendingDeletions);
-  const initial = profile.display_name.trim().slice(0, 1).toLocaleUpperCase('vi-VN');
 
   return (
     <ScreenFrame title="Hồ sơ bé" onBack={onBack} safeAreaEdges={['top', 'right', 'left']}>
       {error ? <Notice text={error} tone="error" /> : null}
 
       <View style={styles.header} accessible accessibilityLabel={`${profile.display_name}, ${formatAge(profile.age_months)}`}>
-        <View style={styles.avatar}><Text style={styles.avatarText}>{initial}</Text></View>
+        <ChildAvatar seed={profile.profile_id || profile.display_name} size={88} ringColor={palette.white} ringWidth={4} />
         <Text style={styles.name} numberOfLines={1}>{profile.display_name}</Text>
         <Text style={styles.age}>{formatAge(profile.age_months)}</Text>
       </View>
@@ -70,7 +71,7 @@ export function ChildProfileScreen({
       ) : null}
 
       <SettingsSection>
-        <ListRow icon="create-outline" label="Sửa hồ sơ" disabled={Boolean(busy) || eligibility !== 'supported'} onPress={() => onEdit(profile)} />
+        <ListRow icon="create-outline" label="Sửa hồ sơ" disabled={Boolean(busy) || (eligibility !== 'supported' && eligibility !== 'outside-preschool')} onPress={() => onEdit(profile)} />
         <ListRow icon="document-text-outline" label="Ghi chú về bé" onPress={onOpenNotes} />
         <ListRow icon="school-outline" label="Giáo viên" spoken="Chia sẻ với giáo viên và bài giáo viên đã dạy" onPress={onOpenTeacher} />
         <ListRow
@@ -110,6 +111,7 @@ export function ProfileWarning({ profile }: { profile: ParentProfileViewV1 }): R
   const incomplete = Boolean(profile.age_band_ref?.trim()) !== Boolean(profile.age_band_version?.trim());
   const message = incomplete
     ? incompleteAgeBandMessage
+    : eligibility === 'outside-preschool' ? PRESCHOOL_AGE_NOTICE
     : eligibility === 'legacy-read-only'
       ? 'Hồ sơ cũ, chỉ xem hoặc xóa'
       : eligibility === 'unavailable' ? 'Chưa thể xác nhận điều kiện tuổi' : '';

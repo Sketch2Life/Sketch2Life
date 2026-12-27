@@ -182,7 +182,8 @@ def test_the_graph_has_91_revisions_and_fourteen_raw_heads() -> None:
     # FEAT-066 goal v4 T-12b-fix adds 20261123_ppg_0001 on the BE1 branch (squash: 55 + 5).
     # Phase D adds three revisions and the t6b_0001/t6c_0001 down-only leaves.
     # FEAT-116 adds 20261208_sh_0002 after 20261126_dc_0001 (92 revisions, heads unchanged).
-    assert len(graph) == 92
+    # The parent group children migration (20261208_pgc_0001) makes it 93 (heads unchanged).
+    assert len(graph) == 93
     down_targets = {target for downs in graph.values() for target in downs}
     down_heads = {revision for revision in graph if revision not in down_targets}
     assert len(down_heads) == 14

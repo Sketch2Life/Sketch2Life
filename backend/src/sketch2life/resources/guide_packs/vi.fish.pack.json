@@ -1,0 +1,454 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "fish",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Cá là loài vật sống dưới nước. Cá bơi nhờ thân, đuôi và vây, và thở bằng mang.",
+    "group_vi": "Cá thuộc nhóm cá: có xương sống, thân phủ vảy, thở bằng mang và hầu hết đẻ trứng.",
+    "daily_life_vi": "Con thấy cá trong bể, ao, sông, biển và ở chợ. Cá còn là món ăn quen thuộc của nhiều gia đình.",
+    "safety_vi": "Không gõ vào bể cá và không cho cá ăn quá nhiều. Rửa tay sau khi chạm vào nước bể cá.",
+    "try_at_home_vi": "Nhìn một chú cá trong bể hoặc video: đuôi và vây của cá chuyển động thế nào khi bơi?",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ con cá.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về cá."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân",
+      "callout_vi": "Thân thon, cá thở bằng mang",
+      "knowledge": {
+        "core_vi": "Thân cá thon dài và trơn nên cá lướt đi dễ dàng trong nước.",
+        "more_vi": "Cá thở bằng mang ở sau mắt. Nước chảy qua mang, cá lấy khí ô-xi trong nước để sống.",
+        "challenge_vi": "Con đoán xem cá thở ở đâu: ở mũi hay ở sau mắt?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân con cá.",
+          "Thân cá thon dài và trơn nên cá lướt đi dễ dàng trong nước."
+        ],
+        "more": [
+          "Cá thở bằng mang ở sau mắt.",
+          "Nước chảy qua mang, cá lấy khí ô-xi trong nước để sống."
+        ]
+      },
+      "videos": [
+        "fish_gold"
+      ]
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi",
+      "callout_vi": "Đuôi đẩy cá tiến lên",
+      "knowledge": {
+        "core_vi": "Đuôi cá quẫy qua lại để đẩy cá bơi về phía trước.",
+        "more_vi": "Đuôi to và khỏe thì cá bơi nhanh. Cá có thể dùng đuôi để đổi hướng.",
+        "challenge_vi": "Nếu cá không có đuôi, cá bơi thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi cá.",
+          "Đuôi cá quẫy qua lại để đẩy cá bơi về phía trước."
+        ],
+        "more": [
+          "Đuôi to và khỏe thì cá bơi nhanh.",
+          "Cá cũng dùng đuôi để đổi hướng."
+        ]
+      },
+      "videos": [
+        "fish_swim"
+      ]
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Mắt cá luôn mở",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Mắt cá nằm hai bên đầu và luôn mở vì cá không có mí mắt như người.",
+        "more_vi": "Cá nhìn được rộng sang hai bên. Cá còn cảm nhận dòng nước chuyển động quanh mình qua một đường ở hai bên thân.",
+        "challenge_vi": "Cá có nhắm mắt khi ngủ không? Con thử quan sát cá trong bể."
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng cá.",
+          "Mắt cá luôn mở vì cá không có mí mắt."
+        ],
+        "more": [
+          "Mắt cá nằm hai bên đầu nên nhìn được rộng.",
+          "Cá còn cảm nhận được dòng nước chuyển động quanh mình."
+        ]
+      },
+      "videos": [
+        "fish_gold"
+      ]
+    },
+    {
+      "part": "vây trên",
+      "term_vi": "vây trên",
+      "callout_vi": "Vây trên giữ cá thẳng đứng",
+      "knowledge": {
+        "core_vi": "Vây trên như chiếc bánh lái, giúp cá bơi thẳng và không bị lật nghiêng.",
+        "more_vi": "Vây trên giữ cho cá đứng vững trong nước. Một số cá có vây trên có gai để tự vệ.",
+        "challenge_vi": "Con thử đoán: nếu cá mất vây trên thì cá bơi thế nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vây trên của cá.",
+          "Vây trên giúp cá bơi thẳng và không bị lật nghiêng."
+        ],
+        "more": [
+          "Vây trên giữ cho cá đứng vững trong nước.",
+          "Một số loài cá có gai ở vây để tự vệ."
+        ]
+      },
+      "videos": [
+        "fish_gold2"
+      ]
+    },
+    {
+      "part": "vây dưới",
+      "term_vi": "vây dưới",
+      "callout_vi": "Vây dưới giúp cá giữ thăng bằng",
+      "knowledge": {
+        "core_vi": "Vây dưới giúp cá giữ thăng bằng và đổi hướng khi bơi.",
+        "more_vi": "Cá có nhiều vây: vây ngực hai bên để rẽ và dừng, vây lưng và vây bụng để giữ thăng bằng.",
+        "challenge_vi": "Con đếm xem trong hình con cá của mình có mấy cái vây?"
+      },
+      "voice": {
+        "core": [
+          "Đây là vây dưới của cá.",
+          "Vây dưới giúp cá giữ thăng bằng và đổi hướng."
+        ],
+        "more": [
+          "Cá có nhiều vây khác nhau.",
+          "Vây ngực hai bên giúp cá rẽ và dừng lại."
+        ]
+      },
+      "videos": [
+        "fish_aq"
+      ]
+    },
+    {
+      "part": "sọc",
+      "term_vi": "sọc",
+      "callout_vi": "Sọc màu trên thân cá",
+      "knowledge": {
+        "core_vi": "Nhiều loài cá có sọc màu trên thân. Mỗi loài cá có màu và sọc riêng.",
+        "more_vi": "Với một số loài cá, màu và sọc giúp cá nhận ra nhau hoặc ẩn mình giữa san hô và rong.",
+        "challenge_vi": "Con đếm xem trên thân cá này có mấy sọc màu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là những sọc màu trên thân cá.",
+          "Nhiều loài cá có sọc màu trên thân.",
+          "Mỗi loài cá có màu và sọc riêng."
+        ],
+        "more": [
+          "Với một số loài cá, màu và sọc giúp cá nhận ra nhau hoặc ẩn mình giữa san hô và rong."
+        ]
+      },
+      "videos": [
+        "fish_tank"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cái đuôi của con cá ở đâu nào?",
+    "ask_recall_vi": "Cá thở bằng bộ phận nào dưới nước?",
+    "riddle_vi": "Mình sống dưới nước, thân phủ vảy, bơi bằng đuôi và vây, thở bằng mang. Mình là con gì?",
+    "recap_vi": "Hôm nay con đã vẽ cá và biết: cá thở bằng mang, bơi bằng đuôi và vây, thân phủ vảy.",
+    "say_vi": [
+      "Con vẽ xong con cá rồi!",
+      "Con chỉ giúp mình đuôi của cá nào?",
+      "Cá thở bằng gì dưới nước nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "cá",
+      "name_en": "fish",
+      "scientific_name": "",
+      "aliases_vi": [
+        "con cá",
+        "cá vàng",
+        "cá cảnh",
+        "cá biển",
+        "cá sông"
+      ],
+      "one_line_vi": "Cá là động vật sống dưới nước, thở bằng mang, bơi bằng vây và đuôi, thân phủ vảy."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, nhóm cá.",
+      "body_cover_vi": "vảy",
+      "feeds_young_vi": "hầu hết đẻ trứng; cá con nở từ trứng",
+      "domestic": false,
+      "diet_group_vi": "tùy loài: ăn rong, sâu, tép, cá nhỏ, thức ăn cho cá"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân",
+        "function_vi": "Thân thon, cá thở bằng mang",
+        "extra_vi": "Cá thở bằng mang ở sau mắt. Nước chảy qua mang, cá lấy khí ô-xi trong nước để sống."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi",
+        "function_vi": "Đuôi đẩy cá tiến lên",
+        "extra_vi": "Đuôi to và khỏe thì cá bơi nhanh. Cá có thể dùng đuôi để đổi hướng."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Mắt cá luôn mở",
+        "extra_vi": "Cá nhìn được rộng sang hai bên. Cá còn cảm nhận dòng nước chuyển động quanh mình qua một đường ở hai bên thân."
+      },
+      {
+        "part": "vây trên",
+        "term_vi": "vây trên",
+        "function_vi": "Vây trên giữ cá thẳng đứng",
+        "extra_vi": "Vây trên giữ cho cá đứng vững trong nước. Một số cá có vây trên có gai để tự vệ."
+      },
+      {
+        "part": "vây dưới",
+        "term_vi": "vây dưới",
+        "function_vi": "Vây dưới giúp cá giữ thăng bằng",
+        "extra_vi": "Cá có nhiều vây: vây ngực hai bên để rẽ và dừng, vây lưng và vây bụng để giữ thăng bằng."
+      },
+      {
+        "part": "sọc",
+        "term_vi": "sọc",
+        "function_vi": "Sọc màu trên thân cá",
+        "extra_vi": "Với một số loài cá, màu và sọc giúp cá nhận ra nhau hoặc ẩn mình giữa san hô và rong."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "mang",
+        "plain_vi": "bộ phận cá dùng để thở dưới nước"
+      },
+      {
+        "term": "vây",
+        "plain_vi": "phần mỏng như cánh quạt nhỏ giúp cá bơi, rẽ và thăng bằng"
+      },
+      {
+        "term": "vảy",
+        "plain_vi": "những mảnh mỏng phủ thân cá"
+      },
+      {
+        "term": "oxy",
+        "plain_vi": "khí mà sinh vật cần để thở"
+      },
+      {
+        "term": "bơi",
+        "plain_vi": "di chuyển trong nước"
+      },
+      {
+        "term": "bể cá",
+        "plain_vi": "nơi nuôi cá cảnh trong nhà"
+      },
+      {
+        "term": "đàn cá",
+        "plain_vi": "nhiều con cá bơi cùng nhau"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "bể cá, ao, sông, biển, chợ, bữa cơm",
+      "roles_vi": [
+        "cá cảnh để ngắm",
+        "món ăn",
+        "người đánh bắt và nuôi cá"
+      ],
+      "care_vi": [
+        "nước sạch và đủ oxy",
+        "cho ăn vừa phải",
+        "không để nắng gắt chiếu vào bể",
+        "thay nước từng phần theo lời người lớn"
+      ],
+      "habits_vi": [
+        "bơi theo đàn",
+        "ăn rong và thức ăn nhỏ",
+        "nằm gần đáy khi nghỉ"
+      ]
+    },
+    "safety": [
+      "Không gõ vào thành bể làm cá giật mình.",
+      "Không cho cá ăn quá nhiều vì làm bẩn nước.",
+      "Rửa tay với xà phòng sau khi chạm vào nước bể cá.",
+      "Không bỏ đồ chơi nhỏ hay cho cá ăn đồ lạ vào bể.",
+      "Khi ăn cá, nhờ người lớn gỡ xương cho bé."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là vây. Đây là mang. Đây là vảy.",
+        "find_vi": "Chỉ cho mình vây của cá. Chỉ cho mình đuôi của cá.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, đợi lúc khác rồi dạy lại."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đuôi",
+        "mắt và miệng",
+        "vây trên",
+        "vây dưới",
+        "sọc"
+      ],
+      "classification_vi": "Xếp cá vào nhóm cá, khác với thú (lông mao) và chim (lông vũ).",
+      "activities_vi": [
+        "Ghép cặp lớp phủ cơ thể: lông mao, lông vũ, vảy.",
+        "Xếp hình cá, gắn thẻ tên các bộ phận (bộ xếp hình động vật có cá).",
+        "Trò chơi nổi và chìm: thả vài vật vào chậu nước rồi dự đoán.",
+        "Làm thuyền và cá bằng bột nặn, thử xem cái nào nổi."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 44 Phân loại động vật, 45 Động vật có xương sống và không xương sống, 48 Các bộ xếp hình động vật (cá), 53 Lông mao, lông vũ, bộ da",
+        "Lillard, Montessori: A Modern Approach: thẻ phân loại và thẻ bộ phận"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Cá sống ở đâu?",
+        "Con chỉ đuôi cá nào?",
+        "Cá bơi thế nào?"
+      ],
+      "age_5_6": [
+        "Cá thở bằng gì?",
+        "Cá có chân không?",
+        "Thân cá phủ gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "bể cá, ao, sông, biển, rạn san hô",
+      "characters_vi": [
+        "cá con",
+        "đàn cá",
+        "cá mẹ",
+        "bé ngắm bể cá"
+      ],
+      "safe_actions_vi": [
+        "cá bơi theo đàn",
+        "cá quẫy đuôi",
+        "cá ăn rong",
+        "cá nổi bong bóng",
+        "cá lách qua rong"
+      ],
+      "tone_vi": "êm, mát, nhiều tiếng nước chảy và bong bóng",
+      "motion_hints": [
+        "cá quẫy đuôi",
+        "cá bơi theo đàn",
+        "cá nhả bong bóng"
+      ]
+    },
+    "avoid": [
+      "Không nói cá thở bằng phổi như người.",
+      "Không nói cá không có cảm giác hay không đau.",
+      "Không đưa cảnh cá bị bắt, bị nhốt chật hay bị bỏ ra khỏi nước.",
+      "Không nhầm cá voi, cá heo (là thú) với cá."
+    ],
+    "habitat": {
+      "home_vi": "nước ngọt (ao, sông, bể) hoặc nước mặn (biển)",
+      "needs_vi": [
+        "nước sạch",
+        "khí oxy trong nước",
+        "nhiệt độ vừa phải",
+        "chỗ ẩn nấp"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "rong, tảo",
+        "sâu, tép nhỏ",
+        "cá nhỏ (một số loài)",
+        "thức ăn dành cho cá"
+      ],
+      "note_vi": "Cho ăn vừa phải để nước không bị bẩn."
+    },
+    "young": {
+      "name_vi": "cá con",
+      "care_vi": "nhiều loài cá đẻ trứng; cá con nở ra tự bơi và tìm thức ăn",
+      "note_vi": "Một số loài cá chăm sóc trứng hoặc con."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "gần như không kêu thành tiếng người nghe thấy",
+        "tiếng nước khi quẫy đuôi"
+      ],
+      "movement_vi": [
+        "uốn thân sang hai bên",
+        "quẫy đuôi",
+        "rẽ bằng vây"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "nhìn rộng",
+        "cảm nhận dòng nước qua đường bên",
+        "ngửi và nếm trong nước"
+      ]
+    },
+    "body_covering": {
+      "vi": "vảy xếp chồng lên nhau, bên ngoài có lớp nhớt giúp trơn"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "trứng",
+        "cá con",
+        "cá lớn",
+        "cá trưởng thành đẻ trứng"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "fish-gills",
+      "text": "Phần lớn loài cá lấy khí ô-xi trong nước bằng mang.",
+      "sources": [
+        "tpwd-fish",
+        "nps-fish",
+        "dw-gills"
+      ]
+    },
+    {
+      "id": "fish-tail",
+      "text": "Cá quẫy đuôi và uốn mình để bơi tới trước; các vây giúp lái và giữ thăng bằng.",
+      "sources": [
+        "tpwd-fish",
+        "dw-gills"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "dw-gills",
+      "kind": "WEB_REFERENCE",
+      "title": "Discover Wildlife: how do fish breathe",
+      "url": "https://www.discoverwildlife.com/animal-facts/fish-gills",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "nps-fish",
+      "kind": "WEB_REFERENCE",
+      "title": "US National Park Service: breathing underwater",
+      "url": "https://www.nps.gov/articles/blue-in-the-face-breathing-underwater.htm",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "tpwd-fish",
+      "kind": "WEB_REFERENCE",
+      "title": "Texas Parks and Wildlife: how do fish breathe",
+      "url": "https://tpwd.texas.gov/education/kids-old/wild-things/fish/how-do-fish...breathe",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

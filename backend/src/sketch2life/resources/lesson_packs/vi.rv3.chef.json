@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.chef",
+  "topic_key": "occupations",
+  "order": 5,
+  "subject_id": "chef",
+  "content": {
+    "title": "Đầu bếp",
+    "topic": "Nghề nghiệp",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên nghề đầu bếp.",
+      "Biết mũ giữ tóc không rơi vào thức ăn, tạp dề giữ áo sạch.",
+      "Biết đầu bếp nấu món ăn ngon để mọi người no bụng và khỏe.",
+      "Nói được đầu bếp làm việc trong bếp, nơi có đồ để nấu ăn."
+    ],
+    "drawing_subject": "đầu bếp",
+    "drawing_steps_text": "Vẽ một hình tròn làm đầu, chấm hai mắt và vẽ miệng cười, rồi vẽ thân áo, hai tay, hai chân và bàn chân, mũ đầu bếp phồng và tạp dề, cuối cùng là cái muôi múc canh.",
+    "subject_learning_notes": "Đây là đầu bếp. Đầu bếp đội mũ để tóc không rơi vào nồi. Đầu bếp nấu món ngon để mọi người ăn no. Đầu bếp nấu ăn trong nhà bếp.",
+    "script_direction": "Cô đầu bếp muốn nấu canh rau cho các bạn đang đói. Trong bếp hết rau, cô ra vườn hái rau xanh tươi. Cô đội mũ để tóc không rơi vào nồi, đeo tạp dề giữ áo. Cô rửa rau sạch đất cát rồi nấu nồi canh thơm. Các bạn ăn canh no bụng và cảm ơn cô đầu bếp.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Rửa rau giúp đầu bếp",
+        "objective": "Bé nhặt và rửa rau như đầu bếp nhỏ, biết vì sao phải rửa.",
+        "materials_text": "Rau mua ở chợ hoặc hái ở vườn, rổ, chậu nước sạch, khăn làm tạp dề.",
+        "preparation_text": "Người lớn chuẩn bị rau và đặt chậu nước sạch ngoài sân.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Người lớn buộc khăn làm tạp dề cho bé. Bé nhặt rau vào rổ, rồi nhúng rau vào chậu và rửa nhẹ. Bé quan sát nước đục đi vì đất trôi ra. Người lớn nói: “Rửa rau cho sạch đất thì ăn mới an toàn.” Người lớn hỏi: “Đầu bếp đeo tạp dề để làm gì?” Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là cô đầu bếp.” Rồi hỏi: “Con chỉ cô đầu bếp nào?” Sau cùng hỏi: “Đây là ai?”",
+        "observation_notes": "Bé có nói được rửa rau cho sạch và tạp dề giữ áo không.",
+        "safety_notes": "Không dùng dao. Không cho rau chưa rửa vào miệng, rửa tay sau khi chơi.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

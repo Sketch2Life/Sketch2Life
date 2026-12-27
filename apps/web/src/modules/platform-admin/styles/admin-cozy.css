@@ -120,7 +120,7 @@ html[data-portal="platform"][data-theme="dark"] .s2l-app-shell .s2l-status-badge
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  html[data-portal="platform"] .s2l-app-shell .s2l-main .pa-catalog-list-toolbar .pa-field { width: 100%; }
+  html[data-portal="platform"] .s2l-app-shell .s2l-main .pa-catalog-list-toolbar .pa-catalog-filter { width: 100%; flex-basis: 100%; }
   html[data-portal="platform"] .s2l-app-shell .s2l-main .pa-catalog-list-panel,
   html[data-portal="platform"] .s2l-app-shell .s2l-main .pa-catalog-detail-column,
   html[data-portal="platform"] .s2l-app-shell .s2l-main .pa-catalog-detail-panel {

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import asdict, replace
 from typing import Protocol, TypedDict
 
@@ -69,7 +70,9 @@ class PipelineVideoRenderer:
         silence: Callable[[bytes, str | None], NarrationSilence] | None = None,
         drawn_text_check: bool = False,
         text_free_check: bool = False,
+        around: Callable[[VideoRenderRequest], AbstractContextManager[None]] | None = None,
     ) -> None:
+        self._around = around
         self._pipeline = pipeline
         self._reader = reader
         self._on_progress = on_progress
@@ -98,7 +101,10 @@ class PipelineVideoRenderer:
         if self._text_free_check:
             options["text_free_check"] = True
         try:
-            result = self._pipeline.run(source, progress=progress, cancelled=cancelled, **options)
+            with self._around(request) if self._around else nullcontext():
+                result = self._pipeline.run(
+                    source, progress=progress, cancelled=cancelled, **options
+                )
         except VideoPipelineCancelled:
             return _failed(CANCELLED_CODE)
         except AssetHashMismatch as mismatch:

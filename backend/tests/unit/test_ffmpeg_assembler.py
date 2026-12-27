@@ -256,3 +256,67 @@ def test_subtitles_balance_lines_and_center_them(tmp_path):
     assert "x=(W-w)/2:y=H-h-18" in graph
     with Image.open(tmp_path / "subtitle-0.png") as subtitle:
         assert subtitle.mode == "RGBA" and subtitle.height < 110
+
+
+class _Stills(_Runner):
+    """A runner that also writes the two stills of a cut: unlike pictures, or the same one."""
+
+    def __init__(self, alike: bool = False):
+        super().__init__()
+        self.alike = alike
+
+    def __call__(self, command):
+        from PIL import Image
+
+        if command[-1].endswith("-%d.png"):
+            self.commands.append(list(command))
+            for number, shade in ((1, 40), (2, 40 if self.alike else 200)):
+                Image.new("RGB", (64, 36), (shade, shade, shade)).save(
+                    command[-1].replace("%d", str(number))
+                )
+            return
+        super().__call__(command)
+
+
+def test_a_cut_to_another_picture_dissolves_and_keeps_every_frame_count() -> None:
+    plan = _plan()
+    runner = _Stills()
+
+    FfmpegAssembler(runner=runner, soft_cuts=True).assemble(_job(plan))
+
+    mux = runner.commands[-1]
+    graph = mux[mux.index("-filter_complex") + 1]
+    starts = [scene.start_frame for scene in plan.scenes[1:]]
+    for number, first in enumerate(starts):
+        at = first / 24
+        assert f"[{number + 1}:v]format=rgba,fade=t=out:st={at:.4f}:d=0.5000:alpha=1" in graph
+        assert f"enable='between(t,{at:.4f},{at + 0.5:.4f})'[soft{number}]" in graph
+        cut = next(c for c in runner.commands if c[-1].endswith(f"cut-{number + 2}-%d.png"))
+        assert f"eq(n\\,{first - 1})+eq(n\\,{first})" in cut[cut.index("-filter:v") + 1]
+    stills = len(starts)
+    # The captions and the voices follow the stills in the list of inputs.
+    assert f"[soft{stills - 1}][{stills + 1}:v]overlay=x=(W-w)/2" in graph
+    assert f"[{stills + 2}:a]aresample" in graph
+    assert mux.count("-loop") == stills + 1
+    assert mux[mux.index("-t") + 1] == f"{plan.total_frames / 24:.3f}"
+
+
+def test_a_cut_between_two_pictures_that_run_on_gets_no_dissolve() -> None:
+    runner = _Stills(alike=True)
+
+    FfmpegAssembler(runner=runner, soft_cuts=True).assemble(_job(_plan()))
+
+    mux = runner.commands[-1]
+    graph = mux[mux.index("-filter_complex") + 1]
+    assert "fade=t=out" not in graph and "[0:v][1:v]overlay=x=(W-w)/2" in graph
+
+
+def test_story_cuts_are_clean_so_the_subject_is_never_shown_twice() -> None:
+    runner = _Stills()
+
+    FfmpegAssembler(runner=runner).assemble(_job(_plan()))
+
+    mux = runner.commands[-1]
+    graph = mux[mux.index("-filter_complex") + 1]
+    assert "fade=t=out" not in graph
+    assert not any(command[-1].endswith("-%d.png") for command in runner.commands)

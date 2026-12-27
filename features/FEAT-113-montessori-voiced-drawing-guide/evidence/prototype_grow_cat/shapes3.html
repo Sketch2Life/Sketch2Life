@@ -1,0 +1,61 @@
+<!doctype html><meta charset=utf-8><title>Hình khối, xóa chỗ thừa, đi nét đậm, tô màu</title>
+<style>
+body{margin:0;background:#2a2238;color:#2b2438;font:15px/1.4 system-ui,sans-serif;padding:16px}
+.card{background:#fbf7ee;border-radius:16px;padding:12px;width:520px}
+svg{display:block;width:496px;height:496px;background:#fbf7ee;border-radius:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;border:1px solid #cfc6b4;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:#2b2438}
+button.on{background:#6d3ad0;color:#fff;border-color:#6d3ad0}.say{min-height:44px;font-weight:600;padding:4px}
+.g{fill:none;stroke-linecap:round;stroke-linejoin:round;transition:stroke .9s ease,stroke-width .9s ease,fill .9s ease}
+.new{stroke-dasharray:1;stroke-dashoffset:1;animation:dr .9s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.er{stroke-dasharray:1;stroke-dashoffset:1;animation:dr 1s ease-in-out forwards}
+.fl{transition:opacity 1s ease}
+</style>
+<div class=card><b>Hình khối → xóa chỗ thừa → đi nét đậm → tô màu</b><svg id=k viewBox="0 0 768 768"></svg>
+<div class=say id=say></div><div class=row id=st></div>
+<div class=row><button id=pv>‹ Lùi</button><button id=nx>Tiếp ›</button><button id=rp>Xem lại bước này</button></div></div>
+<script>
+const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
+const ell=(cx,cy,rx,ry,n=56)=>Array.from({length:n+1},(_,i)=>{const t=i/n*2*Math.PI;return[cx+rx*Math.cos(t),cy+ry*Math.sin(t)]});
+const arc=(cx,cy,rx,ry,a,b,n=20)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return[cx+rx*Math.cos(t),cy+ry*Math.sin(t)]});
+const OR="#f2a03d",CR="#fde3b8",PK="#f4a6c8";
+// step, pts, fill, erasers [[pts,width]], tube width
+const SH=[
+ {s:0,p:ell(362,585,205,125),f:OR,er:[[[[318,478],[420,478]],44],[[[250,704],[490,708]],26],[[[561,596],[566,640]],34]]},
+ {s:0,p:ell(362,628,98,78),f:CR,er:[[[[272,690],[452,700]],34]]},
+ {s:1,p:ell(368,300,212,170),f:OR},
+ {s:2,p:[[180,215],[196,62],[310,138],[180,215]],f:OR,er:[[[[298,146],[196,208]],18]]},
+ {s:2,p:[[556,215],[548,56],[446,132],[556,215]],f:OR,er:[[[[450,140],[546,208]],18]]},
+ {s:2,p:[[210,172],[214,112],[262,146],[210,172]],f:PK},
+ {s:2,p:[[526,172],[524,110],[478,142],[526,172]],f:PK},
+ {s:3,p:arc(285,270,38,32,200,340)},{s:3,p:arc(455,270,38,32,200,340)},
+ {s:3,p:[[345,294],[395,294],[370,324],[345,294]],f:PK},
+ {s:4,p:arc(370,322,70,52,28,152)},
+ {s:5,p:[[105,292],[225,306]]},{s:5,p:[[100,340],[225,340]]},{s:5,p:[[120,390],[228,364]]},
+ {s:5,p:[[512,306],[630,292]]},{s:5,p:[[512,340],[630,340]]},{s:5,p:[[510,364],[612,394]]},
+ {s:6,p:ell(300,668,52,40,28),f:CR},{s:6,p:ell(440,668,52,40,28),f:CR},{s:6,p:[[370,640],[370,706]]},
+ {s:7,p:[[560,610],[615,582],[650,522],[640,462],[600,432]],f:OR,tube:52}
+];
+const STEPS=[["thân","Vẽ hình bầu dục làm thân, thêm bụng nhỏ bên trong.",[.12,.5,.7,.45]],["đầu","Vẽ hình tròn to che lên thân làm đầu.",[.1,.08,.78,.55]],["tai","Vẽ hai tam giác làm tai, thêm tai trong nhỏ.",[.15,.05,.7,.3]],["mắt","Vẽ hai nét cong làm mắt cười, thêm mũi tam giác.",[.25,.28,.5,.2]],["miệng","Vẽ một nét cong làm miệng cười.",[.28,.38,.45,.15]],["râu","Vẽ ba nét thẳng mỗi bên làm râu.",[.1,.3,.8,.2]],["chân","Vẽ hai bàn chân tròn và một nét giữa hai chân.",[.28,.65,.45,.3]],["đuôi","Vẽ chiếc đuôi cong dày.",[.65,.45,.25,.4]],
+["xóa chỗ thừa","Dùng tẩy xóa các nét bị che: dưới cổ, góc tai trong đầu, đáy thân sau bàn chân.",[0,0,1,1]],["đi nét đậm","Dùng bút đậm đi lại theo các nét còn lại.",[0,0,1,1]],["tô màu","Tô màu cho chú mèo thật xinh!",[0,0,1,1]]];
+let cur=0;
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const P=pts=>pts.map(q=>q.map(Math.round).join(",")).join(" ");
+function paint(){const s=$("k");s.innerHTML="";const d=el("defs",{},s);const late=[];
+ SH.forEach((h,i)=>{if(!h.er)return;const m=el("mask",{id:"m"+i,maskUnits:"userSpaceOnUse",x:0,y:0,width:768,height:768},d);el("rect",{x:0,y:0,width:768,height:768,fill:"#fff"},m);
+  if(cur>=8)h.er.forEach(([pts,w])=>el("polyline",{points:P(pts),fill:"none",stroke:"#000","stroke-width":w,"stroke-linecap":"round",pathLength:1,class:cur===8?"er":"",style:cur>8?"":""},m).setAttribute("style",cur>8?"stroke-dasharray:none":""))});
+ SH.forEach((h,i)=>{if(h.s>Math.min(cur,7))return;
+  if(h.f&&!h.tube){const f=el("polygon",{points:P(h.p),class:"fl",opacity:0,fill:h.f},s);f.dataset.fill=1;f.style.transitionDelay=(i*0.06)+"s"}
+  const g=el("g",{},s);if(h.er)g.setAttribute("mask",`url(#m${i})`);
+  const isNew=h.s===cur&&cur<8,dark=cur>=9,col=dark?"#2b2438":isNew?"#e63946":"#8fb3e0",wd=dark?10:7;
+  const set=(e,c,w,extra)=>{e.setAttribute("style",`stroke:${c};stroke-width:${w}px`);e.setAttribute("class","g "+(extra||""))};
+  if(h.tube){const o=el("polyline",{points:P(h.p),pathLength:1},g);set(o,col,h.tube+wd,isNew?"new":"");const n=el("polyline",{points:P(h.p),pathLength:1},g);n.setAttribute("class","g");n.setAttribute("style",`stroke:${cur>=10?OR:"#fbf7ee"};stroke-width:${h.tube-wd/2}px`);return}
+  const l=el("polyline",{points:P(h.p),pathLength:1},g);set(l,col,wd,isNew?"new":"")});
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(cur>=10)s.querySelectorAll("[data-fill]").forEach(f=>f.setAttribute("opacity",1))}));
+ const b=STEPS[cur][2];let vb="0 0 768 768";if(b[2]<1){const pad=.14,x=Math.max(0,b[0]-pad)*768,y=Math.max(0,b[1]-pad)*768,w=Math.min(1,b[2]+2*pad)*768,h=Math.min(1,b[3]+2*pad)*768,z=Math.max(w,h);vb=[Math.min(768-z,Math.max(0,x+w/2-z/2)),Math.min(768-z,Math.max(0,y+h/2-z/2)),z,z].join(" ")}
+ s.setAttribute("viewBox",vb);$("say").textContent=`Bước ${cur+1}: ${STEPS[cur][0]}. ${STEPS[cur][1]}`;
+ [...$("st").children].forEach((x,i)=>x.classList.toggle("on",i===cur))}
+STEPS.forEach((n,i)=>{const b=document.createElement("button");b.textContent=`${i+1} ${n[0]}`;b.onclick=()=>{cur=i;paint()};$("st").appendChild(b)});
+$("pv").onclick=()=>{cur=Math.max(0,cur-1);paint()};$("nx").onclick=()=>{cur=Math.min(10,cur+1);paint()};$("rp").onclick=paint;paint();
+</script>

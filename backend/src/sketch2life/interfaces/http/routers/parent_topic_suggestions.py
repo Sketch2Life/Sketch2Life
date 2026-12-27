@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import re
-import unicodedata
 from typing import Annotated, Any
 from uuid import UUID, uuid4
 
@@ -17,7 +15,11 @@ from sketch2life.application.services.parent_custom_topic import ParentCustomTop
 from sketch2life.application.services.parent_subject_resolution import (
     ParentSubjectResolutionService,
 )
-from sketch2life.application.services.parent_topic_suggestions import ParentTopicSuggestionService
+from sketch2life.application.services.parent_topic_suggestions import (
+    ParentTopicSuggestionService,
+    pick_three,
+    register_topic_sources,
+)
 from sketch2life.contracts.schemas.parent_topic_suggestions import (
     ParentCustomSubjectValidationRequestV1,
     ParentCustomSubjectValidationV1,
@@ -28,7 +30,6 @@ from sketch2life.contracts.schemas.parent_topic_suggestions import (
     ParentSubjectResolutionV1,
     ParentTopicSuggestionSetV1,
 )
-from sketch2life.resources.parent_topic_catalog_vi_v2 import CATALOG_REVISION, TOPICS
 from sketch2life.infrastructure.ai.modal_function_client import (
     MODEL_ID,
     MODEL_REVISION,
@@ -41,13 +42,29 @@ from sketch2life.infrastructure.ai.modal_open_subject import (
     ModalTopicSuggester,
 )
 from sketch2life.infrastructure.ai.modal_qwen_warm_up import QwenWarmUp
-from sketch2life.infrastructure.config.settings import get_settings
+from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.persistence.be1_models import AdultIdentityModel
-from sketch2life.infrastructure.persistence.parent_topic_rotation_repository import (
-    SqlParentTopicRotationRepository,
-)
+from sketch2life.infrastructure.svg import guide_subject_store as _guide_store
+from sketch2life.infrastructure.svg.guide_pack_library import subject_ids_with_pack
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.application.ports.identity import VerifiedPrincipal
+
+
+class _GuideTopicSources:
+    """The guide pack library and the approved-subject store, handed to the suggestion service."""
+
+    def voiced_subject_ids(self) -> set[str]:
+        return set(subject_ids_with_pack())
+
+    def approved_platform_subjects(self) -> list[dict[str, Any]]:
+        return [s for s in _guide_store.list_subjects()
+                if s.get("status") == "APPROVED" and s.get("scope") == "PLATFORM" and s.get("topic_id")]
+
+    def topic_names(self) -> dict[str, str]:
+        return {t["topic_id"]: t["name_vi"] for t in _guide_store.list_topics()}
+
+
+register_topic_sources(_GuideTopicSources())
 
 router = APIRouter(prefix="/api/parent/v1", tags=["Parent topic suggestions v1"])
 _LOGGER = get_logger(__name__)
@@ -75,32 +92,10 @@ def _require_parent(db: Session, principal: VerifiedPrincipal) -> str:
         raise HTTPException(status_code=403, detail={"code": "PARENT_ACCOUNT_REFERENCE_INVALID"}) from None
 
 
-def _rotation_fingerprint(
-    *,
-    draft_id: UUID,
-    rotation_kind: str,
-    scope_id: str,
-    catalog_revision: str,
-    excluded_set_ids: list[str],
-    excluded_subjects: tuple[str, ...] = (),
-) -> str:
-    def canonical_labels(values: tuple[str, ...] | list[str]) -> list[str]:
-        normalized = {
-            " ".join(unicodedata.normalize("NFKC", value).split()).casefold()
-            for value in values
-        }
-        return sorted(normalized)
+def _random_set_id(prefix: str, request_id: UUID, ids: tuple[str, ...]) -> str:
+    """A set id that is new for every request, so a refresh is never refused as a repeat of the set before it."""
 
-    body = {
-        "draft_id": str(draft_id),
-        "rotation_kind": rotation_kind,
-        "scope_id": scope_id,
-        "catalog_revision": catalog_revision,
-        "excluded_set_ids": canonical_labels(excluded_set_ids),
-        "excluded_subjects": canonical_labels(excluded_subjects),
-    }
-    canonical = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return f"{prefix}_{hashlib.sha256('|'.join([str(request_id), *ids]).encode()).hexdigest()[:24]}"
 
 
 def _validate_excluded_set_ids(values: list[str], *, prefix: str) -> None:
@@ -128,7 +123,7 @@ def _translate_error(exc: ValueError) -> HTTPException:
 def _topic_ai_enabled() -> bool:
     settings = get_settings()
     return (
-        settings.env in {"local", "test"}
+        modal_story_workers_allowed(settings)
         and settings.ai_provider == "modal_dev"
         and settings.parent_topic_subject_ai_enabled
     )
@@ -236,30 +231,16 @@ def get_topic_suggestions(
     _validate_excluded_set_ids(exclude_set_ids, prefix="pts")
     try:
         service = ParentTopicSuggestionService()
-        allocation = SqlParentTopicRotationRepository(db).allocate(
-            account_id=account_id,
-            request_id=request_id,
-            draft_id=draft_id,
-            rotation_kind="TOPIC",
-            scope_id="all-topics",
-            catalog_revision=CATALOG_REVISION,
-            candidate_ids=tuple(row["topic_id"] for row in TOPICS),
-            request_fingerprint=_rotation_fingerprint(
-                draft_id=draft_id,
-                rotation_kind="TOPIC",
-                scope_id="all-topics",
-                catalog_revision=CATALOG_REVISION,
-                excluded_set_ids=exclude_set_ids,
-            ),
-        )
+        # FEAT-113: three topics drawn at random from what the system has guides for (the curated topics and every topic an
+        # admin approved), the same three for a retried request and new ones for a new request.
+        selected = pick_three(service.topic_ids(), f"{account_id}|{request_id}")
         result = service.topic_set(
             draft_id=draft_id,
             request_id=request_id,
-            selected_topic_ids=allocation.selected_ids,
-            set_id=allocation.set_id,
+            selected_topic_ids=selected,
+            set_id=_random_set_id("pts", request_id, selected),
             excluded_set_ids=tuple(exclude_set_ids),
         )
-        db.commit()
         return result
     except ValueError as exc:
         raise _translate_error(exc) from None
@@ -304,35 +285,22 @@ def get_drawing_subject_suggestions(
                 excluded_set_ids=tuple(exclude_set_ids),
             )
             return result
+        # FEAT-113: three subjects drawn at random from the topic's guides (curated ones plus what admins approved).
         subject_ids = service.catalog_subject_ids(category_id)
-        allocation = SqlParentTopicRotationRepository(db).allocate(
-            account_id=account_id,
-            request_id=request_id,
-            draft_id=draft_id,
-            rotation_kind="SUBJECT",
-            scope_id=category_id,
-            catalog_revision=CATALOG_REVISION,
-            candidate_ids=subject_ids,
-            excluded_ids=service.excluded_subject_ids(category_id, tuple(exclude_subjects)),
-            request_fingerprint=_rotation_fingerprint(
-                draft_id=draft_id,
-                rotation_kind="SUBJECT",
-                scope_id=category_id,
-                catalog_revision=CATALOG_REVISION,
-                excluded_set_ids=exclude_set_ids,
-                excluded_subjects=tuple(exclude_subjects),
-            ),
+        selected = pick_three(
+            subject_ids,
+            f"{account_id}|{request_id}|{category_id}",
+            service.excluded_subject_ids(category_id, tuple(exclude_subjects)),
         )
         result = service.drawing_subject_set(
             draft_id=draft_id,
             request_id=request_id,
             topic_id=topic_id,
             topic=topic,
-            selected_subject_ids=allocation.selected_ids,
-            set_id=allocation.set_id,
+            selected_subject_ids=selected,
+            set_id=_random_set_id("pds", request_id, selected),
             excluded_set_ids=tuple(exclude_set_ids),
         )
-        db.commit()
         return result
     except HTTPException:
         raise

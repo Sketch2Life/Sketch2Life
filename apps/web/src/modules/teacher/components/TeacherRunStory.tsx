@@ -29,6 +29,10 @@ export function TeacherRunStory({ run, execute, planFenced = false }: Props) {
     const value = hint.trim() || undefined;
     void execute(["rewrite", run.run_id, revision, hash, value], (key) => teacherRunApi.rewrite(run.run_id, revision, hash ?? undefined, value, key));
   }
+  function useReadyScript() {
+    setInvalid(false);
+    void execute(["rewriteReady", run.run_id, revision, hash], (key) => teacherRunApi.rewrite(run.run_id, revision, hash ?? undefined, undefined, key, "READY"));
+  }
   function confirm() {
     if (!hash) return;
     void execute(["confirmStory", run.run_id, revision, hash], (key) => teacherRunApi.confirmStory(run.run_id, revision, hash, key));
@@ -64,15 +68,16 @@ export function TeacherRunStory({ run, execute, planFenced = false }: Props) {
           label={text.hint}
           htmlFor={hintId}
           labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>}
-          help="Tối đa 400 ký tự trên một dòng."
+          help={`${hint.length}/400 ký tự trên một dòng.`}
           error={invalid ? text.invalidHint : undefined}
         >
-          <input id={hintId} className="cozy-input" value={hint} onChange={(e) => setHint(e.target.value)} />
+          <input id={hintId} className="cozy-input" maxLength={400} value={hint} onChange={(e) => setHint(e.target.value)} />
         </FormField>
       )}
       {(showRewrite || showConfirm || showConfirmAgain) && (
         <FormActionBar>
           {showRewrite && <button type="button" className="s2l-button" onClick={rewrite}>{text.rewrite}</button>}
+          {showRewrite && <button type="button" className="s2l-button" onClick={useReadyScript}>{text.readyScript}</button>}
           {showConfirm && <button type="button" className="s2l-button is-primary" onClick={confirm}>{text.confirm}</button>}
           {showConfirmAgain && <button type="button" className="s2l-button is-primary" onClick={confirmAgain}>{text.confirmAgain}</button>}
         </FormActionBar>

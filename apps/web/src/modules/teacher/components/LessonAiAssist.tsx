@@ -72,13 +72,13 @@ export function LessonAiAssist({ content }: { content: LessonContent }) {
     try {
       const response = await aiWorkflowService.suggestLessonPlan(input);
       const suggestion = response.suggestion;
-      if (!suggestion) throw new Error("empty suggestion");
+      if (!suggestion) throw new Error("Chưa nhận được gợi ý giáo án. Hãy thử lại sau.");
       setDraft((current) => applySuggestion(current, suggestion, input));
       setReview("pending");
       finishAiTask("suggestion", runId, "done");
-    } catch {
+    } catch (cause) {
       finishAiTask("suggestion", runId, "failed");
-      setError("Chưa thể tạo gợi ý giáo án. Hãy kiểm tra thông tin rồi thử lại.");
+      setError(cause instanceof Error && cause.message ? cause.message : "Chưa thể tạo gợi ý giáo án. Hãy thử lại sau.");
     } finally {
       setBusy("");
     }

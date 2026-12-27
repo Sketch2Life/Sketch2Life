@@ -26,6 +26,7 @@ import { useAdminQuery, useAdminCommand, useAdminCursor, money, date, short } fr
 import { Heading, Button, Field, Form, Feedback, LoadBoundary, Table, Refresh, CursorPager, Status, Empty } from '../components/AdminUI'
 import { StatusBadge } from "../../../shared/ui";
 import "../styles/admin-billing-events.css";
+import { maskEmail } from "../../../shared/ui/maskEmail";
 
 type Scope = { owner_kind: string; owner_ref: string };
 function ScopeFields({
@@ -81,7 +82,7 @@ function ScopeFields({
                 ))
               : q.data?.[1].items.map((a) => (
                   <option key={a.account_id} value={a.account_id}>
-                    {a.display_name ?? a.email ?? short(a.account_id)}
+                    {a.display_name ?? (a.email ? maskEmail(a.email) : short(a.account_id))}
                   </option>
                 ))}
           </AdminSelect>

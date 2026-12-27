@@ -1,0 +1,41 @@
+{
+  "subject_id": "bicycle",
+  "recipe_sha256": "55e9458a07c700b2299eea6692bb354a67a1522d2e5f8f7b47c7b34e222b8e44",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ bánh sau và trục giữa nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ khung xe hình tam giác."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ càng trước và tay lái."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ bánh trước và trục giữa."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ cọc và yên xe."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ đĩa và bàn đạp."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ chiếc giỏ phía trước."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

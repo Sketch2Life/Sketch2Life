@@ -1,231 +1,228 @@
 {
- "schema_version": "sketch2life.drawing-recipe.v1",
- "subject_id": "airplane",
- "level": "simple",
- "title_vi": "Vẽ máy bay",
- "aliases": [
-  "máy bay",
-  "chiếc máy bay",
-  "phi cơ",
-  "airplane",
-  "plane"
- ],
- "steps": [
-  {
-   "part": "thân",
-   "instruction_vi": "Vẽ một nét dài làm thân.",
-   "strokes": [
+  "schema_version": "sketch2life.drawing-recipe.v1",
+  "subject_id": "airplane",
+  "level": "simple",
+  "title_vi": "Vẽ máy bay",
+  "aliases": [
+    "máy bay",
+    "chiếc máy bay",
+    "phi cơ",
+    "airplane",
+    "plane"
+  ],
+  "steps": [
     {
-     "shape": "curve",
-     "points": [
-      [
-       10,
-       47
-      ],
-      [
-       30,
-       38
-      ],
-      [
-       70,
-       38
-      ],
-      [
-       82,
-       41
-      ],
-      [
-       96,
-       46
-      ],
-      [
-       96,
-       58
-      ],
-      [
-       82,
-       61
-      ],
-      [
-       58,
-       65
-      ],
-      [
-       28,
-       62
-      ],
-      [
-       10,
-       47
+      "part": "thân",
+      "instruction_vi": "Vẽ thân máy bay dài như quả trứng.",
+      "strokes": [
+        {
+          "shape": "oval",
+          "center": [
+            50,
+            50
+          ],
+          "rx": 40,
+          "ry": 10,
+          "fill": "#e8f1ff"
+        },
+        {
+          "shape": "line",
+          "from": [
+            12,
+            54
+          ],
+          "to": [
+            88,
+            54
+          ]
+        }
       ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cánh",
-   "instruction_vi": "Vẽ cánh lớn phía dưới.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       44,
-       62
-      ],
-      [
-       26,
-       88
-      ],
-      [
-       40,
-       88
-      ],
-      [
-       66,
-       62
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cánh xa",
-   "instruction_vi": "Vẽ cánh xa phía trên.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       44,
-       41
-      ],
-      [
-       32,
-       18
-      ],
-      [
-       43,
-       18
-      ],
-      [
-       62,
-       40
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "đuôi",
-   "instruction_vi": "Vẽ đuôi đứng phía sau.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       12,
-       46
-      ],
-      [
-       7,
-       21
-      ],
-      [
-       18,
-       21
-      ],
-      [
-       30,
-       41
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cánh đuôi",
-   "instruction_vi": "Vẽ cánh đuôi nhỏ.",
-   "strokes": [
-    {
-     "shape": "polyline",
-     "points": [
-      [
-       14,
-       51
-      ],
-      [
-       5,
-       60
-      ],
-      [
-       14,
-       63
-      ],
-      [
-       27,
-       59
-      ]
-     ]
-    }
-   ]
-  },
-  {
-   "part": "cửa sổ",
-   "instruction_vi": "Vẽ ba cửa sổ tròn.",
-   "strokes": [
-    {
-     "shape": "circle",
-     "center": [
-      48,
-      51
-     ],
-     "radius": 3.8
     },
     {
-     "shape": "circle",
-     "center": [
-      60,
-      51
-     ],
-     "radius": 3.8
+      "part": "cánh",
+      "instruction_vi": "Vẽ cánh lớn phía dưới.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              42,
+              57
+            ],
+            [
+              26,
+              90
+            ],
+            [
+              40,
+              90
+            ],
+            [
+              62,
+              58
+            ]
+          ],
+          "fill": "#4aa3df"
+        }
+      ]
     },
     {
-     "shape": "circle",
-     "center": [
-      72,
-      51
-     ],
-     "radius": 3.8
-    }
-   ]
-  },
-  {
-   "part": "buồng lái",
-   "instruction_vi": "Vẽ kính buồng lái.",
-   "strokes": [
-    {
-     "shape": "curve",
-     "points": [
-      [
-       81,
-       41
-      ],
-      [
-       80,
-       50
-      ],
-      [
-       86,
-       53
-      ],
-      [
-       94,
-       50
+      "part": "cánh xa",
+      "instruction_vi": "Vẽ cánh xa phía trên.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              44,
+              44
+            ],
+            [
+              36,
+              16
+            ],
+            [
+              48,
+              16
+            ],
+            [
+              62,
+              43
+            ]
+          ],
+          "fill": "#3b82c4"
+        }
       ]
-     ]
+    },
+    {
+      "part": "đuôi",
+      "instruction_vi": "Vẽ đuôi đứng phía sau.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              14,
+              44
+            ],
+            [
+              6,
+              24
+            ],
+            [
+              18,
+              24
+            ],
+            [
+              26,
+              41
+            ]
+          ],
+          "fill": "#ef476f"
+        }
+      ]
+    },
+    {
+      "part": "cánh đuôi",
+      "instruction_vi": "Vẽ cánh đuôi nhỏ.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              16,
+              55
+            ],
+            [
+              8,
+              64
+            ],
+            [
+              18,
+              64
+            ],
+            [
+              28,
+              56
+            ]
+          ],
+          "fill": "#4aa3df"
+        }
+      ]
+    },
+    {
+      "part": "cửa sổ",
+      "instruction_vi": "Vẽ các cửa sổ tròn.",
+      "strokes": [
+        {
+          "shape": "circle",
+          "center": [
+            36,
+            49
+          ],
+          "radius": 3,
+          "fill": "#bfe6ff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            46,
+            49
+          ],
+          "radius": 3,
+          "fill": "#bfe6ff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            56,
+            49
+          ],
+          "radius": 3,
+          "fill": "#bfe6ff"
+        },
+        {
+          "shape": "circle",
+          "center": [
+            66,
+            49
+          ],
+          "radius": 3,
+          "fill": "#bfe6ff"
+        }
+      ]
+    },
+    {
+      "part": "buồng lái",
+      "instruction_vi": "Vẽ kính buồng lái ở mũi.",
+      "strokes": [
+        {
+          "shape": "polyline",
+          "points": [
+            [
+              76,
+              44
+            ],
+            [
+              86,
+              46
+            ],
+            [
+              89,
+              50
+            ],
+            [
+              76,
+              50
+            ],
+            [
+              76,
+              44
+            ]
+          ],
+          "fill": "#bfe6ff"
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

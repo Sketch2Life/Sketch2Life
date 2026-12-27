@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.police_officer",
+  "topic_key": "occupations",
+  "order": 3,
+  "subject_id": "police_officer",
+  "content": {
+    "title": "Công an",
+    "topic": "Nghề nghiệp",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên nghề công an.",
+      "Biết đồng phục và mũ giúp mọi người dễ nhận ra chú công an.",
+      "Biết khi bị lạc thì đứng yên, nhờ công an, bảo vệ hoặc cô bán hàng; không đi theo người lạ đến gần.",
+      "Nói được chú làm việc ở đồn công an, nơi mọi người đến nhờ giúp."
+    ],
+    "drawing_subject": "công an",
+    "drawing_steps_text": "Vẽ một hình tròn làm đầu, chấm hai mắt và vẽ miệng cười, rồi vẽ thân áo, hai tay, hai chân và bàn chân, mũ công an có vành và ngôi sao trên áo.",
+    "subject_learning_notes": "Đây là chú công an. Chú mặc đồng phục để mọi người dễ nhận ra. Chú công an giúp bạn khi bạn bị lạc. Chú làm ở đồn công an, sẵn sàng giúp đỡ.",
+    "script_direction": "Chú công an đi trên con đường gần chợ. Chợ đông quá, chú đứng yên nhìn xung quanh. Chú đội mũ và mặc đồng phục rất dễ nhận ra. Chú nghe có tiếng gọi liền đi tới giúp. Giúp xong, chú công an vẫy tay chào.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Bị lạc thì làm gì",
+        "objective": "Bé thử đứng yên, tìm người mặc đồng phục và nói tên mẹ khi bị lạc.",
+        "materials_text": "Một chiếc áo sơ mi làm đồng phục.",
+        "preparation_text": "Người lớn tập trước cho bé nói tên mình và tên bố mẹ, chọn sân nhà bằng phẳng.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Người lớn mặc áo làm đồng phục công an. Bé đi dạo, khi nghe “lạc rồi” thì đứng yên, tìm người mặc đồng phục, nói tên mình và tên mẹ. Người lớn nói: “Con có thể nhờ công an, bảo vệ hoặc cô bán hàng. Không đi theo người lạ đến gần con.” Bé quan sát và kể lại đồng phục trông thế nào. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là chú công an.” Rồi hỏi: “Con chỉ chú công an nào?” Sau cùng hỏi: “Đây là ai?”",
+        "observation_notes": "Bé có đứng yên, tìm đúng đồng phục và nói được tên mẹ không.",
+        "safety_notes": "Không đi theo người lạ đến gần con. Chơi trong sân, người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

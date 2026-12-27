@@ -1,0 +1,54 @@
+{
+  "family_id": "quadruped",
+  "views": [
+    "wide",
+    "medium",
+    "close"
+  ],
+  "actions": [
+    "đi bộ",
+    "chạy",
+    "vẫy đuôi",
+    "nằm ngủ",
+    "lắng nghe",
+    "ngó quanh"
+  ],
+  "moves": [
+    "stay",
+    "enter",
+    "leave",
+    "cross",
+    "go_to",
+    "wag",
+    "bob"
+  ],
+  "places": [
+    "meadow",
+    "living_room",
+    "garden",
+    "yard",
+    "stream",
+    "mountain_meadow"
+  ],
+  "props": [
+    "ball",
+    "yarn_ball",
+    "flower_bush",
+    "dry_branch",
+    "white_pebble",
+    "puddle",
+    "fence"
+  ],
+  "sounds": [
+    "dog",
+    "cat",
+    "elephant"
+  ],
+  "crossers": [],
+  "lessons": [],
+  "not_supported": [
+    "jumping, climbing, eating, drinking",
+    "no sound file for deer, horse, rabbit or turtle",
+    "safety lesson"
+  ]
+}

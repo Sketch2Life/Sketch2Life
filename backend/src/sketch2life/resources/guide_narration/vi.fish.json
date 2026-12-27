@@ -1,0 +1,41 @@
+{
+  "subject_id": "fish",
+  "recipe_sha256": "baebc81e13df08265e4bcd25b8518564a2a9b4ee46828c8d2b45460abf5635a3",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ hai nét cong làm thân nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ chiếc đuôi xòe."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Vẽ một nét cong làm mang."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ mắt tròn, chấm vào giữa rồi thêm miệng cá."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ vây trên."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ vây dưới."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ ba nét cong làm vảy."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

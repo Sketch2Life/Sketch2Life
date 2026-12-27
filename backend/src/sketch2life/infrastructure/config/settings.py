@@ -5,6 +5,7 @@ from __future__ import annotations
 import hmac
 import os
 import secrets
+from decimal import Decimal
 from functools import lru_cache
 from ipaddress import ip_address
 from pathlib import Path
@@ -73,6 +74,9 @@ class Settings(BaseSettings):
     story_video_renderer: Literal["fixture", "modal_dev"] = "fixture"
     # The composited engine moves the child's own drawing on the CPU.
     story_video_engine: Literal["layers"] = "layers"
+    # The VieNeu cloud API reads story videos; without a key narration is refused.
+    vieneu_api_key: SecretStr | None = None
+    vieneu_voice: str = "hai-dang"
     # G4: comma-separated checker versions whose safety receipts publication refuses.
     story_video_revoked_checkers: str = ""
     story_video_drawn_text_check: bool = False
@@ -206,6 +210,28 @@ class Settings(BaseSettings):
     # Provider calls stay backend-side; Modal is limited to local synthetic validation.
     ai_provider: Literal["disabled", "lightning_dev", "runpod", "modal_dev"] = "disabled"
     teacher_ai_engine: TeacherAIEngine = _TEACHER_AI_ENGINE_DEFAULT
+    # Legacy "modal" keeps Gemini off and uses code-drawn pictures.
+    ai_pictures: Literal["modal", "gemini"] = "gemini"
+    gemini_synthetic_data: bool = False
+    # Staging only; keep off until the provider's under-18 terms question is answered.
+    gemini_allow_deploy: bool = False
+    # Send the child's drawing to Gemini for a clean redraw of a vehicle. Not approved for real
+    # users: it also needs synthetic data, as every Gemini call does.
+    gemini_drawing_redraw: bool = False
+    # One Gemini picture for the turnaround, states and walk sheets instead of three calls.
+    gemini_one_board: bool = True
+    # Local/test only: a folder that caches redraws and plates; only a missing one asks Gemini.
+    story_video_saved_pictures: Path | None = None
+    # FEAT-122: keep generated pictures in object storage, so making a video again is not paid again.
+    story_video_picture_store: bool = False
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
+    gemini_image_price_usd: Decimal = Field(default=Decimal("0.034"), gt=0)
+    # No cap by default: a cap is a testing budget, set it in the tester's environment
+    # (SKETCH2LIFE_GEMINI_RUN_CAP_USD / SKETCH2LIFE_GEMINI_DAY_CAP_USD), never in the product.
+    gemini_run_cap_usd: Decimal | None = Field(default=None, ge=0)
+    gemini_day_cap_usd: Decimal | None = Field(default=None, ge=0)
+    gemini_ledger_path: Path | None = None
+    gemini_image_model: str | None = Field(default=None, validation_alias="GEMINI_IMAGE_MODEL")
     # Checking an adult's own topic with the model (see .env.example); off unless enabled locally.
     parent_topic_subject_ai_enabled: bool = False
     # FEAT-100: how long an adult waits for the model while choosing a subject.
@@ -379,6 +405,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def enforce_deployment_provider_policy(self) -> Self:
+        if self.story_video_saved_pictures and self.env not in {"local", "test"}:
+            raise ValueError("saved story pictures are available only in local/test")
+        if self.story_video_saved_pictures and self.story_video_picture_store:
+            raise ValueError("use saved story pictures or the picture store, not both")
+
         # FEAT-107: checked on the configured values, before a per-process key is generated.
         if self.staging_synthetic_profiles_enabled:
             if self.env == "production":
@@ -481,6 +512,11 @@ class Settings(BaseSettings):
 
         if self.ai_provider == "modal_dev" and self.env not in {"local", "test", "staging"}:
             raise ValueError("Modal dev inference is not available in production")
+
+        if self.gemini_ledger_path and self.gemini_ledger_path.resolve().is_relative_to(
+            self._BACKEND_ROOT.parent
+        ):
+            raise ValueError("Gemini ledger must be outside the repository")
 
         return self
 

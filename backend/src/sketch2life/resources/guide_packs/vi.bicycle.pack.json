@@ -1,0 +1,401 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "bicycle",
+  "topic_id": "transport",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Xe đạp là phương tiện hai bánh. Người đi xe dùng chân đạp để xe chạy, không cần xăng.",
+    "group_vi": "Xe đạp là phương tiện đi trên mặt đất (đường bộ), chạy bằng sức người.",
+    "daily_life_vi": "Mọi người đi xe đạp đến trường, đi chợ, tập thể dục hay đi chơi công viên.",
+    "safety_vi": "Luôn đội mũ bảo hiểm. Đi xe ở nơi ít xe cộ và có người lớn đi cùng. Giữ phanh và chuông xe luôn tốt.",
+    "try_at_home_vi": "Cùng người lớn đếm xem trên đường có bao nhiêu chiếc xe đạp, mỗi chiếc có mấy bánh, mấy bàn đạp.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chiếc xe đạp.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về xe đạp."
+    ]
+  },
+  "steps": [
+    {
+      "part": "bánh sau",
+      "term_vi": "bánh sau",
+      "callout_vi": "Bánh sau đẩy xe đi tới",
+      "knowledge": {
+        "core_vi": "Đạp bàn đạp, sợi xích kéo bánh sau quay và đẩy xe đi tới.",
+        "more_vi": "Xe đạp không cần xăng, chạy bằng sức chân của người. Bánh sau có răng nhỏ, xích móc vào răng nên bánh quay theo.",
+        "challenge_vi": "Điều gì làm cho xe đạp chạy: động cơ hay sức của chính con?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh sau.",
+          "Đạp bàn đạp, sợi xích kéo bánh sau quay và đẩy xe đi tới."
+        ],
+        "more": [
+          "Xe đạp không cần xăng, chạy bằng sức chân của người.",
+          "Bánh sau có răng nhỏ, xích móc vào răng nên bánh quay theo."
+        ]
+      }
+    },
+    {
+      "part": "khung",
+      "term_vi": "khung xe",
+      "callout_vi": "Khung nối các bộ phận lại",
+      "knowledge": {
+        "core_vi": "Khung xe nối các bộ phận lại với nhau và đỡ người ngồi.",
+        "more_vi": "Khung làm bằng kim loại vừa nhẹ vừa chắc. Hình tam giác rất vững nên xe chở được cả người lớn.",
+        "challenge_vi": "Con nhìn khung xe và đếm xem có những hình gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khung xe.",
+          "Khung xe nối các bộ phận lại với nhau và đỡ người ngồi."
+        ],
+        "more": [
+          "Khung làm bằng kim loại vừa nhẹ vừa chắc.",
+          "Hình tam giác rất vững nên xe chở được cả người lớn."
+        ]
+      }
+    },
+    {
+      "part": "càng",
+      "term_vi": "ghi đông và càng xe",
+      "callout_vi": "Ghi đông giúp lái xe rẽ",
+      "knowledge": {
+        "core_vi": "Ghi đông là tay lái. Xoay ghi đông thì xe rẽ trái hoặc rẽ phải.",
+        "more_vi": "Càng xe nối ghi đông với bánh trước nên bánh trước xoay theo tay lái. Phanh nằm ngay ở tay lái: bóp phanh thì xe chậm lại rồi dừng.",
+        "challenge_vi": "Muốn rẽ phải, con xoay tay lái về phía nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là ghi đông và càng xe.",
+          "Ghi đông là tay lái.",
+          "Xoay ghi đông thì xe rẽ trái hoặc rẽ phải."
+        ],
+        "more": [
+          "Càng xe nối ghi đông với bánh trước nên bánh trước xoay theo tay lái.",
+          "Phanh nằm ngay ở tay lái: bóp phanh thì xe chậm lại rồi dừng."
+        ]
+      }
+    },
+    {
+      "part": "bánh trước",
+      "term_vi": "bánh trước",
+      "callout_vi": "Bánh trước dẫn đường",
+      "knowledge": {
+        "core_vi": "Bánh trước dẫn đường và giúp xe đổi hướng.",
+        "more_vi": "Xe đạp đang chạy ít bị đổ vì người đi giữ thăng bằng. Muốn dừng thì bóp phanh rồi chống chân xuống đất.",
+        "challenge_vi": "Vì sao xe đạp đang chạy lại khó đổ hơn khi đứng yên?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bánh trước.",
+          "Bánh trước dẫn đường và giúp xe đổi hướng."
+        ],
+        "more": [
+          "Xe đạp đang chạy ít bị đổ vì người đi giữ thăng bằng.",
+          "Muốn dừng thì bóp phanh rồi chống chân xuống đất."
+        ]
+      },
+      "videos": [
+        "bike_kid"
+      ]
+    },
+    {
+      "part": "yên",
+      "term_vi": "yên xe",
+      "callout_vi": "Yên là chỗ ngồi, chỉnh được độ cao",
+      "knowledge": {
+        "core_vi": "Yên là chỗ ngồi của người đi xe. Có thể nâng lên hạ xuống cho vừa chân.",
+        "more_vi": "Ngồi vừa yên thì đạp nhẹ nhàng, đỡ mỏi chân. Khi đi xe đạp, con luôn đội mũ bảo hiểm.",
+        "challenge_vi": "Vì sao khi đi xe đạp con cần đội mũ bảo hiểm?"
+      },
+      "voice": {
+        "core": [
+          "Đây là yên xe.",
+          "Yên là chỗ ngồi của người đi xe.",
+          "Có thể nâng lên hạ xuống cho vừa chân."
+        ],
+        "more": [
+          "Ngồi vừa yên thì đạp nhẹ nhàng, đỡ mỏi chân.",
+          "Khi đi xe đạp, con luôn đội mũ bảo hiểm."
+        ]
+      },
+      "videos": [
+        "bike_tandem"
+      ]
+    },
+    {
+      "part": "bàn đạp",
+      "term_vi": "bàn đạp",
+      "callout_vi": "Chân đạp làm xe chạy",
+      "knowledge": {
+        "core_vi": "Đặt chân lên bàn đạp rồi đạp, xe sẽ chạy.",
+        "more_vi": "Hai chân đạp lần lượt, bánh quay đều. Đạp nhanh xe đi nhanh, đạp chậm xe đi chậm. Đi xe đạp rất sạch, không có khói.",
+        "challenge_vi": "Đạp nhanh hay đạp chậm thì xe đi nhanh hơn?"
+      },
+      "voice": {
+        "core": [
+          "Đây là bàn đạp.",
+          "Đặt chân lên bàn đạp rồi đạp, xe sẽ chạy."
+        ],
+        "more": [
+          "Hai chân đạp lần lượt, bánh quay đều.",
+          "Đạp nhanh xe đi nhanh, đạp chậm xe đi chậm.",
+          "Đi xe đạp rất sạch, không có khói."
+        ]
+      },
+      "videos": [
+        "bike_kid"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình bàn đạp của chiếc xe đạp ở đâu nào?",
+    "ask_recall_vi": "Điều gì làm cho xe đạp chạy được?",
+    "riddle_vi": "Mình có hai bánh, có yên để ngồi, có bàn đạp để đạp và chạy không cần xăng. Mình là gì?",
+    "recap_vi": "Hôm nay con đã vẽ xe đạp và biết: chân đạp làm xe chạy, ghi đông giúp rẽ, và nhớ đội mũ bảo hiểm.",
+    "say_vi": [
+      "Con vẽ xong chiếc xe đạp rồi!",
+      "Con chỉ giúp mình bàn đạp nào?",
+      "Điều gì làm xe đạp chạy được nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "xe đạp",
+      "name_en": "bicycle",
+      "scientific_name": "",
+      "aliases_vi": [
+        "chiếc xe đạp",
+        "xe hai bánh"
+      ],
+      "one_line_vi": "Xe đạp là phương tiện hai bánh chạy bằng sức đạp của người, không cần nhiên liệu."
+    },
+    "classification": {
+      "montessori_class_vi": "Phương tiện đường bộ, chạy bằng sức người.",
+      "medium_vi": "đường bộ",
+      "powered_vi": "sức người, không động cơ",
+      "sorting_vi": "khác ô tô (động cơ), thuyền (nước), máy bay (không trung)"
+    },
+    "parts": [
+      {
+        "part": "bánh sau",
+        "term_vi": "bánh sau",
+        "function_vi": "Bánh sau đẩy xe đi tới",
+        "extra_vi": "Bàn đạp nối với bánh sau bằng sợi xích. Khi đạp, xích kéo bánh sau quay tròn."
+      },
+      {
+        "part": "khung",
+        "term_vi": "khung xe",
+        "function_vi": "Khung nối các bộ phận lại",
+        "extra_vi": "Khung thường làm bằng kim loại vừa nhẹ vừa chắc. Hình tam giác của khung giúp xe vững."
+      },
+      {
+        "part": "càng",
+        "term_vi": "ghi đông và càng xe",
+        "function_vi": "Ghi đông giúp lái xe rẽ",
+        "extra_vi": "Càng xe nối ghi đông với bánh trước. Vì thế khi xoay ghi đông thì bánh trước xoay theo."
+      },
+      {
+        "part": "bánh trước",
+        "term_vi": "bánh trước",
+        "function_vi": "Bánh trước dẫn đường",
+        "extra_vi": "Xe đạp chỉ có hai bánh nhưng không đổ khi đang chạy vì người đi giữ thăng bằng. Xe chạy thì khó đổ hơn xe đứng yên."
+      },
+      {
+        "part": "yên",
+        "term_vi": "yên xe",
+        "function_vi": "Yên là chỗ ngồi, chỉnh được độ cao",
+        "extra_vi": "Yên vừa chiều cao thì ngồi thoải mái, đạp dễ hơn và đỡ mỏi chân."
+      },
+      {
+        "part": "bàn đạp",
+        "term_vi": "bàn đạp",
+        "function_vi": "Chân đạp làm xe chạy",
+        "extra_vi": "Xe đạp chạy bằng sức của người nên không cần xăng và không thải khói. Đạp nhanh thì xe đi nhanh hơn."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "ghi đông",
+        "plain_vi": "tay lái của xe đạp"
+      },
+      {
+        "term": "bàn đạp",
+        "plain_vi": "chỗ đặt chân để đạp xe"
+      },
+      {
+        "term": "xích",
+        "plain_vi": "sợi dây bằng mắt xích truyền sức đạp tới bánh sau"
+      },
+      {
+        "term": "phanh",
+        "plain_vi": "bộ phận làm xe chậm lại hoặc dừng"
+      },
+      {
+        "term": "thăng bằng",
+        "plain_vi": "giữ cho khỏi nghiêng ngã"
+      },
+      {
+        "term": "mũ bảo hiểm",
+        "plain_vi": "mũ cứng bảo vệ đầu"
+      },
+      {
+        "term": "bánh xe",
+        "plain_vi": "vòng tròn quay giúp xe lăn đi"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trên đường làng, công viên, đường đến trường, sân chơi",
+      "roles_vi": [
+        "đi học, đi chợ",
+        "thể dục, thể thao",
+        "đi chơi cùng gia đình"
+      ],
+      "care_vi": [
+        "bơm đủ hơi bánh xe",
+        "tra dầu xích",
+        "kiểm tra phanh và chuông",
+        "cất xe nơi khô ráo"
+      ],
+      "habits_vi": [
+        "đội mũ bảo hiểm",
+        "đi sát lề bên phải",
+        "bấm chuông khi cần báo"
+      ]
+    },
+    "safety": [
+      "Luôn đội mũ bảo hiểm khi đi xe đạp.",
+      "Chỉ đi ở nơi ít xe cộ, có người lớn đi cùng.",
+      "Kiểm tra phanh và chuông trước khi đi.",
+      "Không đi xe đạp thả hai tay hoặc đi sát xe đang chạy.",
+      "Dừng và nhìn hai bên trước khi băng qua đường; dắt xe khi qua đường."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là bánh xe. Đây là yên. Đây là bàn đạp.",
+        "find_vi": "Chỉ cho mình yên xe. Chỉ cho mình bàn đạp.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, chờ dịp khác rồi nhắc lại."
+      },
+      "nomenclature_parts": [
+        "bánh sau",
+        "khung xe",
+        "ghi đông và càng xe",
+        "bánh trước",
+        "yên xe",
+        "bàn đạp"
+      ],
+      "classification_vi": "Xe đạp thuộc nhóm phương tiện đường bộ chạy bằng sức người, khác ô tô chạy bằng động cơ.",
+      "activities_vi": [
+        "Ghép thẻ tên bộ phận với ảnh xe đạp.",
+        "Phân loại phương tiện: sức người, động cơ, sức gió.",
+        "Chơi vòng thăng bằng: đi trên đường kẻ phấn để cảm nhận thăng bằng.",
+        "Đếm bánh xe và bàn đạp, so với ô tô."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình phương tiện cho từ vựng và phân loại",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên, kiểm tra nhẹ, không sửa lỗi ngay",
+        "Sách Herrmann không có mục riêng về xe đạp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Xe đạp có mấy bánh?",
+        "Con chỉ yên xe nào?",
+        "Xe đạp kêu thế nào khi bấm chuông?"
+      ],
+      "age_5_6": [
+        "Ai làm xe đạp chạy?",
+        "Vì sao đội mũ bảo hiểm?",
+        "Ghi đông để làm gì?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "công viên, con đường làng, sân trường",
+      "characters_vi": [
+        "bé đội mũ bảo hiểm",
+        "người lớn đi cùng",
+        "bạn bè đi xe"
+      ],
+      "safe_actions_vi": [
+        "bé đội mũ rồi đạp xe",
+        "bấm chuông chào bạn",
+        "dắt xe qua đường",
+        "bỏ cặp vào giỏ"
+      ],
+      "tone_vi": "vui tươi, gió nhẹ, nhịp đạp đều",
+      "motion_hints": [
+        "bánh xe quay",
+        "chân đạp đều",
+        "bấm chuông leng keng"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh trẻ đi xe không đội mũ bảo hiểm.",
+      "Không đưa cảnh trẻ đi xe một mình ra đường lớn.",
+      "Không nói xe đạp chạy nhờ gió hay nhờ động cơ.",
+      "Không đưa cảnh ngã xe đau."
+    ],
+    "power": {
+      "vi": "sức người, đạp bằng chân",
+      "note_vi": "Không cần xăng, không thải khói."
+    },
+    "carries": {
+      "vi": [
+        "một hoặc hai người (tùy xe)",
+        "cặp, rau củ, đồ nhẹ trong giỏ"
+      ]
+    },
+    "where_it_goes": {
+      "vi": "đường bộ, đường làng, công viên, làn dành cho xe đạp"
+    },
+    "who_operates": {
+      "vi": "người đạp xe; trẻ nhỏ đi cùng người lớn"
+    },
+    "how_it_works": {
+      "vi": "Chân đạp bàn đạp, xích kéo bánh sau quay, bánh sau đẩy xe tiến. Ghi đông xoay bánh trước để rẽ, phanh làm xe chậm lại."
+    },
+    "history": {
+      "vi": "Xe đạp đã có hơn một trăm năm; những chiếc xe đạp đầu tiên cũng có hai bánh nhưng chưa có xích như bây giờ."
+    }
+  },
+  "facts": [
+    {
+      "id": "bike-helmet",
+      "text": "Đội mũ bảo hiểm vừa vặn, đúng tiêu chuẩn khi đi xe đạp.",
+      "sources": [
+        "markham-bike",
+        "bccc-bike"
+      ]
+    },
+    {
+      "id": "bike-chain",
+      "text": "Xích truyền lực từ đĩa bàn đạp tới bánh sau.",
+      "sources": [
+        "markham-bike",
+        "bccc-bike"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "bccc-bike",
+      "kind": "WEB_REFERENCE",
+      "title": "BC Cycling Coalition: bicycles and how they work",
+      "url": "https://www.bccc.bc.ca/bikesense-index/bicycles-and-how-they-work",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "markham-bike",
+      "kind": "WEB_REFERENCE",
+      "title": "Markham Public Library: bicycle basics and helmet safety",
+      "url": "https://www.markham.library.on.ca/neighbourhood-services/walking-and-cycling/cycling/bicycle-basics-helmet-safety",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

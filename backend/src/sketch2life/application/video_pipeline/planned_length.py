@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 
-from sketch2life.application.video_pipeline.caption_plan import split_clauses
+from sketch2life.application.video_pipeline.caption_plan import voice_chunks
 from sketch2life.application.video_pipeline.orchestrator import (
     SENTENCE_PAUSE_MS,
     _LineAudioResult,
@@ -26,10 +26,10 @@ def planned_scene_seconds(narrations: Sequence[str], *, voice_tempo: float = 1.0
         scenes.append(scene)
         chunks = tuple(
             (b"", 0, 0, round(sum(ch.isalnum() for ch in clause) * 1000 / (15.74 * voice_tempo)))
-            for clause in split_clauses(text)
+            for clause in voice_chunks(text)
         )
         result = _LineAudioResult(line, "narration", index, chunks)
-        slots[index, text] = (result, result.slots({}, 14.0, SENTENCE_PAUSE_MS))
+        slots[index, 0] = (result, result.slots({}, 14.0, SENTENCE_PAUSE_MS))
     plan = VideoPlan("", "", "", "", "", 168 * len(scenes), tuple(scenes))
     frames, _ = _spread_fitted_padding(plan, slots)
     return [frames[scene.index] / 24 for scene in scenes]

@@ -90,8 +90,8 @@ def test_story_states_seed_the_parent_activity_gate_before_story_generation() ->
 
 def test_p5_activity_lesson_matches_the_seeded_child_age_and_lesson_contract() -> None:
     content = LessonContentInputV1.model_validate(data.P5_ACTIVITY_LESSON_CONTENT)
-    assert s1_data.current_profile_revision("k5")["age_months"] == 96
-    assert content.target_age_band_ref == "age-72-107-months-v1"
+    assert s1_data.current_profile_revision("k5")["age_months"] == 71
+    assert content.target_age_band_ref == "age-36-71-months-v1"
     assert len(content.activities) == 1
 
 

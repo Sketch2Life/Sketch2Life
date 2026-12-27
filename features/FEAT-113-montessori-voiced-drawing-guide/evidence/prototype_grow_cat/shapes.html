@@ -1,0 +1,51 @@
+<!doctype html><meta charset=utf-8><title>Thử: vẽ hình khối rồi xóa</title>
+<style>
+body{margin:0;background:#2a2238;color:#2b2438;font:15px/1.4 system-ui,sans-serif;padding:16px}
+.card{background:#fbf7ee;border-radius:16px;padding:12px;width:520px}
+svg{display:block;width:496px;height:496px;background:#fbf7ee;border-radius:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;border:1px solid #cfc6b4;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:#2b2438}
+button.on{background:#6d3ad0;color:#fff;border-color:#6d3ad0}
+.say{min-height:44px;font-weight:600;padding:4px}
+.g{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:7}
+.old{stroke:#8fb3e0}.new{stroke:#e63946;stroke-dasharray:1;stroke-dashoffset:1;animation:dr .9s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.fade{transition:opacity 1.3s ease}
+</style>
+<div class=card><b>Vẽ hình khối rồi xóa đi để ra con mèo</b><svg id=k viewBox="0 0 768 768"></svg>
+<div class=say id=say></div><div class=row id=st></div>
+<div class=row><button id=pv>‹ Lùi</button><button id=nx>Tiếp ›</button><button id=rp>Xem lại bước này</button></div></div>
+<script>
+const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
+const ell=(cx,cy,rx,ry,n=48)=>Array.from({length:n+1},(_,i)=>{const t=i/n*2*Math.PI;return[cx+rx*Math.cos(t),cy+ry*Math.sin(t)]});
+const arc=(cx,cy,rx,ry,a,b,n=20)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*Math.PI/180;return[cx+rx*Math.cos(t),cy+ry*Math.sin(t)]});
+const T=[ // [name, say, shapes[], box]
+["thân","Vẽ một hình bầu dục nằm ngang làm thân.",[ell(362,590,212,116)],[.12,.5,.7,.43]],
+["đầu","Vẽ một hình tròn to làm đầu, thêm hai đường chữ thập để đặt mặt.",[ell(368,285,212,172),[[368,130],[368,445]],[[165,268],[572,268]]],[.1,.08,.75,.5]],
+["tai","Vẽ hai tam giác nhọn làm tai.",[[[178,210],[200,66],[305,136],[178,210]],[[558,210],[545,58],[448,130],[558,210]]],[.15,.05,.7,.3]],
+["mắt","Vẽ hai vòng tròn làm mắt và một tam giác nhỏ làm mũi.",[ell(285,262,36,30,24),ell(455,262,36,30,24),[[345,292],[395,292],[370,325],[345,292]]],[.25,.25,.5,.18]],
+["miệng","Vẽ một nét cong làm miệng.",[arc(370,330,72,52,20,160,20)],[.28,.38,.45,.15]],
+["râu","Vẽ ba nét thẳng mỗi bên làm râu.",[[[105,290],[225,305]],[[100,338],[225,338]],[[120,388],[228,362]],[[512,305],[630,290]],[[512,338],[630,338]],[[510,362],[612,392]]],[.1,.3,.8,.2]],
+["chân","Vẽ hai hình bầu dục nhỏ làm bàn chân trước.",[ell(300,670,52,38,24),ell(440,670,52,38,24)],[.28,.65,.45,.3]],
+["đuôi","Vẽ một nét cong dày làm đuôi.",[[[585,590],[625,555],[648,505],[630,450],[598,425]]],[.65,.45,.25,.35]]
+];
+const NAMES=T.map(t=>t[0]).concat(["nối nét","tô màu"]);
+let cur=0;
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const pl=(g,pts,cls,w)=>el("polyline",{points:pts.map(p=>p.map(Math.round).join(",")).join(" "),class:"g "+cls,pathLength:1,...(w?{"stroke-width":w}:{})},g);
+function paint(){const s=$("k");s.innerHTML="";
+ const col=el("image",{href:"cat.jpg",x:0,y:0,width:768,height:768,class:"fade",opacity:0},s);
+ const ln=el("image",{href:"line_black.png",x:0,y:0,width:768,height:768,class:"fade",opacity:0},s);
+ const G=el("g",{class:"fade",opacity:1},s);
+ const upto=Math.min(cur,7);
+ T.slice(0,upto+1).forEach((t,i)=>t[2].forEach(p=>{const tail=(i===7);pl(G,p,i===upto&&cur<8?"new":"old",tail?46:null)}));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(cur>=8){G.setAttribute("opacity",0);ln.setAttribute("opacity",1)}
+  if(cur>=9){col.setAttribute("opacity",1)}}));
+ let vb="0 0 768 768";if(cur<8){const b=T[cur][3],pad=.14,x=Math.max(0,b[0]-pad)*768,y=Math.max(0,b[1]-pad)*768,w=Math.min(1,b[2]+2*pad)*768,h=Math.min(1,b[3]+2*pad)*768,z=Math.max(w,h);vb=[Math.min(768-z,Math.max(0,x+w/2-z/2)),Math.min(768-z,Math.max(0,y+h/2-z/2)),z,z].join(" ")}
+ s.setAttribute("viewBox",vb);
+ $("say").textContent=cur<8?`Bước ${cur+1}: ${T[cur][0]}. ${T[cur][1]}`:cur===8?"Bước 9: nối nét. Tô đậm theo nét đẹp, rồi xóa các hình khối đi.":"Bước 10: tô màu cho chú mèo thật xinh!";
+ [...$("st").children].forEach((b,i)=>b.classList.toggle("on",i===cur))}
+NAMES.forEach((n,i)=>{const b=document.createElement("button");b.textContent=`${i+1} ${n}`;b.onclick=()=>{cur=i;paint()};$("st").appendChild(b)});
+$("pv").onclick=()=>{cur=Math.max(0,cur-1);paint()};$("nx").onclick=()=>{cur=Math.min(9,cur+1);paint()};$("rp").onclick=paint;paint();
+</script>

@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.turtle",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con rùa",
     "rùa",
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Rùa là con vật mang trên lưng một chiếc mai.",
       "key_terms": [
         "rùa",
         "mai"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "mai",
       "min_age_months": 36,
       "text": "Mai cứng che chở cơ thể rùa.",
       "key_terms": [
         "mai",
         "che chở"
-      ]
+      ],
+      "part": "mai"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "đầu",
       "min_age_months": 36,
       "text": "Gặp nguy hiểm, nhiều loài rùa rụt đầu vào mai.",
       "key_terms": [
         "rụt đầu",
         "mai"
-      ]
+      ],
+      "part": "đầu"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Chân rùa ngắn nên rùa bò chậm trên cạn.",
       "key_terms": [
         "chân",
         "chậm"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "miệng",
       "min_age_months": 72,
       "text": "Rùa không có răng, chúng cắn bằng mỏ cứng.",
       "key_terms": [
         "răng",
         "mỏ cứng"
-      ]
+      ],
+      "part": "miệng"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Rùa ăn rong, cỏ hoặc con vật nhỏ trong thiên nhiên.",
       "key_terms": [
         "rùa",
         "ăn"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -90,7 +90,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "6435182d137d1e01c5677a449d4db80231e5f67c0968ae21a3699db38e997732"
 }

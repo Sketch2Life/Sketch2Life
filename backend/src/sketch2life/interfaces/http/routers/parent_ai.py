@@ -94,6 +94,10 @@ from sketch2life.infrastructure.ai.modal_function_client import (
     prepare_drawing_input,
 )
 from sketch2life.infrastructure.ai.story_generator import to_dev_story_worker_input
+from sketch2life.infrastructure.catalog.svg_assets import (
+    SqlSvgCatalogRepository,
+    SvgCatalogPersistenceError,
+)
 from sketch2life.infrastructure.config.settings import get_settings, modal_story_workers_allowed
 from sketch2life.infrastructure.lesson_library.parent_activity_catalog import (
     LessonLibraryParentActivityCatalogAdapter,
@@ -108,15 +112,12 @@ from sketch2life.infrastructure.persistence.parent_story_profile_lookup import (
 from sketch2life.infrastructure.persistence.parent_story_repository import (
     SqlParentStoryRunRepository,
 )
+from sketch2life.infrastructure.svg import new_subject_guide
 from sketch2life.infrastructure.svg.parent_guide import (
     ParentSvgGuideUnavailable,
     build_parent_svg_guide,
     build_parent_svg_guide_from_catalog,
     catalog_topic_key,
-)
-from sketch2life.infrastructure.catalog.svg_assets import (
-    SqlSvgCatalogRepository,
-    SvgCatalogPersistenceError,
 )
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.routers.lesson_library import get_lesson_library_service
@@ -377,7 +378,11 @@ def generate_sketch_guide(
     request_id = getattr(request.state, "be1_request_id", str(uuid4()))
     response.headers["X-Request-ID"] = request_id
     try:
-        result = _catalog_guide(request, db, payload, request_id)
+        taught = new_subject_guide.find(payload.topic, payload.intended_subject)
+        result = (
+            new_subject_guide.build(taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id)
+            if taught is not None else _catalog_guide(request, db, payload, request_id)
+        )
         if result is None:
             result = build_parent_svg_guide(
                 topic=payload.topic,

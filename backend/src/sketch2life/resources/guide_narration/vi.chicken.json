@@ -1,0 +1,41 @@
+{
+  "subject_id": "chicken",
+  "recipe_sha256": "f203f7ff019b53a9e38e8092ea4fedc00f908b48c2b029bdf172f991fd4fe82f",
+  "steps": [
+    {
+      "step_index": 1,
+      "text_vi": "Mình vẽ một nét cong dài làm bụng nhé."
+    },
+    {
+      "step_index": 2,
+      "text_vi": "Vẽ vòng cung tròn làm đầu."
+    },
+    {
+      "step_index": 3,
+      "text_vi": "Nối đầu với bụng bằng nét cong làm lưng."
+    },
+    {
+      "step_index": 4,
+      "text_vi": "Vẽ ba chiếc lông cong làm đuôi."
+    },
+    {
+      "step_index": 5,
+      "text_vi": "Vẽ mào trên đầu, thêm mỏ nhọn và mắt."
+    },
+    {
+      "step_index": 6,
+      "text_vi": "Vẽ hai chân có bàn chân."
+    },
+    {
+      "step_index": 7,
+      "text_vi": "Vẽ một nét cong làm cánh."
+    }
+  ],
+  "review": {
+    "status": "DRAFT",
+    "author": "",
+    "reviewer": null,
+    "reviewed_at": null,
+    "approved_sha256": null
+  }
+}

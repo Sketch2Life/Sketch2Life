@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { buildLessonSlides, type LessonSlide } from '../../application/lessonSlides';
@@ -7,10 +7,16 @@ import { ProgressiveSvgGuide } from '../components/ProgressiveSvgGuide';
 import { pictureForText } from '../components/topicVisuals';
 import { ButtonRow, Card, Notice, PrimaryButton, ScreenFrame, SecondaryButton, TextButton, palette, radius, textSize } from '../components/ui';
 import type { LessonGuideState } from '../navigation/useLessonGuide';
+import type { LessonBlockSlidesState } from '../navigation/useLessonBlockSlides';
+import { BlockSlide } from '../components/BlockSlide';
 
 type Props = {
   lesson: LessonDetail;
   guide: LessonGuideState;
+  /** FEAT-118: the same block slides the teacher builds on the web; the plain slides below are used when the server has none. */
+  blocks?: LessonBlockSlidesState;
+  photoSource?: (photoId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
+  videoSource?: (videoId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
   /** Shown on the last slide: on the lesson path it moves on to the photo, in the library it closes. */
   finishLabel: string;
   onFinish: () => void;
@@ -21,7 +27,70 @@ type Props = {
 };
 
 /** FEAT-117: one lesson, one slide at a time, with the strokes of each drawing step when a guide exists. */
-export function LessonSlidesScreen({ lesson, guide, finishLabel, onFinish, skipLabel, onSkip, onBack }: Props): React.JSX.Element {
+export function LessonSlidesScreen(props: Props): React.JSX.Element {
+  const { blocks, photoSource, videoSource } = props;
+  if (blocks?.status === 'loading') {
+    return (
+      <ScreenFrame title="Xem giáo án" onBack={props.onBack}>
+        <View style={styles.guideWait} accessibilityRole="progressbar" accessibilityLabel="Đang tải giáo án"><ActivityIndicator color={palette.violet} /><Text style={styles.muted}>Đang tải giáo án…</Text></View>
+      </ScreenFrame>
+    );
+  }
+  if (blocks?.status === 'ready' && blocks.slides && photoSource && videoSource) {
+    return <BlockLessonSlides {...props} deck={blocks.slides.slides} photoSource={photoSource} videoSource={videoSource} />;
+  }
+  return <PlainLessonSlides {...props} />;
+}
+
+/** The slides as blocks, in the order the server sent them. View only. */
+function BlockLessonSlides({ lesson, deck, photoSource, videoSource, finishLabel, onFinish, skipLabel, onSkip, onBack }: Props & {
+  deck: ReadonlyArray<import('../../domain/lessonBlocks').LessonBlockSlide>;
+  photoSource: NonNullable<Props['photoSource']>;
+  videoSource: NonNullable<Props['videoSource']>;
+}): React.JSX.Element {
+  const [index, setIndex] = useState(0);
+  useEffect(() => { setIndex(0); }, [lesson.lesson_id, lesson.version_id]);
+  const at = Math.min(index, deck.length - 1);
+  const slide = deck[at]!;
+  const last = at === deck.length - 1;
+  // The real animal photo of the lesson's OBSERVE slide, shown beside the drawing for the child to look at.
+  const referencePhotoId = useMemo(() => {
+    for (const item of deck) {
+      if (item.layout !== 'OBSERVE') continue;
+      const photo = item.blocks.find((block) => block.type === 'PHOTO');
+      if (photo && photo.type === 'PHOTO') return photo.photo_id;
+    }
+    return undefined;
+  }, [deck]);
+  return (
+    <ScreenFrame
+      title="Xem giáo án"
+      onBack={onBack}
+      scrollKey={`${lesson.version_id}:${at}`}
+      footer={<>
+        <ButtonRow>
+          <SecondaryButton label="Trước" disabled={at === 0} onPress={() => setIndex(Math.max(0, at - 1))} />
+          {last
+            ? <PrimaryButton label={finishLabel} onPress={onFinish} />
+            : <PrimaryButton label="Tiếp" onPress={() => setIndex(Math.min(deck.length - 1, at + 1))} />}
+        </ButtonRow>
+        {onSkip && skipLabel && !last ? <TextButton label={skipLabel} onPress={onSkip} /> : null}
+      </>}
+    >
+      <View style={styles.progress} accessible accessibilityLabel={`Trang ${at + 1} trên ${deck.length}`}>
+        <Text style={styles.progressText}>{at + 1} / {deck.length}</Text>
+        <View style={styles.dots}>
+          {deck.map((item, dot) => <View key={`${item.title}-${dot}`} style={[styles.dot, dot === at && styles.dotOn, item.layout === 'DRAW_STEPS' && styles.dotDrawing]} />)}
+        </View>
+      </View>
+      <Card style={styles.slide}>
+        <BlockSlide key={`${lesson.version_id}:${at}`} slide={slide} photoSource={photoSource} videoSource={videoSource} referencePhotoId={referencePhotoId} />
+      </Card>
+    </ScreenFrame>
+  );
+}
+
+function PlainLessonSlides({ lesson, guide, finishLabel, onFinish, skipLabel, onSkip, onBack }: Props): React.JSX.Element {
   const slides = buildLessonSlides(lesson, guide.view?.stages ?? null);
   const [index, setIndex] = useState(0);
   useEffect(() => { setIndex(0); }, [lesson.lesson_id, lesson.version_id]);

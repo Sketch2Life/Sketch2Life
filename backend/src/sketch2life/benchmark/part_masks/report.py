@@ -27,8 +27,8 @@ from sketch2life.benchmark.part_masks.scoring_set import (
     load_recipe,
     scored_subjects,
 )
-from sketch2life.infrastructure.story_video.layers.art import paper_mask, window_around
-from sketch2life.infrastructure.story_video.layers.parts import (
+from sketch2life.infrastructure.story_video.layers.core.art import paper_mask, window_around
+from sketch2life.infrastructure.story_video.layers.core.parts import (
     PartMask,
     agreed,
     binary,

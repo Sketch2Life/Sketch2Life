@@ -13,7 +13,7 @@ type Props = {
   saving: boolean;
   attempted: boolean;
   error: string;
-  onRetry: () => void;
+  onRetry?: () => void;
   onSelect: (index: number) => void;
   onContinue: () => void;
   onCancel?: () => void;
@@ -49,7 +49,7 @@ export function ActivityScreen(props: Props): React.JSX.Element {
         <Card style={styles.stateCard}>
           <SectionTitle>Chưa tải được hoạt động</SectionTitle>
           {props.error ? <Notice text={props.error} tone="error" /> : null}
-          <PrimaryButton label={props.attempted ? 'Tải lại danh sách' : 'Tải danh sách hoạt động'} busy={props.loading} disabled={props.loading} onPress={props.onRetry} />
+          {props.onRetry ? <PrimaryButton label={props.attempted ? 'Tải lại danh sách' : 'Tải danh sách hoạt động'} busy={props.loading} disabled={props.loading} onPress={props.onRetry} /> : null}
         </Card>
       ) : (
         <>
@@ -59,7 +59,7 @@ export function ActivityScreen(props: Props): React.JSX.Element {
               ? <Text style={styles.description}>AI gợi ý mới, người lớn xem trước.</Text>
               : null}
           </View>
-          {items.length === 0 ? <Card style={styles.stateCard}>
+          {items.length === 0 && props.onRetry ? <Card style={styles.stateCard}>
             <Text style={styles.emptyTitle}>Chưa có hoạt động phù hợp</Text>
             <Text style={styles.description}>Hãy thử tải lại danh sách hoạt động.</Text>
             <SecondaryButton label="Tải lại danh sách" disabled={props.loading || props.saving} onPress={props.onRetry} />
@@ -73,7 +73,7 @@ export function ActivityScreen(props: Props): React.JSX.Element {
             />
           ))}
           {props.error ? <Notice text={props.error} tone="error" /> : null}
-          {props.attempted && props.error ? <SecondaryButton label="Tải lại danh sách" disabled={props.loading || props.saving} onPress={props.onRetry} /> : null}
+          {props.onRetry && props.attempted && props.error ? <SecondaryButton label="Tải lại danh sách" disabled={props.loading || props.saving} onPress={props.onRetry} /> : null}
         </>
       )}
     </ScreenFrame>

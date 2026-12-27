@@ -152,6 +152,7 @@ class FirstStoryStarter:
         now: datetime,
         *,
         generator_supports_role: bool = True,
+        script_source: str | None = None,
     ) -> ParentStoryRevisionReservation | None:
         """The reservation of revision 1, or ``None`` when a gate is unmet (nothing is written).
 
@@ -161,7 +162,7 @@ class FirstStoryStarter:
         if not self._enabled or not generator_supports_role:
             return None
         try:
-            return self._start(run_id, principal, now)
+            return self._start(run_id, principal, now, script_source)
         except ParentStoryRunError:
             self._session.rollback()
             raise
@@ -173,7 +174,11 @@ class FirstStoryStarter:
             raise ParentStoryRunError(503, "PARENT_STORY_RUN_STORE_UNAVAILABLE") from None
 
     def _start(
-        self, run_id: str, principal: VerifiedPrincipal, now: datetime
+        self,
+        run_id: str,
+        principal: VerifiedPrincipal,
+        now: datetime,
+        script_source: str | None = None,
     ) -> ParentStoryRevisionReservation | None:
         runs = story_tables.story_runs
         run = self._session.execute(select(runs).where(runs.c.run_id == run_id)).mappings().one()
@@ -290,6 +295,9 @@ class FirstStoryStarter:
                     }
                     for item in approved_secondaries
                 ]
+        if script_source == "READY" and isinstance(worker_input.get("learning"), dict):
+            worker_input["learning"]["script"] = "READY"
+
         def checked(check: Callable[[], None], texts: tuple[object, ...], attempt: str) -> None:
             receipts = SqlSafetyReceiptRepository(self._session)
             try:

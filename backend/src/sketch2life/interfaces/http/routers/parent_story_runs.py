@@ -657,6 +657,7 @@ def confirm_parent_story_context(
         on_story_started=started.append,
         generator_supports_role=generator_supports_role(request, actor),
         selected_context_entry_ids=payload.selected_context_entry_ids,
+        script_source=payload.script_source,
     )
     schedule_first_story(request, background_tasks, principal, actor, started)
     return _envelope(record)
@@ -733,6 +734,7 @@ def confirm_parent_story_subject(
         rerun_on_edit=rerun,
         on_story_started=started.append,
         generator_supports_role=generator_supports_role(request, actor),
+        script_source=payload.script_source,
     )
     response.headers["Content-Location"] = f"/v1/story-runs/{run_id}"
     if isinstance(outcome, ParentStoryLifecycleRecord):

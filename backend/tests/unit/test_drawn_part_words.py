@@ -18,8 +18,12 @@ def test_owner_approved_words_and_restrictions() -> None:
         "vòi": {"voi"}, "bờm": {"ngựa", "sư tử"}, "càng": {"tôm"},
         "mào": {"gà"}, "mái": {"nhà"}, "cửa": {"nhà"},
         "cửa sổ": {"nhà"}, "cánh hoa": {"hoa"},
+        # Lesson words no part cutter returns.
+        "bánh": {"xe đạp"}, "buồm": {"thuyền"}, "toa": {"tàu hỏa"},
+        "mũ": {"đầu bếp", "lính cứu hỏa", "công an"}, "ống nghe": {"bác sĩ"},
+        "đồng phục": {"công an"}, "sách": {"cô giáo", "giáo"},
     } == RESTRICTED_PART_WORDS
-    assert len(PART_WORDS) == 39
+    assert len(PART_WORDS) == 46
     for word, subjects in RESTRICTED_PART_WORDS.items():
         assert word not in part_words_for_subject("unlisted")
         for subject in subjects:

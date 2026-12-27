@@ -15,7 +15,13 @@ from pathlib import Path
 from typing import Any
 
 import sam3_things
-from approved_catalogue import PLACES, PROPS, place_description, prop_description
+from approved_catalogue import (
+    PICTURE_PROPS,
+    PLACES,
+    PROPS,
+    place_description,
+    prop_description,
+)
 
 KINDS = ("background", "prop")
 LIGHTS = ("day", "evening", "night")
@@ -64,7 +70,8 @@ def check_input(data: Any) -> list[dict[str, Any]]:
             or item["kind"] not in KINDS
             or item["light"] not in LIGHTS
             or not isinstance(item["text"], str)
-            or item["text"] not in (PLACES if item["kind"] == "background" else PROPS)
+            or item["text"]
+            not in (PLACES if item["kind"] == "background" else PROPS + PICTURE_PROPS)
             or type(item["seed"]) is not int
             or not 0 <= item["seed"] < 2**31
         ):

@@ -3,7 +3,7 @@ from PIL import Image
 from sketch2life.application.video_pipeline.caption_plan import Cue
 from sketch2life.infrastructure.story_video.typography import story_font
 from test_layer_renderer import LEGS, _art, _event, _scene
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
 def test_subtitle_image_has_bold_text_and_compact_rounded_backing():

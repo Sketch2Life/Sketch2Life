@@ -352,17 +352,17 @@ def test_an_orm_insert_writes_revision_one_and_the_head_in_one_flush(t12b: T12b)
 def test_the_create_route_writes_revision_one_and_the_head(t12b: T12b) -> None:
     created = t12b.client.post(
         f"/api/be1/v1/organizations/{t12b.organization_id}/classes/{t12b.class_id}/profiles",
-        json={"display_name": "Synthetic Route Child", "age_months": 84},
+        json={"display_name": "Synthetic Route Child", "age_months": 68},
         headers={ACTOR_HEADER: "teacher", "Idempotency-Key": "create-1", "If-Match": '"1"'},
     )
     assert created.status_code == 201, created.text
     child = created.json()["child_id"]
     revisions = _revisions(t12b, child)
     assert [(r.revision_no, r.display_name, r.age_months) for r in revisions] == [
-        (1, "Synthetic Route Child", 84)
+        (1, "Synthetic Route Child", 68)
     ]
     assert revisions[0].authored_by == t12b.subjects["teacher"]
-    assert (revisions[0].age_band_code) == "AGE_72_107"
+    assert (revisions[0].age_band_code) == "AGE_36_71"
     row = _profile_row(t12b, child)
     assert (row.current_profile_revision_id, row.profile_revision_no) == (
         revisions[0].profile_revision_id,
@@ -385,7 +385,7 @@ def test_an_edit_appends_one_revision_moves_the_head_and_the_projection(t12b: T1
         {
             "expected_revision": 1,
             "display_name": NEW_NAME,
-            "age_months": 75,
+            "age_months": 65,
             "structured_interests": [INTEREST, "vẽ tranh"],
         },
     )
@@ -406,10 +406,10 @@ def test_an_edit_appends_one_revision_moves_the_head_and_the_projection(t12b: T1
     assert new.profile_revision_id == body["profile_revision_id"]
     assert (new.display_name, new.age_months, new.structured_interests) == (
         NEW_NAME,
-        75,
+        65,
         [INTEREST, "vẽ tranh"],
     )
-    assert (new.age_band_version, new.age_band_code) == (1, "AGE_72_107")
+    assert (new.age_band_version, new.age_band_code) == (1, "AGE_36_71")
     assert new.authored_by == t12b.subjects["teacher"]
     assert (
         new.revision_hash
@@ -418,12 +418,12 @@ def test_an_edit_appends_one_revision_moves_the_head_and_the_projection(t12b: T1
             child_id=child,
             revision_no=2,
             display_name=NEW_NAME,
-            age_months=75,
+            age_months=65,
             structured_interests=[INTEREST, "vẽ tranh"],
         )
     )
     row = _profile_row(t12b, child)
-    assert (row.display_name, row.age_months, row.age_revision) == (NEW_NAME, 75, 2)
+    assert (row.display_name, row.age_months, row.age_revision) == (NEW_NAME, 65, 2)
     assert (row.current_profile_revision_id, row.profile_revision_no) == (
         new.profile_revision_id,
         2,
@@ -490,10 +490,10 @@ def test_a_stale_expected_revision_is_409_with_the_current_version_and_writes_no
     assert (
         t12b.edit("teacher", child, {"expected_revision": 1, "age_months": 70}).status_code == 200
     )
-    stale = t12b.edit("teacher", child, {"expected_revision": 1, "age_months": 80})
+    stale = t12b.edit("teacher", child, {"expected_revision": 1, "age_months": 66})
     assert stale.status_code == 409 and _code(stale) == "STALE_REVISION"
     assert stale.json()["current_version"] == 2 and stale.headers["ETag"] == '"2"'
-    ahead = t12b.edit("teacher", child, {"expected_revision": 9, "age_months": 80})
+    ahead = t12b.edit("teacher", child, {"expected_revision": 9, "age_months": 66})
     assert ahead.status_code == 409 and ahead.json()["current_version"] == 2
     assert [r.revision_no for r in _revisions(t12b, child)] == [1, 2]
     assert len(_receipts(t12b)) == 1  # only the first edit
@@ -558,7 +558,7 @@ def test_two_keys_on_one_head_one_wins_and_one_is_stale(t12b: T12b) -> None:
     def call(n: int) -> Any:
         barrier.wait()
         return t12b.edit(
-            "teacher", child, {"expected_revision": 1, "age_months": 70 + n}, key=f"race-{n}"
+            "teacher", child, {"expected_revision": 1, "age_months": 60 + n}, key=f"race-{n}"
         )
 
     with ThreadPoolExecutor(2) as pool:
@@ -601,7 +601,7 @@ def test_a_failure_in_the_transaction_rolls_back_the_revision_projection_and_rec
     monkeypatch.setattr(be1_registry, "audit", boom)
     with pytest.raises(RuntimeError, match="synthetic failure"):
         t12b.edit(
-            "teacher", child, {"expected_revision": 1, "display_name": NEW_NAME, "age_months": 90}
+            "teacher", child, {"expected_revision": 1, "display_name": NEW_NAME, "age_months": 69}
         )
     assert [r.revision_no for r in _revisions(t12b, child)] == [1]
     row = _profile_row(t12b, child)

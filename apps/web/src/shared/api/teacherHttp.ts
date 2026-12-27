@@ -27,6 +27,35 @@ export const visibleAscii = /^[\x21-\x7E]{1,128}$/;
 
 // Vietnamese copy for codes the shared table does not cover. Everything else uses the shared envelope message.
 const CODE_MESSAGES: Record<string, string> = {
+
+  GUIDE_CUSTOM_INVALID: "Hướng dẫn có chỗ chưa đúng quy tắc. Hãy xem các lỗi được liệt kê.",
+  GUIDE_CUSTOM_REVIEW_BLOCKED: "Hướng dẫn còn lỗi phải sửa trước khi gửi duyệt hoặc chia sẻ.",
+  GUIDE_CUSTOM_LOCKED: "Hướng dẫn đang chờ duyệt nên chưa sửa hoặc xóa được.",
+  GUIDE_CUSTOM_NOT_IN_REVIEW: "Hướng dẫn này không còn ở trạng thái chờ duyệt.",
+  GUIDE_CUSTOM_REASON_REQUIRED: "Hãy ghi lý do từ chối để giáo viên biết chỗ cần sửa.",
+  GUIDE_CUSTOM_SELF_APPROVAL: "Người soạn không tự duyệt bài của mình. Hãy nhờ một admin khác.",
+  GUIDE_CUSTOM_NO_SCHOOL: "Bạn chưa thuộc trường nào nên chưa chia sẻ cho trường được.",
+  GUIDE_CUSTOM_VISIBILITY_INVALID: "Mức chia sẻ này không dùng được. Chia sẻ công khai cần gửi duyệt.",
+  GUIDE_LINE_ART_UNREADABLE: "Tệp này không đọc được như một ảnh. Hãy chọn PNG hoặc JPEG.",
+  GUIDE_LINE_ART_NO_LINES: "Chưa thấy nét vẽ rõ trong ảnh. Hãy chọn ảnh nét đậm trên nền sáng.",
+  GUIDE_LINE_ART_UNAVAILABLE: "Máy chủ chưa bật tính năng cắt nét từ ảnh.",
+  GUIDE_SUBJECT_NAME_INVALID: "Tên chủ thể cần 1 đến 60 ký tự.",
+  GUIDE_SUBJECT_NOT_FOUND: "Không tìm thấy chủ thể này.",
+  GUIDE_SUBJECT_SCOPE_INVALID: "Phạm vi dùng không hợp lệ.",
+  GUIDE_SUBJECT_TEXTS_COUNT: "Mỗi bước cần đúng một đoạn chữ.",
+  GUIDE_SUBJECT_TEXTS_EMPTY: "Mỗi bước cần có tên phần và lời hướng dẫn.",
+  GUIDE_SUBJECT_TEXTS_MISSING: "Hãy viết chữ cho từng bước và lưu trước khi gửi duyệt.",
+  GUIDE_SUBJECT_REASON_MISSING: "Hãy ghi lý do từ chối.",
+  GUIDE_TOPIC_EXISTS: "Đã có chủ đề tên này.",
+  GUIDE_TOPIC_NOT_FOUND: "Không tìm thấy chủ đề này (chủ đề có sẵn không sửa hoặc xóa được).",
+  GUIDE_TOPIC_IN_USE: "Còn chủ thể thuộc chủ đề này nên chưa xóa được.",
+  GUIDE_CUSTOM_NAME_INVALID: "Tên hướng dẫn cần 1 đến 60 ký tự.",
+  GUIDE_CUSTOM_NOTHING_TO_PUBLISH: "Chưa có bản nháp nào để xuất bản.",
+  GUIDE_CUSTOM_PHOTO_UNREADABLE: "Tệp này không đọc được như một ảnh. Hãy chọn JPEG hoặc PNG.",
+  GUIDE_CUSTOM_PHOTO_FORMAT: "Chỉ nhận ảnh JPEG hoặc PNG.",
+  GUIDE_CUSTOM_PHOTO_TOO_LARGE: "Ảnh lớn quá 2 MB. Hãy chọn ảnh nhỏ hơn.",
+  GUIDE_CUSTOM_STORE_NOT_CONFIGURED: "Máy chủ chưa bật nơi lưu hướng dẫn tùy chỉnh.",
+  SUPPORT_NEEDS_UNAVAILABLE: "Mục này chưa khả dụng.",
   TEACHER_ASSIGNMENT_REQUIRED: "Bạn cần được phân công vào lớp trước khi tạo buổi dạy.",
   INDEPENDENT_REVIEW_REQUIRED: "Người tạo nội dung không thể tự duyệt. Hãy nhờ một giáo viên khác.",
   SVG_GUIDE_SOURCE_MISMATCH: "Guide cần gắn với đúng phiên bản và mã nguồn của SVG.",
@@ -55,16 +84,58 @@ export function messageFor(status: number, code: string, parsedMessage: string):
   return CODE_MESSAGES[code] ?? parsedMessage;
 }
 
+export const TEACHER_AI_TIMEOUT_MS = 300_000;
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+// Binary reads bypass the JSON request helper. Keep cancellation active through body consumption.
+export function mediaReadSignal(caller?: AbortSignal): AbortSignal {
+  const timeout = AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
+  return caller ? AbortSignal.any([caller, timeout]) : timeout;
+}
+
+function requestTimeout(path: string, init: RequestInit): number {
+  const route = path.split("?")[0];
+  if (init.body instanceof Blob || route.includes("/upload-sessions")) return 120_000;
+  if (route.includes("/ai/") || (init.method === "POST" && (
+    /\/story-runs\/[^/]+\/(assets|idea|transcript-confirmation|context-confirmation|subject-confirmation|story-rewrites|video-generations)$/.test(route)
+    || route.endsWith("/svg-drafts") || route.endsWith("/sketch-decks")
+  ))) return TEACHER_AI_TIMEOUT_MS;
+  return DEFAULT_TIMEOUT_MS;
+}
+
 export async function request<T>(path: string, init: RequestInit = {}, conditional = false): Promise<ConditionalResult<T>> {
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   const requestId = headers.get("X-Request-ID") ?? createIdempotencyKey();
   headers.set("X-Request-ID", requestId);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (init.signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+  init.signal?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(() => controller.abort(new BackendApiError(
+    "Đã hết thời gian chờ. Hãy kiểm tra lại trạng thái.", "REQUEST_TIMEOUT", 0, requestId,
+  )), requestTimeout(path, init));
+  try {
+    // Bound token acquisition and response body reads as well as the fetch itself.
+    return await Promise.race([
+      new Promise<never>((_, reject) => {
+        controller.signal.addEventListener("abort", () => reject(controller.signal.reason), { once: true });
+      }),
+      send<T>(path, { ...init, signal: controller.signal }, conditional, headers, requestId),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener("abort", cancel);
+  }
+}
+
+async function send<T>(path: string, init: RequestInit, conditional: boolean, headers: Headers, requestId: string): Promise<ConditionalResult<T>> {
   const token = await window.sketch2lifeAuth?.getIdToken().catch(() => null);
+  init.signal?.throwIfAborted();
   if (!token) throw new BackendApiError("Phiên đăng nhập chưa sẵn sàng.", "AUTHENTICATION_REQUIRED", 401, requestId);
   headers.set("Authorization", `Bearer ${token}`);
   Object.entries(webSessionHeaders()).forEach(([key, value]) => headers.set(key, value));
-  if (init.body && !(init.body instanceof Blob) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof Blob) && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   let response: Response;
   try { response = await fetch(`${apiBaseUrl()}${path}`, { ...init, headers }); }
   catch (cause) {

@@ -20,7 +20,7 @@ STATUSES: Final = ("DRAFT", "APPROVED")
 # One fact has to fit inside one scene's narration together with the story sentence around it.
 MAX_FACT_WORDS: Final = 14
 # Age in months -> number of facts in one video (plan 6.2).
-_FACTS_BY_AGE: Final = ((36, 71, 5), (72, 107, 6), (108, 120, 7))  # FEAT-098
+_FACTS_BY_AGE: Final = ((36, 71, 4), (72, 107, 6), (108, 120, 7))  # FEAT-098
 _SENTENCE_ENDINGS: Final = (".", "!")
 
 

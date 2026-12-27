@@ -477,6 +477,8 @@ class ParentSubjectConfirmationRequestV1(BaseModel):
     subject_roles: list[ParentSubjectRoleV1] | None = Field(
         default=None, min_length=1, max_length=4
     )
+    # As on the context confirmation: either one may be the step that starts the first story.
+    script_source: Literal["AI", "READY"] | None = None
 
 
 class ParentContextConfirmationRequestV1(BaseModel):
@@ -485,6 +487,9 @@ class ParentContextConfirmationRequestV1(BaseModel):
     expected_context_revision: int = Field(ge=1)
     context_snapshot_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     confirmed: Literal[True]
+    # Who writes the first story when this confirmation starts it: the model (absent) or the
+    # fixed script of the run's lesson.
+    script_source: Literal["AI", "READY"] | None = None
     # T-12a (BR-21, FR-P-06 l.2349): absent or null keeps the v1 path; a list (even ``[]``) writes
     # the v2 snapshot of the chosen entries. Unique, at most ten; never for a Teacher run.
     selected_context_entry_ids: list[Annotated[UUID, Field(strict=False)]] | None = Field(

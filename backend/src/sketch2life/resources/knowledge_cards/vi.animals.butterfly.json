@@ -1,7 +1,7 @@
 {
   "card_id": "vi.animals.butterfly",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con bướm",
     "bướm"
@@ -14,68 +14,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Bướm là côn trùng có đôi cánh nhiều màu.",
       "key_terms": [
         "bướm",
         "cánh"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "cánh",
       "min_age_months": 36,
       "text": "Cánh bướm phủ nhiều vảy nhỏ tạo màu sắc.",
       "key_terms": [
         "cánh",
         "vảy"
-      ]
+      ],
+      "part": "cánh"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "vòi",
       "min_age_months": 36,
       "text": "Bướm dùng chiếc vòi dài để hút mật hoa.",
       "key_terms": [
         "vòi",
         "mật hoa"
-      ]
+      ],
+      "part": "vòi"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "râu",
       "min_age_months": 36,
       "text": "Đôi râu giúp bướm nhận ra mùi hương.",
       "key_terms": [
         "râu",
         "mùi"
-      ]
+      ],
+      "part": "râu"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 72,
       "text": "Bướm có thể nếm thức ăn bằng chân.",
       "key_terms": [
         "nếm",
         "chân"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Bướm giúp mang phấn từ hoa này sang hoa khác.",
       "key_terms": [
         "phấn",
         "hoa"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -95,7 +95,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "31097ff3bde129fb2872bbacf1decabf956237e8ea6f42e198d23dffdd7ff0d5"
 }

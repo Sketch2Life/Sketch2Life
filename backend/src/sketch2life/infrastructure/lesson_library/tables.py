@@ -124,7 +124,7 @@ UPLOAD_SESSIONS = sa.Table(
     sa.Column("validated_at", sa.DateTime(timezone=True)),
     sa.CheckConstraint(
         "purpose IN ('PROFILE_IMAGE', 'RUN_ARTWORK', 'RUN_AUDIO', 'LESSON_SOURCE', "
-        "'OCCURRENCE_DOCUMENT', 'PRESENTATION_IMAGE')",
+        "'OCCURRENCE_DOCUMENT', 'PRESENTATION_IMAGE', 'PRESENTATION_VIDEO')",
         name="ck_core_upload_purpose",
     ),
     sa.CheckConstraint(OWNER_SCOPE_CHECK, name="ck_core_upload_owner_scope"),

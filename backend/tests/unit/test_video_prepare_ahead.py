@@ -103,8 +103,8 @@ def test_the_video_reuses_five_prepared_backgrounds_and_all_clauses():
     from test_video_pipeline_orchestrator import _Narration
     from PIL import Image
 
-    from sketch2life.infrastructure.story_video.layers.engine import PAINTED, LayersScenePreparation
-    from sketch2life.infrastructure.story_video.layers.painted import PictureStudio
+    from sketch2life.infrastructure.story_video.layers.scene.engine import PAINTED, LayersScenePreparation
+    from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
 
     class Painter:
         def __init__(self):

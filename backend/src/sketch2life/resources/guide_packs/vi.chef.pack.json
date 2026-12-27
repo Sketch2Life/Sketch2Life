@@ -1,0 +1,452 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "chef",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Đầu bếp chọn nguyên liệu, nấu chín và bày món ăn. Nhờ đầu bếp, nhiều người có bữa ăn ngon và sạch.",
+    "group_vi": "Đầu bếp là nghề ẩm thực, làm việc trong bếp nhà hàng, trường học, bệnh viện.",
+    "daily_life_vi": "Con ăn cơm do mẹ hay bác nấu ở nhà, và ở trường có cô bếp nấu bữa trưa. Đó cũng là nghề đầu bếp.",
+    "safety_vi": "Không vào bếp một mình. Nhờ người lớn khi dùng dao, bếp lửa và nồi nóng. Rửa tay trước khi ăn.",
+    "try_at_home_vi": "Cùng người lớn rửa rau, xé rau hay trộn salad. Thử nói tên từng nguyên liệu.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ đầu bếp.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về đầu bếp."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo",
+      "term_vi": "áo đầu bếp",
+      "callout_vi": "Áo trắng giữ sạch trong bếp",
+      "knowledge": {
+        "core_vi": "Đầu bếp nấu các món ăn ngon trong bếp. Áo trắng giữ cho sạch.",
+        "more_vi": "Đầu bếp rửa tay rồi mới nấu. Họ chọn rau, thịt, cá tươi, rửa sạch, cắt nhỏ rồi nấu chín.",
+        "challenge_vi": "Vì sao đầu bếp cần mặc quần áo thật sạch?"
+      },
+      "voice": {
+        "core": [
+          "Đây là áo đầu bếp.",
+          "Đầu bếp nấu các món ăn ngon trong bếp.",
+          "Áo trắng giữ cho sạch."
+        ],
+        "more": [
+          "Đầu bếp rửa tay rồi mới nấu.",
+          "Họ chọn rau, thịt, cá tươi, rửa sạch, cắt nhỏ rồi nấu chín."
+        ]
+      }
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Đầu bếp nếm và ngửi món ăn",
+      "knowledge": {
+        "core_vi": "Đầu bếp dùng mắt, mũi và lưỡi để biết món ăn đã ngon chưa.",
+        "more_vi": "Mắt nhìn màu, mũi ngửi mùi, lưỡi nếm vị. Nếm xong, đầu bếp thêm chút gia vị cho vừa miệng.",
+        "challenge_vi": "Con dùng giác quan nào để biết món ăn ngon?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt.",
+          "Đầu bếp dùng mắt, mũi và lưỡi để biết món ăn đã ngon chưa."
+        ],
+        "more": [
+          "Mắt nhìn màu, mũi ngửi mùi, lưỡi nếm vị.",
+          "Nếm xong, đầu bếp thêm chút gia vị cho vừa miệng."
+        ]
+      }
+    },
+    {
+      "part": "mũ",
+      "term_vi": "mũ đầu bếp",
+      "callout_vi": "Mũ cao giữ tóc không rơi vào món",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Mũ đầu bếp giữ cho tóc không rơi vào món ăn.",
+        "more_vi": "Mũ cao và trắng là dấu hiệu quen thuộc của người làm bếp. Giữ tóc gọn là cách giữ món ăn sạch.",
+        "challenge_vi": "Vì sao tóc không được rơi vào thức ăn?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mũ của đầu bếp.",
+          "Mũ đầu bếp giữ cho tóc không rơi vào món ăn."
+        ],
+        "more": [
+          "Mũ cao và trắng là dấu hiệu quen thuộc của người làm bếp.",
+          "Giữ tóc gọn là cách giữ món ăn sạch."
+        ]
+      }
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Đầu bếp quan sát món đang nấu",
+      "knowledge": {
+        "core_vi": "Đầu bếp quan sát kỹ để món ăn không bị sống hay cháy.",
+        "more_vi": "Nấu đúng lửa và đúng thời gian giúp món ăn chín đều và giữ được vị ngon.",
+        "challenge_vi": "Điều gì xảy ra nếu để món ăn quá lâu trên lửa?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng đầu bếp.",
+          "Đầu bếp quan sát để món ăn không bị sống hay cháy."
+        ],
+        "more": [
+          "Nấu đúng lửa và đúng thời gian.",
+          "Món ăn chín đều và giữ được vị ngon."
+        ]
+      },
+      "videos": [
+        "chef_pan"
+      ]
+    },
+    {
+      "part": "khăn quàng",
+      "term_vi": "khăn quàng cổ",
+      "callout_vi": "Khăn quàng lau mồ hôi",
+      "knowledge": {
+        "core_vi": "Khăn quàng cổ giúp đầu bếp lau mồ hôi khi bếp nóng.",
+        "more_vi": "Bếp rất nóng nên đầu bếp ra nhiều mồ hôi. Họ uống đủ nước để giữ sức.",
+        "challenge_vi": "Con làm gì khi thấy nóng?"
+      },
+      "voice": {
+        "core": [
+          "Đây là khăn quàng cổ.",
+          "Khăn giúp đầu bếp lau mồ hôi khi bếp nóng."
+        ],
+        "more": [
+          "Bếp rất nóng nên đầu bếp ra nhiều mồ hôi.",
+          "Họ uống đủ nước để giữ sức."
+        ]
+      }
+    },
+    {
+      "part": "cúc áo",
+      "term_vi": "cúc áo",
+      "callout_vi": "Hai hàng cúc cài chắc",
+      "highlight_strokes": [
+        0,
+        1,
+        2
+      ],
+      "knowledge": {
+        "core_vi": "Cúc áo cài chắc giúp áo ôm gọn khi đầu bếp làm việc.",
+        "more_vi": "Áo hai hàng cúc ôm gọn người, không vướng khi nấu. Con thử đếm các cúc áo nhé.",
+        "challenge_vi": "Con đếm xem có mấy chiếc cúc trên áo?"
+      },
+      "voice": {
+        "core": [
+          "Đây là các chiếc cúc áo.",
+          "Cúc áo cài chắc giúp áo ôm gọn khi làm việc."
+        ],
+        "more": [
+          "Áo ôm gọn người, không vướng khi nấu.",
+          "Con thử đếm các cúc áo nhé."
+        ]
+      }
+    },
+    {
+      "part": "muôi",
+      "term_vi": "muôi (vá)",
+      "callout_vi": "Muôi múc canh và khuấy nồi",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Muôi dùng để khuấy nồi và múc canh, múc súp.",
+        "more_vi": "Cán muôi dài để tay tránh xa hơi nóng. Nấu xong, đầu bếp bày món ra đĩa thật đẹp để mọi người cùng thưởng thức.",
+        "challenge_vi": "Vì sao cán muôi lại dài?"
+      },
+      "voice": {
+        "core": [
+          "Đây là muôi (vá).",
+          "Muôi dùng để khuấy nồi và múc canh, múc súp."
+        ],
+        "more": [
+          "Cán muôi dài để tay tránh xa hơi nóng.",
+          "Nấu xong, đầu bếp bày món ra đĩa thật đẹp để mọi người cùng thưởng thức."
+        ]
+      },
+      "videos": [
+        "chef_crab"
+      ]
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình mũ của đầu bếp ở đâu nào?",
+    "ask_recall_vi": "Vì sao mọi người cần đầu bếp nhỉ?",
+    "riddle_vi": "Mình đội mũ trắng cao, cầm muôi và nấu những món ăn ngon. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ đầu bếp và biết: đầu bếp giữ sạch, nấu chín và làm bữa ăn ngon cho mọi người.",
+    "say_vi": [
+      "Con vẽ xong đầu bếp rồi!",
+      "Con chỉ giúp mình cái muôi nào?",
+      "Vì sao mọi người cần đầu bếp nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "đầu bếp",
+      "name_en": "chef",
+      "scientific_name": "",
+      "aliases_vi": [
+        "bếp trưởng",
+        "thợ nấu ăn",
+        "đầu bếp nhí"
+      ],
+      "one_line_vi": "Đầu bếp là người nấu ăn, tạo ra những món ăn ngon và an toàn cho mọi người."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng.",
+      "group_vi": "nghề nấu ăn",
+      "sorting_vi": "khác bác sĩ (chữa bệnh) và giáo viên (dạy học)"
+    },
+    "parts": [
+      {
+        "part": "áo",
+        "term_vi": "áo đầu bếp",
+        "function_vi": "Áo trắng giữ sạch trong bếp",
+        "extra_vi": "Áo trắng dễ thấy vết bẩn nên đầu bếp biết lúc cần thay áo. Áo hai lớp cũng đỡ bỏng khi bị bắn nóng."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "Đầu bếp nếm và ngửi món ăn",
+        "extra_vi": "Mắt nhìn màu, mũi ngửi mùi, lưỡi nếm vị. Đầu bếp dùng nhiều giác quan khi nấu."
+      },
+      {
+        "part": "mũ",
+        "term_vi": "mũ đầu bếp",
+        "function_vi": "Mũ cao giữ tóc không rơi vào món",
+        "extra_vi": "Mũ cao và trắng là dấu hiệu quen thuộc của người làm bếp. Giữ tóc gọn là cách giữ món ăn sạch."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Đầu bếp quan sát món đang nấu",
+        "extra_vi": "Nấu đúng lửa và đúng thời gian giúp món ăn chín đều và giữ được vị ngon."
+      },
+      {
+        "part": "khăn quàng",
+        "term_vi": "khăn quàng cổ",
+        "function_vi": "Khăn quàng lau mồ hôi",
+        "extra_vi": "Bếp rất nóng nên đầu bếp ra nhiều mồ hôi. Họ uống đủ nước để giữ sức."
+      },
+      {
+        "part": "cúc áo",
+        "term_vi": "cúc áo",
+        "function_vi": "Hai hàng cúc cài chắc",
+        "extra_vi": "Áo hai hàng cúc ôm gọn người, không vướng khi nấu. Con thử đếm các cúc áo nhé."
+      },
+      {
+        "part": "muôi",
+        "term_vi": "muôi (vá)",
+        "function_vi": "Muôi múc canh và khuấy nồi",
+        "extra_vi": "Cán muôi dài giúp tay tránh xa hơi nóng. Nhờ đầu bếp, nhiều người có bữa ăn nóng, ngon và sạch."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "đầu bếp",
+        "plain_vi": "người nấu ăn chuyên nghiệp"
+      },
+      {
+        "term": "nguyên liệu",
+        "plain_vi": "những thứ dùng để nấu món ăn"
+      },
+      {
+        "term": "nhà bếp",
+        "plain_vi": "nơi nấu ăn"
+      },
+      {
+        "term": "món ăn",
+        "plain_vi": "đồ ăn đã được nấu"
+      },
+      {
+        "term": "vệ sinh",
+        "plain_vi": "giữ cho sạch sẽ"
+      },
+      {
+        "term": "nêm nếm",
+        "plain_vi": "thêm gia vị và nếm cho vừa miệng"
+      },
+      {
+        "term": "thực đơn",
+        "plain_vi": "danh sách các món ăn"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "nhà bếp, nhà hàng, trường học, căn tin, chợ khi chọn nguyên liệu",
+      "roles_vi": [
+        "nấu bữa cơm cho cả nhà",
+        "nấu bữa trưa ở trường",
+        "chuẩn bị tiệc"
+      ],
+      "care_vi": [
+        "rửa tay",
+        "dọn bếp sạch",
+        "cất thức ăn đúng cách"
+      ],
+      "habits_vi": [
+        "rửa rau",
+        "nếm món ăn",
+        "bày đĩa đẹp"
+      ]
+    },
+    "safety": [
+      "Không vào bếp một mình khi bếp đang nóng.",
+      "Nhờ người lớn dùng dao, bếp và nồi nóng.",
+      "Rửa tay với xà phòng trước khi chạm vào thức ăn.",
+      "Không nếm thức ăn sống hay chưa nấu chín khi chưa hỏi người lớn.",
+      "Báo cho người lớn nếu bị dị ứng một món ăn nào."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là mũ. Đây là muôi. Đây là khăn quàng cổ.",
+        "find_vi": "Chỉ cho mình cái mũ. Chỉ cho mình cái muôi.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo đầu bếp",
+        "khuôn mặt",
+        "mũ đầu bếp",
+        "mắt và miệng",
+        "khăn quàng cổ",
+        "cúc áo",
+        "muôi (vá)"
+      ],
+      "classification_vi": "Xếp đầu bếp vào nhóm người giúp ích cho cộng đồng, cùng bác sĩ, giáo viên, lính cứu hỏa, chú công an.",
+      "activities_vi": [
+        "Thực hành đời sống: rửa rau, xé rau, trộn salad với người lớn.",
+        "Phân loại nguyên liệu: rau, củ, quả, thịt, cá.",
+        "Đếm cúc áo và các món trong thực đơn.",
+        "Đóng vai đầu bếp trong bếp đồ chơi."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình và từ vựng về nghề nghiệp, người giúp việc trong cộng đồng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng, thực hành đời sống",
+        "Sách Herrmann không có mục riêng về nghề nghiệp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Đầu bếp đội gì trên đầu?",
+        "Con chỉ cái muôi nào?",
+        "Đầu bếp làm gì?"
+      ],
+      "age_5_6": [
+        "Vì sao đầu bếp cần rửa tay?",
+        "Đầu bếp nấu cho ai ăn?",
+        "Con thích món gì nhất?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "bếp sáng sủa, nhà hàng, bếp trường",
+      "characters_vi": [
+        "đầu bếp",
+        "bé phụ rửa rau",
+        "người lớn"
+      ],
+      "safe_actions_vi": [
+        "đầu bếp khuấy nồi",
+        "bé rửa rau cùng người lớn",
+        "đầu bếp bày đĩa",
+        "cả nhà ngồi ăn cơm"
+      ],
+      "tone_vi": "ấm áp, thơm ngon, có tiếng xèo xèo nhẹ",
+      "motion_hints": [
+        "đầu bếp khuấy nồi",
+        "hơi nước bốc lên",
+        "bày món lên đĩa"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh trẻ cầm dao hay chơi gần bếp lửa.",
+      "Không đưa cảnh cháy bếp hay bỏng nước sôi.",
+      "Không nói món ăn nào cũng ngon với tất cả mọi người; có người dị ứng.",
+      "Không gắn nghề với một giới tính cố định."
+    ],
+    "what_they_do": {
+      "vi": "chọn nguyên liệu, rửa, cắt, nấu chín, nêm nếm và bày món ăn"
+    },
+    "tools": {
+      "vi": [
+        "muôi",
+        "nồi",
+        "chảo",
+        "dao (người lớn dùng)",
+        "thớt",
+        "bếp"
+      ]
+    },
+    "workplace": {
+      "vi": "bếp nhà hàng, bếp trường học, bếp bệnh viện, bếp gia đình"
+    },
+    "who_they_help": {
+      "vi": "người đến ăn, học sinh, bệnh nhân, cả gia đình"
+    },
+    "skills": {
+      "vi": [
+        "biết nguyên liệu",
+        "giữ vệ sinh",
+        "chú ý an toàn",
+        "nếm vừa miệng",
+        "làm việc nhóm"
+      ]
+    },
+    "uniform": {
+      "vi": "mũ cao, áo trắng hai hàng cúc, khăn quàng cổ"
+    }
+  },
+  "facts": [
+    {
+      "id": "chef-hat",
+      "text": "Mũ đầu bếp giữ tóc không rơi vào món ăn.",
+      "sources": [
+        "cia-chef",
+        "ehl-chef"
+      ]
+    },
+    {
+      "id": "chef-coat",
+      "text": "Áo hai hàng cúc thêm một lớp chống bỏng; áo trắng dễ thấy vết bẩn.",
+      "sources": [
+        "cia-chef",
+        "ehl-chef"
+      ]
+    },
+    {
+      "id": "chef-scarf",
+      "text": "Khăn quàng cổ bảo vệ cổ khỏi bắn nóng và thấm mồ hôi.",
+      "sources": [
+        "cia-chef",
+        "ehl-chef"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "cia-chef",
+      "kind": "WEB_REFERENCE",
+      "title": "Culinary Institute of America: history of the chef's uniform",
+      "url": "https://www.ciachef.edu/blog/the-fascinating-history-of-the-chefs-uniform/",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "ehl-chef",
+      "kind": "WEB_REFERENCE",
+      "title": "EHL: why do chefs wear white",
+      "url": "https://insights.ehl.edu/why-do-chefs-wear-white",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

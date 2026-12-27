@@ -26,8 +26,8 @@ const currentContent: LessonContent = {
   locale: "vi-VN",
   title: "Giáo án hiện tại",
   topic: "Thực vật",
-  target_age_band_ref: "age-4-6",
-  target_age_band_version: 2,
+  target_age_band_ref: "age-36-71-months-v1",
+  target_age_band_version: 1,
   objectives: ["Quan sát cây"],
   drawing_subject: "Chiếc lá",
   drawing_steps_text: "Vẽ cuống lá.",
@@ -142,7 +142,7 @@ describe("ImportToVersionPanel", () => {
 
     expect(await screen.findByDisplayValue("Giáo án trích xuất")).toBeTruthy();
     expect(screen.getByDisplayValue("Thế giới cây xanh")).toBeTruthy();
-    expect(screen.getByText("Nhóm tuổi: Nhóm tuổi khác")).toBeTruthy();
+    expect(screen.getByText("Nhóm tuổi: 36–71 tháng")).toBeTruthy();
     expect(screen.queryByText("age-4-6")).toBeNull();
     expect((screen.getByLabelText("Mục tiêu 1") as HTMLTextAreaElement).value).toBe("Nhận biết cây non");
     fireEvent.click(screen.getByRole("checkbox"));
@@ -154,14 +154,14 @@ describe("ImportToVersionPanel", () => {
       locale: "vi-VN",
       title: "Giáo án trích xuất",
       topic: "Thế giới cây xanh",
-      target_age_band_ref: "age-4-6",
-      target_age_band_version: 2,
+      target_age_band_ref: "age-36-71-months-v1",
+      target_age_band_version: 1,
       activities: [activity],
       script_following_allowed: true,
     });
   });
 
-  it("shows the Vietnamese label for a supported stored age band", async () => {
+  it("requires an explicit preschool band for a new version of an older lesson", async () => {
     vi.mocked(backendApi.teacherLesson).mockResolvedValueOnce(detail(4, "version-1", {
       ...currentContent,
       target_age_band_ref: "age-72-107-months-v1",
@@ -169,7 +169,15 @@ describe("ImportToVersionPanel", () => {
     }));
     renderPanel();
 
-    expect(await screen.findByText("Nhóm tuổi: 72–107 tháng")).toBeTruthy();
+    expect(await screen.findByText("Nhóm tuổi: Nhóm tuổi khác")).toBeTruthy();
+    expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Chọn nhóm tuổi 36–71 tháng" }));
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Xác nhận tạo phiên bản" }));
+    await waitFor(() => expect(backendApi.createLessonVersion).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(backendApi.createLessonVersion).mock.calls[0][3]).toMatchObject({
+      target_age_band_ref: "age-36-71-months-v1", target_age_band_version: 1,
+    });
   });
 
   it.each([
@@ -189,8 +197,8 @@ describe("ImportToVersionPanel", () => {
       locale: "vi-VN",
       title: "Server title",
       topic: "Server topic",
-      target_age_band_ref: "age-6-8",
-      target_age_band_version: 3,
+      target_age_band_ref: "age-36-71-months-v1",
+      target_age_band_version: 1,
       script_following_allowed: false,
       activities: [freshActivity],
     };
@@ -222,8 +230,8 @@ describe("ImportToVersionPanel", () => {
       title: "Bản giáo án đã sửa",
       topic: "Thế giới cây xanh",
       locale: "vi-VN",
-      target_age_band_ref: "age-6-8",
-      target_age_band_version: 3,
+      target_age_band_ref: "age-36-71-months-v1",
+      target_age_band_version: 1,
       activities: [freshActivity],
       script_following_allowed: false,
     });

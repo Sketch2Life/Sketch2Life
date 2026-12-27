@@ -38,6 +38,13 @@ class FfmpegVoiceTempo:
     def stretch(self, wav: bytes, tempo: float) -> bytes:
         if tempo not in VOICE_TEMPOS:
             raise VideoPipelineError("VIDEO_NARRATION_TEMPO_INVALID")
+        return self.pace(wav, tempo)
+
+    def pace(self, wav: bytes, tempo: float) -> bytes:
+        """Slow fast narration to fill time already reserved in the video."""
+
+        if not 0.72 <= tempo <= 1.0:
+            raise VideoPipelineError("VIDEO_NARRATION_TEMPO_INVALID")
         if tempo == 1.0:
             return wav
         try:

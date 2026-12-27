@@ -402,6 +402,7 @@ _STORY_WRITER_FILES = (
     "sought_person.py",
     "fallback_templates.md",
     "kinds.py",
+    "lesson_scripts.py",
     "lexicon.py",
     "observation.py",
     "pipeline.py",

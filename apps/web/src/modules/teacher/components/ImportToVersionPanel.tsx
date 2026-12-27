@@ -12,7 +12,7 @@ import {
 } from "../../../shared/api/backendApi";
 import { Button, FormField, StatusBadge } from "../../../shared/ui";
 import { FormActionBar } from "./FormActionBar";
-import { teacherAgeBandLabel } from "../services/ageBands";
+import { isTeacherAgeBand, TEACHER_AGE_BANDS, teacherAgeBandLabel } from "../services/ageBands";
 
 type EditableField = "title" | "topic" | "objectives" | "drawing_subject" | "drawing_steps_text" | "subject_learning_notes" | "script_direction";
 
@@ -74,11 +74,8 @@ function validateContent(content: LessonContent): Record<string, string> {
   checkText("drawing_subject", content.drawing_subject, 1, 160);
   checkText("drawing_steps_text", content.drawing_steps_text, 1, 4000);
   checkText("subject_learning_notes", content.subject_learning_notes, 1, 5000);
-  if (!content.target_age_band_ref.trim() || !/^[A-Za-z0-9._:-]{1,256}$/.test(content.target_age_band_ref)) {
-    errors.age_band = "Nhóm tuổi hiện tại chưa hợp lệ.";
-  }
-  if (!Number.isInteger(content.target_age_band_version) || content.target_age_band_version < 1) {
-    errors.age_band = "Phiên bản nhóm tuổi hiện tại chưa hợp lệ.";
+  if (!isTeacherAgeBand(content.target_age_band_ref, content.target_age_band_version)) {
+    errors.age_band = "Hãy chọn nhóm tuổi 36–71 tháng cho phiên bản mới.";
   }
   if (content.objectives.length < 1 || content.objectives.length > 12) {
     errors.objectives = "Cần từ 1 đến 12 mục tiêu.";
@@ -366,10 +363,15 @@ export function ImportToVersionPanel({
           </div>
         </div>
         <div className="tw-item">
-          <h3 className="tw-h2" style={{ fontSize: 16 }}>Thông tin giữ từ giáo án hiện tại</h3>
+          <h3 className="tw-h2" style={{ fontSize: 16 }}>Thông tin phiên bản mới</h3>
           <p>Nhóm tuổi: {draft.target_age_band_ref ? teacherAgeBandLabel(draft.target_age_band_ref) : "Chưa có"}</p>
           <p>Ngôn ngữ: Tiếng Việt · Hướng dẫn lời dẫn: {draft.script_following_allowed ? "Cho phép bám theo" : "Không bám theo"}</p>
           <p>Hoạt động được giữ: {draft.activities.length}</p>
+          {!isTeacherAgeBand(draft.target_age_band_ref, draft.target_age_band_version) &&
+            <Button type="button" variant="secondary" disabled={!lessonReady || saving}
+              onClick={() => updateDraft({ target_age_band_ref: TEACHER_AGE_BANDS[0].ref, target_age_band_version: TEACHER_AGE_BANDS[0].version })}>
+              Chọn nhóm tuổi 36–71 tháng
+            </Button>}
           {errors.age_band && <p role="alert" className="cozy-form-error">{errors.age_band}</p>}
           {errors.activities && <p role="alert" className="cozy-form-error">{errors.activities}</p>}
           {fieldErrors.general && <p role="alert" className="cozy-form-error">{fieldErrors.general}</p>}

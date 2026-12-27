@@ -52,6 +52,9 @@ class _RotationSession:
         return None
 
 
+_ROTATION_IDS = tuple(f"subject-{index}" for index in range(9))  # mechanics only; the catalogue topics hold 3 to 7 subjects
+
+
 def _allocate(session, candidates, *, kind="SUBJECT", scope="animals", request_id=None,
               fingerprint="00" * 32, excluded=frozenset()):
     return SqlParentTopicRotationRepository(session).allocate(
@@ -89,7 +92,8 @@ def test_topic_cards_render_exactly_the_allocated_batch_and_replay_unchanged() -
     assert [card["topic_id"] for card in render(first)["cards"]] == list(first.selected_ids)
     assert len(set(first.selected_ids)) == 3
     assert following.set_id != first.set_id
-    assert not set(following.selected_ids) & set(first.selected_ids)
+    # FEAT-113: the catalogue has only three topics, so the next request starts a new cycle.
+    assert following.cycle_number == first.cycle_number + 1
 
 
 def test_catalog_subject_cards_are_exactly_three_and_topic_scoped() -> None:
@@ -113,7 +117,7 @@ def test_catalog_subject_cards_are_exactly_three_and_topic_scoped() -> None:
 
 def test_catalog_subject_refresh_shows_every_subject_once_before_a_new_cycle() -> None:
     session = _RotationSession()
-    subject_ids = ParentTopicSuggestionService().catalog_subject_ids("animals")
+    subject_ids = _ROTATION_IDS
 
     batches = [_allocate(session, subject_ids) for _ in range(len(subject_ids) // 3)]
     shown = [subject for batch in batches for subject in batch.selected_ids]
@@ -144,7 +148,7 @@ def test_excluded_subjects_are_named_by_card_title_or_guide_subject() -> None:
 
 def test_a_refresh_shows_no_excluded_subject_while_three_others_exist() -> None:
     session = _RotationSession()
-    subject_ids = ParentTopicSuggestionService().catalog_subject_ids("animals")
+    subject_ids = _ROTATION_IDS
     excluded = frozenset(subject_ids[:6])
 
     batches = [_allocate(session, subject_ids, excluded=excluded) for _ in range(4)]
@@ -154,7 +158,7 @@ def test_a_refresh_shows_no_excluded_subject_while_three_others_exist() -> None:
 
 def test_a_refresh_passes_over_excluded_subjects_without_losing_the_others() -> None:
     session = _RotationSession()
-    subject_ids = ParentTopicSuggestionService().catalog_subject_ids("animals")
+    subject_ids = _ROTATION_IDS
     first = _allocate(session, subject_ids)
     second = _allocate(session, subject_ids, excluded=frozenset(first.selected_ids))
     seen = frozenset(first.selected_ids) | frozenset(second.selected_ids)
@@ -165,7 +169,7 @@ def test_a_refresh_passes_over_excluded_subjects_without_losing_the_others() -> 
 
 def test_when_fewer_than_three_subjects_remain_they_come_first_in_a_full_batch() -> None:
     session = _RotationSession()
-    subject_ids = ParentTopicSuggestionService().catalog_subject_ids("animals")
+    subject_ids = _ROTATION_IDS
 
     batch = _allocate(session, subject_ids, excluded=frozenset(subject_ids[1:]))
 
@@ -175,7 +179,7 @@ def test_when_fewer_than_three_subjects_remain_they_come_first_in_a_full_batch()
 
 def test_a_reused_rotation_request_with_another_input_is_refused() -> None:
     session = _RotationSession()
-    subject_ids = ParentTopicSuggestionService().catalog_subject_ids("animals")
+    subject_ids = _ROTATION_IDS
     request_id = uuid4()
     _allocate(session, subject_ids, request_id=request_id)
 

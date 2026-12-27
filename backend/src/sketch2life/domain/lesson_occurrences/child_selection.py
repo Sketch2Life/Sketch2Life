@@ -32,9 +32,9 @@ POLICY_VERSION: Final = "teacher-sample-eligibility-v1"
 ELIGIBILITY_BASIS: Final = "SYNTHETIC_DEV"
 SYNTHETIC_ORIGIN: Final = "SYNTHETIC_DEV"
 
-# l.2742: a child of 121-155 months takes no new run; 36 months is the lower bound of the profile.
+# Only preschool children are candidates for new runs. Stored selections remain readable.
 MIN_AGE_MONTHS: Final = 36
-MAX_AGE_MONTHS: Final = 120
+MAX_AGE_MONTHS: Final = 71
 
 # l.349 leaves timeout, expiry and resume OPEN: these are interim product values (OPEN-7).
 OPEN_TTL: Final = timedelta(seconds=900)

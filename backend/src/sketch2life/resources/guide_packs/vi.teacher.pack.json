@@ -1,0 +1,397 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "teacher",
+  "topic_id": "professions",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Giáo viên dạy chữ, dạy số và nhiều điều hay. Nhờ giáo viên, các bạn nhỏ lớn lên và hiểu biết thêm mỗi ngày.",
+    "group_vi": "Giáo viên là nghề giáo dục, làm việc ở trường mầm non, tiểu học và các cấp học khác.",
+    "daily_life_vi": "Con gặp giáo viên ở trường mỗi ngày. Giáo viên còn chăm sóc, nhắc nhở và khen ngợi khi con cố gắng.",
+    "safety_vi": "Nghe lời giáo viên, xếp hàng và giữ trật tự khi ở trường. Báo giáo viên khi thấy bạn cần giúp đỡ.",
+    "try_at_home_vi": "Đóng vai cô giáo: đọc truyện cho gấu bông và hỏi gấu một câu hỏi về truyện.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ giáo viên.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về giáo viên."
+    ]
+  },
+  "steps": [
+    {
+      "part": "áo",
+      "term_vi": "áo",
+      "callout_vi": "Giáo viên dạy ở lớp học",
+      "knowledge": {
+        "core_vi": "Giáo viên dạy các bạn chữ, số và nhiều điều hay ở trường.",
+        "more_vi": "Trước giờ học, giáo viên chuẩn bị bài, tranh và đồ dùng. Giờ học có hát, kể chuyện, vẽ và chơi để các bạn thích học.",
+        "challenge_vi": "Con kể xem hôm nay ở lớp con đã học được điều gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là áo.",
+          "Giáo viên dạy các bạn chữ, số và nhiều điều hay ở trường."
+        ],
+        "more": [
+          "Trước giờ học, giáo viên chuẩn bị bài, tranh và đồ dùng.",
+          "Giờ học có hát, kể chuyện, vẽ và chơi để các bạn thích học."
+        ]
+      }
+    },
+    {
+      "part": "đầu",
+      "term_vi": "khuôn mặt",
+      "callout_vi": "Nhìn và lắng nghe học sinh",
+      "knowledge": {
+        "core_vi": "Giáo viên nhìn và lắng nghe xem bạn nào cần được giúp.",
+        "more_vi": "Bạn nào chưa hiểu, giáo viên giảng lại thật chậm và làm mẫu cho bạn xem. Muốn hỏi thì con giơ tay nhé.",
+        "challenge_vi": "Khi chưa hiểu bài, con giơ tay hỏi giáo viên. Con thử giơ tay nào!"
+      },
+      "voice": {
+        "core": [
+          "Đây là khuôn mặt.",
+          "Giáo viên nhìn và lắng nghe xem bạn nào cần được giúp."
+        ],
+        "more": [
+          "Bạn nào chưa hiểu, giáo viên giảng lại thật chậm và làm mẫu cho bạn xem.",
+          "Muốn hỏi thì con giơ tay nhé."
+        ]
+      }
+    },
+    {
+      "part": "tóc",
+      "term_vi": "tóc",
+      "callout_vi": "Ai cũng có thể làm giáo viên",
+      "knowledge": {
+        "core_vi": "Ai cũng có thể làm giáo viên, dù là nam hay nữ, trẻ hay lớn tuổi.",
+        "more_vi": "Giáo viên nào cũng kiên nhẫn, yêu trẻ và luôn học thêm điều mới.",
+        "challenge_vi": "Con thích giáo viên của con ở điểm nào?"
+      },
+      "voice": {
+        "core": [
+          "Đây là tóc của giáo viên.",
+          "Ai cũng có thể làm giáo viên, dù là nam hay nữ, trẻ hay lớn tuổi."
+        ],
+        "more": [
+          "Giáo viên nào cũng kiên nhẫn, yêu trẻ và luôn học thêm điều mới."
+        ]
+      }
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt và miệng",
+      "callout_vi": "Nụ cười động viên học sinh",
+      "knowledge": {
+        "core_vi": "Giáo viên mỉm cười và khen khi các bạn cố gắng.",
+        "more_vi": "Lời khen đúng lúc giúp bạn nhỏ tự tin thử điều mới và không sợ sai.",
+        "challenge_vi": "Con vừa cố gắng làm được điều gì? Con tự khen mình nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt và miệng của giáo viên.",
+          "Giáo viên mỉm cười và khen khi các bạn cố gắng."
+        ],
+        "more": [
+          "Lời khen đúng lúc giúp bạn nhỏ tự tin thử điều mới và không sợ sai."
+        ]
+      }
+    },
+    {
+      "part": "cổ áo",
+      "term_vi": "cổ áo",
+      "callout_vi": "Giáo viên làm gương",
+      "knowledge": {
+        "core_vi": "Giáo viên ăn mặc gọn gàng, nói năng lịch sự để làm gương cho học sinh.",
+        "more_vi": "Các bạn nhỏ học theo những gì mình thấy, nên giáo viên luôn cư xử đúng mực.",
+        "challenge_vi": "Con học được điều tốt nào từ giáo viên của con?"
+      },
+      "voice": {
+        "core": [
+          "Đây là cổ áo của giáo viên.",
+          "Giáo viên ăn mặc gọn gàng, nói năng lịch sự để làm gương cho học sinh."
+        ],
+        "more": [
+          "Các bạn nhỏ học theo những gì mình thấy, nên giáo viên luôn cư xử đúng mực."
+        ]
+      }
+    },
+    {
+      "part": "sách",
+      "term_vi": "sách",
+      "callout_vi": "Sách có chữ và tranh",
+      "highlight_strokes": [
+        0,
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Giáo viên mở sách ra đọc và kể chuyện cho cả lớp nghe.",
+        "more_vi": "Giáo viên vừa đọc vừa chỉ vào tranh và hỏi: con thấy gì? Nhờ vậy các bạn biết thêm nhiều từ mới và yêu sách hơn.",
+        "challenge_vi": "Con thích cuốn sách nào nhất? Con kể cho mình nghe nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là sách.",
+          "Giáo viên mở sách ra đọc và kể chuyện cho cả lớp nghe."
+        ],
+        "more": [
+          "Giáo viên vừa đọc vừa chỉ vào tranh và hỏi: con thấy gì?",
+          "Nhờ vậy các bạn biết thêm nhiều từ mới và yêu sách hơn."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cuốn sách của giáo viên ở đâu nào?",
+    "ask_recall_vi": "Vì sao chúng ta cần giáo viên nhỉ?",
+    "riddle_vi": "Mình đứng trước lớp, cầm sách, dạy các bạn học chữ và học số. Mình là ai?",
+    "recap_vi": "Hôm nay con đã vẽ giáo viên và biết: giáo viên dạy chữ, đọc sách, lắng nghe và khen các bạn nhỏ.",
+    "say_vi": [
+      "Con vẽ xong giáo viên rồi!",
+      "Con chỉ giúp mình cuốn sách nào?",
+      "Vì sao chúng ta cần giáo viên nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "giáo viên",
+      "name_en": "teacher",
+      "scientific_name": "",
+      "aliases_vi": [
+        "cô giáo",
+        "thầy giáo",
+        "giáo viên mầm non"
+      ],
+      "one_line_vi": "Giáo viên là người dạy học, giúp học sinh hiểu biết thêm mỗi ngày."
+    },
+    "classification": {
+      "montessori_class_vi": "Nghề nghiệp: người làm việc giúp ích cho cộng đồng.",
+      "group_vi": "nghề giáo dục",
+      "sorting_vi": "khác bác sĩ (chữa bệnh) và đầu bếp (nấu ăn)"
+    },
+    "parts": [
+      {
+        "part": "áo",
+        "term_vi": "áo",
+        "function_vi": "Giáo viên dạy ở lớp học",
+        "extra_vi": "Giáo viên chuẩn bị bài từ trước để buổi học nào cũng vui và dễ hiểu."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "khuôn mặt",
+        "function_vi": "Nhìn và lắng nghe học sinh",
+        "extra_vi": "Bạn nào chưa hiểu, giáo viên giảng lại thật chậm cho đến khi bạn hiểu."
+      },
+      {
+        "part": "tóc",
+        "term_vi": "tóc",
+        "function_vi": "Ai cũng có thể làm giáo viên",
+        "extra_vi": "Giáo viên nào cũng kiên nhẫn, yêu trẻ và luôn học thêm điều mới."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt và miệng",
+        "function_vi": "Nụ cười động viên học sinh",
+        "extra_vi": "Lời khen đúng lúc giúp bạn nhỏ tự tin thử điều mới và không sợ sai."
+      },
+      {
+        "part": "cổ áo",
+        "term_vi": "cổ áo",
+        "function_vi": "Giáo viên làm gương",
+        "extra_vi": "Các bạn nhỏ học theo những gì mình thấy, nên giáo viên luôn cư xử đúng mực."
+      },
+      {
+        "part": "sách",
+        "term_vi": "sách",
+        "function_vi": "Sách có chữ và tranh",
+        "extra_vi": "Giáo viên vừa đọc vừa hỏi: con thấy gì trong tranh? Sách này có cái cây và bông hoa."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "giáo viên",
+        "plain_vi": "người dạy học"
+      },
+      {
+        "term": "học sinh",
+        "plain_vi": "người đi học"
+      },
+      {
+        "term": "lớp học",
+        "plain_vi": "nơi các bạn cùng học"
+      },
+      {
+        "term": "sách",
+        "plain_vi": "nhiều trang có chữ và tranh"
+      },
+      {
+        "term": "bảng",
+        "plain_vi": "tấm để viết và vẽ cho cả lớp xem"
+      },
+      {
+        "term": "bài học",
+        "plain_vi": "điều giáo viên dạy trong một buổi"
+      },
+      {
+        "term": "khen ngợi",
+        "plain_vi": "nói lời tốt đẹp khi bạn cố gắng"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "trường học, lớp học, thư viện, sân trường",
+      "roles_vi": [
+        "dạy học",
+        "kể chuyện",
+        "chăm sóc học sinh",
+        "tổ chức trò chơi"
+      ],
+      "care_vi": [
+        "chuẩn bị bài",
+        "giữ lớp học sạch sẽ",
+        "trao đổi với phụ huynh"
+      ],
+      "habits_vi": [
+        "chào học sinh buổi sáng",
+        "đọc truyện",
+        "nhắc nhở nhẹ nhàng"
+      ]
+    },
+    "safety": [
+      "Nghe lời giáo viên khi ở trường.",
+      "Xếp hàng, không chen lấn, không chạy trong lớp.",
+      "Báo giáo viên khi bạn bị đau hoặc cần giúp.",
+      "Chỉ rời trường cùng người lớn đã đăng ký đón."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là sách. Đây là bảng. Đây là lớp học.",
+        "find_vi": "Chỉ cho mình cuốn sách. Chỉ cho mình cái bảng.",
+        "recall_vi": "Đây là gì? (chỉ vào một chi tiết)",
+        "note_vi": "Nếu bé chỉ sai, đừng sửa ngay; để dịp khác nhắc lại."
+      },
+      "nomenclature_parts": [
+        "áo",
+        "khuôn mặt",
+        "tóc",
+        "mắt và miệng",
+        "cổ áo",
+        "sách"
+      ],
+      "classification_vi": "Xếp giáo viên vào nhóm người giúp ích cho cộng đồng, cùng bác sĩ, đầu bếp, lính cứu hỏa, chú công an.",
+      "activities_vi": [
+        "Đóng vai cô giáo và học sinh: đọc truyện, đặt câu hỏi.",
+        "Ghép thẻ hình nghề nghiệp với dụng cụ của nghề.",
+        "Kể về giáo viên mà con thích và vì sao.",
+        "Thực hành đời sống: xếp sách, lau bảng."
+      ],
+      "book_refs": [
+        "Lillard, Montessori: A Modern Approach: thẻ hình và từ vựng về nghề nghiệp, người giúp việc trong cộng đồng",
+        "Nguyễn Minh, Phương pháp Montessori, tr.129-131: gọi tên rồi kiểm tra nhẹ nhàng, thực hành đời sống",
+        "Sách Herrmann không có mục riêng về nghề nghiệp"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Giáo viên cầm gì?",
+        "Con chỉ cuốn sách nào?",
+        "Lớp học ở đâu?"
+      ],
+      "age_5_6": [
+        "Giáo viên dạy chúng ta gì?",
+        "Vì sao cần nghe lời cô giáo?",
+        "Con thích môn học nào?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "lớp học, thư viện, sân trường",
+      "characters_vi": [
+        "giáo viên",
+        "học sinh",
+        "bé ngồi ngoan"
+      ],
+      "safe_actions_vi": [
+        "giáo viên đọc truyện",
+        "học sinh giơ tay phát biểu",
+        "giáo viên khen bé",
+        "cả lớp xếp hàng vào lớp"
+      ],
+      "tone_vi": "vui, ấm áp, trật tự",
+      "motion_hints": [
+        "giáo viên viết lên bảng",
+        "học sinh giơ tay",
+        "lật trang sách"
+      ]
+    },
+    "avoid": [
+      "Không đưa cảnh phạt, mắng hay đánh học sinh.",
+      "Không nói giáo viên biết mọi thứ.",
+      "Không đưa cảnh trẻ bị bỏ rơi trước cổng trường.",
+      "Không gắn nghề với một giới tính cố định."
+    ],
+    "what_they_do": {
+      "vi": "dạy chữ, dạy số, kể chuyện, hướng dẫn trò chơi và nề nếp, chăm sóc học sinh"
+    },
+    "tools": {
+      "vi": [
+        "sách",
+        "bảng",
+        "phấn hoặc bút",
+        "tranh ảnh",
+        "đồ dùng học tập"
+      ]
+    },
+    "workplace": {
+      "vi": "trường mầm non, trường tiểu học, lớp học"
+    },
+    "who_they_help": {
+      "vi": "học sinh, phụ huynh"
+    },
+    "skills": {
+      "vi": [
+        "kiên nhẫn",
+        "nói rõ ràng",
+        "lắng nghe",
+        "yêu trẻ",
+        "học hỏi liên tục"
+      ]
+    },
+    "uniform": {
+      "vi": "trang phục gọn gàng, nghiêm chỉnh"
+    }
+  },
+  "facts": [
+    {
+      "id": "teacher-read",
+      "text": "Trẻ học từ mới tốt hơn khi người lớn đọc sách cùng trẻ và đặt câu hỏi, chứ không chỉ đọc to.",
+      "sources": [
+        "rr-readaloud",
+        "psu-readtalk"
+      ]
+    },
+    {
+      "id": "teacher-reread",
+      "text": "Đọc lại sách yêu thích và kể lại truyện giúp trẻ hiểu và nhớ.",
+      "sources": [
+        "rr-readaloud",
+        "psu-readtalk"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "psu-readtalk",
+      "kind": "WEB_REFERENCE",
+      "title": "Penn State Extension: read and talk with preschoolers",
+      "url": "https://extension.psu.edu/programs/betterkidcare/news/read-and-talk-support-interactive-book-reading-with-preschoolers",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "rr-readaloud",
+      "kind": "WEB_REFERENCE",
+      "title": "Reading Rockets: repeated interactive read-alouds",
+      "url": "https://www.readingrockets.org/topics/comprehension/articles/repeated-interactive-read-alouds-preschool-and-kindergarten",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

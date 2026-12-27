@@ -66,7 +66,7 @@ def test_catalogue_and_engine_verb_parity():
 
     root = MODAL.parents[2]
     catalogue = ast.parse((root / 'backend/src/sketch2life/domain/story_video/approved_catalogue.py').read_text(encoding='utf-8'))
-    verbs = ast.parse((root / 'backend/src/sketch2life/infrastructure/story_video/layers/verbs.py').read_text(encoding='utf-8'))
+    verbs = ast.parse((root / 'backend/src/sketch2life/infrastructure/story_video/layers/scene/verbs.py').read_text(encoding='utf-8'))
     def literal(tree, name):
         return ast.literal_eval(next(n.value for n in tree.body if isinstance(n, ast.AnnAssign) and n.target.id == name))
     assert set(OBJECTS.values()) == set(literal(catalogue, 'PROPS'))

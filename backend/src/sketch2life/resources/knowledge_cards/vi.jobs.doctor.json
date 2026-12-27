@@ -1,0 +1,112 @@
+{
+  "card_id": "vi.jobs.doctor",
+  "version": 1,
+  "status": "APPROVED",
+  "subject_labels": [
+    "bác sĩ",
+    "chú bác sĩ",
+    "cô bác sĩ"
+  ],
+  "topic_ids": [
+    "occupations"
+  ],
+  "facts": [
+    {
+      "id": "what",
+      "kind": "WHAT_IT_IS",
+      "min_age_months": 36,
+      "text": "Bác sĩ là người khám và chữa bệnh.",
+      "key_terms": [
+        "bác sĩ",
+        "chữa bệnh"
+      ],
+      "part": null
+    },
+    {
+      "id": "part-1",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Ống nghe giúp bác sĩ nghe tim và phổi.",
+      "key_terms": [
+        "ống nghe",
+        "tim"
+      ],
+      "part": "ống nghe"
+    },
+    {
+      "id": "part-2",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Áo choàng trắng là trang phục của bác sĩ.",
+      "key_terms": [
+        "áo choàng",
+        "trắng"
+      ],
+      "part": "áo"
+    },
+    {
+      "id": "part-3",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Khẩu trang giúp ngăn mầm bệnh lây sang người.",
+      "key_terms": [
+        "khẩu trang",
+        "mầm bệnh"
+      ],
+      "part": "khẩu trang"
+    },
+    {
+      "id": "part-4",
+      "kind": "PART",
+      "min_age_months": 36,
+      "text": "Nhiệt kế giúp biết người bệnh có sốt không.",
+      "key_terms": [
+        "nhiệt kế",
+        "sốt"
+      ],
+      "part": "nhiệt kế"
+    },
+    {
+      "id": "use",
+      "kind": "USE",
+      "min_age_months": 36,
+      "text": "Bác sĩ giúp người bệnh khỏe lại.",
+      "key_terms": [
+        "người bệnh",
+        "khỏe"
+      ],
+      "part": null
+    },
+    {
+      "id": "use-2",
+      "kind": "USE",
+      "min_age_months": 72,
+      "text": "Khi cần cấp cứu, người lớn gọi số 115.",
+      "key_terms": [
+        "cấp cứu",
+        "115"
+      ],
+      "part": null
+    }
+  ],
+  "motion_hints": [
+    "bác sĩ khám bệnh",
+    "bác sĩ vẫy tay"
+  ],
+  "setting": "trong phòng khám",
+  "sources": [
+    {
+      "title": "Bác sĩ",
+      "url": "https://vi.wikipedia.org/wiki/B%C3%A1c_s%C4%A9",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "title": "Physician",
+      "url": "https://en.wikipedia.org/wiki/Physician",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "903405bd02b5b513898c6a2cb9ba9081916c3e5c32a1c42dc1754a99495fc85a"
+}

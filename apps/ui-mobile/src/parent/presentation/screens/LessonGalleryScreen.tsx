@@ -7,7 +7,7 @@ import { LessonSearchField } from '../components/LessonSearchField';
 import type { LessonFeedbackState } from '../navigation/useLessonFeedback';
 import { Card, Notice, ScreenFrame, SecondaryButton, SectionTitle, TextButton, palette } from '../components/ui';
 import { ALL_LESSONS_TOPIC, buildLessonCatalogViewModel } from './catalogViewModel';
-import { pictureForText } from '../components/topicVisuals';
+import { lessonPicture, pictureForText } from '../components/topicVisuals';
 
 type Props = {
   lessons: LessonSummary[];
@@ -71,10 +71,10 @@ function drawingSteps(value: string): string[] {
   return value.trim().split(/(?=Bước\s+\d+\s*:)/iu).map((step) => step.trim()).filter(Boolean);
 }
 
-function StatusPill({ label, selected = false }: { label: string; selected?: boolean }): React.JSX.Element {
+function StatusPill({ label, selected = false, warm = false }: { label: string; selected?: boolean; warm?: boolean }): React.JSX.Element {
   return (
-    <View style={[styles.statusPill, selected && styles.statusPillSelected]}>
-      <Text style={[styles.statusPillText, selected && styles.statusPillTextSelected]} numberOfLines={1}>{label}</Text>
+    <View style={[styles.statusPill, warm && styles.statusPillWarm, selected && styles.statusPillSelected]}>
+      <Text style={[styles.statusPillText, warm && styles.statusPillTextWarm, selected && styles.statusPillTextSelected]} numberOfLines={1}>{label}</Text>
     </View>
   );
 }
@@ -130,13 +130,13 @@ function LessonRow({
     >
       <View style={[styles.lessonIconTile, isOpen && styles.lessonIconTileOpen]}>
         {/* FEAT-115: the topic picture says what the lesson is about, so the topic line is gone. */}
-        <Image source={pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
+        <Image source={lessonPicture(lesson.title) ?? pictureForText(lesson.topic, lesson.title)} resizeMode="cover" style={styles.lessonPicture} accessible={false} />
         {busy ? <View style={styles.lessonBusy}><ActivityIndicator size="small" color={colors.purple} /></View> : null}
       </View>
       <View style={styles.lessonRowCopy}>
         <Text style={styles.lessonTitle} numberOfLines={2}>{lesson.title}</Text>
         <View style={styles.lessonMetaRow}>
-          <StatusPill label={accessLabel(lesson.access_source)} />
+          <StatusPill label={accessLabel(lesson.access_source)} warm={lesson.access_source === 'SHARED'} />
           <Text style={styles.activityCount}>{lesson.activity_count} hoạt động</Text>
         </View>
       </View>
@@ -487,7 +487,24 @@ const colors = {
 
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  inboxButton: { minWidth: 52, minHeight: 52, paddingHorizontal: 14, borderRadius: 20, backgroundColor: colors.lavender, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  inboxButton: {
+    minWidth: 52,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    shadowColor: '#281451',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
   inboxCount: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 999, backgroundColor: palette.dangerFill, alignItems: 'center', justifyContent: 'center' },
   inboxTabs: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: 999, backgroundColor: colors.lavender },
   inboxTab: { flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999 },
@@ -539,14 +556,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F1E7FF',
     borderRadius: 12,
-    height: 52,
+    height: 72,
     justifyContent: 'center',
-    width: 52,
+    overflow: 'hidden',
+    width: 72,
   },
-  lessonPicture: { height: 72, width: 72 },
+  lessonPicture: { height: '100%', width: '100%' },
   lessonBusy: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.7)' },
   lessonIconTileOpen: { backgroundColor: '#E5D4FF' },
-  lessonRowCopy: { flex: 1, gap: 3, minWidth: 0 },
+  lessonRowCopy: { flex: 1, gap: 4, minWidth: 0 },
   lessonTitle: { color: colors.deepPurple, fontSize: 15, fontWeight: '800', lineHeight: 21 },
   lessonTopic: { color: palette.muted, fontSize: 13, lineHeight: 18 },
   lessonMetaRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 3 },
@@ -559,8 +577,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
+  statusPillWarm: { backgroundColor: palette.warningSoft },
   statusPillSelected: { backgroundColor: '#E8D9FF' },
   statusPillText: { color: colors.deepPurple, fontSize: 13, fontWeight: '700', lineHeight: 18 },
+  statusPillTextWarm: { color: palette.warning, fontWeight: '800' },
   statusPillTextSelected: { color: colors.purple },
   activityCount: { color: colors.mutedPurple, fontSize: 13, lineHeight: 18 },
   lessonRowEnd: { alignItems: 'center', gap: 7, justifyContent: 'center' },
@@ -633,14 +653,21 @@ const styles = StyleSheet.create({
   primaryLessonButton: {
     alignItems: 'center',
     backgroundColor: colors.purple,
-    borderRadius: 20,
+    borderBottomColor: palette.violetDeep,
+    borderBottomWidth: 4,
+    borderRadius: 999,
     flexDirection: 'row',
     gap: 8,
     justifyContent: 'center',
     minHeight: 52,
     paddingHorizontal: 18,
+    shadowColor: colors.purple,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    elevation: 4,
   },
-  primaryLessonButtonDisabled: { backgroundColor: '#EAE1F2' },
+  primaryLessonButtonDisabled: { backgroundColor: '#EAE1F2', borderBottomWidth: 0, shadowOpacity: 0, elevation: 0 },
   primaryLessonButtonText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', lineHeight: 20, textAlign: 'center' },
   primaryLessonButtonTextDisabled: { color: colors.mutedPurple },
 });

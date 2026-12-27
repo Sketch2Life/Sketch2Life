@@ -1,15 +1,16 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronDown, LockKeyhole, RefreshCw, Users } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
-import { EmptyState, Alert, Button, DataTable, FormField, Select, StatusBadge } from "../../../shared/ui";
+import { Alert, Button, DataTable, FormField, Select, StatusBadge } from "../../../shared/ui";
 import { TeacherFilter, TeacherPanelHeading, TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";
 import { TeacherProfileInterestsFact, TeacherProfilePanels } from "../components/TeacherProfilePanels";
 import { TeacherParentSharePanel } from "../components/TeacherParentSharePanel";
 import { TeacherClassAgeCheck } from "../components/TeacherClassAgeCheck";
-import { teacherAgeBandLabel } from "../services/ageBands";
+import { sharedBandLabel } from "../services/ageBands";
 import { teacherProfileShareApi, type ParentSharedProfile } from "../../../shared/api/teacherProfileShareApi";
 import { formatDateDdMmYyyy } from "../../../shared/ui";
 import { teacherStatusMeta } from "../services/teacherStatus";
@@ -300,7 +301,7 @@ function TeacherApiClassDetailPage({ classId }: { classId: string }) {
     : null;
   const parentBandText = parentAgeMonths !== null
     ? `Theo phụ huynh: ${parentAgeMonths} tháng`
-    : parentBandRef ? `Theo phụ huynh: ${teacherAgeBandLabel(parentBandRef)}` : null;
+    : parentBandRef ? `Theo phụ huynh: ${sharedBandLabel(parentBandRef)}` : null;
   const [showRevoked, setShowRevoked] = useState(false);
   const isUnconsentedSynthetic = (profile: TeacherProfile) => !consentError && profile.display_name.startsWith(SYNTHETIC_NAME_PREFIX) && !consents.some((consent) => consent.child_id === profile.child_id && consent.effective);
   const otherConsents = consents.filter((consent) => !visibleProfiles.some((profile) => profile.child_id === consent.child_id));

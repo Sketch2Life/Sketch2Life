@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import pytest
 from PIL import ImageChops, ImageDraw
+from pinned_recipes import load_recipe
 
-from sketch2life.benchmark.part_masks.scoring_set import draw_subject, load_recipe
+from sketch2life.benchmark.part_masks.scoring_set import draw_subject
 from sketch2life.domain.layer_scene import Event, LayerScene
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import cut_subject, paper_mask
-from sketch2life.infrastructure.story_video.layers.parts import cropped, part_boxes_from_masks
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import cut_subject, paper_mask
+from sketch2life.infrastructure.story_video.layers.core.parts import cropped, part_boxes_from_masks
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 SIZE, FPS = (640, 360), 12
 
@@ -83,10 +84,14 @@ def test_only_a_single_part_is_joined_to_its_label(monkeypatch, template, leader
     boxes = ((0.15, 0.7, 0.25, 1.0), (0.6, 0.7, 0.7, 1.0))
     event = Event(template, 0, 2_000, "chân", boxes, 2 if template == "count" else 0)
 
-    made.still(LayerScene(2_000, "rest", "none", (event,)), 1_500)
+    made.still(LayerScene(2_000, "rest", "none", (event,)), 500)  # a tag leaves once read
     reach = made.report.number_radius + 1
+    flat_lines = [
+        [v for item in line for v in (item if isinstance(item, tuple) else (item,))]
+        for line in lines
+    ]
     to_label = [  # a number's own short line starts at the number
-        line for line in lines
+        line for line in flat_lines
         if not any(abs(line[0] - x) < 1 and abs(line[1] - y) <= reach
                    for x, y in made.report.number_places.values())
     ]
@@ -108,13 +113,14 @@ def test_masks_take_the_place_of_boxes_for_the_labels() -> None:
 
 def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) -> None:
     tags = []
-    rounded_rectangle = ImageDraw.ImageDraw.rounded_rectangle
+    bitmap = ImageDraw.ImageDraw.bitmap
 
-    def record_tag(draw, xy, *args, **kwargs):
-        tags.append(xy)
-        return rounded_rectangle(draw, xy, *args, **kwargs)
+    def record_tag(draw, xy, shape, *args, **kwargs):
+        # A tag is a crayon-rimmed paper shape: its box is where its mask is put.
+        tags.append((xy[0], xy[1], xy[0] + shape.width, xy[1] + shape.height))
+        return bitmap(draw, xy, shape, *args, **kwargs)
 
-    monkeypatch.setattr(ImageDraw.ImageDraw, "rounded_rectangle", record_tag)
+    monkeypatch.setattr(ImageDraw.ImageDraw, "bitmap", record_tag)
     art, masks = prepared("dog")
     made = LayerRenderer(art, family="legs", masks=masks, size=SIZE, fps=FPS)
     legs = tuple(sorted(part_boxes_from_masks(masks, (0, 0, *art.image.size))["chân"]))
@@ -139,7 +145,7 @@ def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) 
             assert alpha.crop((px - 5, py - 5, px + 6, py + 6)).getbbox()
         [(left, top, right, bottom)] = tags
         assert 0 <= left < right <= SIZE[0]
-        assert 0 <= top < bottom <= SIZE[1] * 0.78
+        assert 0 <= top < bottom <= SIZE[1] * 0.78 + 6  # the tag overshoots its box a little
         assert alpha.crop((int(left - x), int(top - y), int(right - x) + 1,
                            int(bottom - y) + 1)).getbbox() is None
         radius = made.report.number_radius
@@ -152,7 +158,7 @@ def test_count_badges_follow_the_stepping_legs(monkeypatch: pytest.MonkeyPatch) 
 def test_stage_travel_plants_feet_and_keeps_the_cut_continuous() -> None:
     from test_layer_bend import BLUE, GREEN, PAPER, RED, animal, where
 
-    from sketch2life.infrastructure.story_video.layers.art import SubjectArt
+    from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 
     sketch = animal()
     made = LayerRenderer(
@@ -199,14 +205,19 @@ def test_stage_travel_plants_feet_and_keeps_the_cut_continuous() -> None:
     idle, _, _, idle_corner = made._pose(rest_scene, 800, 1.0)
     assert idle_corner == first_corner
     assert where(idle, GREEN).tobytes() != where(first, GREEN).tobytes()
-    assert where(idle, RED).tobytes() == where(first, RED).tobytes()
-    assert where(idle, BLUE).tobytes() == where(first, BLUE).tobytes()
+    # Standing, it breathes (the body sinks a little toward its feet) but takes no step: the
+    # feet stay where they were planted.
+    for colour in (RED, BLUE):
+        still, moved = where(first, colour).getbbox(), where(idle, colour).getbbox()
+        assert still is not None and moved is not None
+        assert moved[3] == still[3] and abs(moved[0] - still[0]) <= 1
+        assert abs(moved[2] - still[2]) <= 1
 
 
 def test_filling_cutout_holes_matches_edge_connected_flood_fill() -> None:
     from PIL import Image, ImageDraw
 
-    from sketch2life.infrastructure.story_video.layers.cutout import filled_in
+    from sketch2life.infrastructure.story_video.layers.core.cutout import filled_in
 
     mask = Image.new("L", (40, 30))
     draw = ImageDraw.Draw(mask)

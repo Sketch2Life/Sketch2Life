@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.airplane",
+  "topic_key": "vehicles",
+  "order": 5,
+  "subject_id": "airplane",
+  "content": {
+    "title": "Máy bay",
+    "topic": "Phương tiện",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên chiếc máy bay.",
+      "Chỉ ra hai cánh lớn giúp máy bay bay và thân dài để chở người.",
+      "Biết máy bay chạy thật nhanh thì cánh mới nâng máy bay lên.",
+      "Nói được máy bay cần sân bay rộng để chạy lấy đà và đỗ."
+    ],
+    "drawing_subject": "máy bay",
+    "drawing_steps_text": "Vẽ một nét dài làm thân máy bay, rồi vẽ cánh lớn phía dưới, cánh xa phía trên, đuôi đứng phía sau, cánh đuôi nhỏ, các cửa sổ tròn và kính buồng lái.",
+    "subject_learning_notes": "Đây là chiếc máy bay. Máy bay có hai cánh lớn để bay lên. Máy bay chở người đi xa thật nhanh. Máy bay cần sân bay rộng để lấy đà.",
+    "script_direction": "Máy bay muốn bay đi thật xa. Một đám mây to chắn lối, máy bay có hai cánh lớn để bay lên. Máy bay bay tới sát đám mây trắng rồi bay tiếp. Trời quang rồi, máy bay chở người đi xa thật nhanh. Cuối cùng máy bay về sân bay rộng, nơi máy bay chạy lấy đà.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Cánh giúp bay lượn",
+        "objective": "Bé phóng máy bay giấy và cục giấy để thấy cánh giúp bay lượn.",
+        "materials_text": "Hai tờ giấy.",
+        "preparation_text": "Người lớn gấp một tờ thành máy bay cánh rộng, vo tờ kia thành cục.",
+        "instructions_text": "Người lớn và bé ra sân trường hoặc bãi cỏ. Bé phóng nhẹ máy bay giấy, rồi ném nhẹ cục giấy. Bé quan sát và so sánh cái nào lượn lâu, cái nào rơi nhanh. Người lớn nói: “Cánh giúp máy bay lượn trên không.” Bé dang tay làm cánh, chạy nhanh dần như máy bay lấy đà, rồi chạy chậm lại để hạ cánh. Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là máy bay.” Rồi hỏi: “Con chỉ máy bay nào?” Sau cùng hỏi: “Đây là cái gì?”",
+        "observation_notes": "Bé có nhận ra tờ giấy có cánh bay lượn được còn cục giấy rơi nhanh không.",
+        "safety_notes": "Không phóng giấy vào mặt bạn. Chơi ở nơi rộng, bằng phẳng, người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

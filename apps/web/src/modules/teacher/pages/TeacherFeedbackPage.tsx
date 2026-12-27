@@ -1,10 +1,11 @@
+import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChevronRight } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { BackendApiError, configuredOrganizationId, createIdempotencyKey } from "../../../shared/api/backendApi";
 import { feedbackAuthorLabel } from "../../../shared/api/feedbackLabels";
 import { teacherFeedbackApi, type TeacherFeedbackListPage, type TeacherFeedbackThreadPage, type TeacherFeedbackSummary } from "../../../shared/api/teacherFeedbackApi";
-import { EmptyState, Alert, Button, DataTable, FormField, formatDateDdMmYyyy } from "../../../shared/ui";
+import { Alert, Button, DataTable, FormField, formatDateDdMmYyyy } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "../components/FormActionBar";
 

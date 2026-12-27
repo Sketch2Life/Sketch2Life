@@ -113,7 +113,7 @@ def test_the_lexicon_covers_the_approved_catalogue_and_the_drawn_props():
     catalogue = "backend/src/sketch2life/domain/story_video/approved_catalogue.py"
     places = ast.literal_eval(_literal(catalogue, "PLACES"))
     props = ast.literal_eval(_literal(catalogue, "PROPS"))
-    drawn = _literal("backend/src/sketch2life/infrastructure/story_video/layers/things.py", "_PROPS")
+    drawn = _literal("backend/src/sketch2life/infrastructure/story_video/layers/core/things.py", "_PROPS")
     assert tuple(PROP_WORDS) == props == APPROVED_PROPS
     assert set(PROP_COLOURS) == set(props) == {ast.literal_eval(key) for key in drawn.keys}
     assert tuple(PLACE_DESCRIPTIONS) == tuple(STAGE_PLACES) == places == APPROVED_PLACES
@@ -297,3 +297,13 @@ def test_every_approved_template_passes_the_checks_and_keeps_its_props(subject, 
     assert {code for scene in draft for code in scene["props"]} == codes
     _, faults = adapt_draft(_make_plot_plan(request, (), name_syllables=3), draft)
     assert {code: count for code, count in faults.items() if count} == {}
+
+
+@pytest.mark.parametrize("code", ["police_station", "fire_station"])
+def test_a_station_stands_on_the_road_and_has_a_vietnamese_place_word(code):
+    from story_writer.lexicon import PLACE_WORDS
+    from story_writer.scene_sheet import _PLACE_NAMES
+
+    assert STAGE_PLACES[code] == "road"
+    assert _PLACE_NAMES[code] in ("đồn công an", "trạm cứu hỏa")
+    assert any(code in codes for codes in PLACE_WORDS.values())

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from PIL import Image
@@ -24,7 +25,8 @@ from sketch2life.application.video_pipeline.orchestrator import VideoPipeline
 from sketch2life.application.video_pipeline.ports import SceneClip, VideoPipelineError
 from sketch2life.domain.layer_beats import scene_beats
 from sketch2life.infrastructure.config.settings import Settings
-from sketch2life.infrastructure.story_video.layers.engine import (
+from sketch2life.infrastructure.story_video.layers.core.painted import PictureStudio
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersScenePreparation,
     LayersSceneRenderer,
 )
@@ -169,6 +171,53 @@ def fitted(source, narration=None) -> tuple[list[Any], Any]:
     return renderer.jobs, result
 
 
+def test_counting_and_activity_invitations_leave_room_for_the_next_scene() -> None:
+    assembler = _Assembler()
+    source = learning_source()
+    said = ["Chó chạy.", "Chó có bốn chân.", "Chó chạy.", "Chó chạy.", "Mình cùng chạy."]
+    for scene, text in zip(source.learning["scenes"], said, strict=True):
+        scene["narration"] = text
+
+    result = VideoPipeline(
+        timeline_generator=_Generator(_draft()), preparation=_Prep(), renderer=_Fits(),
+        narration=_Narration(), assembler=assembler, validator=_Validator(),
+    ).run(source)
+
+    chunks = assembler.job.chunks
+    gaps = [next_chunk.start_ms - chunk.start_ms - chunk.duration_ms
+            for chunk, next_chunk in zip(chunks, chunks[1:], strict=False)]
+    gaps.append(result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms)
+    assert max(gaps) - min(gaps) < 90
+    assert result.plan.total_ms == 30_000
+
+
+def test_the_subject_call_overlaps_speech_and_stays_in_the_inviting_scene() -> None:
+    from dataclasses import replace
+
+    from test_call_sound import _tone
+
+    source = learning_source()
+    source.learning["scenes"][2]["narration"] = "Mình cùng nghe chó sủa. Chó chạy đi."
+    source.learning["scenes"][4]["narration"] = "Mình cùng chạy với chó."
+    source = replace(source, call_sound=_tone([(40, 600)], 700, 24_000))
+    renderer, assembler = _Fits(), _Assembler()
+    result = VideoPipeline(
+        timeline_generator=_Generator(_draft()), preparation=_Prep(), renderer=renderer,
+        narration=_Narration(), assembler=assembler, validator=_Validator(),
+    ).run(source)
+
+    effect, = assembler.job.effects
+    scene = result.plan.scenes[2]
+    assert scene.start_ms <= effect.start_ms < effect.start_ms + effect.duration_ms <= scene.start_ms + scene.duration_ms
+    voice = next(chunk for chunk in assembler.job.chunks
+                 if chunk.start_ms <= effect.start_ms < chunk.start_ms + chunk.duration_ms)
+    assert voice.start_ms == scene.lines[0].start_ms
+    assert any(beat.calls_ms for beat in renderer.jobs[2].beats)
+    for chunk in assembler.job.chunks:
+        owner = next(item for item in reversed(result.plan.scenes) if item.start_ms <= chunk.start_ms)
+        assert chunk.start_ms + chunk.duration_ms <= owner.start_ms + owner.duration_ms
+
+
 def voiced(source, words: int, sentences: int = 3):
     """The same script with this many sentences of so many words in every scene."""
 
@@ -190,7 +239,7 @@ def test_a_scene_ends_soon_after_its_voice_when_the_renderer_can_make_any_length
         spoken_until = max(beat.end_ms for beat in job.beats)
         assert scene.hold_frames == 0 and 5_000 <= scene.duration_ms <= 10_000
         assert 80 <= scene.duration_ms - spoken_until <= 650
-        assert all(line.start_ms == scene.start_ms + 100 for line in scene.lines)
+        assert scene.lines[0].start_ms == scene.start_ms + 100
     assert result.plan.total_frames == sum(scene.target_frames for scene in result.plan.scenes)
     assert all(
         later.start_frame == earlier.start_frame + earlier.target_frames
@@ -211,7 +260,7 @@ def test_fitted_narration_distributes_thirty_second_padding_without_long_gaps(se
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(
         following.start_ms - current.start_ms - current.duration_ms
-        for current, following in zip(chunks, chunks[1:])
+        for current, following in zip(chunks, chunks[1:], strict=False)
     )
     assert 30_000 <= result.plan.total_ms <= 90_000
     assert result.plan.total_ms == 30_000
@@ -251,7 +300,7 @@ def test_enough_natural_speech_meets_both_silence_targets() -> None:
     chunks = assembler.job.chunks
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(next_chunk.start_ms - chunk.start_ms - chunk.duration_ms
-                for chunk, next_chunk in zip(chunks, chunks[1:]))
+                for chunk, next_chunk in zip(chunks, chunks[1:], strict=False))
     assert max(gaps) <= 800
     assert sum(gaps) / result.plan.total_ms < 0.10
 
@@ -382,12 +431,17 @@ def test_an_unknown_route_is_refused() -> None:
 
 
 def test_scene_pictures_are_painted_only_with_the_story_pipeline_on_the_layers_engine() -> None:
-    painting = build_modal_pipeline(engine="layers", paint=True)
-    drawing = build_modal_pipeline(engine="layers")
+    studio = Mock(spec=PictureStudio)
+    painting = build_modal_pipeline(engine="layers", paint=True, painted_by=studio)
+    drawing = build_modal_pipeline(engine="layers", painted_by=studio)
+    without_studio = build_modal_pipeline(engine="layers", paint=True)
 
     assert painting._preparation.parallel > 1
-    assert type(painting._preparation._studio).__name__ == "PictureStudio"
-    assert drawing._preparation._studio is None
+    assert painting._preparation._studio is studio
+    # Not painting still gives the scenes the library's own pictures, and asks no painter.
+    assert drawing._preparation._studio is not studio
+    assert drawing._preparation._studio._painter is None
+    assert without_studio._preparation._studio is None
 
 
 def test_the_video_worker_service_is_told_about_the_story_pipeline() -> None:
@@ -468,7 +522,7 @@ def _voice_gaps(lines, voice_tempo=1.0):
     gaps = [chunks[0].start_ms, result.plan.total_ms - chunks[-1].start_ms - chunks[-1].duration_ms]
     gaps.extend(
         after.start_ms - before.start_ms - before.duration_ms
-        for before, after in zip(chunks, chunks[1:])
+        for before, after in zip(chunks, chunks[1:], strict=False)
     )
     return result.plan.total_ms, gaps
 
@@ -564,3 +618,14 @@ def test_scene_lengths_follow_the_narration_and_the_video_is_at_most_35_seconds(
     for line, length in zip(lines, lengths, strict=True):
         letters = sum(ch.isalnum() for ch in line)
         assert letters / SPEECH_LETTERS_PER_SECOND * 1000 + VOICE_MARGIN_MS <= length, (line, length)
+
+
+def test_the_opening_lead_in_is_a_short_breath() -> None:
+    jobs, result = fitted(voiced(learning_source(), 5))
+    plain = [scene.target_frames for scene in result.plan.scenes]
+    first = result.plan.scenes[0]
+    opening = first.lines[0].start_ms - first.start_ms
+
+    assert opening == 100
+    assert first.duration_ms - max(beat.end_ms for beat in jobs[0].beats) >= 80
+    assert result.plan.total_frames == sum(plain) == 30 * 24

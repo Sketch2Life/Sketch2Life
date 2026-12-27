@@ -9,11 +9,14 @@ from test_layer_renderer import _scene
 from sketch2life.application.video_pipeline.ports import SceneRenderJob
 from sketch2life.application.video_pipeline.video_plan import ScenePlan
 from sketch2life.domain.layer_stage import Stage
-from sketch2life.infrastructure.story_video.layers.art import SubjectArt
-from sketch2life.infrastructure.story_video.layers.engine import LayerAssets, LayersSceneRenderer
-from sketch2life.infrastructure.story_video.layers.painted import ScenePictures
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
-from sketch2life.infrastructure.story_video.layers.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.painted import ScenePictures
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
+from sketch2life.infrastructure.story_video.layers.scene.engine import (
+    LayerAssets,
+    LayersSceneRenderer,
+)
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
 def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
@@ -41,15 +44,16 @@ def prepare(monkeypatch, family, pictures, frames=120, *, plant=False):
     return engine, jobs
 
 
-def test_boat_crosses_and_keel_remains_in_water(monkeypatch):
+def test_boat_stays_in_frame_and_keel_remains_in_water(monkeypatch):
     engine, jobs = prepare(monkeypatch, "boat", [plate(), plate()])
     prepared = engine._prepare_crossings(jobs)
-    assert [job.layers.crossings for job in prepared] == [(False, True), (True, False)]
+    assert [job.layers.crossings for job in prepared] == [(False, False), (False, False)]
     for job in prepared:
         renderer, scene, setting = engine._staged(job)
         list(renderer.frames(scene, setting, enter=job.layers.crossings[0],
                              leave=job.layers.crossings[1]))
         assert all(70 <= box[3] < 126 for box in renderer.report.subject_boxes)
+        assert all(0 < box[0] < box[2] < 320 for box in renderer.report.subject_boxes)
 
 
 def test_push_is_paired_and_matches_at_cut(monkeypatch):
@@ -96,7 +100,7 @@ def test_plant_dissolve_shares_one_full_width_backdrop_at_the_cut(monkeypatch):
 
 
 @pytest.mark.parametrize("view", ["wide", "medium"])
-def test_only_plant_viewports_crop_the_painted_paper_margin(view):
+def test_painted_viewports_crop_the_paper_margin(view):
     size = (320, 180)
     painted = Image.new("RGB", size, "green")
     margin = ImageDraw.Draw(painted)
@@ -111,7 +115,7 @@ def test_only_plant_viewports_crop_the_painted_paper_margin(view):
 
     for index, x in ((3, 0), (1, 319)):
         assert backdrop(index, True).getpixel((x, 90)) == (0, 128, 0)
-        assert backdrop(index, False).getpixel((x, 90)) == (255, 255, 240)
+        assert backdrop(index, False).getpixel((x, 90)) == (0, 128, 0)
 
 
 def test_boat_without_water_uses_push(monkeypatch):
@@ -138,3 +142,20 @@ def test_push_assets_are_picklable_and_labels_stay_fixed(monkeypatch):
         renderer._frame(scene, (count - 1) * 1000 / renderer.fps, 1.0)
         boxes.append([region.box for region in renderer.report.text_mask_regions])
     assert boxes[0] and boxes[0] == boxes[1]
+
+
+def test_boat_remains_in_frame_while_the_place_changes(monkeypatch):
+    dry = Image.new("RGB", (320, 180), (200, 170, 130))
+    engine, jobs = prepare(monkeypatch, "boat", [plate(), dry])
+    prepared = engine._prepare_crossings(jobs)
+    assert prepared[0].layers.pushes[1].direction == prepared[1].layers.pushes[0].direction == 0
+    frames = []
+    for job in prepared:
+        renderer, scene, setting = engine._staged(job)
+        renderer.hide_text = True
+        frames.append(list(renderer.frames(scene, setting)))
+        assert all(0 < left < right < 320 for left, _, right, _ in renderer.report.subject_boxes)
+
+    sky = (0, 0, 24, 20)
+    assert frames[0][0].crop(sky).tobytes() != frames[1][-1].crop(sky).tobytes()
+    assert frames[0][-1].crop(sky).tobytes() == frames[1][0].crop(sky).tobytes()

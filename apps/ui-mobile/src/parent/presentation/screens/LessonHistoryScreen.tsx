@@ -55,8 +55,8 @@ function DeliveryCard({ delivery, loading, onSubmit }: {
     setError('');
     try {
       await onSubmit(delivery.occurrence_id, feedback);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không gửi được góp ý.');
+    } catch {
+      setError('Chưa gửi được góp ý. Hãy kiểm tra kết nối rồi thử lại.');
     }
   }
 

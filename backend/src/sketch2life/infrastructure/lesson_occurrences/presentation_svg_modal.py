@@ -87,6 +87,8 @@ def build_presentation_svg_drafter(settings: Settings) -> ModalPresentationSvgDr
     provider = getattr(settings, "ai_provider", None)
     if provider != "modal_dev" or not modal_story_workers_allowed(settings):
         return None
+    if getattr(settings, "ai_flow", "modal") == "gemini":
+        return None
     return ModalPresentationSvgDrafter()
 
 

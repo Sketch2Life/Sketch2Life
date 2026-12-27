@@ -1,7 +1,7 @@
 {
   "card_id": "vi.insects.ant",
   "version": 1,
-  "status": "DRAFT",
+  "status": "APPROVED",
   "subject_labels": [
     "con kiến",
     "kiến"
@@ -13,68 +13,68 @@
     {
       "id": "what",
       "kind": "WHAT_IT_IS",
-      "part": null,
       "min_age_months": 36,
       "text": "Kiến là côn trùng nhỏ sống thành đàn đông.",
       "key_terms": [
         "kiến",
         "đàn"
-      ]
+      ],
+      "part": null
     },
     {
       "id": "part-1",
       "kind": "PART",
-      "part": "râu",
       "min_age_months": 36,
       "text": "Kiến chạm râu để trao đổi tin cho nhau.",
       "key_terms": [
         "râu",
         "tin"
-      ]
+      ],
+      "part": "râu"
     },
     {
       "id": "part-2",
       "kind": "PART",
-      "part": "chân",
       "min_age_months": 36,
       "text": "Sáu chân giúp kiến đi nhanh và leo cao.",
       "key_terms": [
         "sáu chân",
         "leo"
-      ]
+      ],
+      "part": "chân"
     },
     {
       "id": "part-3",
       "kind": "PART",
-      "part": "hàm",
       "min_age_months": 36,
       "text": "Bộ hàm khỏe giúp kiến tha thức ăn.",
       "key_terms": [
         "hàm",
         "thức ăn"
-      ]
+      ],
+      "part": "hàm"
     },
     {
       "id": "part-4",
       "kind": "PART",
-      "part": "tổ",
       "min_age_months": 72,
       "text": "Kiến thợ cùng nhau xây tổ và chăm kiến con.",
       "key_terms": [
         "kiến thợ",
         "tổ"
-      ]
+      ],
+      "part": "tổ"
     },
     {
       "id": "use",
       "kind": "USE",
-      "part": null,
       "min_age_months": 36,
       "text": "Kiến dọn vụn thức ăn và làm đất tơi xốp.",
       "key_terms": [
         "kiến",
         "đất"
-      ]
+      ],
+      "part": null
     }
   ],
   "motion_hints": [
@@ -94,7 +94,7 @@
       "checked_on": "2026-11-27"
     }
   ],
-  "reviewed_by": null,
-  "reviewed_on": null,
-  "approved_sha256": null
+  "reviewed_by": "owner",
+  "reviewed_on": "2026-12-16",
+  "approved_sha256": "37151d31f0e2e747281cfad55a2bdded49acacd8ecf90c31cfe0a2f5f0bcbadc"
 }

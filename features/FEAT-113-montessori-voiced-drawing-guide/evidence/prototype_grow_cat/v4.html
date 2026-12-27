@@ -1,0 +1,33 @@
+<!doctype html><meta charset=utf-8><title>Nét lớn dần rồi tô màu</title>
+<style>body{margin:0;background:#2a2238;color:#2b2438;font:15px/1.4 system-ui,sans-serif;padding:16px}.card{background:#fbf7ee;border-radius:16px;padding:12px;width:520px}
+svg{display:block;width:496px;height:496px;background:#fbf7ee;border-radius:10px}.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;border:1px solid #cfc6b4;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;color:#2b2438}button.on{background:#6d3ad0;color:#fff;border-color:#6d3ad0}.say{min-height:44px;font-weight:600;padding:4px}
+.m{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:dr .8s ease-out forwards}.m0{fill:none;stroke:#fff}
+@keyframes dr{to{stroke-dashoffset:0}}</style>
+<div class=card><b>Nét lớn dần, nét mới màu đỏ, cuối cùng tô màu</b><svg id=k viewBox="0 0 768 768"></svg><div class=say id=say></div><div class=row id=st></div>
+<div class=row><button id=pv>‹ Lùi</button><button id=nx>Tiếp ›</button><button id=rp>Xem lại bước này</button></div></div>
+<script>
+const NS="http://www.w3.org/2000/svg",$=id=>document.getElementById(id);
+const N=["thân","đầu","tai","mắt","miệng","râu","chân","đuôi","tô màu"];
+const SAY=["Vẽ thân mèo tròn trịa, ngồi thật êm.","Vẽ đầu tròn nằm trên thân.","Vẽ hai tai nhọn.","Vẽ hai mắt cười và mũi nhỏ.","Vẽ miệng cong.","Vẽ ba sợi râu mỗi bên.","Vẽ hai chân trước có đệm thịt.","Vẽ chiếc đuôi cong.","Tô màu cho chú mèo thật xinh!"];
+const BOX=[[.12,.5,.7,.45],[.1,.08,.78,.55],[.15,.05,.7,.3],[.25,.28,.5,.2],[.28,.38,.45,.15],[.1,.3,.8,.2],[.28,.62,.5,.35],[.65,.45,.25,.4],[0,0,1,1]];
+// brush strokes only decide the order and speed of the draw-in; each step image holds just its own lines
+const L=(...p)=>p;
+const BR=[[[[200,520],[520,520]],[[170,640],[580,690]]],[[[160,290],[368,120],[580,290],[368,450],[160,290]]],[[[190,150],[230,70]],[[550,150],[540,70]]],[[[250,262],[320,262]],[[420,262],[490,262]],[[350,300],[395,300]]],[[[300,340],[330,372],[370,378],[410,372],[440,340]]],[[[100,300],[230,300]],[[510,300],[630,300]],[[110,390],[230,360]],[[510,360],[620,390]]],[[[250,600],[480,600]],[[120,695],[600,695]]],[[[570,600],[640,470],[600,420]]]];
+let cur=0;
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+function paint(){const s=$("k");s.innerHTML="";const d=el("defs",{},s);
+ if(cur<8){const m=el("mask",{id:"mc",maskUnits:"userSpaceOnUse",x:0,y:0,width:768,height:768},d);
+  BR[cur].forEach((p,i)=>{const q=el("polyline",{points:p.join(" "),"stroke-width":150,pathLength:1,class:"m"},m);q.style.animationDelay=(i*.45)+"s"})}
+ else{const c=el("clipPath",{id:"cc"},d);el("rect",{id:"cr",x:0,y:768,width:768,height:0},c)}
+ if(cur<8){for(let p=0;p<cur;p++)el("image",{href:`steps/ink_${p}.png`,x:0,y:0,width:768,height:768},s);
+  el("image",{href:`steps/red_${cur}.png`,x:0,y:0,width:768,height:768,mask:"url(#mc)"},s)}
+ else{for(let p=0;p<8;p++)el("image",{href:`steps/ink_${p}.png`,x:0,y:0,width:768,height:768},s);
+  el("image",{href:"cat.jpg",x:0,y:0,width:768,height:768,"clip-path":"url(#cc)"},s);
+  const t0=performance.now();const r=$("cr");const f=t=>{const k=Math.min(1,(t-t0)/1600),e=1-Math.pow(1-k,2);r.setAttribute("y",768*(1-e));r.setAttribute("height",768*e);if(k<1&&cur===8)requestAnimationFrame(f)};requestAnimationFrame(f)}
+ const b=BOX[cur],pad=.14,x=Math.max(0,b[0]-pad)*768,y=Math.max(0,b[1]-pad)*768,w=Math.min(1,b[2]+2*pad)*768,h=Math.min(1,b[3]+2*pad)*768,z=Math.max(w,h);
+ s.setAttribute("viewBox",cur===8?"0 0 768 768":[Math.min(768-z,Math.max(0,x+w/2-z/2)),Math.min(768-z,Math.max(0,y+h/2-z/2)),z,z].join(" "));
+ $("say").textContent=`Bước ${cur+1}: ${N[cur]}. ${SAY[cur]}`;[...$("st").children].forEach((x,i)=>x.classList.toggle("on",i===cur))}
+N.forEach((n,i)=>{const b=document.createElement("button");b.textContent=`${i+1} ${n}`;b.onclick=()=>{cur=i;paint()};$("st").appendChild(b)});
+$("pv").onclick=()=>{cur=Math.max(0,cur-1);paint()};$("nx").onclick=()=>{cur=Math.min(8,cur+1);paint()};$("rp").onclick=paint;paint();
+</script>

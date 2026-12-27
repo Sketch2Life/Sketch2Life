@@ -1,0 +1,41 @@
+{
+  "schema_version": "sketch2life.lesson-pack.v1",
+  "pack_key": "rv3.car",
+  "topic_key": "vehicles",
+  "order": 1,
+  "subject_id": "car",
+  "content": {
+    "title": "Ô tô",
+    "topic": "Phương tiện",
+    "target_age_band_ref": "age-36-71-months-v1",
+    "target_age_band_version": 1,
+    "objectives": [
+      "Gọi đúng tên chiếc ô tô.",
+      "Chỉ ra bánh xe tròn để lăn êm và cửa sổ để nhìn đường.",
+      "Biết ô tô chở người đi xa cho đỡ mỏi chân.",
+      "Nói được ô tô chạy trên đường, đỗ ở bãi để không chắn lối."
+    ],
+    "drawing_subject": "ô tô",
+    "drawing_steps_text": "Vẽ viền ngoài thân xe, rồi vẽ hai bánh xe tròn, trục giữa mỗi bánh, hai cửa sổ, cửa xe có tay nắm, hai đèn xe và một đường thẳng làm đường.",
+    "subject_learning_notes": "Đây là chiếc ô tô. Ô tô có bánh xe tròn để lăn êm. Ô tô chở người đi xa cho đỡ mỏi. Ô tô đỗ ở bãi để không chắn lối.",
+    "script_direction": "Ô tô muốn chở bạn nhỏ đi thăm bà. Trên đường làng, một cành khô chắn ngang đường. Ô tô chạy chậm lại, bánh xe tròn lăn êm tới sát cành khô. Đường thông rồi, ô tô chở người đi xa cho đỡ mỏi chân. Đến nơi, ô tô đỗ ở bãi để không chắn lối rồi dừng lại nghỉ.",
+    "script_following_allowed": true,
+    "activities": [
+      {
+        "title": "Vì sao bánh xe tròn",
+        "objective": "Bé lăn đồ tròn và đồ vuông để hiểu vì sao bánh xe tròn.",
+        "materials_text": "Một quả bóng, một nắp tròn to, một hộp vuông và hai chiếc ghế nhỏ.",
+        "preparation_text": "Người lớn chọn một khoảng sân nhà bằng phẳng, xa xe cộ.",
+        "instructions_text": "Người lớn và bé ra sân nhà. Bé thử lăn quả bóng, lăn cái nắp tròn, rồi thử lăn chiếc hộp vuông. Bé so sánh xem đồ nào lăn đi được. Người lớn nói: “Bánh xe tròn nên lăn được êm.” Người lớn cầm nắp tròn làm tay lái, bé ngồi ghế sau, giả cài dây an toàn. Người lớn hỏi: “Ô tô có cửa sổ để làm gì?” Cuối buổi, cùng xem tranh bé vẽ. Người lớn nói: “Đây là chiếc ô tô.” Rồi hỏi: “Con chỉ chiếc ô tô nào?” Sau cùng hỏi: “Đây là cái gì?”",
+        "observation_notes": "Bé có nhận ra đồ tròn lăn được còn hộp vuông thì khó lăn không.",
+        "safety_notes": "Không chơi ở lòng đường hay cạnh xe đang nổ máy. Người lớn luôn giám sát.",
+        "activity_kind": "outdoor"
+      }
+    ]
+  },
+  "review": {
+    "status": "DRAFT",
+    "author": "AI draft (Claude Opus 5.5)",
+    "previous_approved_sha256": []
+  }
+}

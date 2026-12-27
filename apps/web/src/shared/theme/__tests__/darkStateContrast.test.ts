@@ -404,7 +404,7 @@ describe("header inbox bell: one boxed button in the Manager and Teacher portals
     const sheets = fs.readdirSync("src", { recursive: true })
       .map((name) => `src/${name.replaceAll("\\", "/")}`)
       .filter((name) => name.endsWith(".css") && fs.readFileSync(name, "utf8").includes(".s2l-manager-inbox"));
-    expect(sheets.sort()).toEqual([MANAGER_SHEET, TEACHER_SHEET, DARK_SHEET].sort());
+    expect(sheets.sort()).toEqual([MANAGER_SHEET, TEACHER_SHEET, DARK_SHEET, "src/modules/teacher/styles/teacher-cozy.css"].sort());
     expect(fs.readFileSync("src/modules/teacher/App.tsx", "utf8")).toContain('import "./styles/teacher-workspace.css";');
     expect(fs.readFileSync("src/modules/school-manager/be1/App.tsx", "utf8")).toContain('import "./styles/manager-elevation.css";');
     expect(fs.readFileSync("src/main.tsx", "utf8")).toContain('import "./shared/theme/dark-theme.css";');

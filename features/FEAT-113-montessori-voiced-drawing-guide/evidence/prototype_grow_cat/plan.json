@@ -1,0 +1,53 @@
+{
+  "subject_en": "cat",
+  "steps": [
+    {
+      "part_en": "head",
+      "part_vi": "đầu",
+      "instruction_vi": "Vẽ một hình tròn lớn làm đầu mèo.",
+      "add_en": "Draw a large circle for the cat's head."
+    },
+    {
+      "part_en": "ears",
+      "part_vi": "tai",
+      "instruction_vi": "Vẽ hai hình tam giác trên đỉnh đầu làm tai.",
+      "add_en": "Draw two triangular ears on top of the head."
+    },
+    {
+      "part_en": "body and paws",
+      "part_vi": "thân và chân",
+      "instruction_vi": "Vẽ thân hình bầu dục và hai chân trước phía dưới.",
+      "add_en": "Draw the sitting body shape and front paws underneath the head."
+    },
+    {
+      "part_en": "tail",
+      "part_vi": "đuôi",
+      "instruction_vi": "Vẽ một cái đuôi cong bên phải thân.",
+      "add_en": "Draw a curved tail extending upward from the right side of the body."
+    },
+    {
+      "part_en": "face",
+      "part_vi": "khuôn mặt",
+      "instruction_vi": "Vẽ mắt cong, mũi nhỏ và khuôn miệng cười.",
+      "add_en": "Draw two curved arcs for eyes, a small triangular nose, and a smiling mouth."
+    },
+    {
+      "part_en": "whiskers",
+      "part_vi": "ria",
+      "instruction_vi": "Vẽ ba đường ria thẳng ở mỗi bên má.",
+      "add_en": "Draw three whisker lines sticking out from each cheek."
+    },
+    {
+      "part_en": "stripes",
+      "part_vi": "sọc trên lông",
+      "instruction_vi": "Vẽ các đường sọc trên trán, má, thân và đuôi.",
+      "add_en": "Draw stripe patterns on the forehead, cheeks, body, and tail."
+    },
+    {
+      "part_en": "colouring",
+      "part_vi": "tô màu",
+      "instruction_vi": "Tô màu cam cho mèo, màu hồng cho tai và mũi.",
+      "add_en": "Color the cat bright orange with pink inside the ears and on the nose."
+    }
+  ]
+}

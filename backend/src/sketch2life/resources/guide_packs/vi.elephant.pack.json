@@ -1,0 +1,496 @@
+{
+  "schema_version": "sketch2life.guide-pack.v1",
+  "subject_id": "elephant",
+  "topic_id": "animals",
+  "status": "DRAFT",
+  "overview": {
+    "what_vi": "Voi là con vật to nhất sống trên cạn. Voi sống thành đàn, voi mẹ nuôi voi con bằng sữa.",
+    "group_vi": "Voi thuộc nhóm thú: có xương sống, có da dày thưa lông và nuôi con bằng sữa. Voi chỉ ăn thực vật.",
+    "daily_life_vi": "Ở nước ta, voi sống trong rừng Tây Nguyên và có voi nhà ở một số nơi. Voi ăn cỏ, lá, chuối và uống nhiều nước.",
+    "safety_vi": "Xem voi từ xa, nghe lời người trông voi. Không lại gần voi lạ, không đưa tay vào gần vòi và ngà.",
+    "try_at_home_vi": "Quan sát ảnh voi: vòi voi làm được những việc gì? Hãy thử dùng một cánh tay làm vòi để lấy đồ vật.",
+    "intro_say_vi": [
+      "Hôm nay mình cùng vẽ chú voi.",
+      "Mỗi nét vẽ, mình sẽ biết thêm một điều về voi."
+    ]
+  },
+  "steps": [
+    {
+      "part": "thân",
+      "term_vi": "thân",
+      "callout_vi": "Thân voi to và nặng",
+      "knowledge": {
+        "core_vi": "Voi là con vật to nhất sống trên cạn. Thân voi to và rất nặng.",
+        "more_vi": "Voi ăn cỏ, lá, cành cây và uống nhiều nước mỗi ngày. Cả ngày voi đi tìm và ăn thức ăn để có sức.",
+        "challenge_vi": "Con vật to như voi thì cần ăn nhiều hay ít? Vì sao?"
+      },
+      "voice": {
+        "core": [
+          "Đây là thân voi.",
+          "Voi là con vật to nhất sống trên cạn.",
+          "Thân voi to và rất nặng."
+        ],
+        "more": [
+          "Voi ăn cỏ, lá, cành cây và uống nhiều nước mỗi ngày.",
+          "Cả ngày voi đi tìm và ăn thức ăn để có sức."
+        ]
+      },
+      "videos": [
+        "elephant_bath",
+        "elephant_feed"
+      ]
+    },
+    {
+      "part": "đầu",
+      "term_vi": "đầu",
+      "callout_vi": "Đầu to, nặng và thông minh",
+      "knowledge": {
+        "core_vi": "Đầu voi to và nặng, có não lớn. Voi nhớ được nhiều chuyện.",
+        "more_vi": "Voi nhớ đường đến chỗ có nước và thức ăn. Voi còn nhận ra những con voi quen trong đàn.",
+        "challenge_vi": "Vì sao voi cần nhớ đường đến nơi có nước?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đầu voi.",
+          "Đầu voi to và nặng, voi nhớ được nhiều chuyện."
+        ],
+        "more": [
+          "Voi nhớ đường đến chỗ có nước và thức ăn.",
+          "Voi còn nhận ra những con voi quen trong đàn."
+        ]
+      },
+      "videos": [
+        "ele_herd"
+      ]
+    },
+    {
+      "part": "vòi",
+      "term_vi": "vòi",
+      "callout_vi": "Vòi để thở, ngửi, lấy nước, lấy thức ăn",
+      "knowledge": {
+        "core_vi": "Vòi voi là mũi dài. Voi dùng vòi để thở, ngửi, uống nước và lấy thức ăn.",
+        "more_vi": "Voi hút nước vào vòi rồi phun vào miệng. Vòi còn dùng để chào nhau, tắm và cuốn lấy cành lá.",
+        "challenge_vi": "Vòi voi làm được những việc gì? Con kể ba việc nhé."
+      },
+      "voice": {
+        "core": [
+          "Đây là vòi voi.",
+          "Vòi là chiếc mũi dài giúp voi thở, ngửi, uống nước và lấy thức ăn."
+        ],
+        "more": [
+          "Voi hút nước vào vòi rồi phun vào miệng.",
+          "Vòi còn dùng để chào nhau và cuốn lấy cành lá."
+        ]
+      },
+      "videos": [
+        "elephant_drink"
+      ]
+    },
+    {
+      "part": "mắt",
+      "term_vi": "mắt",
+      "callout_vi": "Mắt nhỏ trên cái đầu to",
+      "highlight_strokes": [
+        1
+      ],
+      "knowledge": {
+        "core_vi": "Mắt voi nhỏ so với cái đầu to. Voi còn dùng vòi để ngửi và tai để nghe.",
+        "more_vi": "Voi ngửi và nghe rất giỏi, nên voi biết có nước hay có bạn ở xa.",
+        "challenge_vi": "Con nhìn xem, mắt voi to hay nhỏ so với cái đầu?"
+      },
+      "voice": {
+        "core": [
+          "Đây là mắt con voi.",
+          "Mắt voi nhỏ so với cái đầu to.",
+          "Voi còn dùng vòi để ngửi và tai để nghe."
+        ],
+        "more": [
+          "Voi ngửi và nghe rất giỏi, nên voi biết có nước hay có bạn ở xa."
+        ]
+      }
+    },
+    {
+      "part": "tai",
+      "term_vi": "tai",
+      "callout_vi": "Tai to quạt cho mát",
+      "knowledge": {
+        "core_vi": "Tai voi to như chiếc quạt. Voi vẫy tai để làm mát cơ thể khi trời nóng.",
+        "more_vi": "Máu chảy trong tai giúp tỏa bớt nóng. Voi cũng vẫy tai để đuổi ruồi muỗi và cho voi khác biết tâm trạng.",
+        "challenge_vi": "Vì sao voi cần đôi tai to khi trời nóng?"
+      },
+      "voice": {
+        "core": [
+          "Đây là tai voi.",
+          "Tai voi to như chiếc quạt, voi vẫy tai để làm mát cơ thể."
+        ],
+        "more": [
+          "Máu chảy trong tai giúp tỏa bớt nóng.",
+          "Voi cũng vẫy tai để đuổi ruồi muỗi."
+        ]
+      }
+    },
+    {
+      "part": "chân trước",
+      "term_vi": "chân trước",
+      "callout_vi": "Chân như cột trụ vững chắc",
+      "knowledge": {
+        "core_vi": "Chân voi to như cột nhà, đỡ được thân hình nặng của voi.",
+        "more_vi": "Dưới bàn chân voi có lớp đệm mềm. Nhờ vậy voi bước đi khẽ dù cơ thể rất nặng.",
+        "challenge_vi": "Con voi nặng mà đi khẽ. Con nghĩ đệm dưới chân giúp gì?"
+      },
+      "voice": {
+        "core": [
+          "Đây là chân trước của voi.",
+          "Chân voi to như cột nhà, đỡ được thân hình nặng."
+        ],
+        "more": [
+          "Dưới bàn chân voi có lớp đệm mềm.",
+          "Nhờ vậy voi bước đi khẽ dù rất nặng."
+        ]
+      },
+      "videos": [
+        "ele_walk"
+      ]
+    },
+    {
+      "part": "chân sau",
+      "term_vi": "chân sau",
+      "callout_vi": "Voi có bốn chân to",
+      "knowledge": {
+        "core_vi": "Voi có bốn chân to và khỏe. Voi đi rất vững và có thể bơi qua sông.",
+        "more_vi": "Voi đi chậm rãi nhưng có thể đi rất xa mỗi ngày để tìm nước và thức ăn.",
+        "challenge_vi": "Con đếm xem voi có tất cả mấy chân?"
+      },
+      "voice": {
+        "core": [
+          "Đây là chân sau của voi.",
+          "Voi có bốn chân to và khỏe nên đi rất vững."
+        ],
+        "more": [
+          "Voi đi chậm rãi nhưng đi được rất xa.",
+          "Voi đi như vậy để tìm nước và thức ăn."
+        ]
+      }
+    },
+    {
+      "part": "đuôi",
+      "term_vi": "đuôi",
+      "callout_vi": "Đuôi nhỏ phe phẩy đuổi ruồi",
+      "knowledge": {
+        "core_vi": "Đuôi voi nhỏ, có chùm lông ở đầu. Voi vẫy đuôi để đuổi ruồi muỗi.",
+        "more_vi": "Voi mẹ dùng vòi dắt voi con, còn voi con có thể nắm đuôi mẹ để đi theo trong đàn.",
+        "challenge_vi": "So với thân voi, đuôi voi to hay nhỏ?"
+      },
+      "voice": {
+        "core": [
+          "Đây là đuôi voi.",
+          "Đuôi voi nhỏ, voi vẫy đuôi để đuổi ruồi muỗi."
+        ],
+        "more": [
+          "Voi con có thể bám đuôi mẹ để đi theo.",
+          "Cả đàn đi cùng nhau để an toàn."
+        ]
+      }
+    }
+  ],
+  "closing": {
+    "ask_find_vi": "Con chỉ giúp mình cái vòi của chú voi ở đâu nào?",
+    "ask_recall_vi": "Voi dùng vòi để làm những việc gì nhỉ?",
+    "riddle_vi": "Mình rất to, có vòi dài, đôi tai như chiếc quạt và hai chiếc ngà. Mình là con gì?",
+    "recap_vi": "Hôm nay con đã vẽ voi và biết: vòi làm nhiều việc, tai làm mát, ngà là răng dài, chân vững như cột.",
+    "say_vi": [
+      "Con vẽ xong chú voi rồi!",
+      "Con chỉ giúp mình vòi của voi nào?",
+      "Voi dùng vòi làm những gì nhỉ?"
+    ]
+  },
+  "kb": {
+    "identity": {
+      "name_vi": "voi",
+      "name_en": "elephant",
+      "scientific_name": "",
+      "aliases_vi": [
+        "con voi",
+        "chú voi",
+        "voi con",
+        "voi châu Á"
+      ],
+      "one_line_vi": "Voi là thú ăn thực vật, to nhất trên cạn, có vòi, ngà và đôi tai lớn, sống theo đàn."
+    },
+    "classification": {
+      "montessori_class_vi": "Động vật có xương sống, nhóm thú (động vật có vú).",
+      "body_cover_vi": "da dày, ít lông",
+      "feeds_young_vi": "bằng sữa mẹ",
+      "domestic": false,
+      "diet_group_vi": "ăn thực vật: cỏ, lá, vỏ cây, quả, chuối"
+    },
+    "parts": [
+      {
+        "part": "thân",
+        "term_vi": "thân",
+        "function_vi": "Thân voi to và nặng",
+        "extra_vi": "Voi cần ăn rất nhiều mỗi ngày để có sức. Voi dành phần lớn thời gian trong ngày để đi tìm và ăn thức ăn."
+      },
+      {
+        "part": "đầu",
+        "term_vi": "đầu",
+        "function_vi": "Đầu to, nặng và thông minh",
+        "extra_vi": "Voi nhớ đường đến chỗ có nước và thức ăn. Voi còn nhận ra những con voi quen trong đàn."
+      },
+      {
+        "part": "vòi",
+        "term_vi": "vòi",
+        "function_vi": "Vòi để thở, ngửi, lấy nước, lấy thức ăn",
+        "extra_vi": "Voi hút nước vào vòi rồi phun vào miệng. Vòi còn dùng để chào nhau, tắm và cuốn lấy cành lá."
+      },
+      {
+        "part": "mắt",
+        "term_vi": "mắt",
+        "function_vi": "Mắt nhỏ trên cái đầu to",
+        "extra_vi": "Voi ngửi và nghe rất giỏi, nên voi biết có nước hay có bạn ở xa."
+      },
+      {
+        "part": "tai",
+        "term_vi": "tai",
+        "function_vi": "Tai to quạt cho mát",
+        "extra_vi": "Máu chảy trong tai giúp tỏa bớt nóng. Voi cũng vẫy tai để đuổi ruồi muỗi và cho voi khác biết tâm trạng."
+      },
+      {
+        "part": "chân trước",
+        "term_vi": "chân trước",
+        "function_vi": "Chân như cột trụ vững chắc",
+        "extra_vi": "Dưới bàn chân voi có lớp đệm mềm. Nhờ vậy voi bước đi khẽ dù cơ thể rất nặng."
+      },
+      {
+        "part": "chân sau",
+        "term_vi": "chân sau",
+        "function_vi": "Voi có bốn chân to",
+        "extra_vi": "Voi đi chậm rãi nhưng có thể đi rất xa mỗi ngày để tìm nước và thức ăn."
+      },
+      {
+        "part": "đuôi",
+        "term_vi": "đuôi",
+        "function_vi": "Đuôi nhỏ phe phẩy đuổi ruồi",
+        "extra_vi": "Voi mẹ dùng vòi dắt voi con, còn voi con có thể nắm đuôi mẹ để đi theo trong đàn."
+      }
+    ],
+    "vocabulary": [
+      {
+        "term": "vòi",
+        "plain_vi": "chiếc mũi dài của voi, có thể cầm nắm"
+      },
+      {
+        "term": "ngà",
+        "plain_vi": "hai chiếc răng rất dài của voi"
+      },
+      {
+        "term": "thực vật",
+        "plain_vi": "cây cối và những thứ lấy từ cây"
+      },
+      {
+        "term": "đàn",
+        "plain_vi": "nhóm động vật cùng sống và đi với nhau"
+      },
+      {
+        "term": "voi mẹ, voi con",
+        "plain_vi": "voi lớn nuôi con và voi nhỏ mới sinh"
+      },
+      {
+        "term": "tắm bùn",
+        "plain_vi": "voi lăn trong bùn để mát và che nắng cho da"
+      },
+      {
+        "term": "Tây Nguyên",
+        "plain_vi": "vùng núi ở Việt Nam có rừng nơi voi sinh sống"
+      }
+    ],
+    "daily_life": {
+      "where_seen_vi": "sở thú, khu bảo tồn, tranh sách, truyện và phim hoạt hình",
+      "roles_vi": [
+        "voi rừng sống trong tự nhiên",
+        "voi nhà ở một số vùng",
+        "hình ảnh quen thuộc trong truyện"
+      ],
+      "care_vi": [
+        "bảo vệ rừng và nơi sống của voi",
+        "không mua đồ làm từ ngà voi",
+        "xem voi ở nơi có người chăm sóc"
+      ],
+      "habits_vi": [
+        "đi theo đàn",
+        "tắm sông và tắm bùn",
+        "ăn cả ngày",
+        "phun nước lên người"
+      ]
+    },
+    "safety": [
+      "Chỉ xem voi từ xa ở nơi có người trông coi.",
+      "Không lại gần voi lạ; voi to và rất khỏe.",
+      "Không đưa tay vào gần vòi, ngà hoặc chân voi.",
+      "Nghe lời người lớn và người trông voi.",
+      "Không cho voi ăn khi không được phép."
+    ],
+    "montessori": {
+      "three_period": {
+        "name_vi": "Đây là vòi. Đây là ngà. Đây là tai.",
+        "find_vi": "Chỉ cho mình vòi của voi. Chỉ cho mình ngà của voi.",
+        "recall_vi": "Đây là gì? (chỉ vào một bộ phận)",
+        "note_vi": "Nếu bé chỉ sai, không sửa ngay, hãy thử lại sau."
+      },
+      "nomenclature_parts": [
+        "thân",
+        "đầu",
+        "vòi",
+        "mắt",
+        "tai",
+        "chân trước",
+        "chân sau",
+        "đuôi"
+      ],
+      "classification_vi": "Xếp voi vào nhóm thú cùng chó, mèo: nuôi con bằng sữa, da có lông ít. Voi ăn thực vật.",
+      "activities_vi": [
+        "Trò đố: đọc đặc điểm của voi mà không nói tên để bé đoán.",
+        "Dùng một cánh tay làm vòi voi: nhặt đồ, 'hút' nước vào cốc.",
+        "So sánh voi với các thú khác: to nhỏ, ăn gì, sống ở đâu.",
+        "Xếp hình các bộ phận của voi rồi gắn thẻ tên."
+      ],
+      "book_refs": [
+        "Herrmann, 100 hoạt động Montessori: 43 Phán đoán, 47 Các loài động vật có vú, 48 Các bộ xếp hình động vật, 49 Các thẻ danh mục động vật",
+        "Lillard, Montessori: A Modern Approach: thẻ phân loại động vật; dạy từ vựng bằng ảnh và thẻ tên"
+      ]
+    },
+    "questions": {
+      "age_3_4": [
+        "Voi có gì dài?",
+        "Voi to hay nhỏ?",
+        "Con chỉ tai voi nào?"
+      ],
+      "age_5_6": [
+        "Voi dùng vòi để làm gì?",
+        "Voi ăn thịt hay ăn cỏ?",
+        "Vì sao tai voi to?"
+      ]
+    },
+    "script_hooks": {
+      "setting_vi": "rừng, bờ sông, đồng cỏ",
+      "characters_vi": [
+        "voi mẹ",
+        "voi con",
+        "đàn voi",
+        "người trông voi"
+      ],
+      "safe_actions_vi": [
+        "voi dùng vòi uống nước",
+        "voi phun nước lên lưng",
+        "đàn voi đi qua sông",
+        "voi con bám theo mẹ",
+        "voi ăn lá"
+      ],
+      "tone_vi": "êm, chậm rãi, hùng vĩ nhưng ấm áp",
+      "motion_hints": [
+        "voi vẫy tai",
+        "voi hút nước bằng vòi",
+        "voi bước chậm"
+      ]
+    },
+    "avoid": [
+      "Không nói voi sợ chuột.",
+      "Không đưa cảnh săn voi, lấy ngà hay voi bị đánh.",
+      "Không nói voi có thể bay hay có cánh trong phần kiến thức.",
+      "Không nhầm ngà với sừng: ngà là răng dài."
+    ],
+    "habitat": {
+      "home_vi": "rừng, đồng cỏ, gần sông suối",
+      "needs_vi": [
+        "nước",
+        "rừng rộng",
+        "thức ăn thực vật",
+        "đàn để sống cùng"
+      ]
+    },
+    "diet": {
+      "eats_vi": [
+        "cỏ",
+        "lá",
+        "vỏ cây",
+        "quả",
+        "chuối"
+      ],
+      "note_vi": "Voi ăn rất nhiều và uống nhiều nước mỗi ngày."
+    },
+    "young": {
+      "name_vi": "voi con",
+      "care_vi": "voi mẹ cho con bú, cả đàn cùng chăm sóc và che chở voi con",
+      "note_vi": "Voi con sinh ra đã khá to và sớm đi theo đàn."
+    },
+    "sounds_and_movement": {
+      "sounds_vi": [
+        "tiếng rống",
+        "tiếng gầm trầm",
+        "tiếng kèn bằng vòi"
+      ],
+      "movement_vi": [
+        "đi chậm rãi",
+        "bơi qua sông",
+        "vẫy tai",
+        "phun nước"
+      ]
+    },
+    "senses": {
+      "vi": [
+        "ngửi rất nhạy",
+        "nghe tốt, kể cả âm trầm",
+        "dùng vòi để chạm và cảm nhận"
+      ]
+    },
+    "body_covering": {
+      "vi": "da dày, nhăn, ít lông; voi tắm bùn để bảo vệ da"
+    },
+    "life_cycle": {
+      "stages_vi": [
+        "voi con bú mẹ trong đàn",
+        "voi non học theo đàn",
+        "voi lớn tự kiếm ăn trong đàn"
+      ]
+    }
+  },
+  "facts": [
+    {
+      "id": "elephant-ears",
+      "text": "Tai voi có nhiều mạch máu; máu tỏa nhiệt ra không khí, giúp voi mát hơn.",
+      "sources": [
+        "lsci-ears",
+        "nd-elephant"
+      ]
+    },
+    {
+      "id": "elephant-trunk",
+      "text": "Voi dùng vòi hút nước rồi phun vào miệng hoặc lên lưng, và hất bụi lên người.",
+      "sources": [
+        "lsci-ears",
+        "nd-elephant"
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "lsci-ears",
+      "kind": "WEB_REFERENCE",
+      "title": "Live Science: why do elephants have big ears",
+      "url": "https://www.livescience.com/animals/elephants/why-do-elephants-have-big-ears",
+      "checked_on": "2026-12-16"
+    },
+    {
+      "id": "nd-elephant",
+      "kind": "WEB_REFERENCE",
+      "title": "University of Notre Dame: how the largest land animal stays cool",
+      "url": "https://sites.nd.edu/biomechanics-in-the-wild/2021/04/06/how-the-largest-land-animal-stays-cool-and-what-we-can-learn-from-it/",
+      "checked_on": "2026-12-16"
+    }
+  ],
+  "review": {
+    "reviewed_by": null,
+    "reviewed_on": null,
+    "approved_sha256": null
+  }
+}

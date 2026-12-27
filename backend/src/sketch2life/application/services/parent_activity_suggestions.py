@@ -343,7 +343,8 @@ _WORKER_ACTIVITY_FIELD_LIMITS = {
         "objective": 400,
         "materials_text": 300,
         "preparation_text": 300,
-        "instructions_text": 1400,
+        # The activity worker rejects the whole request above 700 characters.
+        "instructions_text": 700,
         "observation_notes": 300,
         "safety_notes": 300,
 }

@@ -8,7 +8,7 @@ from test_layer_renderer import LEGS, _art
 from test_video_layers_engine import Cutter, Reader, prepared
 
 from sketch2life.domain.layer_scene import Event, LayerScene
-from sketch2life.infrastructure.story_video.layers.renderer import LayerRenderer
+from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 GREY = (128, 128, 128)
 

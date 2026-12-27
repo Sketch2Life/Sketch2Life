@@ -1,0 +1,60 @@
+/* FEAT-119: the slide as a form. The words keep the look of the slide; only a soft outline shows what can be typed. */
+.sce { display: flex; flex-direction: column; align-items: stretch; gap: 0.9em; width: 100%; text-align: left; }
+.sce-title { margin: 0; text-align: center; }
+html[data-cozy][data-portal] .sce textarea.sce-field.sce-field {
+  display: block; width: 100%; margin: 0; padding: 0.1em 0.3em; border: 1.5px solid transparent; border-color: transparent !important; border-radius: 8px;
+  background: transparent; color: inherit; font: inherit; line-height: inherit; text-align: inherit; resize: none; overflow: hidden;
+  box-sizing: border-box; transition: border-color 0.12s ease, background 0.12s ease;
+}
+html[data-cozy][data-portal] .sce textarea.sce-field.sce-field::placeholder { color: color-mix(in srgb, currentColor 42%, transparent); font-weight: 400; }
+html[data-cozy][data-portal] .sce textarea.sce-field.sce-field:hover:not(:disabled) { border-color: color-mix(in srgb, currentColor 18%, transparent) !important; }
+html[data-cozy][data-portal] .sce textarea.sce-field.sce-field:focus-visible { outline: none; border-color: var(--sb-accent, #2f6fd6) !important; background: color-mix(in srgb, var(--sb-accent, #2f6fd6) 8%, transparent); }
+html[data-cozy][data-portal] .sce .sce-title textarea.sce-field { text-align: center; }
+html[data-cozy][data-portal] .sce textarea.sce-body.sce-field { min-height: 4em; }
+
+.sce-block { position: relative; border-radius: 12px; }
+.sce-block:hover, .sce-block:focus-within { outline: 1.5px dashed color-mix(in srgb, currentColor 22%, transparent); outline-offset: 4px; }
+.sce-tools { position: absolute; top: -30px; right: 0; z-index: 2; display: none; gap: 2px; padding: 2px; border-radius: 8px; background: var(--s2l-ui-paper, #fff); border: 1px solid var(--s2l-ui-rule, #ddd); font-size: 14px; }
+.sce-block:hover > .sce-tools, .sce-block:focus-within > .sce-tools { display: inline-flex; }
+.sce-tools button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+.sce-tools button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.sce-tools button:disabled { opacity: 0.3; cursor: default; }
+
+.sce-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35em; }
+.sb .sce-list.sb-bullets li { padding-left: 1.35em; }
+.sb .sce-list li { position: relative; }
+.sb .sb-safety-box .sce-list li { padding-left: 1.2em; }
+.sb .sb-safety-box .sce-list li:not(.sce-add-row)::before { content: ""; position: absolute; left: 0.05em; top: 0.75em; width: 0.45em; height: 0.45em; border-radius: 1px; background: var(--sb-accent); transform: rotate(45deg); }
+.sb .sce-list.sb-bullets li.sce-add-row::before { display: none; }
+
+.sce-add-row, .sce-add-card { list-style: none; }
+.sce-add-row button, .sce-add-card, .sce-addbar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 10px; border: 1.5px dashed color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.78em; cursor: pointer; opacity: 0.8;
+}
+.sce-add-row button:hover:not(:disabled), .sce-add-card:hover:not(:disabled), .sce-addbar button:hover:not(:disabled) { opacity: 1; border-color: var(--sb-accent, #2f6fd6); }
+.sce-add-row button:disabled, .sce-add-card:disabled, .sce-addbar button:disabled { opacity: 0.35; cursor: default; }
+.sce-add-row { padding-left: 0; }
+.sb .sb-qlist li.sce-add-row { display: block; padding: 0; background: none; }
+.sb .sb-qlist li.sce-add-row::before { display: none; }
+
+.sce-pairs { position: relative; }
+.sce-pair { position: relative; }
+.sce-pair dt, .sce-pair dd { margin: 0; }
+.sce-pair-x { position: absolute; top: 0.3em; right: 0.3em; z-index: 1; display: none; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; cursor: pointer; }
+.sce-pair:hover .sce-pair-x, .sce-pair:focus-within .sce-pair-x { display: grid; }
+.sce-pair-x:disabled { display: none !important; }
+html[data-cozy][data-portal] .sce .sce-pair dt textarea.sce-field { font-weight: 800; font-size: 1.08em; }
+html[data-cozy][data-portal] .sce .sce-pair dd textarea.sce-field { color: var(--sb-muted); font-size: 0.8em; }
+
+.sce-q { grid-column: 2; display: grid; gap: 0.15em; min-width: 0; }
+html[data-cozy][data-portal] .sce textarea.sce-q-text.sce-field { font-weight: 700; }
+html[data-cozy][data-portal] .sce textarea.sce-q-answer.sce-field { font-size: 0.85em; color: var(--sb-muted); }
+
+.sce-addbar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 0.4em; font-size: 13px; }
+
+/* While editing, the stage grows with its text instead of clipping or shrinking it. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-canvas.is-editing {
+  aspect-ratio: auto; min-height: 16rem; overflow: visible; container-type: inline-size; justify-content: flex-start; align-items: stretch;
+}
+html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-preview-canvas.is-editing .sce-title textarea.sce-field { font-size: clamp(14px, 4.2cqi, 40px); font-weight: inherit; }

@@ -1,0 +1,40 @@
+[
+  {
+    "voice_id": "vieneu-v3-turbo/hai-dang",
+    "label_vi": "Hải Đăng — nam, giọng hiện tại",
+    "engine_name": "Hải Đăng",
+    "cloud_slug": "hai-dang"
+  },
+  {
+    "voice_id": "vieneu-v3-turbo/ngoc-huyen",
+    "label_vi": "Ngọc Huyền — nữ, miền Bắc, tự nhiên",
+    "engine_name": "Ngọc Huyền"
+  },
+  {
+    "voice_id": "vieneu-v3-turbo/quynh-anh",
+    "label_vi": "Quỳnh Anh — nữ, miền Bắc, đọc truyện",
+    "engine_name": "Quỳnh Anh",
+    "cloud_slug": "quynh-anh"
+  },
+  {
+    "voice_id": "vieneu-v3-turbo/ngoc-tran",
+    "label_vi": "Ngọc Trân — nữ, miền Trung, tự nhiên",
+    "engine_name": "Ngọc Trân"
+  },
+  {
+    "voice_id": "vieneu-v3-turbo/ngoc-linh",
+    "label_vi": "Ngọc Linh — nữ, miền Bắc, kể chuyện",
+    "engine_name": "Ngọc Linh"
+  },
+  {
+    "voice_id": "vieneu-v3-turbo/anh-khoi",
+    "label_vi": "Anh Khôi — nam, miền Bắc, kể chuyện",
+    "engine_name": "Anh Khôi"
+  },
+  {
+    "voice_id": "vieneu-cloud/duyen-ha-my",
+    "label_vi": "Hà My — nữ (cần bật API khi đọc)",
+    "engine_name": "duyen-ha-my",
+    "cloud_slug": "duyen-ha-my"
+  }
+]
