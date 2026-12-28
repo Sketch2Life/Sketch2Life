@@ -50,9 +50,14 @@ GESTURE_WORDS: Final = {
 # Told of a bird that walks on its two legs, and of no other subject: it pecks, beats its wings,
 # looks up at the sky. Where it sleeps is a fact about birds, not what this one does now.
 BIRD_GESTURE_WORDS: Final = {
-    "mổ": "peck", "pecks": "peck",
+    "mổ": "peck", "pecks": "peck", "ăn thóc": "peck", "ăn hạt": "peck", "nhặt thóc": "peck",
+    "nhặt hạt": "peck",
+    "bới": "scratch", "cào đất": "scratch", "đào đất": "scratch", "scratches": "scratch",
+    "tìm mồi": "look_down", "kiếm mồi": "look_down", "tìm giun": "look_down",
     "vỗ cánh": "flap", "vỗ đôi cánh": "flap", "đập cánh": "flap", "flaps": "flap",
     "ngẩng đầu": "look_up", "ngẩng cao đầu": "look_up", "ngước nhìn": "look_up",
+    "ngắm mây": "look_up", "ngắm đám mây": "look_up", "ngắm bầu trời": "look_up",
+    "ngắm cầu vồng": "look_up", "ngắm nhìn cầu vồng": "look_up",
     "nhìn trời": "look_up", "nhìn lên": "look_up", "vươn cổ": "look_up", "looks up": "look_up",
     "ngủ trong": "-",
 }
@@ -102,8 +107,11 @@ _FIRST: Final = (
 # Shown with one part and not with the whole body: a clause may tell several, one after another.
 _PART_GESTURES: Final = (
     "look", "wag", "flap", "ears", "wave", "trunk", "graze",
-    "stir", "pick", "put", "hold", "write", "listen", "spray", "examine",
+    "stir", "pick", "put", "hold", "write", "listen", "spray", "examine", "scratch",
 )
+# What a bird does with its beak and its feet on the ground: shown also by a clause that points at
+# the part it does it with ("Gà dùng mỏ nhọn để mổ hạt").
+_GROUND_ACTS: Final = ("peck", "scratch")
 # How far the body sinks at its back and its front end, as a share of the legs' length; below
 # zero it rises.
 _DROP: Final = {
@@ -113,6 +121,7 @@ _DROP: Final = {
     "nose_down": (0.0, 0.0),
     # A bird leans from its hips instead (see ``leaned``).
     "peck": (0.0, 0.0), "strike": (0.0, 0.0), "look_up": (0.0, 0.0), "flap": (0.0, 0.0),
+    "scratch": (0.0, 0.0),
 }
 # A bird on two legs shows these by leaning from its hips (``leaned``), not by sinking over its
 # feet; only lying down is shown as for any walker.
@@ -216,6 +225,8 @@ def gestures_of(
     """
 
     heard = _heard(text, bird, trunk, person)
+    if "scratch" in heard:
+        heard.pop("look_down", None)  # it looks down at what it scratches up anyway
     body = next((name for name in _FIRST if name in heard and name not in _PART_GESTURES), None)
     told = [name for name in heard if name == body or name in _PART_GESTURES]
     return tuple(sorted(told, key=lambda name: heard[name]))
@@ -226,15 +237,17 @@ def gesture_spans(
     trunk: bool = False, person: bool = False,
 ) -> tuple[Gesture, ...]:
     """When the spoken clauses of a scene tell a gesture, in order. A clause that points at a part
-    tells none. Lying down lasts to the end of the scene (the subject does not jump up while the
-    voice goes on); in the last scene of a video it is never left.
+    tells none, but what a bird does there on the ground (``_GROUND_ACTS``). Lying down lasts to
+    the end of the scene (the subject does not jump up while the voice goes on); in the last
+    scene of a video it is never left.
     """
 
     spans: list[Gesture] = []
     for beat in sorted(beats, key=lambda item: item.start_ms):
-        if not person and (beat.part is not None or beat.kind == "PART"):
-            continue  # a person shows what its hands do even while a part is pointed at
         names = gestures_of(beat.text, bird, trunk, person)
+        if not person and (beat.part is not None or beat.kind == "PART"):
+            # (a person shows what its hands do even while a part is pointed at)
+            names = tuple(name for name in names if bird and name in _GROUND_ACTS)
         if not names:
             continue
         first = max(0, beat.start_ms)
@@ -446,16 +459,16 @@ def sound_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[tuple[int, int
 
 
 def said_spans(
-    beats: Sequence[Beat], duration_ms: int, phrase: Sequence[str],
+    beats: Sequence[Beat], duration_ms: int, phrase: Sequence[str], *, parts: bool = False,
 ) -> tuple[tuple[int, int], ...]:
     """When each word of ``phrase`` is heard, wherever a clause says the whole of it: "mổ" three
     times is three spans, "ò ó o" one for each of its notes. The times are read as for
-    ``sound_spans``; a clause that points at a part is not heard.
+    ``sound_spans``; a clause that points at a part is heard only with ``parts``.
     """
 
     spans: list[tuple[int, int]] = []
     for beat in sorted(beats, key=lambda item: item.start_ms):
-        if beat.part is not None or beat.kind == "PART":
+        if not parts and (beat.part is not None or beat.kind == "PART"):
             continue
         text = unicodedata.normalize("NFC", beat.text).casefold()
         words = re.findall(r"[^\W_]+[,:.!?]*", text)
@@ -479,20 +492,34 @@ def said_spans(
 
 _STRIKE_BEFORE_MS: Final = 130  # the beak is on its way down before the word is heard
 _STRIKE_MS: Final = 380  # one peck: down and up again
+_PECKS_ON: Final = 4
+_STRIKE_EVERY_MS: Final = 520
 _FLAP_SECONDS: Final = 0.42  # one beat of the wings
 _LEG_TOP_ROWS: Final = 4  # rows under the body in which the top of a leg is looked for
 _KEPT_DOWN_MS: Final = 1_600  # the longest wait between looking down and pecking
 
 
 def strike_spans(beats: Sequence[Beat], duration_ms: int) -> tuple[Gesture, ...]:
-    """One peck for every "mổ" that is heard, the beak down as the word begins."""
+    """One peck for every "mổ" that is heard, the beak down as the word begins. Said only once
+    in a scene, it goes on pecking (``_PECKS_ON`` times in all) while the scene lasts and nothing
+    else is said: one dip of the head is too short to be seen as eating.
+    """
 
     pecks: list[Gesture] = []
-    for start, _end in said_spans(beats, duration_ms, ("mổ",)):
+    said = said_spans(beats, duration_ms, ("mổ",), parts=True)
+    for start, _end in said:
         begin = max(0, start - _STRIKE_BEFORE_MS)
         if pecks and begin < pecks[-1][1]:
             pecks[-1] = (pecks[-1][0], begin, "strike")
         pecks.append((begin, min(duration_ms, begin + _STRIKE_MS), "strike"))
+    if len(said) == 1:
+        until = min((beat.start_ms for beat in beats if beat.start_ms > said[0][0]),
+                    default=duration_ms)
+        for number in range(1, _PECKS_ON):
+            begin = pecks[0][0] + number * _STRIKE_EVERY_MS
+            if begin + _STRIKE_MS > until:
+                break
+            pecks.append((begin, begin + _STRIKE_MS, "strike"))
     return tuple(peck for peck in pecks if peck[1] - peck[0] >= 160)
 
 

@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
-import numpy as np
-from PIL import Image, ImageDraw
+from dataclasses import replace
 
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+from test_layer_two_legged_bird import SIZE, _renderer
+
+from sketch2life.domain.layer_scene import LayerScene
+from sketch2life.domain.layer_stage import Stage
+from sketch2life.infrastructure.story_video.layers.core.setting import setting_for
 from sketch2life.infrastructure.story_video.layers.families.bird import auto_bird, auto_rig
+from sketch2life.infrastructure.story_video.layers.scene import posing
 
 
 def _chicken(facing: str = "left") -> Image.Image:
@@ -106,3 +114,133 @@ def test_mirrored_bird_is_posed_mirrored() -> None:
     assert rig is not None and rig.mirrored
     frame = rig.frame(0.5, 0.0, 1.0)
     assert frame.size[0] > 500
+
+
+_BROWN = (176, 92, 50, 255)
+
+
+def _patch_winged() -> Image.Image:
+    """The same fowl with its wing drawn as one brown oval instead of crimson strokes."""
+
+    im = _chicken()
+    d = ImageDraw.Draw(im)
+    d.ellipse((165, 270, 330, 365), fill=(235, 170, 100, 255))
+    d.ellipse((195, 285, 305, 350), fill=_BROWN)
+    return im
+
+
+def _brown(frame: Image.Image) -> np.ndarray:
+    pixels = np.asarray(frame).astype(int)
+    away = np.abs(pixels[..., :3] - np.array(_BROWN[:3])).max(axis=2)
+    return (away < 12) & (pixels[..., 3] > 200)
+
+
+def _beak(rig: auto_bird.AutoBirdRig, told: dict[str, float], walk: float = 0.0) -> np.ndarray:
+    rig.told = told
+    return rig._poses(0.0, 0.0, walk)["head"] @ np.array([*rig._beak_tip, 1.0])
+
+
+@pytest.mark.parametrize("draw", [_chicken, _patch_winged])
+def test_a_peck_brings_the_beak_to_the_ground_with_both_feet_planted(draw) -> None:
+    rig = auto_bird.build(draw())
+    assert rig is not None
+    beak = _beak(rig, {"peck": 1.0, "strike": 1.0})
+    assert rig._floor - 0.12 * rig._span <= beak[1] <= rig._floor + 1
+    poses = rig._poses(0.0, 0.0, 0.0)
+    for side, leg in enumerate(rig._legs):
+        foot = poses[f"f{side}"] @ np.array([*leg.ankle, 1.0])
+        assert np.abs(foot[:2] - leg.ankle).max() < 1.0
+
+
+def test_the_head_stays_low_between_pecks_and_up_while_walking() -> None:
+    rig = auto_bird.build(_chicken())
+    assert rig is not None
+    upright = _beak(rig, {})[1]
+    between = _beak(rig, {"peck": 1.0, "strike": 0.0})[1]
+    struck = _beak(rig, {"peck": 1.0, "strike": 1.0})[1]
+    bowed = _beak(rig, {"look_down": 1.0})[1]
+    assert upright < bowed < struck and upright < between < struck
+    assert _beak(rig, {"peck": 1.0, "strike": 1.0}, walk=1.0)[1] < bowed
+
+
+def test_looking_up_raises_the_beak() -> None:
+    rig = auto_bird.build(_chicken())
+    assert rig is not None
+    assert _beak(rig, {"look_up": 1.0})[1] < _beak(rig, {})[1] - 5
+
+
+def test_a_wing_drawn_as_one_patch_beats_and_leaves_no_second_wing() -> None:
+    picture = _patch_winged()
+    joints = auto_rig.fit_bird(picture)
+    assert joints is not None and joints["wing_shape"] is not None
+    rig = auto_bird.build(picture)
+    assert rig is not None
+    folded = _brown(rig.frame(1.0, 0.0, 1.0))
+    rig.told = {"flap": 1.0}
+    tops, resting = [], []
+    low = np.nonzero(folded.any(axis=1))[0].max() - 8  # rows only the folded wing reaches
+    for i in range(12):
+        beating = _brown(rig.frame(1.0 + i / 24, 0.0, 1.0))
+        tops.append(np.nonzero(beating.any(axis=1))[0].min())
+        resting.append(int(beating[low:].sum()))
+    assert min(tops) < np.nonzero(folded.any(axis=1))[0].min() - 15  # it rises over the back
+    assert min(resting) < 0.2 * int(folded[low:].sum())  # and none stays where it was folded
+
+
+def test_crimson_strokes_are_not_taken_for_a_patch() -> None:
+    joints = auto_rig.fit_bird(_chicken())
+    assert joints is not None and joints["wing_shape"] is None
+
+
+@pytest.mark.parametrize("skeleton", [True, False])
+def test_a_bird_posed_by_its_skeleton_is_told_nothing_a_second_time(
+    monkeypatch, skeleton: bool,
+) -> None:
+    renderer = _renderer("toes", "left", family="legs")
+    told = ((500, 3_500, "peck"),)
+    setting = replace(
+        setting_for(Stage("farm", action="stay"), 1, SIZE, key="told", facing="left"),
+        gestures=told,
+    )
+    scene, _frames = renderer._ready(LayerScene(4_000, "travel", "none", ()), setting)
+    seen = []
+
+    def bird_posed(_self, layer, setting, *_args, **_kwargs):
+        seen.append(setting.gestures)
+        return layer
+
+    monkeypatch.setattr(type(renderer), "_bird_posed", bird_posed)
+    monkeypatch.setattr(posing.rig_motion, "poses_bird", lambda _renderer: skeleton)
+    renderer._pose(scene, 2_000.0, 1)
+    assert seen == [() if skeleton else told]
+
+
+def test_scratching_moves_one_foot_after_the_other_and_keeps_the_other_planted() -> None:
+    rig = auto_bird.build(_chicken())
+    assert rig is not None
+    rig.told = {"scratch": 1.0}
+    moved = [0.0, 0.0]
+    for step in range(60):
+        poses = rig._poses(step * 0.05, 0.0, 0.0)
+        away = [float(np.abs((poses[f"f{i}"] @ np.array([*leg.ankle, 1.0]))[:2] - leg.ankle).max())
+                for i, leg in enumerate(rig._legs)]
+        assert min(away) < 1.0  # it never hangs in the air
+        moved = [max(a, b) for a, b in zip(moved, away, strict=True)]
+    assert min(moved) > 0.15 * rig._leg_length
+
+
+@pytest.mark.parametrize("facing", ["left", "right"])
+def test_the_place_of_the_beak_goes_down_with_a_peck_and_the_legs_keep_theirs(facing) -> None:
+    rig = auto_bird.build(_chicken(facing))
+    assert rig is not None
+    beak, legs = (0.14, 0.2, 0.26, 0.28), (0.3, 0.8, 0.6, 0.97)
+    if facing == "right":
+        beak, legs = ((1 - b[2], b[1], 1 - b[0], b[3]) for b in (beak, legs))
+    rig.told = {}
+    rig.posed(0.0, 0.0, 0.0)
+    rest = rig.part_now(beak)
+    rig.told = {"peck": 1.0, "strike": 1.0}
+    rig.posed(0.0, 0.0, 0.0)
+    assert rest == pytest.approx(beak, abs=0.03)
+    assert rig.part_now(beak)[3] > rest[3] + 0.3
+    assert rig.part_now(legs) == legs

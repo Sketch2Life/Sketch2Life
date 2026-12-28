@@ -32,6 +32,7 @@ from sketch2life.infrastructure.story_video.layers.scene.carrying import (
     said_at,
 )
 from sketch2life.infrastructure.story_video.layers.scene.set_pieces import kind_of
+from sketch2life.infrastructure.story_video.layers.scene.weather import SKY_THINGS, only_wished
 
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.engine import LayerAssets
@@ -207,7 +208,8 @@ def _narrated_props(
 
     words = narration.casefold()
     spoken = [name for name, pattern in _NARRATED_PROPS.items()
-              if name not in plate_paints and re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)]
+              if name not in plate_paints and re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)
+              and not (name in SKY_THINGS and only_wished(narration, pattern))]
     if not spoken:
         return pictures
     pictures = pictures or ScenePictures()

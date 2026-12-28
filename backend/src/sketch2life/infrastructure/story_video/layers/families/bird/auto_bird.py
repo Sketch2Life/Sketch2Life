@@ -8,7 +8,8 @@ foot is lifted. The head, neck, wing and tail move on their own bones; the head 
 rigid.
 
 All motion is worked out here from the distance walked and from what the words tell (``told``:
-``peck``, ``call`` (a crow), ``flap``, ``wag``, ``listen``), never from a drawn motion sheet.
+``peck`` and every ``strike`` of it, ``scratch``, ``look_down``, ``look_up``, ``call`` (a crow),
+``flap``, ``wag``, ``listen``), never from a drawn motion sheet.
 
 Same surface as the other automatic rigs: ``told``, ``skin.margin`` and
 ``frame(seconds, distance, calm)``.
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Final
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from sketch2life.infrastructure.story_video.layers.families.bird import wing_sprite
 from sketch2life.infrastructure.story_video.layers.families.bird.auto_rig import (
@@ -41,7 +42,23 @@ _FULL_SPEED: Final = 0.015  # picture widths per second at which the gait is ful
 _PHASES: Final = (0.0, 0.5)  # front leg, back leg
 _BLEND: Final = 0.024  # width of the soft join between two bones, of the bird's height
 _PECK_HZ: Final = 2.0
-_PECK_LEAN: Final = 0.34  # radians the body tips forward over its feet as the beak goes down
+# A peck at its lowest may be any of these: radians the body tips forward over its feet, radians
+# the neck bends, and the share of its legs it sinks by. Each bird takes the one that brings its
+# beak to the ground well before its feet, tipping its body no more than that is worth.
+_PECKS: Final = tuple(
+    (0.2 + 0.05 * i, 0.5 + 0.17 * j, 0.09 * k)
+    for k in range(3) for i in range(9) for j in range(11))
+_TIP_COST: Final = 0.2  # a radian more of tipping is worth this much more reach, of its height
+_PECK_NEAR: Final = 0.05  # the beak is at the ground this near it, of the bird's height
+_PECK_HELD: Final = 0.55  # between two pecks the head stays this far down
+_BEAK_DOWN: Final = 1.6  # radians the head turns in all, at most: the beak points down, not back
+_LOOK_DOWN: Final = 0.5  # looking down, it bows this share of a peck
+_SCRATCH_SECONDS: Final = 0.46  # one kick of a foot through the soil
+_KICKS: Final = 3  # with one foot, then with the other
+_KICK_AHEAD: Final = 0.34  # of the leg's length: the foot is set down this far before its place ...
+_KICK_BEHIND: Final = 0.42  # ... and drawn back this far behind it
+_KICK_UP: Final = 0.32  # of the leg's length: how high it is lifted on its way forward again
+_SCRATCH_BOW: Final = 0.45  # it looks down at its feet meanwhile: this share of a peck
 _FLAP_HZ: Final = 4.0
 _FLAP_HOLD: Final = 1.6  # seconds a told flap goes on beating
 _FLAP_TURN: Final = 1.15  # radians the wing lifts at its widest flap
@@ -94,6 +111,15 @@ def _wrap(a: float) -> float:
     return (a + math.pi) % (2 * math.pi) - math.pi
 
 
+def _wider(shape: np.ndarray, by: int) -> np.ndarray:
+    """``shape`` (a boolean image) grown by ``by`` pixels all round."""
+
+    drawn = Image.fromarray((shape * 255).astype(np.uint8))
+    grown = drawn.filter(ImageFilter.MaxFilter(2 * by + 1))
+    out: np.ndarray = np.asarray(grown) > 127
+    return out
+
+
 def _segment(xs: np.ndarray, ys: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     ab = b - a
     t = np.clip(((xs - a[0]) * ab[0] + (ys - a[1]) * ab[1]) / max(float(ab @ ab), 1e-6), 0, 1)
@@ -133,23 +159,26 @@ class AutoBirdRig:
         left, top, right, bottom = joints["extent"]
         self._span = float(bottom - top)
         self._floor = float(joints["floor"])
+        shape = joints.get("wing_shape")
+        self._wing_shape = None if shape is None else _wider(shape, 1)
+        self._chest = joints["chest"]
         self._read(joints)
         self._skin_all(joints)
         root, tip, half = self._wing
         self._sprite = wing_sprite.build(
-            np.asarray(self.picture), root, tip, half, self._span, self._box, self._tone)
+            np.asarray(self.picture), root, tip, half, self._span, self._box, self._tone,
+            self._wing_shape)
         # Under the cut-out wings the body keeps its own pixels, only the drawn wing's strokes
         # go to the body's plain tone, so a lifted wing leaves neither a hole nor a second wing.
         self._folded = self._colour
         if self._sprite is not None:
             cover = self._sprite.mask[self._ys.astype(int), self._xs.astype(int)]
             folded = self._colour.copy()
-            cols = folded[:, :3].astype(np.int32)
-            red = (cols[:, 0] > 140) & (cols[:, 1] < 110) & (cols[:, 2] >= cols[:, 1] - 6)
-            folded[cover & red] = self._tone
+            folded[cover & self._wing_ink()] = self._tone
             self._folded = folded
         self._wings_now = 0.0  # how hard the cut-out wings beat in the pose last worked out
         self._wing_angle = 0.0
+        self._peck = self._deepest_peck()
 
     # -- skeleton -----------------------------------------------------------------------------
     def _read(self, joints: dict[str, Any]) -> None:
@@ -181,6 +210,16 @@ class AutoBirdRig:
         centre = 0.5 * (self._torso[0] + self._torso[1])
         self._centre = centre
 
+    def _wing_ink(self) -> np.ndarray:
+        """The bird's pixels that draw its wing: the wing's own patch, or its crimson strokes."""
+
+        if self._wing_shape is not None:
+            inked: np.ndarray = self._wing_shape[self._ys.astype(int), self._xs.astype(int)]
+            return inked
+        cols = self._colour[:, :3].astype(np.int32)
+        red: np.ndarray = (cols[:, 0] > 140) & (cols[:, 1] < 110) & (cols[:, 2] >= cols[:, 1] - 6)
+        return red
+
     # -- skin: every pixel's weights over the bones -------------------------------------------
     def _bones(self) -> list[tuple[str, np.ndarray, np.ndarray, float, float | None]]:
         span = self._span
@@ -206,6 +245,7 @@ class AutoBirdRig:
         ink = rgba[..., 3] > 8
         ys, xs = np.nonzero(ink)
         self._xs, self._ys = xs.astype(np.float32), ys.astype(np.float32)
+        self._moved: tuple[np.ndarray, np.ndarray] | None = None  # where they are in the last pose
         self._colour = rgba[ys, xs]
         grid_x, grid_y = np.meshgrid(np.arange(width, dtype=np.float32),
                                      np.arange(height, dtype=np.float32))
@@ -221,6 +261,7 @@ class AutoBirdRig:
         # The head is a box (comb, eye, beak, wattle: rigid); the wing an ellipse across the torso.
         x0, y0, x1, y1 = self._box
         in_head = (grid_x >= x0) & (grid_x <= x1) & (grid_y >= y0) & (grid_y <= y1)
+        in_head &= ~((grid_x >= self._chest[0]) & (grid_y >= self._chest[1]))
         root, tip, half = self._wing
         axis = tip - root
         length = float(np.hypot(*axis))
@@ -230,6 +271,9 @@ class AutoBirdRig:
         in_wing = ((along + 0.1 * length) / (0.6 * length * 1.0)) ** 2 + (
             (across - 0.0) / (1.2 * half)) ** 2 < 1.0
         in_wing = in_wing & (along > -0.06 * length) & ~in_head
+        if self._wing_shape is not None:
+            # with a rim of the body round it, which gives the colour that stays under the wing
+            in_wing = _wider(self._wing_shape, 6) & ~in_head
         cost[-2] = np.where(in_head, -2.0, np.inf)
         cost[-1] = np.where(in_wing, -1.0, np.inf)
         owner = cost.argmin(axis=0)
@@ -251,10 +295,10 @@ class AutoBirdRig:
         # lifted wing leaves no hole (the patch does not move with the wing).
         wing_ix = names.index("wing")
         patch = (self._owner == wing_ix)
+        drawn = self._wing_ink()[patch]
         if patch.sum() > 30:
             cols = self._colour[patch][:, :3].astype(np.int32)
-            red = (cols[:, 0] > 140) & (cols[:, 1] < 110) & (cols[:, 2] >= cols[:, 1] - 6)
-            plain = cols[~red] if (~red).sum() > 30 else cols
+            plain = cols[~drawn] if (~drawn).sum() > 30 else cols
             tone = np.median(plain, axis=0)
         else:
             tone = np.array([240, 190, 130])
@@ -263,9 +307,7 @@ class AutoBirdRig:
         # the patch keeps the body's own plain pixels; only the wing's strokes go to the plain tone
         under = self._colour[patch].copy()
         if patch.sum() > 30:
-            ucols = under[:, :3].astype(np.int32)
-            ured = (ucols[:, 0] > 140) & (ucols[:, 1] < 110) & (ucols[:, 2] >= ucols[:, 1] - 6)
-            under[ured] = self._tone
+            under[drawn] = self._tone
         self._under = under
 
     # -- pose ---------------------------------------------------------------------------------
@@ -286,6 +328,66 @@ class AutoBirdRig:
             out.append((-walk * x, walk * _STEP_UP * self._leg_length * lift))
         # x is toward the front (left): a foot ahead of the hip is a negative x offset
         return out
+
+    def _scratching(
+        self, gait: list[tuple[float, float]], seconds: float, amount: float,
+    ) -> list[tuple[float, float]]:
+        """``gait`` with one foot after the other scratching the ground: set down ahead, drawn
+        back hard through the soil and lifted forward again, while the other foot stands."""
+
+        kicks = seconds / _SCRATCH_SECONDS
+        leg, at = int(kicks // _KICKS) % 2, kicks % 1.0
+        if at < 0.4:
+            x = _KICK_AHEAD - (_KICK_AHEAD + _KICK_BEHIND) * _smooth(at / 0.4)
+            lift = 0.0
+        else:
+            back = (at - 0.4) / 0.6
+            x = -_KICK_BEHIND + (_KICK_AHEAD + _KICK_BEHIND) * _smooth(back)
+            lift = _KICK_UP * math.sin(math.pi * back)
+        # A foot takes over (and is put back) from where it stands, not with a jump.
+        turn = kicks % _KICKS
+        share = amount * _smooth(turn / 0.3) * _smooth((_KICKS - turn) / 0.3)
+        dx, up = gait[leg]
+        out = list(gait)
+        out[leg] = (
+            dx + share * (-x * self._leg_length - dx),
+            up + share * (lift * self._leg_length - up),
+        )
+        return out
+
+    def _deepest_peck(self) -> tuple[float, float, float]:
+        """The one of ``_PECKS`` that brings this bird's beak to the ground furthest before its
+        feet, whatever its neck and its legs are like; the lowest when none reaches it."""
+
+        best, highest = _PECKS[0], -math.inf
+        self.told = {"strike": 1.0}
+        for peck in _PECKS:
+            self._peck = peck
+            beak = _apply(self._poses(0.0, 0.0, 0.0)["head"], self._beak_tip)
+            above = (self._floor - float(beak[1])) / self._span
+            ahead = -float(beak[0]) / self._span - _TIP_COST * peck[0] - peck[2]
+            worth = ahead - 10 * max(above - _PECK_NEAR, 0.0) - 10 * max(-above, 0.0)
+            if worth > highest:
+                best, highest = peck, worth
+        self.told = {}
+        self._flap_from = None
+        return best
+
+    def _bowed(self, seconds: float, walk: float) -> float:
+        """How far down the head is now (0 upright, 1 the beak at the ground): it stays low between
+        the pecks and strikes with every one the words tell. A bird that walks holds it up."""
+
+        told = self.told
+        peck = max(told.get("peck", 0.0), 0.0)
+        down = max(_LOOK_DOWN * max(told.get("look_down", 0.0), 0.0),
+                   _SCRATCH_BOW * max(told.get("scratch", 0.0), 0.0))
+        if "strike" in told:
+            down = max(down, _PECK_HELD * peck)
+            down += (1 - down) * max(told["strike"], 0.0)
+        else:
+            pulse = (0.5 - 0.5 * math.cos(2 * math.pi * _PECK_HZ * seconds)) ** 1.4
+            down = max(down, peck * pulse)
+        return down * (1 - walk)
 
     def _solve_leg(
         self, leg: _Leg, body: Affine, foot_dx: float, lift: float,
@@ -328,13 +430,24 @@ class AutoBirdRig:
         told = self.told
         phase = 2 * math.pi * travel / self._cycle
         gait = self._gait(travel, walk)
-        # The body is as high as the legs let it be: it sinks only as far as they need.
+        scratch = max(told.get("scratch", 0.0), 0.0) * (1 - walk)
+        if scratch > 0:
+            gait = self._scratching(gait, seconds, scratch)
+        # A peck starts at the hips: neck and head alone do not bring the beak to the ground.
+        dip = self._bowed(seconds, walk)
+        lean, bend, crouch = self._peck
+        hips = np.mean([leg.hip for leg in self._legs], axis=0)
+        tipped = _turn(-lean * dip, hips)
+        # The body is as high as the legs let it be: it sinks only as far as they need, tipped
+        # over them as it is, so that both feet stay on the ground.
         sink = 0.0
         for leg, (dx, _lift) in zip(self._legs, gait, strict=True):
-            dy = leg.ankle[1] - leg.hip[1]
+            hip = _apply(tipped, leg.hip)
+            aside = leg.ankle[0] + dx - hip[0]
             far = max(_SLACK * (leg.upper + leg.lower), float(np.hypot(*(leg.ankle - leg.hip))))
-            need = dy - math.sqrt(max(far * far - dx * dx, 1.0))
+            need = leg.ankle[1] - hip[1] - math.sqrt(max(far * far - aside * aside, 1.0))
             sink = max(sink, need)
+        sink += crouch * dip * self._leg_length
         # A told flap (or a crow) beats both cut-out wings; the body dips on each down-beat and
         # the legs bend under it, so the feet stay on the ground.
         flap = self._flap_now(seconds, max(told.get("flap", 0.0), 0.0))
@@ -346,12 +459,7 @@ class AutoBirdRig:
         down = 0.5 + 0.5 * math.cos(2 * math.pi * _FLAP_HZ * seconds)
         sink += _FLAP_BOB * self._span * beating * down
         breathe = 1 + 0.006 * math.sin(2 * math.pi * seconds / 2.6)
-        # A peck starts at the hips: neck and head alone do not bring the beak to the ground.
-        peck = max(told.get("peck", 0.0), 0.0)
-        pulse = (0.5 - 0.5 * math.cos(2 * math.pi * _PECK_HZ * seconds)) ** 1.4
-        dip = peck * pulse
-        hips = np.mean([leg.hip for leg in self._legs], axis=0)
-        body = _shift(0.0, sink) @ _turn(-_PECK_LEAN * dip, hips)
+        body = _shift(0.0, sink) @ tipped
         body = body @ _grow(breathe, np.array([self._centre[0], self._floor]))
         poses: dict[str, Affine] = {"body": body}
         for i, (leg, (dx, lift)) in enumerate(zip(self._legs, gait, strict=True)):
@@ -361,12 +469,14 @@ class AutoBirdRig:
         call = max(told.get("call", 0.0), 0.0)
         listen = max(told.get("listen", 0.0), 0.0)
         crow = call * (0.88 + 0.12 * math.sin(2 * math.pi * 1.3 * seconds))
+        crow = max(crow, max(told.get("look_up", 0.0), 0.0) * (1 - walk))  # the same, held still
         bob = 0.07 * math.sin(phase - 0.4) * walk
         idle = 0.02 * math.sin(2 * math.pi * seconds / 3.1)
-        # a crow tips the head up about 25 degrees in all, the body stays upright
-        n0 = bob - 0.95 * dip + 0.12 * crow + 0.07 * listen + idle
-        n1 = 0.5 * bob - 0.75 * dip + 0.1 * crow + 0.05 * listen
-        n2 = -1.3 * bob + 0.3 * dip + 0.22 * crow - 0.04 * listen - idle
+        # a crow tips the head up about 33 degrees in all, the body stays upright
+        n0 = bob - 0.56 * bend * dip + 0.18 * crow + 0.07 * listen + idle
+        n1 = 0.5 * bob - 0.44 * bend * dip + 0.15 * crow + 0.05 * listen
+        level = max(0.2, lean + bend - _BEAK_DOWN)
+        n2 = -1.3 * bob + level * dip + 0.25 * crow - 0.04 * listen - idle
         poses["neck0"] = body @ _turn(n0, self._neck[0])
         poses["neck1"] = poses["neck0"] @ _turn(n1, self._neck[1])
         poses["head"] = poses["neck1"] @ _turn(n2, self._nape)
@@ -421,6 +531,7 @@ class AutoBirdRig:
         xs, ys = self._xs, self._ys
         new_x = mixed[0] * xs + mixed[1] * ys + mixed[2]
         new_y = mixed[3] * xs + mixed[4] * ys + mixed[5]
+        self._moved = (new_x, new_y)
         turn = mixed[[0, 1, 3, 4]]
         # the patch under the wing stays with the body, drawn behind the wing
         body = matrices[0]
@@ -456,6 +567,33 @@ class AutoBirdRig:
                 layer = np.concatenate([layer, np.full(len(sprite.xs), depth)])
         picture = self._splat(all_x, all_y, all_turn, colour, layer)
         return ImageOps.mirror(picture) if self.mirrored else picture
+
+    def part_now(
+        self, box: tuple[float, float, float, float],
+    ) -> tuple[float, float, float, float]:
+        """Where the part drawn in ``box`` (shares of the picture) is in the last pose. The legs
+        kick and step within their own place: what is told of them stays still round it."""
+
+        width, height = self.size
+        hips = min(float(leg.hip[1]) for leg in self._legs)
+        if self._moved is None or (box[1] + box[3]) / 2 * height > hips:
+            return box
+        left, right = box[0] * width, box[2] * width
+        if self.mirrored:
+            left, right = width - right, width - left
+        xs, ys = self._xs, self._ys
+        inside = (xs >= left) & (xs <= right) & (ys >= box[1] * height) & (ys <= box[3] * height)
+        if int(inside.sum()) < 8:
+            return box
+        xs, ys = xs[inside], ys[inside]
+        now_x, now_y = self._moved[0][inside], self._moved[1][inside]
+        left += float(now_x.min() - xs.min())
+        right += float(now_x.max() - xs.max())
+        if self.mirrored:
+            left, right = width - right, width - left
+        top = box[1] + float(now_y.min() - ys.min()) / height
+        bottom = box[3] + float(now_y.max() - ys.max()) / height
+        return left / width, top, right / width, bottom
 
     def _splat(
         self, new_x: np.ndarray, new_y: np.ndarray, turn: np.ndarray, colour_in: np.ndarray,

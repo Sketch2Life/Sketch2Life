@@ -16,14 +16,17 @@ from sketch2life.infrastructure.story_video.layers.core.art import (
     bird_legs,
 )
 from sketch2life.infrastructure.story_video.layers.core.bend import BIRD_WALK, build_bending_rig
+from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp
 from sketch2life.infrastructure.story_video.layers.core.parts import (
     PartMask,
 )
+from sketch2life.infrastructure.story_video.layers.core.picture_library import reading_as
 from sketch2life.infrastructure.story_video.layers.core.setting import (
     Placed,
     Setting,
     graded,
 )
+from sketch2life.infrastructure.story_video.layers.core.things import prop_picture
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     Gesture,
     said_spans,
@@ -38,6 +41,7 @@ from sketch2life.infrastructure.story_video.layers.scene.set_pieces import (
     shares_left,
 )
 from sketch2life.infrastructure.story_video.layers.scene.staging_shared import _differ
+from sketch2life.infrastructure.story_video.layers.scene.weather import SKY_THINGS
 
 if TYPE_CHECKING:
     from sketch2life.application.video_pipeline.ports import SceneRenderJob
@@ -49,6 +53,8 @@ if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.scene.renderer import LayerRenderer
 
 
+_SKY_FADE_MS: Final = 700  # a cloud or a rainbow comes into view, or goes, in this time
+_GRAIN: Final = "rice_pile"  # what a bird pecks at when the story shows no food of its own
 _FOOD_FROM_HOME: Final = 6  # pixels between a helping and a home's foot or ramp
 
 
@@ -56,7 +62,8 @@ def _bird_stays(
     one: LayerAssets, other: LayerAssets, here: Setting | None, there: Setting | None,
 ) -> bool:
     """Whether a bird on its two legs goes from one scene to the next in the same place and
-    light with nothing set down in either but its home and its food: it then stays where it
+    light with nothing set down in either but its home and its food (what is in the sky may
+    change): it then stays where it
     stands through the cut, so what the last words tell it to do there is never cut short by a
     walk out of the picture, and its home stands where it stood.
     """
@@ -74,7 +81,46 @@ def _bird_stays(
 
 
 def _set_pieces_only(setting: Setting) -> bool:
-    return all(thing.origin is not None for thing in setting.things)
+    return all(thing.origin is not None for thing in _on_ground(setting))
+
+
+def _on_ground(setting: Setting) -> tuple[Placed, ...]:
+    return tuple(thing for thing in setting.things if thing.name not in SKY_THINGS)
+
+
+def _bird_things(
+    run: Sequence[Setting], goer: tuple[tuple[int, int], float] | None = None,
+) -> list[tuple[Placed, ...]] | None:
+    """What each scene shows while a bird stays through them all: its homes, and in the sky what
+    the words have come to. A cloud named again later is there in between too, as one cloud that
+    drifts on; what comes or goes at a cut does so softly. Nothing when other things lie there.
+    """
+
+    if not all(_set_pieces_only(scene) for scene in run):
+        return None
+    ground = [replace(scene, things=_on_ground(scene)) for scene in run]
+    homes = _homes_of(ground, goer) or ()
+    shown: list[list[Placed]] = [list(homes) for _ in run]
+    for name in sorted(SKY_THINGS - {"raindrops"}):  # (the rain itself is drawn, never a patch)
+        named = [i for i, scene in enumerate(run) if any(t.name == name for t in scene.things)]
+        if not named:
+            continue
+        first, last = named[0], named[-1]
+        blown = next((i for i in range(first, last + 1) if run[i].blown is not None), None)
+        if name == "cloud" and blown is not None:
+            last = blown  # it is out of the picture then
+        thing = next(t for t in run[first].things if t.name == name)
+        count = last - first + 1
+        for step, i in enumerate(range(first, last + 1)):
+            length = run[i].duration_ms
+            shown[i].append(replace(
+                thing,
+                comes=(0, _SKY_FADE_MS) if i == first and i > 0 else None,
+                goes=(max(0, length - _SKY_FADE_MS), length)
+                if i == last and i < len(run) - 1 and length and i != blown else None,
+                drift=(step / count, (step + 1) / count),
+            ))
+    return [tuple(things) for things in shown]
 
 
 def _homes_of(
@@ -207,9 +253,21 @@ def _served(
         first = staged[start][2]
         run = [told[i] for i in scenes]
         if (end > start and first is not None and all(s is not None for s in run)
-                and _homes_of([s for s in run if s is not None]) is not None):
+                and (staged[start][0]._walking_bird
+                     and all(s is not None and _set_pieces_only(s) for s in run)
+                     or _homes_of([s for s in run if s is not None]) is not None)):
             self._serve_run(jobs, staged, run, scenes)
         start = end + 1
+
+
+def _grain(tall: int, subject: str | None) -> Placed | None:
+    """Grain from the library to peck at, or nothing when the library has none."""
+
+    with reading_as(subject):
+        picture = prop_picture(_GRAIN, max(8, tall // 3))
+    if picture is None:
+        return None
+    return Placed(_GRAIN, picture, (0, 0), origin=PaintedProp(_GRAIN, "middle", "small", picture))
 
 
 def _serve_run(
@@ -218,12 +276,18 @@ def _serve_run(
     told: Sequence[Setting | None], scenes: range,
 ) -> None:
     # The engine imports this module: its reader of a job's layers is imported here.
-    from sketch2life.infrastructure.story_video.layers.scene.engine import _assets_of
+    from sketch2life.infrastructure.story_video.layers.scene.engine import _assets_of, _subject_of
 
     food = next(
         (thing for scene in told if scene is not None for thing in scene.things
          if kind_of(thing.name) == "food" and thing.origin is not None), None,
     )
+    # The words tell of pecking and the story shows nothing to peck at: grain, from there on.
+    strewn = food is None and staged[scenes[0]][0]._walking_bird and any(
+        setting is not None and _peck_moments(setting) for _, _, setting in staged[
+            scenes[0]:scenes[-1] + 1])
+    if strewn:
+        food = _grain(staged[scenes[0]][0].size[1], _subject_of(_assets_of(jobs[scenes[0]])))
     # Every peck: its scene, its moment, where the beak comes down and where the feet are.
     pecks: list[tuple[int, float, tuple[float, float], float | None]] = []
     for i in scenes if food is not None else ():
@@ -270,6 +334,8 @@ def _serve_run(
         last_peck = max(peck[0] for peck in pecks)
         for i in scenes:
             after = staged[i][2]
+            if strewn and i < stand[0][0]:
+                continue
             if i > last_peck and after is not None and after.stage.action in (
                 "cross", "leave", "enter",
             ):
@@ -281,8 +347,9 @@ def _serve_run(
                     here.append((ms, left[eaten]))
             extra[i].append(Placed(
                 food.name, art, corner, front=True, origin=food.origin, eaten=tuple(here),
+                comes=(0, _SKY_FADE_MS) if strewn and i == stand[0][0] and i > scenes[0] else None,
             ))
-    if food is not None and not stands:
+    if food is not None and not stands and not strewn:
         for i in scenes:
             extra[i].append(food)  # nothing pecks at it: it lies where it was put
     last = scenes[-1]

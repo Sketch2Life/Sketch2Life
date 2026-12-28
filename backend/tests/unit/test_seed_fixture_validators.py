@@ -74,7 +74,7 @@ from tools.seed import (
 
 def _validated_lesson_content(value: dict[str, Any]) -> dict[str, Any]:
     content = LessonContentInputV1.model_validate(value)
-    normalized = content.model_dump(mode="python")
+    normalized = content.stored_dict()  # the shape the app stores and hashes
     validate_content(normalized)
     return normalized
 

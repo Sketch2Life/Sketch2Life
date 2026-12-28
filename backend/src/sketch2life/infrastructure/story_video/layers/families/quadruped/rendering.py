@@ -583,3 +583,5 @@ def _foot_shadows(
         return
     spots = spots.filter(ImageFilter.GaussianBlur(max(1.0, 0.6 * size)))
     picture.paste((30, 40, 30), (0, 0), spots)
+    if self._walking_bird:  # the strip of ground laid over the feet shows them too
+        self._shadow_patches.append((spots, (0, 0)))

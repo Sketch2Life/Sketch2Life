@@ -422,7 +422,11 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
             settle = min(settle, max(1, self._last_ms(scene) * .45))
         base += (previous_base - start_base) * (1 - _ease(ms / settle))
     if self._walking_bird and self._family != "swim":
-        first, last = (_clear_of_heaps(self, setting, x, half_width, margin) for x in (first, last))
+        # What it has pecked at lies before it: it stands on there, it does not jump aside.
+        stood = self._start_at is not None
+        first = _clear_of_heaps(self, setting, first, half_width, margin, stood=stood)
+        last = _clear_of_heaps(self, setting, last, half_width, margin,
+                               stood=stood and setting.stage.action != "cross")
     home = next((t for t in setting.things if kind_of(t.name) == "home"), None)
     behind = home is not None and _stands_behind(self, setting, home)
     if (self._walking_bird and setting.stage.action == "cross" and self._start_at is None
@@ -482,17 +486,19 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
 
 def _clear_of_heaps(
     self: LayerRenderer, setting: Setting, x: float, half_width: float, margin: float,
+    *, stood: bool = False,
 ) -> float:
     """Where a bird that does not peck in this scene stands: not behind a heap of food that
     lies before it (the heap is drawn in front of the bird, and the bird would stand with its
     feet hidden). The food is served where the beak comes down, in the scene that pecks; the
-    scenes around it keep the bird at the heap's side."""
+    scenes around it keep the bird at the heap's side, but not one that has ``stood`` there since
+    it ate of it: the rest of the heap is drawn behind it."""
 
     if any(told in ("peck", "strike") for _begin, _end, told in setting.gestures):
         return x
     width = self.size[0]
     for food in setting.things:
-        if food.eaten is None:
+        if food.eaten is None or (stood and food.eaten[0][1] < 1.0):
             continue
         seen = food.picture.getchannel("A").getbbox() or (0, 0, *food.picture.size)
         shift = 0 if food.anchored else setting.shift(0.0)

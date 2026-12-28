@@ -196,7 +196,7 @@ def _prepare_crossings(
     if jobs:
         shown = _assets_of(jobs[0]).renderer
         goer = (shown.subject_size, shown.crouch_share())
-    kept = _held_views(told, held, goer)
+    kept = _held_views(told, held, goer, bird=bool(jobs) and shown._walking_bird)
     shared = [_assets_of(job).shared for job in jobs]
     self._chained(jobs, staged, kept, held, shared)
     self._served(jobs, staged, told, held)

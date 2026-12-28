@@ -16,6 +16,8 @@ from typing import Any, Final
 import numpy as np
 from PIL import Image
 
+from sketch2life.infrastructure.story_video.layers.core.cutout import components
+
 Point = tuple[float, float]
 _ALPHA: Final = 40  # alpha above which a pixel is part of the bird
 _LOG = logging.getLogger(__name__)
@@ -55,6 +57,39 @@ def beak_of(rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
     return found
 
 
+def _wing_patch(rgba: np.ndarray, zone: np.ndarray, torso: float) -> np.ndarray | None:
+    """The wing drawn as one patch of another colour than the body (its outline with it), as a
+    boolean image; ``None`` when there is no such patch inside ``zone``. ``torso`` is the area
+    of the torso's box."""
+
+    if zone.sum() < 150:
+        return None
+    colours = rgba[..., :3].astype(np.int32)
+    # The body's colour is the commonest one on the torso, not the middle one: a large wing
+    # covers half of it.
+    bins = (colours[zone] // 32) @ np.array([64, 8, 1])
+    body = np.median(colours[zone][bins == np.bincount(bins).argmax()], axis=0)
+    other = zone & (np.abs(colours - body).sum(axis=2) > 120)
+    picture = Image.fromarray((other * 255).astype(np.uint8))
+    parts = components(picture)
+    if not parts:
+        return None
+    largest = max(parts, key=lambda part: part.area)
+    if not 0.05 * torso <= largest.area <= 0.5 * torso:
+        return None
+    left, top, right, bottom = largest.box
+    ys, xs = np.nonzero(zone)
+    if left <= xs.min() or right > xs.max() or top <= ys.min() or bottom > ys.max():
+        return None  # it runs out of the torso: a line of the body, not a wing on it
+    found = np.zeros_like(zone)
+    found[top:bottom, left:right] = other[top:bottom, left:right]
+    # its middle, where a hatched wing lets the body show through, belongs to it
+    rows = np.logical_or.accumulate(found, 1) & np.logical_or.accumulate(found[:, ::-1], 1)[:, ::-1]
+    columns = np.logical_or.accumulate(found, 0) & np.logical_or.accumulate(found[::-1], 0)[::-1]
+    out: np.ndarray = rows & columns
+    return out
+
+
 def facing_of(picture: Image.Image) -> str | None:
     """Which way the bird looks, from where its yellow beak is: ``"left"``, ``"right"`` or
     ``None`` when no beak can be found."""
@@ -73,7 +108,9 @@ def fit_bird(picture: Image.Image) -> dict[str, Any] | None:
     """Joints of a bird facing left, in pixels of ``picture``: ``floor`` (the ground row),
     ``legs`` (front then back: hip, knee, ankle, toe), ``torso`` (rear, front, half height),
     ``neck`` (base, middle, nape), ``head`` (nape, centre, beak tip, beak length), ``tail``
-    (root, middle, tip), ``wing`` (root, tip, half width) and ``box`` (the head's box)."""
+    (root, middle, tip), ``wing`` (root, tip, half width), ``wing_shape`` (the wing's own pixels
+    where it is one patch of another colour, else ``None``) , ``box`` (the head's box)
+    and ``chest`` (the torso's front and top: what lies behind and below it is not the head)."""
 
     rgba = np.asarray(picture.convert("RGBA"))
     mask = rgba[..., 3] > _ALPHA
@@ -195,7 +232,14 @@ def fit_bird(picture: Image.Image) -> dict[str, Any] | None:
     if base[1] <= nape[1] + 0.2 * beak_len:
         base = (base[0], nape[1] + 0.5 * beak_len + 0.2 * torso_h)
     middle = (0.5 * (base[0] + nape[0]), 0.5 * (base[1] + nape[1]))
-    box = (tip_x - 6.0, float(top) - 6.0, head[0] + 1.75 * beak_len, head[1] + 2.15 * beak_len)
+    # A head large for its beak reaches further back: to where the ink from the beak ends, in the
+    # rows over the nape.
+    back = head[0] + 1.75 * beak_len
+    for row in range(int(beak_y - 0.5 * beak_len), min(int(nape[1]), torso_top)):
+        for start, end in _runs(mask[row], 2):
+            if start <= head[0] <= end and end - tip_x < 0.45 * span_x:
+                back = max(back, end + 0.03 * span_y)
+    box = (tip_x - 6.0, float(top) - 6.0, back, head[1] + 2.15 * beak_len)
 
     # --- tail: sparse feathers behind the torso: from where they leave the torso to their far end
     tail_root = (tl + 0.92 * torso_w, torso_top + 0.3 * torso_h)
@@ -220,6 +264,14 @@ def fit_bird(picture: Image.Image) -> dict[str, Any] | None:
     zone[int(torso_top + 0.08 * torso_h):int(belly - 0.04 * torso_h),
          int(tl + 0.12 * torso_w):int(tl + 0.74 * torso_w)] = True
     wys, wxs = np.nonzero(red & zone)
+    shape = None
+    if len(wxs) < 150:
+        inside = np.zeros_like(mask)
+        inside[int(torso_top + 0.08 * torso_h):int(belly - 0.06 * torso_h),
+               int(tl + 0.1 * torso_w):int(tl + 0.92 * torso_w)] = True
+        shape = _wing_patch(rgba, mask & inside, torso_w * torso_h)
+        if shape is not None:
+            wys, wxs = np.nonzero(shape)
     if len(wxs) >= 150:
         pts = np.stack([wxs, wys], axis=1).astype(float)
         mid = pts.mean(0)
@@ -245,5 +297,6 @@ def fit_bird(picture: Image.Image) -> dict[str, Any] | None:
         "neck": [base, middle, nape], "head": (nape, head, (tip_x, beak_y), beak_len),
         "tail": tail, "wing": ((float(wing_root[0]), float(wing_root[1])),
                                (float(wing_tip[0]), float(wing_tip[1])), float(half)),
-        "box": box, "belly": float(belly), "extent": (left, top, right, bottom),
+        "wing_shape": shape, "box": box, "chest": (tl, float(torso_top)),
+        "belly": float(belly), "extent": (left, top, right, bottom),
     }

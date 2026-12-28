@@ -16,6 +16,7 @@ from sketch2life.benchmark.part_masks.scoring_set import draw_subject
 from sketch2life.domain.layer_beats import scene_facts
 from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
 from sketch2life.infrastructure.story_video.layers.scene.stills import LayersSceneStills
+from sketch2life.infrastructure.story_video.video_worker import library_studio
 
 DOG = draw_subject(load_recipe("dog"), "filled")
 FACTS = [
@@ -60,7 +61,8 @@ class Sources:
 
 
 def stills(value: VideoSource | None, preparation=None) -> LayersSceneStills:
-    return LayersSceneStills(Sources(value), preparation or LayersScenePreparation())
+    preparation = preparation or LayersScenePreparation()
+    return LayersSceneStills(Sources(value), preparation, library_studio())
 
 
 def test_every_scene_of_the_script_has_a_small_picture() -> None:
@@ -79,6 +81,16 @@ def test_every_scene_of_the_script_has_a_small_picture() -> None:
 
 def test_the_same_script_gives_the_same_pictures() -> None:
     assert stills(source()).read("run-1", "rev-1") == stills(source()).read("run-1", "rev-1")
+
+
+def test_a_scene_told_in_the_garden_shows_the_librarys_garden() -> None:
+    scene = {"scene_index": 1, "narration": "Chó đứng yên trong khu vườn.", "fact_id": None}
+    value = replace(source(), learning={**LEARNING, "scenes": [scene]})
+
+    (_index, data), = stills(value).read("run-1", "rev-1")
+
+    top = Image.open(io.BytesIO(data)).convert("RGB").resize((8, 8)).getpixel((0, 0))
+    assert max(abs(a - b) for a, b in zip(top, (247, 243, 232), strict=True)) > 20  # not paper
 
 
 @pytest.mark.parametrize("value", [None, replace(source(), learning=None)])

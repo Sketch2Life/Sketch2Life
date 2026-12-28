@@ -209,6 +209,25 @@ def skeleton_posed(renderer: LayerRenderer) -> bool:
     )
 
 
+def poses_bird(renderer: LayerRenderer) -> bool:
+    """Whether the bird is posed by its own skeleton, which shows every gesture the words tell:
+    nothing is turned a second time on the posed picture."""
+
+    return isinstance(_driver(renderer), auto_bird.AutoBirdRig)
+
+
+def part_now(
+    renderer: LayerRenderer, box: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    """Where the part drawn in ``box`` is in the pose shown now: a bird posed by its skeleton
+    takes its ring and word along. Any other subject answers the box itself."""
+
+    driver = _driver(renderer)
+    if not isinstance(driver, auto_bird.AutoBirdRig):
+        return box
+    return driver.part_now(box)
+
+
 def vessel_facing(renderer: LayerRenderer) -> str | None:
     """Which way a boat's bow points on its shown drawing (``"left"`` or ``"right"``), read from
     its fixed joints, or ``None`` when it has none: a boat sails the way its bow points."""
