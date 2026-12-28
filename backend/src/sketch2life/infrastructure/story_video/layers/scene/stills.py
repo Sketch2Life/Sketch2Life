@@ -17,10 +17,12 @@ from sketch2life.application.video_pipeline.caption_plan import split_clauses
 from sketch2life.application.video_pipeline.ports import VideoPipelineError, VideoSource
 from sketch2life.domain.layer_beats import scene_beats, scene_facts
 from sketch2life.domain.layer_scene import plan_scene
-from sketch2life.domain.layer_stage import scene_words
+from sketch2life.domain.layer_stage import light_of, plan_stages, scene_words
+from sketch2life.domain.video_direction import checked_direction
 from sketch2life.infrastructure.story_video.layers.families.person import bend as person_bend
 from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayerAssets,
+    library_pictured,
     setting_of,
     subject_of,
 )
@@ -34,9 +36,10 @@ _SHOWN_AFTER_MS: Final = 1_200  # a label or circle is fully there this long aft
 
 
 class LayersSceneStills:
-    def __init__(self, sources: Any, preparation: Any) -> None:
+    def __init__(self, sources: Any, preparation: Any, studio: Any) -> None:
         self._sources = sources  # ``read(VideoRenderRequest) -> VideoSource | None``
         self._preparation = preparation
+        self._studio = studio  # paints nothing: gives each scene its library pictures
         self._lock = threading.Lock()  # one script's pictures at a time
 
     def read(self, run_id: str, story_revision_id: str) -> tuple[tuple[int, bytes], ...]:
@@ -67,8 +70,22 @@ class LayersSceneStills:
         )[0]
         words = scene_words(source.learning)
         renderer = copy.copy(assets.renderer)
+        # A script written without directions still gets the library's picture of its place.
+        stages = plan_stages(words, base_place=assets.place, family=assets.family,
+                             subject=assets.name)
+        asked = [
+            (source.drawing_sha256,
+             checked_direction(entry.get("direction"))
+             or {"background_en": stage.place, "props": []},
+             light_of(word))
+            for entry, word, stage in zip(scenes, words, stages, strict=True)
+        ]
+        pictured = library_pictured(
+            self._studio, assets, asked,
+            [str(entry.get("narration", "")) for entry in scenes],
+        )
         found = []
-        for number, entry in enumerate(scenes, start=1):
+        for number, (entry, scene_assets) in enumerate(zip(scenes, pictured, strict=True), start=1):
             clauses, start = [], _LEAD_MS
             for text in split_clauses(str(entry.get("narration", ""))):
                 clauses.append((text, start, start + _CLAUSE_MS))
@@ -88,7 +105,7 @@ class LayersSceneStills:
                              else first.start_ms)
             else:
                 moment = scene.duration_ms // 2
-            setting = setting_of(assets, words, int(entry["scene_index"]), renderer.size)
+            setting = setting_of(scene_assets, words, int(entry["scene_index"]), renderer.size)
             picture = renderer.still(scene, moment, setting).resize(SIZE)
             out = io.BytesIO()
             picture.save(out, "JPEG", quality=82)

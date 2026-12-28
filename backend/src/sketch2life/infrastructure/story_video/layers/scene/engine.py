@@ -529,6 +529,23 @@ def _bends(jobs: Iterable[ScenePrepJob]) -> bool:
     )
 
 
+def library_pictured(
+    studio: PictureStudio, assets: LayerAssets,
+    asked: Sequence[tuple[str, Mapping[str, Any], str]], narrations: Sequence[str],
+) -> list[LayerAssets]:
+    """``assets`` once per asked scene, with that scene's library pictures: nothing is painted."""
+
+    subject = _subject_of(assets)
+    painted = _one_place(asked, studio.drawn(list(asked), subject=subject))
+    painted = told_things(painted, list(narrations), studio._library_of(subject))
+    every = tuple({prop.name: prop for scene in painted for prop in scene.props}.values())
+    return [
+        replace(assets, pictured=replace(scene, reserve=every))
+        if scene.background is not None or scene.props else assets
+        for scene in painted
+    ]
+
+
 def _subject_of(assets: LayerAssets) -> str | None:
     """The library folder of the prepared subject: the only one its pictures are read from."""
 

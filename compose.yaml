@@ -280,6 +280,10 @@ services:
   # It is the only service that holds Modal credentials for video (C1 renders scenes, C2 prepares and narrates).
   video-worker:
     profiles: ["video"]
+    # As the api: the repo-root .env reaches the worker (Gemini redraw and paint settings).
+    env_file:
+      - path: .env
+        required: false
     build:
       context: .
       dockerfile: backend/Dockerfile
