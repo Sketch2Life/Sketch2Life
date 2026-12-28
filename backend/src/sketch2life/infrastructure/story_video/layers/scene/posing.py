@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
 from PIL import Image
@@ -50,6 +51,7 @@ from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     nod_at,
     posed,
     sound_at,
+    strike_at,
     turned_at,
     turned_round,
 )
@@ -273,8 +275,14 @@ def _pose(
         name: amount_at(setting.gestures, ms, name) * (1.0 if name in HELD_KINDS else hands)
         for name in ("wag", "flap", "call", "listen", "peck", "wave", "ears", "trunk", "graze",
                      "nose_down", "creep", "look", "stir", "write", "hold", "pick", "put", "spray",
-                     "examine", "has_book", "has_flower", "has_vase")
+                     "examine", "has_book", "has_flower", "has_vase", "look_up", "look_down",
+                     "scratch")
     }
+    if self._walking_bird and setting is not None:
+        # Each peck and each note of the call, for the skeleton that shows them.
+        self._gestures_now["strike"] = strike_at(setting.gestures, ms)
+        self._gestures_now["call"] = max(
+            self._gestures_now["call"], sound_at(setting.sounds, ms))
     if settling and isinstance(rig, BendingRig) and not rig_motion.drives(self) and any(
         piece.kind == "tail" for piece in rig.pieces
     ):
@@ -342,8 +350,12 @@ def _pose(
             back, front = drops_at(setting.gestures, ms, without=without)
             layer = posed(layer, self._leg_length(), back * still, front * still, self._facing)
             if self._walking_bird:
+                # A bird posed by its skeleton has bowed, pecked, called and flapped already:
+                # only the way in at a low door is left to show.
+                shown = rig_motion.poses_bird(self)
                 layer = self._bird_posed(
-                    layer, setting, ms, still, calm * (1 - striding) * idle, seconds,
+                    layer, replace(setting, gestures=(), sounds=()) if shown else setting,
+                    ms, still, 0.0 if shown else calm * (1 - striding) * idle, seconds,
                 )
             head = None if self._walking_bird else self._head_box(layer)
             if head is not None:

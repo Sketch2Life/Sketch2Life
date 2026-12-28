@@ -160,6 +160,11 @@ from sketch2life.infrastructure.story_video.layers.scene.verbs import (
     travel_spans,
     travels,
 )
+from sketch2life.infrastructure.story_video.layers.scene.weather import (
+    cloud_blown,
+    rain_stops_at,
+    rains_now,
+)
 
 _LOG = logging.getLogger(__name__)
 SIZE: Final = (1280, 720)
@@ -251,18 +256,6 @@ def ride_of(
         ),
     )
     return ride, setting
-
-
-def rains_now(spoken: str, place: str, *, raining: bool, rained_at: str | None) -> bool:
-    """Whether it rains in a scene: from the words that start or end the rain, else as before,
-    but not at a new place the rain was never told of (the shower was where its words were)."""
-
-    if re.search(r"\b(trời quang|tạnh mưa|hết mưa|cầu vồng hiện|rain stopped|stops raining"
-                 r"|rainbow appears)\b", spoken):
-        return False
-    if re.search(r"\b(mưa|rain|raining)\b", spoken):
-        return True
-    return raining and (rained_at is None or place == rained_at)
 
 
 # What a person of a job ends its story on when the words tell nothing at the end.
@@ -643,6 +636,7 @@ def setting_of(
             r"\b(ban ngày|trời sáng|buổi sáng|daylight|morning)\b", spoken,
         ):
             light = heard_light
+        rained = raining and (rained_at is None or stage.place == rained_at)
         raining = rains_now(spoken, stage.place, raining=raining, rained_at=rained_at)
         if raining and re.search(r"\bqua (cơn )?mưa\b", spoken):
             passed_rain = True  # this scene goes through the rain; the next one is dry
@@ -946,6 +940,13 @@ def setting_of(
                     gesture for gesture in gesture_spans(
                         beats, duration_ms, last_scene=index == words[-1].index, bird=False,
                     ) if gesture[2] == "wag"
+                )
+            if duration_ms:
+                setting = replace(
+                    setting, duration_ms=duration_ms, blown=cloud_blown(beats, duration_ms),
+                    rain_begins=raining and not rained and index != words[0].index,
+                    rain_ends=rain_stops_at(beats) if rained and not raining
+                    and stage.place != "room" else None,
                 )
             if gestures:
                 setting = replace(setting, gestures=gestures)

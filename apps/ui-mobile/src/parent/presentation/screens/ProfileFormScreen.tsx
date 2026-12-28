@@ -23,7 +23,7 @@ type Props = {
   onBack: () => void;
 };
 
-const QUICK_AGES = [3, 4, 5, 6, 7, 8, 9, 10] as const;
+const QUICK_AGES = [3, 4, 5] as const;
 
 const INTEREST_SUGGESTIONS = [
   'Vẽ tranh',
@@ -105,7 +105,7 @@ export function ProfileFormScreen({ mode, profile = null, busy, error, fieldErro
         <View style={styles.avatarMeta}>
           <Text style={styles.avatarTitle} numberOfLines={1}>{previewName}</Text>
           <Text style={styles.avatarSub} numberOfLines={1}>
-            {ageValid ? `${Math.floor(parsedAge / 12)} tuổi (${parsedAge} tháng)` : 'Độ tuổi 3–10 tuổi'}
+            {ageValid ? `${Math.floor(parsedAge / 12)} tuổi (${parsedAge} tháng)` : 'Độ tuổi 3 đến dưới 6 tuổi'}
           </Text>
         </View>
       </View>

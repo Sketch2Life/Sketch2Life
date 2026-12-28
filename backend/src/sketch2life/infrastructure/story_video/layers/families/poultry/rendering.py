@@ -30,7 +30,7 @@ from sketch2life.infrastructure.story_video.layers.core.render_shared import (
     _TWITCH_SECONDS,
 )
 from sketch2life.infrastructure.story_video.layers.core.rig import Rig
-from sketch2life.infrastructure.story_video.layers.core.setting import Setting
+from sketch2life.infrastructure.story_video.layers.core.setting import Setting, seen_through
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     amount_at,
     beak_opened,
@@ -219,6 +219,8 @@ def _bird_posed(
         name: amount_at(told, ms, name) * still
         for name in ("look_down", "peck", "look_up", "call")
     }
+    # Its feet cannot kick one by one: it looks down at the ground it scratches.
+    shown["look_down"] = max(shown["look_down"], amount_at(told, ms, "scratch") * still)
     shown["strike"] = strike_at(told, ms) * still
     shown["crow"] = sound_at(setting.sounds, ms) * still
     if gain is None and (shown["peck"] or shown["strike"]):
@@ -567,6 +569,7 @@ def _helpings(self: LayerRenderer, picture: Image.Image, ms: float) -> None:
         if left is None:
             continue
         art, at = left
+        art = seen_through(art, thing, ms)
         bottom, radius = at[1] + art.height, max(2, round(art.height * 0.07))
         shadow = Image.new("RGBA", picture.size)
         ImageDraw.Draw(shadow).ellipse(

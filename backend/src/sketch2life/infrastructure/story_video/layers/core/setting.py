@@ -117,7 +117,30 @@ class Placed:
     carried: bool = False  # the subject carries it (at its mouth), not lying on the ground
     picked: bool = False  # it is carried from when the subject's mouth reaches it
     hung: bool = False  # it stands on no ground (a fire at a window): no shadow under it
+    # In the sky or served: it comes into view after a cut (from, to in ms) and goes out of view
+    # before one, instead of being there and gone at a stroke.
+    comes: tuple[int, int] | None = None
+    goes: tuple[int, int] | None = None
+    # A cloud drifts by its own width: the part of that way this scene shows, when the scenes of
+    # one view share it.
+    drift: tuple[float, float] = (0.0, 1.0)
     kept_clear: bool = False  # what the story comes to: kept _EDGE_ROOM off the edge all scene
+
+
+def seen_through(picture: Image.Image, thing: Placed, ms: float) -> Image.Image:
+    """``picture`` of ``thing`` as far as it has come into view, or has not yet gone out of it."""
+
+    share = 1.0
+    if thing.comes is not None:
+        share = (ms - thing.comes[0]) / max(thing.comes[1] - thing.comes[0], 1)
+    if thing.goes is not None:
+        share = min(share, (thing.goes[1] - ms) / max(thing.goes[1] - thing.goes[0], 1))
+    share = min(max(share, 0.0), 1.0)
+    if share >= 1.0:
+        return picture
+    faded = picture.copy()
+    faded.putalpha(picture.getchannel("A").point(lambda value: round(value * share)))
+    return faded
 
 
 @dataclass
@@ -134,7 +157,11 @@ class Setting:
     goal: tuple[float, float] | None = None  # shares of the frame, for a subject looking right
     perch: tuple[float, float] | None = None  # screen coordinates as shares, after mirroring
     painted: bool = False  # the picture behind was painted for this scene
+    duration_ms: int = 0  # how long the scene lasts, when it is told in clauses
     rain: bool = False
+    rain_begins: bool = False  # it was dry in the scene before: the rain grows from the first drops
+    rain_ends: int | None = None  # it rained before and stops here: when (ms) its last words begin
+    blown: tuple[int, int] | None = None  # the wind takes the cloud out of the picture: from, to
     # When the words say the subject travels: from, to (ms on the scene's clock) and the pace.
     travel: tuple[tuple[int, int, str], ...] = ()
     # A swimmer's way to one thing told over several scenes that follow each other: which part
@@ -910,4 +937,7 @@ def setting_for(
     )
 
 
-__all__ = ["Placed", "Setting", "VIEW_SIZE", "kept_in_view", "laid_out_width", "setting_for"]
+__all__ = [
+    "Placed", "Setting", "VIEW_SIZE", "kept_in_view", "laid_out_width", "seen_through",
+    "setting_for",
+]

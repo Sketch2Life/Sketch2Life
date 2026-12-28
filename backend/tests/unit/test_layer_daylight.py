@@ -11,6 +11,7 @@ from sketch2life.infrastructure.story_video.layers.core.daylight import (
     Daylight,
     daylight_of,
     daylit,
+    daylit_strip,
     strength,
     time_told,
 )
@@ -66,3 +67,22 @@ def test_at_dawn_the_sky_is_warm_low_down_and_the_place_a_little_dim() -> None:
     assert ImageStat.Stat(lit.convert("L")).mean[0] < ImageStat.Stat(sky.convert("L")).mean[0]
     rgba = daylit(sky.convert("RGBA"), Daylight("dawn"), 2500.0, 5000.0)
     assert rgba.mode == "RGBA"
+
+
+def test_at_dawn_a_plain_sky_has_no_line_across_it_at_the_horizon() -> None:
+    lit = daylit(Image.new("RGB", (64, 360), (150, 200, 240)), Daylight("dawn"), 2500.0, 5000.0)
+    column = [lit.getpixel((32, row)) for row in range(360)]
+    for above, below in zip(column, column[1:], strict=False):
+        assert isinstance(above, tuple) and isinstance(below, tuple)
+        assert max(abs(a - b) for a, b in zip(above, below, strict=True)) <= 3
+
+
+def test_at_dawn_a_strip_of_ground_laid_back_over_the_scenery_is_in_the_same_light() -> None:
+    ground = Image.new("RGB", (64, 360), (248, 203, 136))
+    dawn = Daylight("dawn")
+    lit = daylit(ground, dawn, 2500.0, 5000.0)
+    strip = ground.crop((0, 280, 64, 320)).convert("RGBA")
+    shown = daylit_strip(strip, (0, 280), ground.size, dawn, 2500.0, 5000.0)
+    assert shown.mode == "RGBA" and shown.getchannel("A").getextrema() == (255, 255)
+    assert shown.convert("RGB").tobytes() == lit.crop((0, 280, 64, 320)).tobytes()
+    assert daylit_strip(strip, (0, 280), ground.size, None, 2500.0, 5000.0) is strip

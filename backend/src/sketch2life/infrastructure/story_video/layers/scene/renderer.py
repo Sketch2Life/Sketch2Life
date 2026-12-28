@@ -45,7 +45,11 @@ from sketch2life.infrastructure.story_video.layers.core.bend import (
     Source,
     build_bending_rig,
 )
-from sketch2life.infrastructure.story_video.layers.core.daylight import Daylight, daylit
+from sketch2life.infrastructure.story_video.layers.core.daylight import (
+    Daylight,
+    daylit,
+    daylit_strip,
+)
 from sketch2life.infrastructure.story_video.layers.core.mouth import find_mouth
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
 from sketch2life.infrastructure.story_video.layers.core.picture_library import (
@@ -66,6 +70,7 @@ from sketch2life.infrastructure.story_video.layers.core.setting import (
     Placed,
     Setting,
     is_toy,
+    seen_through,
 )
 from sketch2life.infrastructure.story_video.layers.core.stage import default_background, draw_effect
 from sketch2life.infrastructure.story_video.layers.core.water import (
@@ -169,6 +174,7 @@ from sketch2life.infrastructure.story_video.layers.scene.transitions import (
     passing,
     slid,
 )
+from sketch2life.infrastructure.story_video.layers.scene.weather import RAIN_GROWS_MS
 from sketch2life.infrastructure.story_video.typography import (
     story_font,
     story_label_font,
@@ -336,6 +342,16 @@ def _aim(
     return at[0] + prop.width / 2 - centre, at[1] + 0.72 * prop.height - feet
 
 
+def _blown_out(
+    prop: Image.Image, left: int, width: int, blown: tuple[int, int], ms: float,
+) -> int:
+    """Where a cloud is while the wind takes it out of the picture past its nearer side."""
+
+    gone = _ease((ms - blown[0]) / max(blown[1] - blown[0], 1))
+    out = -prop.width - 4 if left + prop.width / 2 < width / 2 else width + 4
+    return round(left + (out - left) * gone)
+
+
 def _dying(
     prop: Image.Image, at: tuple[int, int], left: float,
 ) -> tuple[Image.Image, tuple[int, int]]:
@@ -410,6 +426,7 @@ class LayerRenderer:
         # A bird that walks on its two legs stands on the ground like any walker; it has a beak
         # and no drawn mouth line.
         self._walking_bird = bird and family == "legs"
+        self._shadow_patches: list[tuple[Image.Image, tuple[int, int]]] = []
         self._mouth = (find_mouth(self._subject, heads[0])
                        if family == "legs" and not bird and len(heads) == 1 else None)
         # The head as it is drawn, so that it can be lowered as one piece and leave the body.
@@ -1208,6 +1225,16 @@ class LayerRenderer:
             return altitude(runway.stage.place, runway.stage.action, ms, at)
         return altitude(setting.stage.place, setting.stage.action, ms, self._last_ms(scene))
 
+    def _feet_box(self) -> Box:
+        """Where the feet are drawn on the subject at rest, as shares of its picture."""
+
+        solid = self._subject.getchannel("A")
+        box = solid.getbbox() or (0, 0, *solid.size)
+        low = box[3] - max(1, round(0.12 * (box[3] - box[1])))
+        feet = solid.crop((0, low, solid.width, box[3])).getbbox() or (0, 0, solid.width, 0)
+        return (feet[0] / solid.width, low / solid.height,
+                feet[2] / solid.width, box[3] / solid.height)
+
     def _shadow(self, picture: Image.Image, shown: Rect, opacity: float) -> None:
         """A soft patch on the ground under the subject, smaller the higher it is."""
 
@@ -1232,23 +1259,21 @@ class LayerRenderer:
         )
         patch = patch.filter(ImageFilter.GaussianBlur(soft))
         picture.paste((30, 40, 30), (left, top, left + patch.width, top + patch.height), patch)
-        self._shadow_patch = (patch, (left, top)) if tall_one else None
+        if tall_one or self._walking_bird:
+            self._shadow_patches.append((patch, (left, top)))
 
     def _shadow_on(self, picture: Image.Image, strip: Image.Image, at: tuple[int, int]) -> None:
-        """The same patch on the strip of ground laid over the feet, where the strip hides it:
+        """The same patches on the strip of ground laid over the feet, where the strip hides it:
         otherwise the strip's upper edge shows as a line across the patch.
         """
 
-        kept = getattr(self, "_shadow_patch", None)
-        if kept is None:
-            return
-        patch, (left, top) = kept
-        over = Image.new("L", patch.size, 0)
-        over.paste(strip.getchannel("A"), (at[0] - left, at[1] - top))
-        picture.paste(
-            (30, 40, 30), (left, top, left + patch.width, top + patch.height),
-            ImageChops.multiply(patch, over),
-        )
+        for patch, (left, top) in self._shadow_patches:
+            over = Image.new("L", patch.size, 0)
+            over.paste(strip.getchannel("A"), (at[0] - left, at[1] - top))
+            picture.paste(
+                (30, 40, 30), (left, top, left + patch.width, top + patch.height),
+                ImageChops.multiply(patch, over),
+            )
 
     def _play_prop(self, thing, scene: LayerScene, ms: float) -> tuple[float, int, float]:
         setting = self._setting
@@ -1449,6 +1474,21 @@ class LayerRenderer:
         return 1.0 - min((ms - self._exit_start)
                          / max(1.0, self._last_ms(scene) - self._exit_start), 1.0)
 
+    def _rain_now(self, ms: float) -> float | None:
+        """How hard it rains by the scene's own words where the picture does not blend at the cut
+        before it: it grows from the first drops, and it falls on until the words that end it.
+        Nothing when the scene has no such change of its own.
+        """
+
+        setting = self._setting
+        if setting is None or self._pushes[0] is not None:
+            return None
+        if setting.rain:
+            return _ease(ms / RAIN_GROWS_MS) if setting.rain_begins else None
+        if setting.rain_ends is None:
+            return None
+        return 1.0 - _ease((ms - setting.rain_ends) / (2 * RAIN_GROWS_MS))
+
     def _scenery(
         self, scene: LayerScene, ms: float, limit: float, crossing: _Crossing | None,
         *, ended: bool = False, dry: bool = False, without: frozenset[str] | None = None,
@@ -1492,12 +1532,15 @@ class LayerRenderer:
                 self._backdrop = replace(self._backdrop, unreported=False)
             picture = self._backdrop.at(ms / 1000)
         held = max((_window(ms, e.start_ms, e.end_ms) for e in scene.events), default=0.0)
-        effect = "rain" if setting is not None and setting.rain else scene.effect
+        falling = self._rain_now(ms)
+        effect = ("rain" if setting is not None and (setting.rain or falling)
+                  else scene.effect)
         # Over a painted place nothing is drawn in code but rain: no stray marks on the picture.
         if setting is None or not setting.painted or effect == "rain":
             strength = 1.0 - 0.65 * held
             if effect == "rain":
-                strength = 0.0 if dry else strength * self._rain_left(scene, ms)
+                strength = 0.0 if dry else strength * self._rain_left(scene, ms) * (
+                    1.0 if falling is None else falling)
             draw_effect(ImageDraw.Draw(picture), effect, ms / 1000, self.size, strength)
         if setting is not None:
             along = setting.shift(progress)
@@ -1577,8 +1620,14 @@ class LayerRenderer:
                         at = (at[0], at[1] + down)
                     if thing.name == "cloud":
                         direction = -1 if setting.mirrored else 1
-                        distance = round(direction * prop.width * min(max(progress, 0), 1))
+                        begun, done = thing.drift
+                        drifted = begun + (done - begun) * min(max(progress, 0), 1)
+                        distance = round(direction * prop.width * drifted)
                         at = (at[0] + distance, at[1])
+                        if setting.blown is not None:
+                            at = (_blown_out(prop, at[0], self.size[0], setting.blown, ms), at[1])
+                    if thing.comes is not None or thing.goes is not None:
+                        prop = seen_through(prop, thing, ms)
                     if thing.name == "seaweed" and self._family == "boat":
                         boat, bx, by, _ = (self._pose(scene, ms, limit) if crossing is None
                                            else self._crossing_pose(crossing, ms))
@@ -1957,7 +2006,7 @@ class LayerRenderer:
             if opacity < 1:
                 glow = glow.point(lambda value: round(value * opacity))
             picture.paste((255, 250, 236), (x - _BACKING_PAD, y - _BACKING_PAD), glow)
-        self._shadow_patch = None
+        self._shadow_patches = []
         # On the bridge the deck carries it: no second flat shadow under it.
         grounded_now = (self._on_ground and self._altitude(scene, ms) == 0 and not introducing
                         and not (ride is not None and ride.bridge))
@@ -1969,6 +2018,11 @@ class LayerRenderer:
                 feet = layer.getchannel("A").crop((0, low, layer.width, box[3])).getbbox()
                 if feet:
                     footing = (x + feet[0], shown[1], x + feet[2], shown[3])
+                if self._walking_bird and rig_motion.poses_bird(self):
+                    # A beak that is down at the ground is not one of its feet.
+                    left, _top, right, _bottom = self._part_rect(
+                        self._feet_box(), corner, None)
+                    footing = (left, shown[1], right, shown[3])
             self._shadow(picture, footing, opacity * self._home_shadow)
             if self._walking_bird:  # on two thin legs: the toes touch apart from the body
                 self._foot_shadows(picture, layer, (x, y), opacity * self._home_shadow)
@@ -2065,6 +2119,8 @@ class LayerRenderer:
                         strip.putalpha(strip.getchannel("A").point(
                             lambda value, keep=1.0 - gone: round(value * keep)))
                     if gone < 0.999:
+                        strip = daylit_strip(
+                            strip, at, self.size, self.daylight, ms, self._last_ms(scene))
                         picture.paste(strip, at, strip)
                         self._shadow_on(picture, strip, at)
             elif self._backdrop is not None and self._backdrop.front is not None:

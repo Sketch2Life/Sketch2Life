@@ -34,6 +34,7 @@ from sketch2life.application.services.parent_story_runs import (
     ParentStoryRunService,
     ParentStoryRunServiceError,
 )
+from sketch2life.application.services.safety_receipt_policy import STORY_SAFETY_CHECKER_VERSION
 from sketch2life.application.services.story_output import (
     StoryOutputInvalid,
     complete_generated_story,
@@ -814,7 +815,8 @@ def _ensure_story_revision(
                     SqlParentStoryRunRepository(session),
                     principal=principal,
                     reservation=reservation,
-                    raw_story=generated.story,
+                    # A fixed synthetic story: it is stored as judged by the current checker.
+                    raw_story={**generated.story, "_safety_checker": STORY_SAFETY_CHECKER_VERSION},
                     provider_call_id=generated.call_id,
                     model_id="sketch2life-story-v1",
                     model_revision="1",

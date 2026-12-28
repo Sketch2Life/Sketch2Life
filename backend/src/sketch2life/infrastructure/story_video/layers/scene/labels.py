@@ -167,6 +167,8 @@ def _behind(
     if event.template in ("part", "count"):
         if self._bird and _landmark(event.label) == "leg" and event.template == "part":
             return
+        if self._walking_bird and rig_motion.poses_bird(self):
+            return  # the glow has the shape of the part at rest: a second leg beside the moved one
         if self._family == "swim" and self.rig is not None:
             return  # the word points by the fixed joints; a glow cut from the sheet lags the tail
         if (
@@ -689,9 +691,11 @@ def _label(
     middle = (taught[0] + taught[2]) / 2
     floor = height * _LABEL_FLOOR
     rects = self._places(w, h, reserve or taught, subject)
-    if concept_of_part(text) == "wheel":
+    concept = concept_of_part(text)
+    if concept == "wheel" or (concept == "leg" and self._walking_bird):
         # Wheels run on the ground: their word stands beside them, at their height, not over the
-        # roof of what rolls on them.
+        # roof of what rolls on them. So does the word for a bird's legs: from above its body the
+        # line to them would be lost behind it.
         rects = rects[1:3] + rects[:1] + rects[3:]
         spot = None
     kept = None if spot is None else self._inside_picture(rects[spot])
@@ -1044,7 +1048,7 @@ def _part_point(
 def _part_rect(
     self: LayerRenderer, box: Box, corner: tuple[int, int], source: Source | None,
 ) -> Rect:
-    left, top, right, bottom = box
+    left, top, right, bottom = rig_motion.part_now(self, box)
     points = [
         self._part_point(x, y, corner, source)
         for x in (left, (left + right) / 2, right)

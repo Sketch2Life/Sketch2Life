@@ -115,7 +115,7 @@ def _dawn_layers(size: tuple[int, int]) -> tuple[Image.Image, Image.Image, Image
         if row <= horizon:
             weight = top_share + (glow_share - top_share) * share ** 1.5
         else:  # below the horizon the glow lies thinly on the land
-            weight = glow_share * max(0.2, 0.6 - (row - horizon) / max(height - horizon, 1))
+            weight = glow_share * max(0.2, 1.0 - 2.0 * (row - horizon) / max(height - horizon, 1))
         amount.putpixel((0, row), round(255 * weight))
     land = Image.new("RGB", size, _DAWN_LAND)
     return colour.resize(size), amount.resize(size), land
@@ -145,4 +145,25 @@ def daylit(
     return lit if lit.mode == picture.mode else lit.convert(picture.mode)
 
 
-__all__ = ["Daylight", "daylight_of", "daylit", "strength", "time_told"]
+def daylit_strip(
+    strip: Image.Image, at: tuple[int, int], size: tuple[int, int],
+    daylight: Daylight | None, ms: float, last_ms: float,
+) -> Image.Image:
+    """A strip of the ground laid over the scenery at ``at``, in the same light as the rows it
+    covers: left in the light of day, its upper edge shows as a line across a dawn.
+    """
+
+    if daylight is None or strength(daylight, ms, last_ms) <= 0.0:
+        return strip
+    placed = Image.new("RGB", size)
+    placed.paste(strip.convert("RGB"), at)
+    lit = daylit(placed, daylight, ms, last_ms).crop(
+        (at[0], at[1], at[0] + strip.width, at[1] + strip.height)
+    ).convert("RGBA")
+    lit.putalpha(strip.getchannel("A"))
+    return lit
+
+
+__all__ = [
+    "Daylight", "daylight_of", "daylit", "daylit_strip", "strength", "time_told",
+]

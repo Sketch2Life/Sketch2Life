@@ -192,10 +192,10 @@ def test_notification_uses_fixed_command_and_generic_demo_kind(
     )
 
 
-def test_demo_content_is_vietnamese_synthetic_and_for_ages_six_to_eight() -> None:
+def test_demo_content_is_vietnamese_synthetic_and_in_the_publishable_age_band() -> None:
     lesson = s14_screen_demo_data.PLATFORM_LESSON_CONTENT
     assert lesson.locale == "vi-VN"
-    assert lesson.target_age_band_ref == "age-72-107-months-v1"
+    assert lesson.target_age_band_ref == "age-36-71-months-v1"
     assert lesson.target_age_band_version == 1
     assert "khu vườn" in lesson.title.casefold()
     assert lesson.script_following_allowed is False

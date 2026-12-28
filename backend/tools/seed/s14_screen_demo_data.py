@@ -21,7 +21,7 @@ PLATFORM_LESSON_CONTENT: Final[LessonContentInputV1] = LessonContentInputV1(
     locale="vi-VN",
     title="Khu vườn nhỏ sau giờ học",
     topic="Quan sát cây và kể chuyện bằng hình vẽ",
-    target_age_band_ref="age-72-107-months-v1",
+    target_age_band_ref="age-36-71-months-v1",
     target_age_band_version=1,
     objectives=[
         "Nhận ra thân, lá và bông hoa qua hình dáng đơn giản.",

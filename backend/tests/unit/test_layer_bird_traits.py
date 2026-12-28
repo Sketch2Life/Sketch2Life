@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageOps
 from test_video_layers_engine import job
 
 from sketch2life.infrastructure.story_video.layers.scene.engine import LayersScenePreparation
+from sketch2life.infrastructure.story_video.modal_part_reading import PartReading
 
 
 def _standing_bird() -> Image.Image:
@@ -53,6 +54,25 @@ def test_any_bird_standing_on_two_legs_walks_like_any_other(mirrored: bool) -> N
 
 def test_a_perched_bird_behaves_the_same_whatever_its_name() -> None:
     drawing = bird_drawing()
-    chicken = _behaviour("con gà", drawing)
-    for other in ("con vịt", "con chim"):
-        assert _behaviour(other, drawing) == chicken, other
+    bird = _behaviour("con chim", drawing)
+    assert _behaviour("con vịt", drawing) == bird
+
+
+def test_a_chicken_walks_even_when_its_legs_cannot_be_cut() -> None:
+    family, _motion, _facing, walks, _concepts, _parts = _behaviour("con gà", bird_drawing())
+    assert family == "legs" and walks is True
+
+
+@pytest.mark.parametrize(("label", "family"), [("con gà", "legs"), ("con chim", "wings")])
+def test_a_chicken_read_as_a_flyer_still_walks_and_another_bird_flies(
+    label: str, family: str,
+) -> None:
+    class Flyer:
+        def read(self, _crop_png: bytes) -> PartReading:
+            return PartReading("wings", "left", ())
+
+    layers = LayersScenePreparation(reader=Flyer(), cutter=None, size=(640, 360)).prepare(
+        job(label=label, drawing=_standing_bird()),
+    ).layers
+    assert layers.family == family
+    assert layers.renderer._walking_bird is (family == "legs")

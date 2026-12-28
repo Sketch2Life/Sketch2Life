@@ -65,7 +65,7 @@ def test_airport_scene_keeps_the_scripted_beach_plate_but_stays_at_the_airport()
     assert setting.painted
     list(assets.renderer.frames(_scene(duration=500, motion="float"), setting))
     assert assets.renderer._altitude(_scene(duration=500, motion="float"), 450) == 1
-    assert assets.renderer._shadow_patch is None
+    assert assets.renderer._shadow_patches == []
 
 
 def test_airplane_follows_narrated_places_instead_of_background_suggestions():

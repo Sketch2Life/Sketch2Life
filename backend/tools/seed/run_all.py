@@ -1,6 +1,8 @@
-"""Seed a fresh, migrated local demo database and its Firebase emulator users.
+"""Seed a fresh, migrated local demo database and its demo logins.
 
-Run from backend: python -m tools.seed.run_all. Never targets a real Firebase service.
+Run from backend: python -m tools.seed.run_all. Logins go to the Firebase emulator, except in
+the default compose stack, which asks for the developer's own Firebase project with
+S2L_SEED_REAL_FIREBASE=1 (see ``real_firebase``).
 """
 from __future__ import annotations
 
@@ -11,8 +13,10 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from sqlalchemy import Engine, text
+
 from sketch2life.infrastructure.config.settings import CoreDatabaseSettings, Settings
-from tools.seed import data
+from tools.seed import data, real_firebase
 from tools.seed.guard import SeedGuardError
 from tools.seed.stage_common import StageError, open_guarded_engine
 
@@ -22,10 +26,7 @@ EMULATOR = (
     if os.environ.get("S2L_LOCAL_DEMO") == "1" and os.environ.get("SKETCH2LIFE_ENV") == "local"
     else "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1"
 )
-RESET = (
-    "docker compose -p sketch2life -f compose.yaml -f compose.demo.yaml "
-    "--profile firebase-emulator down -v"
-)
+RESET = "docker compose down -v"
 MARKER = Path("/demo-state/seed-complete")
 ISSUER = f"https://securetoken.google.com/{PROJECT}"
 
@@ -45,7 +46,11 @@ def emulator_call(path: str, body: dict) -> dict:
 
 
 def ensure_logins(password: str, *, create: bool = True) -> None:
-    """Recreate missing emulator accounts; refuse any conflicting UID or email."""
+    """Recreate missing demo accounts; refuse any conflicting UID or email."""
+    if real_firebase.enabled():
+        for uid, (email, name) in data.DEMO_ACCOUNT_PROFILES.items():
+            real_firebase.ensure_account(uid, email, name, password, create=create)
+        return
     prefix = f"projects/{PROJECT}/accounts"
     for uid, (email, name) in data.DEMO_ACCOUNT_PROFILES.items():
         by_uid = emulator_call(f"{prefix}:lookup", {"localId": [uid]}).get("users", [])
@@ -81,7 +86,26 @@ def create_logins(password: str) -> None:
             raise StageError("EMULATOR_CREATE_FAILED_RESET_DEMO")
 
 
+def grant_content_admin(engine: Engine) -> None:
+    """Catalog and lesson review needs this permission on top of the platform admin role."""
+    subject = data.PLATFORM_ADMIN_SUBJECT
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "insert into identity_permission_grants (subject, permission, active, revision, "
+                "granted_by) values (:subject, 'content_admin', true, 1, :subject) "
+                "on conflict do nothing"
+            ),
+            {"subject": subject},
+        )
+
+
 def main() -> int:
+    real = real_firebase.enabled()
+    if real and (missing := real_firebase.missing_settings()):
+        # An opt-in: the default stack still starts without demo data.
+        print(f"Seed skipped; set {', '.join(missing)} to load the demo data.")
+        return 0
     password = os.environ.get("S2L_DEMO_PASSWORD", "")
     if len(password) < 6:
         print("S2L_DEMO_PASSWORD must contain at least six characters", file=sys.stderr)
@@ -89,7 +113,8 @@ def main() -> int:
     # These settings normally read a repository .env; this runner must not read one.
     Settings.model_config["env_file"] = None
     CoreDatabaseSettings.model_config["env_file"] = None
-    data.SEED_ISSUER = ISSUER
+    issuer = f"https://securetoken.google.com/{real_firebase.project()}" if real else ISSUER
+    data.SEED_ISSUER = issuer
     engine = None
     current = "preflight"
     completed = 0
@@ -105,7 +130,8 @@ def main() -> int:
         )
 
         demo = os.environ.get("S2L_LOCAL_DEMO") == "1"
-        if demo:
+        # The default stack is already migrated by its bootstrap service.
+        if demo and not real:
             from alembic.config import Config
 
             from alembic import command
@@ -113,13 +139,16 @@ def main() -> int:
             command.upgrade(Config("alembic.ini"), "heads")
         with engine.connect() as connection:
             counts = s1_core.count_rows(connection)
-        if demo and MARKER.is_file():
-            if counts != data.EXPECTED_COUNTS:
-                raise StageError("MARKER_DATABASE_MISMATCH_RESET_DEMO")
+        # Seed once. Rows made in the app afterwards change the counts, so only an emptied
+        # database (its volume removed, this marker kept) is seeded again.
+        if demo and MARKER.is_file() and any(counts.values()):
             ensure_logins(password)
-            print("Seed already complete; emulator logins refreshed.")
+            print("Seed already complete; demo logins checked.")
             return 0
         if any(counts.values()):
+            if real:
+                print("Seed skipped: this database already holds demo rows.")
+                return 0
             raise StageError("DATABASE_NOT_FRESH_RESET_DEMO")
         if demo:
             ensure_logins(password, create=False)
@@ -131,6 +160,7 @@ def main() -> int:
             if s1_core.count_rows(connection) != data.EXPECTED_COUNTS:
                 raise StageError("S1_COUNT_MISMATCH")
         completed += 1
+        grant_content_admin(engine)
         current = "s7a_runs"
         s7a_runs.run_s7a(engine)
         with engine.connect() as connection:
@@ -146,7 +176,7 @@ def main() -> int:
                 raise StageError("STAGE_COUNT_MISMATCH")
             completed += 1
             print(f"{current}: ok", flush=True)
-        current = "emulator logins"
+        current = "demo logins"
         if demo:
             ensure_logins(password)
             temporary_marker = MARKER.with_suffix(".tmp")
@@ -160,7 +190,7 @@ def main() -> int:
         detail = str(exc) if isinstance(exc, (SeedGuardError, StageError)) else type(exc).__name__
         print(
             f"Seed stopped at {current}: {detail}; {completed} stages complete. "
-            f"Reset demo before retrying: {RESET}", file=sys.stderr,
+            f"Reset the local data before retrying: {RESET}", file=sys.stderr,
         )
         return 1
     finally:

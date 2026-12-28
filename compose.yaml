@@ -137,6 +137,55 @@ services:
         condition: service_healthy
     restart: "no"
 
+  # Demo data for a fresh local database, loaded once. It does nothing until S2L_DEMO_PASSWORD is
+  # set in .env, and it creates the demo logins in the Firebase project named there.
+  local-seed:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "tools.seed.run_all"]
+    environment: &local-seed-environment
+      S2L_LOCAL_DEMO: "1"
+      S2L_SEED_REAL_FIREBASE: "1"
+      S2L_DEMO_PASSWORD: ${S2L_DEMO_PASSWORD:-}
+      S2L_SEED_FIREBASE_PROJECT_ID: ${SKETCH2LIFE_FIREBASE_PROJECT_ID:-${VITE_FIREBASE_PROJECT_ID:-}}
+      S2L_SEED_FIREBASE_ADMIN_JSON_BASE64: ${SKETCH2LIFE_FIREBASE_ADMIN_JSON_BASE64:-}
+      S2L_SEED_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+      S2L_SEED_DATABASE_URL: postgresql+psycopg://${SKETCH2LIFE_POSTGRES_USER:-sketch2life}:${SKETCH2LIFE_POSTGRES_PASSWORD:-change-me}@postgres:5432/${SKETCH2LIFE_POSTGRES_DB:-sketch2life}
+      SKETCH2LIFE_ENV: local
+      SKETCH2LIFE_AUTH_PROVIDER: development
+      SKETCH2LIFE_AI_PROVIDER: disabled
+      SKETCH2LIFE_S3_ENDPOINT: http://minio:9000
+      SKETCH2LIFE_S3_BUCKET: ${SKETCH2LIFE_S3_BUCKET:-sketch2life-private}
+      SKETCH2LIFE_S3_ACCESS_KEY: ${SKETCH2LIFE_S3_ACCESS_KEY:-local-minio-user}
+      SKETCH2LIFE_S3_SECRET_KEY: ${SKETCH2LIFE_S3_SECRET_KEY:-change-this-local-minio-secret}
+      PYTHONPATH: /app/backend/src:/app/backend
+    volumes:
+      - ./backend/tools/seed:/app/backend/tools/seed:ro
+      - local-seed-state:/demo-state
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    restart: "no"
+  local-seed-lessons:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["python", "-m", "tools.seed.lesson_packs"]
+    environment: *local-seed-environment
+    volumes:
+      - ./backend/tools/seed:/app/backend/tools/seed:ro
+      - ./backend/tools/apply_lesson_packs.py:/app/backend/tools/apply_lesson_packs.py:ro
+      - local-seed-state:/demo-state
+    depends_on:
+      local-seed:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    restart: "no"
+
   api:
     # Every variable in the repo-root .env reaches the container. Entries under `environment:` win
     # over .env, so container-internal values (database host, port, ...) are never overridden.
@@ -192,9 +241,6 @@ services:
       SKETCH2LIFE_PARENT_TOPIC_SUBJECT_AI_ENABLED: ${SKETCH2LIFE_PARENT_TOPIC_SUBJECT_AI_ENABLED:-false}
       SKETCH2LIFE_AI_PROVIDER: ${SKETCH2LIFE_AI_PROVIDER:-disabled}
       SKETCH2LIFE_TEACHER_AI_ENGINE: ${SKETCH2LIFE_TEACHER_AI_ENGINE:-vllm}
-      SKETCH2LIFE_STORY_GENERATION_PROFILE: ${SKETCH2LIFE_STORY_GENERATION_PROFILE:-v4_qwen38}
-      SKETCH2LIFE_MODAL_QWEN_PROFILE: ${SKETCH2LIFE_MODAL_QWEN_PROFILE:-qwen38}
-      SKETCH2LIFE_QWEN38_ALLOW_UNPINNED_DEV: ${SKETCH2LIFE_QWEN38_ALLOW_UNPINNED_DEV:-false}
       SKETCH2LIFE_STORY_VIDEO_ADAPTERS: ${SKETCH2LIFE_STORY_VIDEO_ADAPTERS:-unconfigured}
       # FEAT-104: free videos per parent account and month when the adapters are ``billing``.
       SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT: ${SKETCH2LIFE_VIDEO_QUOTA_INCLUDED_UNITS_PARENT:-2}
@@ -333,3 +379,4 @@ volumes:
   sketch2life-firebase-auth:
   sketch2life-firebase-cache:
   sketch2life-guide-custom:
+  local-seed-state:

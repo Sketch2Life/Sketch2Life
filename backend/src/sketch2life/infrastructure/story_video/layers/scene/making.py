@@ -1267,7 +1267,10 @@ def _made(
             card_box = _share_box(cut_art, crop, frame, drawing.size)
     if local_beak is not None and not any(part.concept == "beak" for part in masks):
         masks.append(local_beak)
-    flyer = reading is not None and reading.family == "wings"
+    # A chicken never flies, whatever the reading says: read as a flyer it floats, crosses the
+    # picture and does nothing the words tell.
+    fowl = current_subject() in rig_motion.AUTO_BIRD_SUBJECTS
+    flyer = reading is not None and reading.family == "wings" and not fowl
     if (bird and paired is None and facing in ("left", "right") and not art.whole_card
             and not flyer):
         # Behaviour comes from what the drawing shows, not from which bird it is: a bird
@@ -1290,6 +1293,10 @@ def _made(
                 ))
                 if wing is not None:
                     masks.append(wing)
+        elif fowl:
+            # Its legs could not be cut: its skeleton, read off the outline, walks it all the same.
+            _LOG.warning("layers_fowl_legs_uncut")
+            family = "legs"
     if vessel:
         motion, effect = "sway", "clouds"
     elif bird and family == "legs":

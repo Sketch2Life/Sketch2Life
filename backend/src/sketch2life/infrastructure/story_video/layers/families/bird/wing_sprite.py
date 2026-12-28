@@ -59,11 +59,12 @@ def _ring(mask: np.ndarray, width: int) -> np.ndarray:
 
 def build(rgba: np.ndarray, root: np.ndarray, tip: np.ndarray, half: float,
           span: float, head_box: tuple[float, ...],
-          tone: np.ndarray) -> WingSprite | None:
+          tone: np.ndarray, shape: np.ndarray | None = None) -> WingSprite | None:
     """The wing cut from ``rgba`` (the picture as an array): an oval along root-tip with feather
     ends round its back, the drawing's own pixels inside it laid solid on
     the body's own ``tone`` (so no paper shows through) and a
-    crayon edge round it. ``None`` when the wing is too small to show."""
+    crayon edge round it. A wing drawn as one patch (``shape``) is
+    cut along its own outline instead. ``None`` when the wing is too small to show."""
 
     height, width = rgba.shape[:2]
     axis = tip - root
@@ -81,6 +82,8 @@ def build(rgba: np.ndarray, root: np.ndarray, tip: np.ndarray, half: float,
     oval = radius < np.where(behind, lobe, 1.0)
     x0, y0, x1, y1 = head_box
     oval &= ~((grid_x >= x0) & (grid_x <= x1) & (grid_y >= y0) & (grid_y <= y1))
+    if shape is not None:
+        oval = shape.copy()
     oval &= rgba[..., 3] > 8
     if oval.sum() < 40:
         return None
@@ -93,12 +96,13 @@ def build(rgba: np.ndarray, root: np.ndarray, tip: np.ndarray, half: float,
     solid = alpha * rgba[..., :3].astype(np.float32) + (1 - alpha) * tone[:3].astype(np.float32)
     colour[..., :3] = np.clip(np.rint(solid), 0, 255).astype(np.uint8)
     colour[..., 3] = np.where(oval, 255, 0)
-    edge = _ring(oval, _EDGE)
+    edge = _ring(oval, _EDGE) if shape is None else np.zeros_like(oval)
     # A crayon line from each notch up into the wing parts one feather from the next.
     notch = np.pi / (2 * _FEATHERS)
     aside = np.abs((turn / notch + 1) % 2 - 0) * notch
     aside = np.minimum(aside, 2 * notch - aside) * radius * _WIDE * half
-    edge |= oval & behind & (radius > _QUILL) & (aside < _EDGE / 2)
+    if shape is None:
+        edge |= oval & behind & (radius > _QUILL) & (aside < _EDGE / 2)
     colour[edge, :3] = line.astype(np.uint8)
     # The wing turns about its own front end (the shoulder), so a lifted wing stays joined to the
     # body there and its tip swings up over the back; it is drawn up a little toward the back.

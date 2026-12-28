@@ -9,7 +9,10 @@ from typing import Final
 from PIL import Image, ImageChops
 
 from sketch2life.infrastructure.story_video.layers.core.setting import Placed, Setting, graded
-from sketch2life.infrastructure.story_video.layers.families.poultry.staging import _homes_of
+from sketch2life.infrastructure.story_video.layers.families.poultry.staging import (
+    _bird_things,
+    _homes_of,
+)
 
 _BLOOM: Final = 0.62  # how much of that flower shows: the bloom, its stalk lost in the bush
 
@@ -114,11 +117,12 @@ def _thing_names(setting: Setting | None) -> frozenset[str]:
 
 def _held_views(
     settings: Sequence[Setting | None], held: Sequence[bool],
-    goer: tuple[tuple[int, int], float] | None = None,
+    goer: tuple[tuple[int, int], float] | None = None, *, bird: bool = False,
 ) -> list[SharedView | None]:
     """One view for scenes that follow each other with the same things in the same place while
     a walker stays among them: the things stand where the scene that goes to one of them puts
-    them, and the picture behind does not move.
+    them, and the picture behind does not move. Round a ``bird`` on its two legs the sky may
+    change from scene to scene (``_bird_things``).
     """
 
     views: list[SharedView | None] = [None] * len(settings)
@@ -134,9 +138,11 @@ def _held_views(
             )
             framing = next((scene for scene in run if scene.pan[0] == scene.pan[1]), run[0])
             homes = _homes_of(run, goer)
+            sky = _bird_things(run, goer) if bird else None
             for index in range(start, end + 1):
                 views[index] = SharedView(
-                    placing.things if homes is None else homes, framing.zoom,
+                    sky[index - start] if sky is not None
+                    else placing.things if homes is None else homes, framing.zoom,
                     (framing.pan[0], framing.pan[0]),
                     # Among its home and food nothing changes size: the camera stays back.
                     run[index - start].camera if homes is None else 1.0,

@@ -108,6 +108,10 @@ def needs_report(path: Path | None = None) -> str:
     return text
 
 
+# A story names a place by its general code; a subject's folder may hold it under a narrower one.
+_SAME_PLACE = {"yard": ("farmyard",)}
+
+
 class PictureLibrary:
     def __init__(self, folder: Path = LIBRARY, subject: str | None = None) -> None:
         if subject is not None and (subject == SHARED or not _NAME.match(subject)):
@@ -137,11 +141,20 @@ class PictureLibrary:
                         return path
         return None
 
+    def _background_name(self, code: str, light: str) -> str:
+        """The file of this place, else of the same place under a subject's own name for it."""
+
+        for known in (code, *_SAME_PLACE.get(code, ())):
+            name = f"background.{known}.{light}.png"
+            if self.find(name) is not None:
+                return name
+        return f"background.{code}.{light}.png"
+
     def background(self, code: str, light: str) -> Image.Image | None:
-        return self._read(f"background.{code}.{light}.png", "RGB")
+        return self._read(self._background_name(code, light), "RGB")
 
     def background_bytes(self, code: str, light: str = "day") -> bytes | None:
-        path = self.find(f"background.{code}.{light}.png")
+        path = self.find(self._background_name(code, light))
         try:
             return None if path is None else path.read_bytes()
         except OSError:
