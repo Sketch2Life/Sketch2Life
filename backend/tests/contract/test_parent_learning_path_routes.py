@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 import sketch2life.interfaces.http.routers.parent_learning_path as path_router
 from sketch2life.application.ports.identity import VerifiedPrincipal
 from sketch2life.infrastructure.lesson_library.lesson_packs import LessonPack, load_pack
-from sketch2life.infrastructure.svg.recipe_guide import RECIPE_DIRECTORY, recipe_file_sha256
+from sketch2life.infrastructure.svg.recipe_guide import recipe_file_sha256
 from sketch2life.interfaces.http.be1_runtime import get_db, get_verified_adult
 from sketch2life.interfaces.http.openapi_srs_v22 import project_srs_v22_openapi
 from sketch2life.interfaces.http.routers.parent_learning_path import router
@@ -144,7 +144,7 @@ def test_openapi_has_strict_response_contract(client: Client) -> None:
 
 
 @pytest.mark.parametrize("subject", [s for _, _, entries in TOPICS for s, _ in entries])
-def test_recipe_only_guide(
+def test_learning_path_uses_the_current_local_drawing(
     client: Client, monkeypatch: pytest.MonkeyPatch, subject: str
 ) -> None:
     http, _ = client
@@ -153,8 +153,11 @@ def test_recipe_only_guide(
     monkeypatch.setattr(path_router, "load_packs", Mock(side_effect=AssertionError))
     response = http.get(f"/api/parent/v1/learning-path/rv3.{subject}/guide")
     assert response.status_code == 200
-    data = (RECIPE_DIRECTORY / f"vi.{subject}.simple.json").read_bytes()
-    assert response.json()["derivation"]["source_guide_sha256"] == recipe_file_sha256(data)
+    body = response.json()
+    guide_subject = "police" if subject == "police_officer" else subject
+    assert body["reference_source"]["asset_id"] == f"gallery-drawing-{guide_subject}"
+    assert body["derivation"]["engine_id"] == "sketch2life-session-drawing"
+    assert body["stage_count"] == 8
     catalog.assert_not_called()
 
 

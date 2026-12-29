@@ -114,4 +114,4 @@ def test_sketch_guide_api_answers_every_level_with_the_one_guide(
     )
 
     assert response.status_code == 200
-    assert response.json()["reference_source"]["asset_id"] == "recipe-dog-simple"
+    assert response.json()["reference_source"]["asset_id"] == "gallery-drawing-dog"

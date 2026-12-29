@@ -6,6 +6,7 @@ import type {
   SvgDocumentV1,
   SvgTopicStrokeGuideDraftV1,
 } from '../../domain/svgGuide';
+import { guideLearningRange } from '../../domain/svgGuide';
 import { ButtonRow, Card, Notice, PrimaryButton, ScreenFrame, SecondaryButton, TextButton, palette } from '../components/ui';
 import { pathQuestion } from '../components/pathQuestions';
 import { narrationKey, useGuideNarration } from '../components/guideNarration';
@@ -37,6 +38,7 @@ export function SketchGuideScreen(props: Props): React.JSX.Element {
 
 function SketchGuideScreenBody(props: Props): React.JSX.Element {
   const [stageIndex, setStageIndex] = useState(0);
+  const [popupStage, setPopupStage] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState('');
   const [draftAccepted, setDraftAccepted] = useState(false);
   const items = props.layout?.items ?? [];
@@ -58,12 +60,11 @@ function SketchGuideScreenBody(props: Props): React.JSX.Element {
   const isDraft = props.draft !== null;
   const isRecipe = props.draft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
     && props.draft.derivation.method === 'AUTHORED_SHAPE_RECIPE_V1';
-  const learning = props.draft?.contract === 'SvgTopicStrokeGuideSourceDraftV1'
-    && props.draft.learning?.steps.length === guide?.stages.length
-    ? props.draft.learning
-    : null;
+  const lesson = props.draft?.contract === 'SvgTopicStrokeGuideSourceDraftV1' ? props.draft.learning : null;
+  const learning = lesson?.steps.length ? lesson : null;
   const stage = guide?.stages[stageIndex] ?? null;
   const stageCount = guide?.stages.length ?? 0;
+  const { start, end } = guideLearningRange(stageIndex, stageCount, learning?.steps.length ?? 0);
   const guideValid = Boolean(
     document
     && (guide?.schema_version === 'SketchStrokeGuideV3' || guide?.schema_version === 'SvgTopicStrokeGuideV1')
@@ -75,6 +76,7 @@ function SketchGuideScreenBody(props: Props): React.JSX.Element {
 
   useEffect(() => {
     setStageIndex(0);
+    setPopupStage(null);
     setSelectedId('');
     setDraftAccepted(false);
   }, [props.topic, props.layout, props.draft?.request_id]);
@@ -100,9 +102,13 @@ function SketchGuideScreenBody(props: Props): React.JSX.Element {
     <ScreenFrame title="Gợi ý nét vẽ" onBack={props.onBack}
       footer={guideValid ? <>
         <ButtonRow>
-          <SecondaryButton label="Bước trước" disabled={stageIndex === 0} onPress={() => setStageIndex((index) => Math.max(0, index - 1))} />
+          <SecondaryButton label="Bước trước" disabled={stageIndex === 0} onPress={() => { setPopupStage(null); setStageIndex((index) => Math.max(0, index - 1)); }} />
           {stageIndex < stageCount - 1
-            ? <PrimaryButton label="Bước tiếp" onPress={() => setStageIndex((index) => Math.min(stageCount - 1, index + 1))} />
+            ? <PrimaryButton label="Bước tiếp" onPress={() => {
+              const nextStage = stageIndex + 1;
+              setPopupStage(nextStage);
+              setStageIndex(nextStage);
+            }} />
             : <PrimaryButton label={isDraft && !draftAccepted ? 'Duyệt · cho trẻ xem' : 'Xong · chụp tranh'} onPress={() => {
               if (isDraft && !draftAccepted) setDraftAccepted(true);
               else props.onSkip();
@@ -152,6 +158,19 @@ function SketchGuideScreenBody(props: Props): React.JSX.Element {
         <Text style={{ color: palette.ink, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
           {`Bước ${stageIndex + 1} / ${stageCount} · ${stage.instruction_vi}`}
         </Text>
+        {learning && learning.steps.slice(start, end).map((_, index) => (
+          <GuideLearningCard
+            key={index}
+            learning={learning}
+            openOnAdvance={popupStage === stageIndex && index === 0}
+            stepIndex={start + index}
+            stageIndex={stageIndex}
+            stageCount={stageCount}
+            audioSource={props.audioSource}
+            photoSource={props.photoSource}
+            videoSource={props.videoSource}
+          />
+        ))}
         <View>
           <ProgressiveSvgGuide
             document={document}
@@ -168,7 +187,6 @@ function SketchGuideScreenBody(props: Props): React.JSX.Element {
           label={narration.muted ? 'Bật lời hướng dẫn' : 'Tắt lời hướng dẫn'}
           onPress={narration.toggle}
         /> : null}
-        {learning ? <GuideLearningCard learning={learning} stageIndex={stageIndex} stageCount={stageCount} audioSource={props.audioSource} photoSource={props.photoSource} videoSource={props.videoSource} /> : null}
         {showFinalReferenceAlongside && referenceSource ? <Text style={{
           color: palette.muted,
           fontSize: 13,
