@@ -134,6 +134,43 @@ def toned(view: Image.Image, like: Image.Image) -> Image.Image:
     return Image.fromarray(shown.astype(np.uint8), "RGBA")
 
 
+_COLOURED: Final = 40  # between its channels: a pixel this far from grey is crayon of a colour
+_PALER: Final = 0.85  # of the child's strength of colour: a redraw below this is deepened
+_DEEPEST: Final = 1.9  # at most this much stronger, so a faint photo never makes a redraw garish
+
+
+def as_strong(view: Image.Image, like: Image.Image) -> Image.Image:
+    """``view`` (a redraw) with its crayon as strong as the child's own (``like``, the cut of the
+    drawing): a model draws the strokes paler than the child did, and on a painted place the
+    subject then reads as white. Only the strength and the depth of its coloured strokes are
+    brought to the child's; the hue, the paper and a redraw as strong as the drawing stay."""
+
+    one, other = np.asarray(view.convert("RGBA"), np.float32), np.asarray(like.convert("RGBA"))
+    rgb, child = one[..., :3], other[..., :3].astype(np.float32)
+    mine = rgb.max(axis=2) - rgb.min(axis=2)
+    theirs = child.max(axis=2) - child.min(axis=2)
+    drawn = (one[..., 3] > 127) & (mine > _COLOURED)
+    wanted = (other[..., 3] > 127) & (theirs > _COLOURED)
+    if drawn.sum() < 200 or wanted.sum() < 200:
+        return view
+    if wanted.sum() < 0.08 * (other[..., 3] > 127).sum():
+        return view  # a drawing in grey or black: nothing of a colour to be as strong as
+    found, target = float(np.median(mine[drawn])), float(np.median(theirs[wanted]))
+    if found >= _PALER * target:
+        return view
+    gain = min(target / max(found, 1.0), _DEEPEST)
+    grey = rgb.mean(axis=2, keepdims=True)
+    # As deep as the child's too, the more so the more of a colour a pixel is: paper stays paper.
+    deeper = min(float(np.median(child[wanted].mean(axis=1)))
+                 - float(np.median(grey[..., 0][drawn])), 0.0)
+    share = np.clip(mine / max(found, 1.0), 0.0, 1.0)[..., None]
+    shown = one.copy()
+    shown[..., :3] = np.clip(grey + max(deeper, -45.0) * share + (rgb - grey) * (
+        1.0 + (gain - 1.0) * share), 0, 255)
+    shown[..., :3][one[..., 3] <= 0] = rgb[one[..., 3] <= 0]
+    return Image.fromarray(shown.astype(np.uint8), "RGBA")
+
+
 def stout(figure: Image.Image, reach: float = 0.008, below: float = 0.4) -> Image.Image:
     """``figure`` with the lower ``below`` of it (its legs) drawn thicker: its own pixels laid
     over it shifted by a few pixels, so thin crayon legs do not read as sticks."""

@@ -63,7 +63,8 @@ def test_the_plane_keeps_its_own_body_and_only_the_gear_comes_and_goes():
 
 def _plane(altitude: float, facing: str = "left") -> SimpleNamespace:
     return SimpleNamespace(
-        _facing=facing, _last_ms=lambda _scene: 5_000.0, _altitude=lambda _scene, _ms: altitude)
+        _facing=facing, _last_ms=lambda _scene: 5_000.0, _altitude=lambda _scene, _ms: altitude,
+        _start_at=None)
 
 
 def _scene(first: bool = False) -> LayerScene:
@@ -126,6 +127,7 @@ def test_a_landing_goes_on_to_the_apron_where_the_words_park_the_plane():
 
 def _on_the_apron(gate: tuple[float, None, None] | None = None) -> SimpleNamespace:
     return SimpleNamespace(
+        _start_at=None,
         _facing="left", _last_ms=lambda _scene: 8_000.0, _altitude=lambda _scene, _ms: 0.0,
         _subject=_model(), gear_figures=(_figure(), _figure(), _figure()), size=(1280, 720),
         _parked=gate is None, _gate=gate)

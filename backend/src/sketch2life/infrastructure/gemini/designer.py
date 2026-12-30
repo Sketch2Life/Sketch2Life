@@ -28,8 +28,16 @@ if TYPE_CHECKING:
 _LOG = logging.getLogger(__name__)
 ATTEMPTS: Final = 2  # the first redraw and one retry when it is not faithful enough
 # A road vehicle (a car, a bus, a truck) has no character sheet: its cut is redrawn clean once.
+# Words every picture of it is asked with: it stays the child's vehicle, in real crayon.
+_FAITHFUL_SHAPE: Final = (
+    "Follow the overall shape and proportions of the child's drawing: the length and height of "
+    "the body, where the cabin sits and the size of the wheels. Add no mirrors, bumpers, "
+    "windows or any other part the child did not draw. Real wax crayon on white paper with "
+    "visible strokes and paper grain, outlines in the body's own crayon colour, never black "
+    "outlines and never flat vector art. "
+)
 INSTRUCTION: Final = (
-    "Redraw this cut-out vehicle from a child's drawing. " + board.CLEAN_REDRAW
+    "Redraw this cut-out vehicle from a child's drawing. " + board.CLEAN_REDRAW + _FAITHFUL_SHAPE
     + "Keep the same number and layout of windows, doors, wheels and lights. Exact side view, "
     "facing the same way, whole vehicle visible and centred, round dark tyres, evenly coloured "
     "windows. Plain pure white background. No road, no ground line, no shadow, no sky, no "
@@ -39,9 +47,9 @@ INSTRUCTION: Final = (
 
 _SAME: Final = (
     "It is the same vehicle: the same colours and where each colour is, the same windows and "
-    "lights and the same wheel size, drawn clean with tidy confident outlines and even crayon "
-    "fill in a child-like crayon look, about 45% different from the child's picture, never a "
-    "trace of it and never a realistic render. Round dark tyres, white inside the wheels "
+    "lights and the same wheel size, drawn neat and solidly filled in a child-like crayon "
+    "look, at most 45% different from the child's picture, never a trace of it and never a "
+    "realistic render. " + _FAITHFUL_SHAPE + "Round dark tyres, white inside the wheels "
     "between the spokes. Plain pure white background. No road, no ground line, no shadow, no "
     "sky, no people, no text, no border."
 )
@@ -55,10 +63,17 @@ VIEWS: Final = {
         "Draw the vehicle in this picture seen straight from behind, with two red rear lamps. "
         + _SAME
     ),
+    "three_quarter_rear": "Draw the vehicle in this picture in a three-quarter rear view, "
+    "its back towards us and its front turned away towards the left. " + _SAME,
 }
 _STYLE: Final = (
-    "Children's crayon illustration, flat soft colours. No vehicles, no people, no animals, "
-    "no text, no border."
+    "Rich children's wax-crayon and coloured-pencil picture, warm saturated colours, "
+    "visible strokes, depth in layers: near plants, middle trees, far hills, a textured sky. "
+    "No vehicles, no people, no animals, no text, no border."
+)
+_OBJECT_STYLE: Final = (
+    "Rich children's wax-crayon and coloured-pencil drawing, warm saturated colours, "
+    "visible strokes, soft shading. Only this one object, no scenery, no text, no border."
 )
 SCENERY: Final = {
     "road": (
@@ -75,7 +90,7 @@ SCENERY: Final = {
     ),
     "house": (
         "One small cosy cottage with a red roof, a chimney, a door and a window on plain pure "
-        "white. " + _STYLE,
+        "white. " + _OBJECT_STYLE,
         "4:3",
     ),
     "sunset": (
@@ -90,20 +105,26 @@ SCENERY: Final = {
         "both sides, orange evening sky. " + _STYLE,
         "16:9",
     ),
-    "tree": ("One round green tree with a brown trunk on plain pure white. " + _STYLE, "1:1"),
-    "cloud": ("One fluffy pale blue cloud on plain pure white. " + _STYLE, "4:3"),
+    "tree": (
+        "One round green tree with a brown trunk on plain pure white. " + _OBJECT_STYLE,
+        "1:1",
+    ),
+    "cloud": ("One fluffy pale blue cloud on plain pure white. " + _OBJECT_STYLE, "4:3"),
     "obstacle": (
         "One fallen brown tree branch with a few green leaves, lying flat, on plain pure "
-        "white. " + _STYLE,
+        "white. " + _OBJECT_STYLE,
         "4:3",
     ),
 }
 
 
 _PLACE_STYLE: Final = (
-    "Children's wax-crayon illustration, flat soft colours, visible strokes, side view like a "
-    "stage, the lower third is flat empty ground where one character can stand and walk. No "
-    "people, no animals, no vehicles, no text, no border."
+    "Rich children's wax-crayon and coloured-pencil picture, warm saturated colours, "
+    "visible strokes, depth in layers: near plants, middle trees, far hills, a textured sky. "
+    "Side view like a stage, the lower third is flat empty ground where one character can "
+    "stand and walk. A sun, where one shows, is round with short straight rays, whole and in the "
+    "upper third, away from every edge, cloud and tree. "
+    "No people, no animals, no vehicles, no text, no border."
 )
 WALKER_SCENERY: Final = {
     "meadow": "Sunny grass meadow with a few trees and gentle hills. No road.",
@@ -277,8 +298,8 @@ TRAIN_BOARD_WORDS: Final = (
     "centred in an equal cell, all drawn at the same size, feet on the same level, never touching"
     " each other. All figures on the page share exactly one clean crayon style: the same outline "
     "weight, fill and colour; only the view or pose changes. Redraw every figure by hand as a "
-    "new, clean 2D animation model, clearly improved over the child's drawing (about 45% of it "
-    "differs from the picture and about 55% stays true to it): tidy confident outlines, even "
+    "new, clean 2D animation model, clearly improved over the child's drawing (at most 45% of it "
+    "may differ from the picture, and less is fine): tidy confident outlines, even "
     "crayon fill, no loose scribbles outside the outline and no white gaps, every part well "
     "shaped and solidly joined. Keep the same colours and where each is, the same windows, "
     "wheels, chimney and every part that is drawn, and the same child-like crayon look, so the "
@@ -304,7 +325,7 @@ TRAIN_SIDE_WORDS: Final = (
     "the chimney; 2) the same side view with a big round cloud of grey smoke rising from the "
     "chimney. All three figures have the same size and build and are centred in equal cells, "
     "never touching. Draw it as a new, clean 2D animation model, clearly improved over the "
-    "picture (about 45% differs and about 55% stays true): tidy confident outlines, even crayon "
+    "picture (at most 45% may differ, and less is fine): tidy confident outlines, even crayon "
     "fill, no loose scribbles outside the outline and no white gaps, every part well shaped and "
     "solidly joined. Keep the same colours and every part, and the same child-like crayon look; "
     "do not shade and add nothing that is not drawn. Redraw the side view by hand with new "
@@ -435,15 +456,20 @@ _ARM_POSES: Final = (
     "Draw six arm poses of this same character in two rows of three, read left to right, every "
     "one standing still in true side view facing left with both legs straight and both feet "
     "flat side by side on the ground, never in a step, even if the picture shows one; all six "
-    "have exactly the same legs, feet, body and head; only the arms change. 1) standing at "
-    "rest, arms hanging down; 2) waving, the near hand "
+    "have exactly the same legs, feet, body and head; only the near arm changes. In this strict "
+    "side view only ONE arm is drawn, the near one, growing from the near shoulder in front of "
+    "the body; the far arm is hidden behind the body and is never drawn. When the near arm is "
+    "raised or held out, no second arm, sleeve or hand hangs at the side: one hand in each "
+    "figure. 1) standing at rest, the near arm hanging down; 2) waving, the near hand "
     "raised beside the head in front of the face with the elbow bent, palm open, tilted forward; "
     "3) waving with the same near arm as pose 2, on the same side of the head, palm open, tilted "
     "back a little; 4) a stop sign, the near arm stretched forward at shoulder height with the "
     "palm upright and the fingers up; 5) reaching, the near arm forward at waist height with the "
-    "hand open; 6) the near hand holding the thing the character holds, or both hands in front "
-    "of the chest if it holds nothing. Each arm grows from the shoulder, never from the middle "
-    "of the chest, with a natural elbow, and the hand never covers the face. A thing held in the "
+    "hand open; 6) the near hand holding the thing the character holds, or held in front "
+    "of the chest if it holds nothing (a doctor uses the stethoscope: its ear tips in the ears, "
+    "the near arm holding its round end out ahead, none left round the neck). Each arm grows "
+    "from the shoulder, never from the middle of the chest, with a natural elbow, and the "
+    "hand never covers the face. A thing held in the "
     "picture stays in the hand. "
 )
 

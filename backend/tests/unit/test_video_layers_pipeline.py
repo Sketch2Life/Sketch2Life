@@ -191,7 +191,7 @@ def test_counting_and_activity_invitations_leave_room_for_the_next_scene() -> No
     assert result.plan.total_ms == 30_000
 
 
-def test_the_subject_call_overlaps_speech_and_stays_in_the_inviting_scene() -> None:
+def test_the_subject_call_follows_the_words_and_stays_in_the_inviting_scene() -> None:
     from dataclasses import replace
 
     from test_call_sound import _tone
@@ -209,9 +209,10 @@ def test_the_subject_call_overlaps_speech_and_stays_in_the_inviting_scene() -> N
     effect, = assembler.job.effects
     scene = result.plan.scenes[2]
     assert scene.start_ms <= effect.start_ms < effect.start_ms + effect.duration_ms <= scene.start_ms + scene.duration_ms
-    voice = next(chunk for chunk in assembler.job.chunks
-                 if chunk.start_ms <= effect.start_ms < chunk.start_ms + chunk.duration_ms)
+    voice = max((chunk for chunk in assembler.job.chunks if chunk.start_ms <= effect.start_ms),
+                key=lambda chunk: chunk.start_ms)
     assert voice.start_ms == scene.lines[0].start_ms
+    assert voice.start_ms + voice.duration_ms <= effect.start_ms  # it never covers a word
     assert any(beat.calls_ms for beat in renderer.jobs[2].beats)
     for chunk in assembler.job.chunks:
         owner = next(item for item in reversed(result.plan.scenes) if item.start_ms <= chunk.start_ms)

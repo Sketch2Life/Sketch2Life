@@ -363,8 +363,15 @@ class AutoQuadrupedRig:
                 layer.append(1)
         self._layers = np.array(layer, np.int64)[mesh.quad]
         # Two parts on one square cover the same place at rest: each is drawn in its own pass.
-        self._passes = [np.flatnonzero((self._layers == layer) & (mesh.rank[mesh.quad] == rank))
-                        for layer in range(4) for rank in range(int(mesh.rank.max()) + 1)]
+        passes = [np.flatnonzero((self._layers == layer) & (mesh.rank[mesh.quad] == rank))
+                  for layer in range(4) for rank in range(int(mesh.rank.max()) + 1)]
+        # Within a pass the triangle drawn last is the one seen. A square only partly its own
+        # ink (an edge of the drawing, or a part that shares its square with another) is empty
+        # elsewhere: drawn over a neighbour a moving limb has brought there, it would cut a hole
+        # in it. So the fuller a square is, the later it is drawn.
+        owned = np.bincount(mesh.pixel_quad[mesh.pixel_quad >= 0], minlength=len(mesh.centres))
+        self._passes = [chosen[np.argsort(owned[mesh.quad[chosen]], kind="stable")]
+                        for chosen in passes]
 
     # -- pose ---------------------------------------------------------------------------------
     def _gait(self, travel: float, walk: float) -> list[tuple[float, float, float]]:

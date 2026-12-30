@@ -276,8 +276,10 @@ def _pose(
         for name in ("wag", "flap", "call", "listen", "peck", "wave", "ears", "trunk", "graze",
                      "nose_down", "creep", "look", "stir", "write", "hold", "pick", "put", "spray",
                      "examine", "has_book", "has_flower", "has_vase", "look_up", "look_down",
-                     "scratch")
+                     "scratch", "touch", "show", "ready")
     }
+    if self._family == "person" and setting is not None:
+        self._gestures_now["let_go"] = self._let_go(ms)
     if self._walking_bird and setting is not None:
         # Each peck and each note of the call, for the skeleton that shows them.
         self._gestures_now["strike"] = strike_at(setting.gestures, ms)

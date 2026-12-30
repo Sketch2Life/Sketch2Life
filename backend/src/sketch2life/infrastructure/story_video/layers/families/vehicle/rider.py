@@ -599,14 +599,26 @@ class Rider:
         """The hip, the shoulder, the head's centre and its radius now."""
 
         angle = self._angle()
-        hip = self._hip(angle)
+        return self._upper(self._hip(angle), math.sin(2 * angle))
+
+    def top(self) -> float:
+        """How high the rider's head comes as it pedals (in the posed picture's pixels)."""
+
+        rises = np.array([0.0, _BOB * self.length])
+        _, _, head, radius = self._upper(self.saddle + self.sit - rises, 0.0)
+        return float(head[1]) - radius - 2 * self.wide - self.plate
+
+    def _upper(self, hip: np.ndarray, swing: float) -> tuple[np.ndarray, np.ndarray, np.ndarray,
+                                                             float]:
+        """The hip, the shoulder, the head's centre and its radius over ``hip``, the body
+        ``swing`` (-1 to 1) of the way through its sway and its breath."""
+
+        breath = np.array([0.0, -_BREATH * self.torso * swing])
         if self.kind == "upright":
-            breath_up = np.array([0.0, -_BREATH * self.torso * math.sin(2 * angle)])
-            _, shoulder, head = self.spine(hip, breath_up)
+            _, shoulder, head = self.spine(hip, breath)
             return hip, shoulder, head, _BIG_HEAD * self.radius
-        lean = self.lean + _SWAY * math.sin(2 * angle)
+        lean = self.lean + _SWAY * swing
         up = np.array([self.forward * math.sin(lean), -math.cos(lean)])
-        breath = np.array([0.0, -_BREATH * self.torso * math.sin(2 * angle)])
         shoulder = hip + up * self.torso + breath
         tilt = (_HEAD_TILT * lean if self.kind == "lean"  # it looks ahead
                 else math.radians(_HEAD_TILTS[self.kind]))

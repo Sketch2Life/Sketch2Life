@@ -17,8 +17,8 @@ import signal
 import sys
 import threading
 import time
-from collections.abc import Callable, Collection, Sequence
-from contextlib import suppress
+from collections.abc import Callable, Collection, Iterator, Sequence
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from types import FrameType
 from typing import Any
@@ -32,7 +32,11 @@ from sketch2life.application.ports.object_storage import (
 )
 from sketch2life.application.ports.story_video import StoryVideoAdapters, VideoRenderRequest
 from sketch2life.application.video_pipeline.orchestrator import VideoPipeline
-from sketch2life.application.video_pipeline.ports import NarrationPort, PipelineResult
+from sketch2life.application.video_pipeline.ports import (
+    NarrationPort,
+    PipelineResult,
+    VideoPipelineError,
+)
 from sketch2life.application.video_pipeline.text_free_check import TextFreeTolerance
 from sketch2life.domain.story_video.model import GenerationState
 from sketch2life.infrastructure.config.settings import Settings, get_settings
@@ -125,6 +129,7 @@ def build_modal_pipeline(
     designer: Any | None = None,  # the redraw of a vehicle's drawing; off unless given
     scenery: Any | None = None,  # the painted places of a ride story; off unless given
     narration: NarrationPort | None = None,  # the VieNeu cloud voice unless given
+    require_redraw: bool = False,  # no video from the raw cut of a subject that has a redraw
 ) -> VideoPipeline:
     if engine != "layers":
         raise ValueError("Unsupported video engine")
@@ -137,6 +142,7 @@ def build_modal_pipeline(
         studio=painted_by if paint else library_studio(),
         designer=designer,
         scenery=scenery,
+        require_redraw=require_redraw,
     )
     renderer = LayersSceneRenderer(
         processes=render_processes(processes),
@@ -161,6 +167,55 @@ def _designer(settings: Settings, pictures: PictureStore | None = None) -> Any |
     if pictures is not None and painter is not None:
         return SavedDrawingDesigner(pictures.run_folder, painter)
     return SavedDrawingDesigner(folder, painter) if folder else painter
+
+
+class _RedrawUnavailable:
+    """Stands in for the pipeline when the layers engine has no designer: each video fails with
+    a content-free code before anything is paid for, instead of being drawn from the child's raw
+    cut. (A designer that then gives no usable redraw is refused by the preparation itself.)"""
+
+    def run(self, source: object, **_options: object) -> Any:
+        from sketch2life.infrastructure.story_video.layers.scene.making import SHEET_UNAVAILABLE
+
+        _LOG.warning("video_redraw_unavailable")
+        raise VideoPipelineError(SHEET_UNAVAILABLE)
+
+
+def require_redraw(pipeline: Any, engine: str, designer: Any | None) -> Any:
+    """``pipeline``, or a stand-in that refuses every video when the redraw cannot run."""
+
+    if engine != "layers" or designer is not None:
+        return pipeline
+    _LOG.error(
+        "video_redraw_unavailable set GEMINI_API_KEY, SKETCH2LIFE_GEMINI_DRAWING_REDRAW=true "
+        "and SKETCH2LIFE_GEMINI_SYNTHETIC_DATA=true (staging also needs "
+        "SKETCH2LIFE_GEMINI_ALLOW_DEPLOY=true)"
+    )
+    return _RedrawUnavailable()
+
+
+def preview_redraw(settings: Settings, storage: Any) -> Any | None:
+    """The preparation of the API's scene pictures with the subject redrawn, kept with the run so
+    that the worker's video uses the same redraws. None without the redraw or without the picture
+    store (the video would pay for the same redraws again)."""
+
+    if settings.story_video_engine != "layers" or not settings.story_video_picture_store:
+        return None
+    store = PictureStore(storage, LIBRARY)
+    if _designer(settings, store) is None:
+        return None
+
+    @contextmanager
+    def redrawn(run_id: str, wanted: Callable[[], bool]) -> Iterator[Any]:
+        with store.rendering(run_id, wanted=wanted):
+            yield LayersScenePreparation(
+                pictures=load_reviewed(PICTURES),
+                things=load_reviewed_things(PAINTED_THINGS),
+                designer=_designer(settings, store),
+                require_redraw=True,
+            )
+
+    return redrawn
 
 
 def _scenery(settings: Settings) -> Any | None:
@@ -361,17 +416,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 sessions,
                 storage,
                 build_story_video_adapters(settings, session_factory=sessions),
-                build_modal_pipeline(
-                    settings.story_video_scene_check,
-                    engine=settings.story_video_engine,
-                    part_route=settings.story_video_part_route,
-                    part_threshold=settings.story_video_part_threshold,
-                    processes=settings.story_video_render_processes,
-                    paint=settings.story_pipeline,
-                    painted_by=picture_studio_override(settings),
-                    designer=_designer(settings, pictures),
-                    scenery=_scenery(settings),
-                    narration=narrator(settings),
+                require_redraw(
+                    build_modal_pipeline(
+                        settings.story_video_scene_check,
+                        engine=settings.story_video_engine,
+                        part_route=settings.story_video_part_route,
+                        part_threshold=settings.story_video_part_threshold,
+                        processes=settings.story_video_render_processes,
+                        paint=settings.story_pipeline,
+                        painted_by=picture_studio_override(settings),
+                        designer=(designer := _designer(settings, pictures)),
+                        scenery=_scenery(settings),
+                        narration=narrator(settings),
+                        require_redraw=True,
+                    ),
+                    settings.story_video_engine,
+                    designer,
                 ),
                 revoked_checkers=revoked_checker_versions(settings.story_video_revoked_checkers),
                 drawn_text_check=settings.story_video_drawn_text_check,

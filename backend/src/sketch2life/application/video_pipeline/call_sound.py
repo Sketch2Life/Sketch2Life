@@ -32,16 +32,13 @@ class LibraryCall:
     wav: bytes
     duration_ms: int
     bursts_ms: Spans
-    after_words: bool = False
 
     def offset_ms(self, speech_ms: int) -> int:
-        """When the call begins, from the start of its clause. Under an invitation to listen it
-        comes in with the voice; with any other words it waits until they are said, in the pause
-        that follows them, so it never covers a word."""
+        """When the call begins, from the start of its clause: once the words are said, in the
+        pause that follows them, so it never covers a word. After "mình cùng nghe ..." the child
+        hears the real call alone."""
 
-        if self.after_words:
-            return speech_ms + _AFTER_WORDS_MS
-        return min(180, speech_ms // 4)
+        return speech_ms + _AFTER_WORDS_MS
 
 
 def invites(text: str) -> bool:

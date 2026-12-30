@@ -102,3 +102,15 @@ def test_a_standing_rig_keeps_its_feet_on_the_floor(seconds: float) -> None:
     bottom = int(np.nonzero(frame.any(1))[0].max())
 
     assert abs(bottom - (rig.skin.margin + 380)) <= 3
+
+
+def test_a_square_only_partly_inked_is_drawn_before_the_fuller_ones_of_its_pass() -> None:
+    # Drawn last it would be seen: empty where it has no ink, it would cut a hole in a limb
+    # that has stepped onto its place.
+    rig = auto_quadruped.build(_elephant())
+    assert rig is not None
+    mesh = rig._mesh
+    owned = np.bincount(mesh.pixel_quad[mesh.pixel_quad >= 0], minlength=len(mesh.centres))
+    assert any(len(chosen) > 1 for chosen in rig._passes)
+    for chosen in rig._passes:
+        assert (np.diff(owned[mesh.quad[chosen]]) >= 0).all()

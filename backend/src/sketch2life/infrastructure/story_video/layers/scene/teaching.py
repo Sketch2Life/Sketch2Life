@@ -16,6 +16,7 @@ from sketch2life.domain.drawn_part_words import LESSON_PART_WORDS
 from sketch2life.domain.layer_scene import Beat, Event, LayerScene
 from sketch2life.infrastructure.story_video.layers.core.bend import Bend, Source
 from sketch2life.infrastructure.story_video.layers.core.render_shared import (
+    _LABEL_FLOOR,
     _ORANGE,
     _TAUGHT,
     Rect,
@@ -345,6 +346,14 @@ def _explain(
         places = self._number_column(parts, side, subject) if side else None
         if places is None:
             side, places = None, self._number_row(parts, event.boxes, subject)
+            if near_wing is not None and len(places) > 1:
+                # The near wing hangs below the body and the far one stands over it: its number
+                # is behind it, under the tail, so that no line runs across the body.
+                wing = parts[0]
+                behind = (wing[2] + 2.2 * radius if self._facing == "left"
+                          else wing[0] - 2.2 * radius)
+                level = min(wing[3] - radius, self.size[1] * _LABEL_FLOOR - radius)
+                places = [(behind, level), *places[1:]]
         self.report.number_radius = radius
         for number, ((x, y), (_left, top, _right, bottom)) in enumerate(
             zip(places[: self._numbered(event, ms)], parts, strict=False), start=1
@@ -357,7 +366,7 @@ def _explain(
             whole = False
             if side is None:
                 edge = bottom if y > bottom else top
-                start = (x, y - radius if y > edge else y + radius)
+                start: tuple[float, float] = (x, y - radius if y > edge else y + radius)
                 box = event.boxes[number - 1]
                 end = self._part_point(
                     (box[0] + box[2]) / 2, box[3] if y > bottom else box[1],
@@ -366,6 +375,7 @@ def _explain(
                 if number == 1 and near_wing is not None:
                     end = self._part_point(*near_wing, corner, sources[0])
                     whole = True
+                    start = (x - math.copysign(radius, x - end[0]), y)
             else:
                 across_at, down_at = self._tip(event.boxes[number - 1], side)
                 end = self._part_point(

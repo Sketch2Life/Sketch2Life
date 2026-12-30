@@ -10,6 +10,8 @@ import copy
 import io
 import logging
 import threading
+from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 from typing import Any, Final
 
 from sketch2life.application.ports.story_video import VideoRenderRequest
@@ -35,36 +37,51 @@ _PAUSE_MS: Final = 300
 _SHOWN_AFTER_MS: Final = 1_200  # a label or circle is fully there this long after it starts
 
 
+Redrawn = Callable[[str, Callable[[], bool]], AbstractContextManager[Any]]
+
+
 class LayersSceneStills:
-    def __init__(self, sources: Any, preparation: Any, studio: Any) -> None:
+    def __init__(
+        self, sources: Any, preparation: Any, studio: Any, redrawn: Redrawn | None = None,
+    ) -> None:
         self._sources = sources  # ``read(VideoRenderRequest) -> VideoSource | None``
         self._preparation = preparation
         self._studio = studio  # paints nothing: gives each scene its library pictures
+        # ``(run_id, wanted)``: a preparation that redraws the subject and keeps the redraws
+        # with the run, so that the video is made from the same ones.
+        self._redrawn = redrawn
         self._lock = threading.Lock()  # one script's pictures at a time
 
-    def read(self, run_id: str, story_revision_id: str) -> tuple[tuple[int, bytes], ...]:
+    def read(
+        self, run_id: str, story_revision_id: str, *, redraw: bool = False,
+    ) -> tuple[tuple[int, bytes], ...]:
         """``(scene_index, JPEG)`` for each scene; nothing when there is no script or no picture."""
 
-        source = self._sources.read(
-            VideoRenderRequest("", run_id, story_revision_id, "", 0, "")
-        )
+        request = VideoRenderRequest("", run_id, story_revision_id, "", 0, "")
+        source = self._sources.read(request)
         if source is None or not source.learning:
             return ()
         try:
             with self._lock:
-                return self._draw(source)
+                prepared = (
+                    self._redrawn(run_id, lambda: self._sources.read(request) is not None)
+                    if redraw and self._redrawn is not None
+                    else nullcontext(self._preparation)
+                )
+                with prepared as preparation:
+                    return self._draw(source, preparation)
         except VideoPipelineError as error:
             _LOG.warning("scene_stills_unavailable code=%s", error.code)
             return ()
 
-    def _draw(self, source: VideoSource) -> tuple[tuple[int, bytes], ...]:
+    def _draw(self, source: VideoSource, preparation: Any) -> tuple[tuple[int, bytes], ...]:
         main = next((item.entity_id for item in source.subjects if item.role == "main"), None)
         labels = {item.entity_id: item.label for item in source.subjects}
         scenes = source.learning["scenes"]
         # As the video's own preparation: a story that bends down asks the drawing's character
         # sheet for the poses of bending, whichever of the two makes its layers first.
         bends = any(person_bend.told(str(entry.get("narration", ""))) for entry in scenes)
-        assets: LayerAssets = self._preparation.assets(
+        assets: LayerAssets = preparation.assets(
             source.drawing_png, source.drawing_sha256, source.subject_boxes, labels, main,
             **({"bends": True} if bends else {}),
         )[0]

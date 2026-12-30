@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
@@ -32,6 +33,9 @@ _THIN: Final = (14, 0.3)  # a line is at most this wide: pixels, or a share of t
 _RING: Final = 2  # pixels
 _RING_SHARE: Final = 0.55  # a ring this much covered by the wheel goes on under what hides it
 # One mask holding several of these is taken apart; strokes this close are still one piece.
+_MOST_CROSSED: Final = 0.25  # of a wheel's round under lines drawn across it
+_SCRIBBLED: Final = 0.2  # a scribbled wheel is this much out of round and still whole
+_END_SHARE: Final = 0.2  # a column with less of a wheel's height in ink is a loose end
 _SPLIT: Final = ("leg", "wheel", "wing", "antenna", "arm")
 _SPLIT_SHARE: Final = 0.25
 _BRIDGE: Final = 4
@@ -284,6 +288,19 @@ def _apart(mask: Image.Image) -> list[Image.Image]:
     return [piece for piece in own if piece.histogram()[255] >= least]
 
 
+def _without_ends(mask: Image.Image) -> tuple[int, int, int, int]:
+    """The box of ``mask`` less the loose ends of a scribble that stick out of it."""
+
+    left, top, right, bottom = mask.getbbox()
+    held = np.asarray(mask.crop((left, top, right, bottom))) > 127
+    columns = np.nonzero(held.sum(axis=0) >= _END_SHARE * held.shape[0])[0]
+    rows = np.nonzero(held.sum(axis=1) >= _END_SHARE * held.shape[1])[0]
+    if not columns.size or not rows.size:
+        return left, top, right, bottom
+    return (left + int(columns[0]), top + int(rows[0]),
+            left + int(columns[-1]) + 1, top + int(rows[-1]) + 1)
+
+
 def round_of(mask: Image.Image) -> tuple[tuple[float, float], float]:
     """The middle and radius of a wheel, also when one side of it is covered.
 
@@ -291,11 +308,11 @@ def round_of(mask: Image.Image) -> tuple[tuple[float, float], float]:
     the mask lies along more of its rim.
     """
 
-    left, top, right, bottom = mask.getbbox()
+    left, top, right, bottom = _without_ends(mask)
     width, height = right - left, bottom - top
     radius = (max(width, height) - 1) / 2
     middle = ((left + right - 1) / 2, (top + bottom - 1) / 2)
-    if abs(width - height) <= 0.05 * max(width, height):
+    if abs(width - height) <= _SCRIBBLED * max(width, height):
         return middle, (width + height - 2) / 4
     if width > height:
         places = [(middle[0], top + radius), (middle[0], bottom - 1 - radius)]
@@ -403,7 +420,12 @@ def clean_masks(
         for one in _apart(mask) if part.concept in _SPLIT else [mask]:
             if part.concept == "wheel":
                 crossing = crossing_lines(ink, one.getbbox())
-                one = ImageChops.subtract(ImageChops.darker(one, ink), crossing)
+                own = ImageChops.darker(one, ink)
+                across = ImageChops.darker(own, crossing)
+                if across.histogram()[255] > _MOST_CROSSED * one.histogram()[255]:
+                    one = own  # so much of it is no line over the wheel: it is its own scribble
+                else:
+                    one = ImageChops.subtract(own, crossing)
                 if one.getbbox() is None:
                     continue
                 beneath = _covered_by_strokes(one, ink)

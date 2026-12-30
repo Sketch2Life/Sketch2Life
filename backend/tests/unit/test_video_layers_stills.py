@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+from contextlib import contextmanager
 from dataclasses import replace
 
 import pytest
@@ -109,3 +110,34 @@ def test_a_drawing_that_cannot_be_prepared_gives_no_pictures() -> None:
 def test_the_facts_of_a_scene_are_its_first_and_its_second() -> None:
     assert [fact["id"] for fact in scene_facts(LEARNING, 2)] == ["f1", "f2"]
     assert scene_facts(LEARNING, 1) == [] and scene_facts({}, 1) == []
+
+
+@pytest.mark.parametrize("asked", [False, True])
+def test_only_a_redraw_request_uses_the_redrawing_preparation(asked: bool) -> None:
+    used: list[str] = []
+
+    @contextmanager
+    def redrawn(run_id, wanted):
+        used.append(run_id)
+        assert wanted()
+        yield LayersScenePreparation()
+
+    service = LayersSceneStills(
+        Sources(source()), LayersScenePreparation(), library_studio(), redrawn,
+    )
+
+    assert len(service.read("run-1", "rev-1", redraw=asked)) == 3
+    assert used == (["run-1"] if asked else [])
+
+
+def test_a_subject_that_cannot_be_redrawn_has_no_picture_instead_of_the_raw_cut() -> None:
+    @contextmanager
+    def redrawn(run_id, wanted):
+        yield LayersScenePreparation(require_redraw=True)
+
+    chicken = replace(source(), subjects=(PlannerSubject("e1", "con gà trống", "main"),))
+    service = LayersSceneStills(
+        Sources(chicken), LayersScenePreparation(), library_studio(), redrawn,
+    )
+
+    assert service.read("run-1", "rev-1", redraw=True) == ()

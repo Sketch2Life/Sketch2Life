@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Final
+
 from PIL import Image
 
 from sketch2life.infrastructure.story_video.layers.core.backdrop import Backdrop
+
+# Of the height: a picture under water, from the surface to the bed. The weeds and the light
+# painted in it are no shore, so its band is not read from its colours.
+UNDER_WATER: Final = (0.10, 0.89)
 
 
 def _water_colour(pixel: tuple[int, int, int]) -> bool:
@@ -90,4 +96,4 @@ def _water_level(backdrop: Backdrop) -> float:
     return backdrop.ground_y if level is None else level
 
 
-__all__ = ["_water_band", "_water_band_level", "_water_level", "_water_span"]
+__all__ = ["UNDER_WATER", "_water_band", "_water_band_level", "_water_level", "_water_span"]

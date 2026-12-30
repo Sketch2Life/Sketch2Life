@@ -40,8 +40,8 @@ _BAND_LEAST: Final = 0.45  # of the usual band's height: a shorter one is a piec
 # clean model, clearly improved, that the child still knows. A person has words of its own.
 CLEAN_REDRAW: Final = (
     "Redraw it by hand as a new, clean 2D animation model of the same one, clearly improved "
-    "over the child's drawing (about 45% of it differs from the picture and about 55% stays "
-    "true to it): tidy confident outlines, even crayon fill, no loose scribbles outside the "
+    "over the child's drawing (at most 45% of it may differ from the picture, and less is fine): "
+    "tidy confident outlines, even crayon fill, no loose scribbles outside the "
     "outline and no white gaps, every part well shaped and solidly joined. Keep the same "
     "colours and where each is, the same markings and every part that is drawn (ears, eyes, "
     "nose, mouth, tail, legs, windows, wheels, as the picture has them) and the same "
@@ -109,8 +109,8 @@ def board_all_words(states: str, walk: str = "", *, made: bool = False) -> str:
     )
     keep = (
         "Redraw every figure by hand as a new, clean 2D animation model, clearly improved over "
-        "the child's drawing (about 45% of it differs from the picture and about 55% stays true "
-        "to it): tidy confident outlines, even crayon fill, no loose scribbles outside the "
+        "the child's drawing (at most 45% of it may differ from the picture, and less is fine): "
+        "tidy confident outlines, even crayon fill, no loose scribbles outside the "
         "outline and no white gaps, every part well shaped and solidly joined. Keep the same "
         "colours and where each is, the same markings, windows and every part that is drawn, "
         "and the same child-like crayon look, so the child still recognises their own drawing. "
@@ -197,7 +197,7 @@ BICYCLE_BOARD_WORDS: Final = (
     "both bands, share exactly one clean crayon style: the same outline weight, fill and colour; "
     "only the view or pose changes. No figure may be thin, pen-like or a technical drawing. "
     "Redraw every figure by hand as a new, clean 2D animation model, clearly improved over the "
-    "child's drawing (about 45% of it differs from the picture and about 55% stays true to it): "
+    "child's drawing (at most 45% of it may differ from the picture, and less is fine): "
     "tidy confident outlines, even crayon fill, no loose scribbles outside the outline and no "
     "white gaps, every part well shaped and solidly joined. Keep the child's own colours, basket,"
     " wheel spokes and markings and the same child-like crayon look, so the child still "
@@ -319,7 +319,7 @@ FISH_BOARD_WORDS: Final = (
     "on the same level, never touching each other. All figures on the page share exactly one "
     "clean crayon style: the same outline weight, fill and colour; only the view or pose changes."
     " Redraw every figure by hand as a new, clean 2D animation model, clearly improved over the "
-    "child's drawing (about 45% of it differs from the picture and about 55% stays true to it): "
+    "child's drawing (at most 45% of it may differ from the picture, and less is fine): "
     "tidy confident outlines, even crayon fill, no loose scribbles outside the outline and no "
     "white gaps, every part well shaped and solidly joined. Do not trace or copy the picture's "
     "strokes. Keep every fin and the tail as thick and as solidly filled as the child's own; "

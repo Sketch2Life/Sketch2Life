@@ -157,9 +157,11 @@ def fitted_road(plate: Image.Image) -> np.ndarray:
     return fitted
 
 
-def _looped(tile: np.ndarray, length: int) -> np.ndarray:
+def _looped(tile: np.ndarray, length: int, feather: int = 0) -> np.ndarray:
     """``tile`` joined to itself, end to start, until ``length``: each join follows the seam of
-    least difference inside the overlap, so it shows no line and no doubled thing."""
+    least difference inside the overlap, so it shows no line and no doubled thing. With ``feather``
+    the two sides also go over into each other that many columns each way of the seam, for a
+    picture whose ends differ so much in tone that any cut would show."""
 
     over = min(_OVERLAP, tile.shape[1] // 3)
     head, tail = tile[:, :over].astype(np.float32), tile[:, -over:].astype(np.float32)
@@ -177,6 +179,13 @@ def _looped(tile: np.ndarray, length: int) -> np.ndarray:
         seam[row] = low + int(np.argmin(total[row, low : seam[row + 1] + 2]))
     keep = np.arange(over)[None, :] < seam[:, None]  # left of the seam: the picture before
     join = np.where(keep[..., None], tile[:, -over:], tile[:, :over])
+    if feather:
+        cols = np.arange(over, dtype=np.float32)[None, :]
+        share = np.clip((seam[:, None] - cols) / (2 * feather) + 0.5, 0, 1)
+        # Whole at both ends, where the join meets the picture on either side.
+        share = np.minimum(np.maximum(share, 1 - cols / feather), (over - 1 - cols) / feather)
+        share = np.clip(share, 0, 1)[..., None]
+        join = (tile[:, -over:] * share + tile[:, :over] * (1 - share)).round().astype(tile.dtype)
     parts = [tile[:, :-over]]
     wide = parts[0].shape[1]
     while wide < length:

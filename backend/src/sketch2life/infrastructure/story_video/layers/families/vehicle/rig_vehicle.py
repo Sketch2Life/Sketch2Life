@@ -77,6 +77,8 @@ class VehicleRig:
         self.pace = Pace(full_speed=4 * max(radii.values()))
         self.last = (0.0, 0.0)  # the way gone and the spring's lift of the latest frame
         self.planted = 0.0  # 0 to 1: the rider has stopped and put a foot down on the ground
+        self.seconds = 0.0  # the clock a standing rider breathes and looks about by
+        self.rung: float | None = None  # how long its bell has been ringing, in seconds
         self.worlds: dict[str, Any] = {}  # where each bone was in the latest frame
         self.centres: dict[str, tuple[float, float]] = {}  # the drawn tyres' own middles
         self.rail = 0.0  # the row the tyres stand on (the lowest tyre's foot)

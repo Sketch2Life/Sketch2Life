@@ -13,6 +13,7 @@ when loaded; only entries marked ``APPROVED`` whose file is unchanged are used.
 from __future__ import annotations
 
 import hashlib
+import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Final
@@ -53,6 +54,37 @@ PROP_PLACE: Final = {
     "fence": (0.26, "stand"), "vegetables": (0.16, "stand"),
     "gate": (0.32, "stand"), "pupils": (0.29, "stand"),
 }
+
+
+# Words of the things that stir by themselves: what grows leans from its foot, what hangs swings
+# from its top. A thing built (a stall, a chair, a fence) stands still.
+_GROWS: Final = frozenset({"flower", "bush", "seaweed", "grass", "tree", "vegetables", "plant"})
+_HANGS: Final = frozenset({"hive", "branch", "balloon", "lantern", "flag", "swing"})
+_STIRS: Final = 0.035  # how far the free end goes, of the thing's height
+_STIR_SECONDS: Final = 2.8
+
+
+def stirred(
+    picture: Image.Image, at: tuple[int, int], name: str, seconds: float,
+) -> tuple[Image.Image, tuple[int, int]]:
+    """A supporting thing at this moment and where its picture then goes: a plant leans in the
+    air, a hung thing swings; anything else is returned as it is."""
+
+    words = set(name.casefold().replace("_", " ").split())
+    hung = bool(words & _HANGS)
+    if not hung and not words & _GROWS:
+        return picture, at
+    high = picture.height
+    side = math.ceil(_STIRS * high) + 2
+    room = Image.new("RGBA", (picture.width + 2 * side, high))
+    room.paste(picture.convert("RGBA"), (side, 0))
+    lean = _STIRS * math.sin(2 * math.pi * seconds / _STIR_SECONDS + 0.013 * at[0])
+    still = 0 if hung else high  # the row that stays where it is
+    moved = room.transform(
+        room.size, Image.Transform.AFFINE, (1.0, lean, -lean * still, 0.0, 1.0, 0.0),
+        resample=Image.Resampling.BICUBIC,
+    )
+    return moved, (at[0] - side, at[1])
 
 
 def prop_code(name: str) -> str | None:

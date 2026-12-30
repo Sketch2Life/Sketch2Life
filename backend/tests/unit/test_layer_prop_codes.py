@@ -310,10 +310,12 @@ def test_seaweed_is_between_swimmer_and_goal(facing) -> None:
     renderer = assets.renderer
     scene, _ = renderer._ready(LayerScene(3000, "rest", "none", ()), setting)
     seaweed = next(p for p in setting.things if p.name == "seaweed")
-    # Without painted water the swimmer holds its place; the camera holds still too, so the
-    # things it swims to wait where they are laid out (see test_layer_swim_to_thing).
-    places = [renderer._way(scene, frame * 1000 / 24)[0] for frame in range(73)]
-    assert max(places) - min(places) <= .03
+    # It swims towards the things and never back; the camera holds still, so they wait where
+    # they are laid out (see test_layer_swim_to_thing).
+    way = 1 if facing == "right" else -1
+    places = [way * renderer._way(scene, frame * 1000 / 24)[0] for frame in range(73)]
+    steps = [after - before for before, after in zip(places, places[1:], strict=False)]
+    assert places[-1] - places[0] > .08 and min(steps) >= -1e-9 and max(steps) <= .02
     assert setting.shift(1.0) == setting.shift(0.0)
     assert all(seaweed.corner[0] + setting.shift(ms / 3000) >= 0 and
                seaweed.corner[0] + setting.shift(ms / 3000) + seaweed.picture.width <= SIZE[0]

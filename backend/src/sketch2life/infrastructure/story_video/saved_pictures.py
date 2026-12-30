@@ -31,7 +31,7 @@ _PLATES: Final = "plates"
 _ROAD: Final = ("road", "bridge", "house", "sunset", "road_to_sun", "tree", "cloud", "obstacle")
 
 
-_VIEWS: Final = ("front", "three_quarter_front", "rear")  # of a redrawn road vehicle
+_VIEWS: Final = ("front", "three_quarter_front", "rear", "three_quarter_rear")  # of a redrawn road vehicle
 
 
 def _read(path: Path) -> bytes | None:

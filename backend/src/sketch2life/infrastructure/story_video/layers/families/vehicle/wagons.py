@@ -27,13 +27,16 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.rig_vehicle 
 COUNT: Final = 3  # at least this many wagons; one more when the picture has room
 MOST: Final = 5
 ROOM: Final = 0.9  # the whole train is at most this share of its picture wide
-_WHEEL_OF: Final = 0.28  # a wagon wheel's radius, of the wagon's length at most
+_WHEEL_OF: Final = 0.19  # a wagon wheel's radius, of the wagon's length at most
+_AXLES: Final = (0.24, 0.76)  # where its two wheels are along it: clear of each other and the next
 _WIDE: Final = 0.5  # a wagon's length, of the engine's
 _SQUAT: Final = 0.8  # a wagon is at most this tall, of its length
 IN_PICTURE: Final = 7.5  # a wagon is at most this share (1/n) of its picture's width
 _TALL: Final = 0.6  # a wagon's body height, of the engine's height above its wheel line
+_COATS: Final = 2  # how often its box is gone over with the crayon it is coloured in with
 _TUCK: Final = 0.8  # how far the wheels reach up into the body, of their radius
-_GAP: Final = 0.45  # between two cars, of a wheel's radius
+_GAP: Final = 0.55  # between two cars, of a wheel's radius: room to see how they are coupled
+_IRON: Final = (62, 64, 74, 255)  # the bar and the ring between two cars
 _ACCENT: Final = 120.0  # RGB distance from the outline colour of a second colour
 
 
@@ -66,30 +69,28 @@ class Consist:
         half = wheel.width / 2
         wheel_y = self.wheel_y + self.radius - self.small  # tyres on the same rails
         top_of_wheel = y0 + self.wheel_y + self.radius - 2 * self.small
-        bar_y = top_of_wheel - (_TUCK + 0.25) * self.small - lift
+        # Low on the cars, where trains are coupled: just over their floors.
+        bar_y = top_of_wheel + (_TUCK - 0.45) * self.small - lift
+        bar = max(3, round(0.13 * self.radius))
         draw = ImageDraw.Draw(picture)
         for index in range(self.count):
             near = hitch + direction * gap
             left = near if faces_left else near - self.length
-            # The coupling: a short bar across the gap, in the drawing's outline crayon.
-            draw.line([(hitch, bar_y), (near, bar_y)], fill=self._bar,
-                      width=max(2, round(0.18 * self.radius)))
-            for share in (0.2, 0.8):
+            # The coupling: an iron bar across the gap, a little way under both cars, and the ring
+            # that holds them together in the middle of it.
+            reach, ring = direction * 0.2 * gap, 0.2 * gap
+            # (On the engine it is hung on its very end, its own drawing is not run over.)
+            draw.line([(hitch - (reach if index else 0.0), bar_y), (near + reach, bar_y)],
+                      fill=_IRON, width=bar)
+            middle = (hitch + near) / 2
+            draw.ellipse((middle - ring, bar_y - ring, middle + ring, bar_y + ring),
+                         outline=_IRON, width=max(2, round(0.7 * bar)))
+            for share in _AXLES:
                 cx = left + share * self.length
                 picture.paste(wheel, (round(cx - half), round(y0 + wheel_y - half)), wheel)
             body_y = y0 + self.top - lift + 0.01 * index * self.radius
             picture.paste(self.body, (round(left - self.pad), round(body_y)), self.body)
             hitch = near + direction * self.length
-
-    @property
-    def _bar(self) -> tuple[int, int, int, int]:
-        pixels = np.asarray(self.body)
-        solid = pixels[..., 3] > 200
-        dark = pixels[..., :3][solid]
-        if not len(dark):
-            return (60, 60, 60, 255)
-        tone = dark[dark.mean(axis=1) <= np.percentile(dark.mean(axis=1), 10)].mean(axis=0)
-        return (int(tone[0]), int(tone[1]), int(tone[2]), 255)
 
 
 def _crayons(picture: Image.Image) -> list[tuple[int, int, int]]:
@@ -141,19 +142,19 @@ def _body(style: landing_gear.GearStyle, accent: tuple[int, int, int] | None,
         mask = Image.new("L", layer.size)
         ImageDraw.Draw(mask).polygon(box, fill=255)
         strokes = Image.new("RGBA", layer.size)
-        for crayon, share in ((accent or style.outline, 1.0), (style.outline, 0.35)):
+        for crayon in (accent or style.outline,) * _COATS:
             x = pad - 0.3 * height
             while x < pad + width:
-                if chance.random() < share:  # a zigzag that slants up and to the right
-                    points: list[tuple[float, float]] = []
-                    for turn in range(chance.randint(3, 6)):
-                        lean = 0.55 * height * chance.uniform(0.7, 1.3)
-                        across = x + turn * chance.uniform(2.0, 4.0) * style.width
-                        low = pad + height * chance.uniform(0.75, 1.05)
-                        points += [(across, low), (across + lean, low - height * chance.uniform(
-                            0.75, 1.05))]
-                    landing_gear._pencil(strokes, points, crayon, 0.55 * style.width, chance,
-                                         passes=1, wobble=0.9)
+                # A zigzag that slants up and to the right.
+                points: list[tuple[float, float]] = []
+                for turn in range(chance.randint(3, 6)):
+                    lean = 0.55 * height * chance.uniform(0.7, 1.3)
+                    across = x + turn * chance.uniform(2.0, 4.0) * style.width
+                    low = pad + height * chance.uniform(0.75, 1.05)
+                    points += [(across, low), (across + lean, low - height * chance.uniform(
+                        0.75, 1.05))]
+                landing_gear._pencil(strokes, points, crayon, 0.7 * style.width, chance,
+                                     passes=1, wobble=0.9)
                 x += chance.uniform(2.5, 5.0) * style.width
         strokes.putalpha(Image.fromarray(np.minimum(
             np.asarray(strokes.getchannel("A")), np.asarray(mask))))
@@ -238,11 +239,11 @@ def build(
     tall = max(4.0, _TALL * (bottom - engine_top))
     tall = min(tall, _SQUAT * length)  # a short wagon is a low one too
     crayons = _crayons(picture)
-    if crayons:  # its own crayon outline, coloured in with its second crayon
-        style = replace(style, outline=crayons[0], hatch=True,
+    if crayons:  # coloured in with the crayon used most, edged with its second, as the engine is
+        style = replace(style, outline=crayons[min(1, len(crayons) - 1)], hatch=True,
                         width=max(style.width, 0.012 * picture.height),
                         wobble=max(style.wobble, 0.35))
-    accent = crayons[1] if len(crayons) > 1 else None
+    accent = crayons[0] if len(crayons) > 1 else None
     body = _body(style, accent, (round(length), round(tall)))
     pad = (body.width - round(length)) / 2
     faces_left = rig.at["front"][0] < rig.at["rear"][0]

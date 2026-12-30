@@ -22,7 +22,7 @@ def _pet(things: list[SimpleNamespace], goal: str, *, said: str = "", name: str 
         person=False, name=name, facing_right=False, said=said, role="hello",
         setting=SimpleNamespace(things=things, stage=stage, size=(W, 720)),
         traveller=SimpleNamespace(width=300, height=200), _walker_height=lambda: 200.0,
-        _found_here=False,
+        _found_here=False, _pile_seen=lambda: None,
     )
     for own in ("_ball_prop", "_ball_walk", "_goal_stop", "_named_from", "_pickup_at",
                 "_visitor_scene", "_ahead"):  # its own methods, on this stand-in
@@ -101,9 +101,10 @@ def test_a_thing_the_words_name_later_is_not_there_before_they_do():
     assert WalkStory._named_from(pet, "flower_bush", None) is None  # never named: always there
 
 
-def test_a_pet_takes_up_the_bone_only_once_it_has_walked_to_it():
+def test_a_pet_takes_up_the_bone_as_soon_as_it_has_said_it_sees_it():
     pet = _pet([_prop("bone", 100)], "", said="Thấy xương rồi! Vàng vẫy đuôi.")
-    assert WalkStory._pickup_at(pet, None) >= 0.5
+    # Not at the scene's first frame (it steps up to it), and not after a long wait.
+    assert 0.14 <= WalkStory._pickup_at(pet, None) <= 0.6
 
 
 def test_the_sound_tag_holds_its_whole_word():
@@ -124,6 +125,7 @@ def test_the_visitor_is_no_giant_beside_the_pet(monkeypatch):
     monkeypatch.setattr(company, "figure", lambda _name: man)
     pet = _pet([], "", said="Chó giúp trông nhà, thấy người tới sẽ sủa báo.")
     pet.traveller = SimpleNamespace(width=200, height=200)
+    pet.steps = {}
     layer = Image.new("RGBA", (1280, 720))
     with reading_as("dog"):
         WalkStory._visitor(pet, layer, 900.0, 650.0, 200.0, 1.0, 1.0, None)
@@ -131,3 +133,25 @@ def test_the_visitor_is_no_giant_beside_the_pet(monkeypatch):
     assert box is not None and box[3] - box[1] <= 1.5 * 200 + 8
     assert box[0] >= 0  # and it does not stand cut off at the edge
 
+
+def test_the_visitor_walks_in_on_its_drawn_steps(monkeypatch):
+    """Coming up to the pet it is seen stepping, not slid along in its standing picture."""
+
+    man = Image.new("RGBA", (100, 300), (30, 60, 200, 255))
+    stride = Image.new("RGBA", (160, 300), (200, 60, 30, 255))
+    monkeypatch.setattr(company, "figure", lambda _name: man)
+    pet = _pet([], "", said="Chó giúp trông nhà, thấy người tới sẽ sủa báo.")
+    pet.traveller = SimpleNamespace(width=200, height=200)
+    pet.steps = {"father": [stride, stride]}
+
+    def shown(share: float) -> tuple[int, ...]:
+        layer = Image.new("RGBA", (1280, 720))
+        with reading_as("dog"):
+            WalkStory._visitor(pet, layer, 900.0, 650.0, 200.0, share, 1.0, None)
+        box = layer.getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox()
+        assert box is not None
+        middle = layer.getpixel(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2))
+        return middle[:3] if isinstance(middle, tuple) else (0, 0, 0)
+
+    assert shown(0.3) == (200, 60, 30)  # on its way: one of its drawn steps
+    assert shown(1.0) == (30, 60, 200)  # come up to the pet: it stands

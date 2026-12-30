@@ -183,3 +183,19 @@ def test_a_person_that_sprays_leaves_the_scene_no_hose_of_its_own() -> None:
     assert [t.name for t in without_own_hose(things, "person", said)] == ["small_fire"]
     assert len(without_own_hose(things, "person", ["Chú chạy ra ngay."])) == 2
     assert len(without_own_hose(things, "legs", said)) == 2
+
+
+def test_a_trunks_water_goes_over_the_head_and_ends_on_the_back() -> None:
+    picture = Image.new("RGBA", (journey.W, journey.H), (0, 0, 0, 0))
+    tip, back = (200, 250), (760, 270)
+    for step in range(12):
+        company.spray(picture, tip, 1.0, step / 12, onto=back)
+    ys, xs = np.nonzero(np.asarray(picture.getchannel("A")))
+    assert ys.min() < tip[1] - 60  # it is thrown up, in an arc over the head
+    assert ys.max() <= back[1] + 12  # and none of it falls on over the body below the back
+    assert xs.min() >= tip[0] - 12 and xs.max() <= back[0] + 60
+
+
+def test_a_thing_laid_aside_lies_back_from_the_way_the_walker_goes_on_by() -> None:
+    assert journey._LAID_BACK > 0.05  # farther from us than the feet: higher in the picture
+    assert journey._aside_far(8, 200) == 0  # no room to its side at the picture's edge

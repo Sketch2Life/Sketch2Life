@@ -27,6 +27,9 @@ _DROP: Final = 0.75  # of a wheel's height: the runway lies this far below where
 # the wheels; the rest of a leg's length is this and the wheel's smaller size
 _WING_SHOW: Final = 0.9  # of a wheel's height: a main wheel shows this much below a wing's edge
 _TUCK: Final = 0.02  # of the plane's width: the struts reach this far into the body
+_FOLDED: Final = 0.65  # the gear is all inside the body once ``ground`` is down to this: it folds
+# away just after the wheels leave the runway, not while the plane is high in the air
+_SMALLEST: Final = 0.35  # of its size: a wheel going into the body shrinks no further than this
 _cuts: dict[int, tuple[Image.Image, tuple[Image.Image, int, int] | None]] = {}
 
 
@@ -154,7 +157,7 @@ def _filled(strut: Image.Image) -> Image.Image:
             continue
         inside = np.zeros(rgba.shape[1], dtype=bool)
         inside[drawn[0] : drawn[-1] + 1] = True
-        rgba[row, inside & (alpha[row] <= 40)] = _LEG_FILL
+        rgba[row, inside & (alpha[row] <= 40)] = _PISTON  # seen against a pale runway
         rgba[row, drawn, 3] = 255
     return Image.fromarray(rgba, "RGBA")
 
@@ -170,6 +173,12 @@ def _legged(piece: Image.Image, top: int, length: int, angle: float | None) -> I
     strut = _filled(piece.crop((0, 0, piece.width, max(1, top))))
     out = Image.new("RGBA", (piece.width, length + tyre.height))
     if length > 0:
+        # the axle: under both, so no crack shows between the sheet's fork and its tyre
+        drawn = np.flatnonzero((np.asarray(strut.getchannel("A")) > 40).any(0))
+        x = float(drawn.mean()) if drawn.size else piece.width / 2
+        ImageDraw.Draw(out).line(
+            (x, max(0.0, length - 0.3 * tyre.height), x, length + 0.4 * tyre.height),
+            fill=(*_LEG, 255), width=max(2, round(0.2 * piece.width)))
         if strut.height >= length:
             strut = strut.crop((0, strut.height - length, strut.width, strut.height))
         else:
@@ -260,13 +269,16 @@ def with_gear(
     layer: Image.Image, model: Image.Image, figure: Image.Image, ground: float,
     rolled: float = 0.0,
 ) -> Image.Image:
-    """The plane's pose with its gear: ``ground`` 1 is down on the runway, 0 drawn up and gone.
+    """The plane's pose with its gear: ``ground`` 1 is down on the runway; by ``_FOLDED`` it has
+    folded up into the body and is gone. A leg never leaves the belly it hangs from: it shortens,
+    and takes its wheel up with it.
 
     Each wheel hangs from the plane's own belly where it stands (a strut is drawn between them),
     and all rest on one line, so the wheels never float off a body of another shape than the
     figure's."""
 
-    if ground <= 0:
+    down = min(max((ground - _FOLDED) / (1.0 - _FOLDED), 0.0), 1.0)
+    if down <= 0:
         return layer
     bounds = model.getchannel("A").getbbox()
     box = figure.getchannel("A").getbbox()
@@ -280,7 +292,6 @@ def with_gear(
         (max(1, round(gear.width * factor)), max(1, round(gear.height * factor))),
         Image.Resampling.LANCZOS,
     )
-    ground = min(ground, 1.0)
     tuck = round(_TUCK * width)
     margin = 2 * fitted.height + tuck
     size = (layer.width + 2 * margin, layer.height + 2 * margin)
@@ -315,32 +326,34 @@ def with_gear(
     chance = random.Random(zlib.crc32(b"gear"))
     stand = zip(hangs, columns, wheels, tops, tyres, strict=True)
     for index, (hang, x, (_, _, piece, _), top, tyre) in enumerate(stand):
+        foot_line = floor
+        if down < 1.0:  # folding: the leg shortens and the wheel goes up into the body with it
+            shrink = _SMALLEST + (1.0 - _SMALLEST) * down
+            foot_line = hang + round(down * (floor - hang))
+            piece = piece.resize((max(1, round(piece.width * shrink)),
+                                  max(1, round(piece.height * shrink))), Image.Resampling.LANCZOS)
+            top = _tyre_top(piece)
+            tyre = piece.height - top
         radius = piece.width / 2
         angle = rolled / max(1.0, radius) if rolled else None
         if top >= 0.15 * piece.height:  # the sheet's own strut: stretched down from the belly
-            length = floor - tyre - hang + 2
+            length = foot_line - tyre - hang + 2
             if length < 2:  # the tyre itself reaches up behind the wing: no leg shows
                 tyre_only = piece.crop((0, top, piece.width, piece.height))
                 if angle is not None:
                     tyre_only = _spun(tyre_only, angle)
                 page.alpha_composite(
-                    tyre_only, (margin + x - round(radius), margin + floor - tyre))
+                    tyre_only, (margin + x - round(radius), margin + foot_line - tyre))
                 continue
             shown = _legged(piece, top, length, angle)
             page.alpha_composite(shown, (margin + x - round(radius), margin + hang))
             continue
         # a sheet without a strut cut out: the strut is drawn in crayon
-        foot = floor - piece.height
+        foot = foot_line - piece.height
         hub = margin + foot + piece.height - radius
         if angle is not None:
             piece = _spun(piece, angle)
         page.alpha_composite(piece, (margin + x - round(radius), margin + foot))
         if hub - radius * 0.4 > margin + hang:
             _leg(page, margin + x, margin + hang, hub, radius, chance, brace=bool(index))
-    up = round((1.0 - ground) * (floor - min(hangs, default=0) + tuck))
-    if up:
-        page = ImageChops.offset(page, 0, -up)
-    fade = min(1.0, ground / 0.7)
-    if fade < 1.0:
-        page.putalpha(page.getchannel("A").point(lambda value: round(value * fade)))
     return Image.alpha_composite(page, plain)

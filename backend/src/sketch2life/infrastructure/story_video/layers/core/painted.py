@@ -51,6 +51,7 @@ _LOG = logging.getLogger(__name__)
 TRIES: Final = 3
 _REMEMBERED: Final = 32
 _MOST_COVER: Final = 0.97  # a "prop" wider and taller than this is a whole scene, not one thing
+_OPENING: Final = 0.03  # of a thing's area: a flat white patch this large inside it is a hole
 _LEAST_AREA: Final = 0.01  # of the picture; a smaller named cut is a speck
 # A named cut holding less of what is drawn took only a piece (in P0a, a flower head without its
 # stem): it is not used.
@@ -196,6 +197,26 @@ def _joined(named: Image.Image, drawn: Image.Image) -> Image.Image:
     return both.point(lambda value: 255 * (value == 128))
 
 
+def _opened(picture: Image.Image, mask: Image.Image) -> Image.Image:
+    """``mask`` without the bare paper it closes in: a large flat white patch inside an outline
+    is an opening (under a stall's roof), not paint, and the place behind must show in it."""
+
+    red, green, blue = picture.split()
+    low = ImageChops.darker(ImageChops.darker(red, green), blue)
+    bare = ImageChops.darker(low.point(lambda v: 255 if v >= 250 else 0), mask)
+    least = _OPENING * mask.histogram()[255]
+    hole = Image.new("L", mask.size)
+    while box := bare.getbbox():
+        left, top, right, _bottom = box
+        row = bare.crop((left, top, right, top + 1)).tobytes()
+        ImageDraw.floodfill(bare, (left + row.index(255), top), 128)
+        patch = bare.point(lambda v: 255 if v == 128 else 0)
+        if patch.histogram()[255] >= least:
+            hole = ImageChops.lighter(hole, patch)
+        bare = bare.point(lambda v: 0 if v == 128 else v)
+    return ImageChops.subtract(mask, hole)
+
+
 def _cut(picture: Image.Image, named: Image.Image | None) -> Image.Image | None:
     """A prop on a clear ground, from both cuts: all the named mask marks, and what is drawn
     inside the paper cut and joined to it. So the named mask decides about white, and colour keeps
@@ -212,7 +233,8 @@ def _cut(picture: Image.Image, named: Image.Image | None) -> Image.Image | None:
             chosen = paper
         else:
             chosen = _joined(chosen, drawn)
-    chosen = chosen or paper
+    if chosen is None and paper is not None:
+        chosen = _opened(picture, paper)  # no named mask to say what white is paint
     if chosen is None:
         return None
     art = cut_subject(picture, chosen)

@@ -378,9 +378,10 @@ export class ParentApi implements ParentApiPort {
   }
 
   /** FEAT-099: the pictures of one story revision's scenes; an empty list when there are none. */
-  getSceneStillsV1(runId: string, revisionId: string) {
+  getSceneStillsV1(runId: string, revisionId: string, redraw = false) {
     const query = new URLSearchParams({ story_revision_id: revisionId });
-    return this.request<unknown>(`/api/parent/v1/ai/story-runs/${encodeURIComponent(runId)}/scene-stills?${query.toString()}`, 'GET', undefined, 60_000);
+    if (redraw) query.set('redraw', 'true'); // the drawn subject is redrawn: slow the first time
+    return this.request<unknown>(`/api/parent/v1/ai/story-runs/${encodeURIComponent(runId)}/scene-stills?${query.toString()}`, 'GET', undefined, redraw ? 300_000 : 60_000);
   }
 
   /** FEAT-081 C3b: the caller's run history, 25 per page, newest first (summary only). */

@@ -20,7 +20,8 @@ class Stills:
     def __init__(self) -> None:
         self.asked: list[tuple[str, str]] = []
 
-    def read(self, run_id: str, story_revision_id: str):
+    def read(self, run_id: str, story_revision_id: str, *, redraw: bool = False):
+        self.redraw = redraw
         self.asked.append((run_id, story_revision_id))
         return ((1, b"jpeg-one"), (2, b"jpeg-two"))
 

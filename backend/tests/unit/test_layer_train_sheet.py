@@ -104,7 +104,7 @@ def test_a_train_is_drawn_in_two_boards_each_asked_square() -> None:
     assert [name for name, _words, _aspect in TRAIN_STAGES] == ["board", "side"]
     assert all(aspect == "1:1" for _name, _words, aspect in TRAIN_STAGES)
     assert "figures 3, 6 and 7" in TRAIN_BOARD_WORDS
-    assert "about 45% of it differs from the picture and about 55%" in TRAIN_BOARD_WORDS
+    assert "at most 45% of it may differ from the picture" in TRAIN_BOARD_WORDS
     assert "three-quarter view" in TRAIN_SIDE_WORDS
     assert "true side view facing left" in TRAIN_SIDE_WORDS
     assert SHEET_SHAPES["smoke"] == (1, 2) and SHEET_SHAPES["side"] == (1, 1)

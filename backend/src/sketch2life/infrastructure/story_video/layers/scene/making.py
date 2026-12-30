@@ -60,6 +60,7 @@ from sketch2life.infrastructure.story_video.layers.core.picture_library import c
 from sketch2life.infrastructure.story_video.layers.core.shadows import without_paper_shadows
 from sketch2life.infrastructure.story_video.layers.core.sheet import (
     aligned,
+    as_strong,
     repeats,
     steadied,
     stout,
@@ -73,7 +74,7 @@ from sketch2life.infrastructure.story_video.layers.core.things import things_for
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import wing_mask
 from sketch2life.infrastructure.story_video.layers.families.person import bend as person_bend
-from sketch2life.infrastructure.story_video.layers.families.person import poses, steps
+from sketch2life.infrastructure.story_video.layers.families.person import greeting, poses, steps
 from sketch2life.infrastructure.story_video.layers.families.person.cut import person_cut
 from sketch2life.infrastructure.story_video.layers.families.person.profile import own_profile
 from sketch2life.infrastructure.story_video.layers.families.plant.cutout import plant_subject_mask
@@ -307,6 +308,15 @@ def _no_sheet(kind: str, what: str) -> VideoPipelineError:
     return VideoPipelineError(SHEET_UNAVAILABLE)
 
 
+def _unredrawn(self: LayersScenePreparation, kind: str, why: str) -> None:
+    """Where a subject that has a redraw would keep the child's raw cut instead (no designer, a
+    designer that cannot draw it, a redraw that was not accepted): nothing for a preparation
+    that may show the cut, no video for one that requires the redraw (the video worker)."""
+
+    if self._require_redraw:
+        raise _no_sheet(kind, why)
+
+
 def _turned_left(figures: list[Image.Image]) -> list[Image.Image]:
     """A person's side views as the story is told, facing left. A sheet drawn the other way is
     turned over whole (it would walk backwards); views that say nothing are left as they are."""
@@ -346,9 +356,12 @@ def _sheet_walker(
     ``armed`` takes its drawn arm poses; without them its gestures are bent by code."""
 
     ask = getattr(self._designer, "sheets", None)
-    if ask is None or art.whole_card:
+    if art.whole_card:
         return None
     kind = "person" if family == "person" else "animal"
+    if ask is None:
+        _unredrawn(self, kind, "no_designer")
+        return None
     works = kind == "person" and current_subject() in rig_motion.PROFESSIONS
     model: list[tuple[SubjectArt, list[PartMask]]] = []
     figures: dict[str, list[Image.Image]] = {}
@@ -366,6 +379,8 @@ def _sheet_walker(
                 return False
             if kind == "person":
                 drawn = replace(drawn, image=_turned_left([drawn.image])[0])
+            else:  # an animal's crayon is as strong as the child drew it
+                drawn = replace(drawn, image=as_strong(drawn.image, art.image))
             model[:] = [(
                 replace(drawn, paper=(255, 255, 255)),
                 carried_masks(masks, art.image, drawn.image),
@@ -382,15 +397,21 @@ def _sheet_walker(
         if cut is None:
             _LOG.warning("layers_sheet_uncut sheet=%s", name)
             return False
+        if kind == "animal":
+            cut = [as_strong(figure, art.image) for figure in cut]
         if name == "poses":  # what the hands of a profession do, shown as drawn
             arms = poses.usable([_trimmed(rig_motion.cleaned_step(figure)) for figure in cut])
             if armed is None or arms is None:
                 _LOG.warning("layers_arm_poses_unusable")
                 return False
-            if poses.in_a_step(arms[0], figures.get("motion", ())):
+            sides = [figures[sheet][at] for sheet, at in (("states", 0), ("turnaround", 2))
+                     if sheet in figures]
+            whole = poses.made_whole(arms, figures.get("motion", ()), _turned_left(
+                [_trimmed(rig_motion.cleaned_step(side)) for side in sides]))
+            if whole is None:
                 _LOG.warning("layers_arm_poses_in_a_step")
                 return False  # the designer draws it again
-            armed[:] = arms
+            armed[:] = whole
             return True
         if name == "motion" and works:  # the walk of a profession is played as it is drawn
             cut = _turned_left([_trimmed(rig_motion.cleaned_step(figure)) for figure in cut])
@@ -420,10 +441,17 @@ def _sheet_walker(
         raise _no_sheet(kind, "model")
     views: dict[str, Image.Image] = {}
     if "turnaround" in figures:
-        front, three_quarter, _side, _back_quarter, rear = figures["turnaround"]
-        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear}
+        front, three_quarter, _side, back_quarter, rear = figures["turnaround"]
+        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear,
+                 "three_quarter_rear": back_quarter}
         if kind == "person":  # a person is as tall from the front as from the side
-            views = {name: _as_tall(view, _side) for name, view in views.items()}
+            views = {name: _whole_top(_as_tall(view, _side)) for name, view in views.items()}
+            drawn, at = figures.get("states", ()), STATE_NAMES[kind].index("wave")
+            # Its sheet's own figure greeting from the front takes over from the front view.
+            waving = None if at >= len(drawn) else greeting.fitted(
+                drawn[at], views["front"], _whole_top(_as_tall(_side, _side)))
+            if waving is not None:
+                views["front_wave"] = waving
         if current_subject() in _TONED_SUBJECTS:  # one animal in every view: the same colour
             views = {name: toned(view, _side) for name, view in views.items()}
     frames = None
@@ -450,6 +478,8 @@ def _sheet_walker(
             stills.append(_as_tall(figures["drink"][0], stills[0]))
         if current_subject() in rig_motion.PET_RIG_SUBJECTS:  # one animal, one size
             stills = [_same_bulk(still, stills[0]) for still in stills]
+        elif kind != "person":  # spread ears or a raised trunk add to the bulk, not to the legs
+            stills = [_same_stance(still, stills[0]) for still in stills]
         placed = aligned(stills)
         if current_subject() in SHEET_WALK_SUBJECTS:
             placed = [_solid(still) for still in placed]
@@ -481,6 +511,31 @@ def _same_bulk(figure: Image.Image, stand: Image.Image) -> Image.Image:
     if not covered or not bulk(stand):
         return figure
     scale = math.sqrt(bulk(stand) / covered)
+    size = (max(1, round(figure.width * scale)), max(1, round(figure.height * scale)))
+    return figure.resize(size, Image.Resampling.LANCZOS)
+
+
+_SOLES_HIGH: Final = 0.05  # of a figure's height: the rows its feet stand in
+_SAME_STANCE: Final = (0.4, 1.6)  # a figure further off than this stands another way
+
+
+def _same_stance(figure: Image.Image, stand: Image.Image) -> Image.Image:
+    """``figure`` brought to the size of the standing one by how far apart its outer feet are:
+    a raised trunk or spread ears change its height, its width and its bulk, not its stance."""
+
+    def stance(picture: Image.Image) -> int:
+        solid = picture.getchannel("A").point(lambda value: 255 if value > 127 else 0)
+        box = solid.getbbox()
+        if box is None:
+            return 0
+        low = box[3] - max(1, round(_SOLES_HIGH * (box[3] - box[1])))
+        feet = solid.crop((0, low, solid.width, box[3])).getbbox()
+        return 0 if feet is None else feet[2] - feet[0]
+
+    own, wanted = stance(figure), stance(stand)
+    if not own or not wanted or not _SAME_STANCE[0] <= wanted / own <= _SAME_STANCE[1]:
+        return figure
+    scale = wanted / own
     size = (max(1, round(figure.width * scale)), max(1, round(figure.height * scale)))
     return figure.resize(size, Image.Resampling.LANCZOS)
 
@@ -577,6 +632,51 @@ def _local_colour(rgb: Image.Image, alpha: Image.Image) -> Image.Image:
     return Image.fromarray(np.clip(mean, 0, 255).astype(np.uint8), "RGB")
 
 
+def _shut(alpha: Image.Image, size: int) -> Image.Image:
+    """What the drawing of ``alpha`` closes in once its breaks narrower than ``size`` are shut."""
+
+    margin = 40
+    padded = Image.new("L", (alpha.width + 2 * margin, alpha.height + 2 * margin), 0)
+    padded.paste(alpha, (margin, margin))
+    shut = padded.filter(ImageFilter.MaxFilter(size)).filter(ImageFilter.MinFilter(size))
+    outside = shut.point(lambda v: 255 if v > 40 else 0)
+    ImageDraw.floodfill(outside, (0, 0), 128)
+    whole = outside.point(lambda v: 255 if v != 128 else 0)
+    return whole.crop((margin, margin, margin + alpha.width, margin + alpha.height))
+
+
+def _whole_top(figure: Image.Image) -> Image.Image:
+    """A view of a person with no holes above the knees: white clothes inside a broken outline
+    are cut away as paper, so the background would show through the chest. The legs are left
+    alone, the gap between them is real, and so is the gap beside an arm or a thing held."""
+
+    alpha = figure.getchannel("A")
+    whole = _shut(alpha, 9)  # a small break in the outline
+    # A wide break is closed only for a big hole in the middle of the body (the back of a white
+    # shirt): off to a side it is air, and filled it shows as a pale slab by the arm.
+    feet = alpha.crop((0, round(0.95 * figure.height), *figure.size)).getbbox()
+    middle = figure.width / 2 if feet is None else (feet[0] + feet[2]) / 2
+    wider = ImageChops.subtract(_shut(alpha, 31), whole).filter(
+        ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    while (box := wider.getbbox()) is not None:
+        row = wider.crop((0, box[1], figure.width, box[1] + 1)).getbbox()
+        assert row is not None
+        ImageDraw.floodfill(wider, (row[0], box[1]), 128)
+        piece = wider.point(lambda v: 255 if v == 128 else 0)
+        wider = wider.point(lambda v: 0 if v == 128 else v)
+        left, _top, right, _bottom = piece.getbbox() or (0, 0, 0, 0)
+        big = piece.histogram()[255] >= 0.01 * figure.height**2
+        if big and abs((left + right) / 2 - middle) <= 0.06 * figure.height:
+            whole = ImageChops.lighter(whole, piece)
+    ImageDraw.Draw(whole).rectangle((0, round(0.75 * figure.height), *figure.size), fill=0)
+    gained = ImageChops.subtract(whole, alpha).point(lambda v: 255 if v > 8 else 0)
+    shown = Image.composite(
+        Image.new("RGB", figure.size, (244, 243, 240)), figure.convert("RGB"), gained,
+    ).convert("RGBA")
+    shown.putalpha(ImageChops.lighter(alpha, whole))
+    return shown
+
+
 def _solid(figure: Image.Image) -> Image.Image:
     """The figure with the pin-holes and gaps of its cut closed: white wisps inside a leg are
     the paper showing through, so what lies inside the outline is filled with the body's own
@@ -632,7 +732,10 @@ def _sheet_subject(
     redraw."""
 
     ask = getattr(self._designer, "sheets", None)
-    if ask is None or art.whole_card or kind not in SUBJECT_MOTION:
+    if art.whole_card or kind not in SUBJECT_MOTION:
+        return None
+    if ask is None:
+        _unredrawn(self, kind, "no_designer")
         return None
     made = kind in ("vessel", "aircraft", "bicycle")
     masked = design_mask if made else living_mask
@@ -695,8 +798,9 @@ def _sheet_subject(
         raise _no_sheet(kind, "model")
     views: dict[str, Image.Image] = {}
     if "turnaround" in figures:
-        front, three_quarter, _side, _back_quarter, rear = figures["turnaround"]
-        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear}
+        front, three_quarter, _side, back_quarter, rear = figures["turnaround"]
+        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear,
+                 "three_quarter_rear": back_quarter}
         if current_subject() in _TONED_SUBJECTS:  # one animal in every view: the same colour
             views = {name: toned(view, _side) for name, view in views.items()}
     motion = figures.get(SUBJECT_MOTION[kind])
@@ -712,7 +816,10 @@ def _sheet_train(
     single redraw, and is reported, as the sheet is missing."""
 
     ask = getattr(self._designer, "sheets", None)
-    if ask is None or art.whole_card:
+    if art.whole_card:
+        return None
+    if ask is None:
+        _unredrawn(self, "train", "no_designer")
         return None
     model: list[tuple[SubjectArt, list[PartMask]]] = []
     figures: dict[str, list[Image.Image]] = {}
@@ -749,8 +856,9 @@ def _sheet_train(
         raise _no_sheet("train", "model")
     views: dict[str, Image.Image] = {}
     if "turnaround" in figures:
-        front, three_quarter, _side, _back_quarter, rear = figures["turnaround"]
-        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear}
+        front, three_quarter, _side, back_quarter, rear = figures["turnaround"]
+        views = {"front": front, "three_quarter_front": three_quarter, "rear": rear,
+                 "three_quarter_rear": back_quarter}
     puffs = smoke_of(figures["smoke"]) if "smoke" in figures else None
     return (*model[0], views, puffs)
 
@@ -884,11 +992,15 @@ def _redrawn(
 ) -> tuple[SubjectArt, list[PartMask]] | None:
     """The clean redraw of a cut road vehicle (a car, a bus, a truck: the made things that have
     no character sheet), with its wheels, when the designer redraws one and its picture passes:
-    one subject on white with a pair of tyres, faithful to the cut. Anything else keeps the cut.
+    one subject on white with a pair of tyres, faithful to the cut. Anything else keeps the cut,
+    or makes no video where the redraw is required.
     """
 
     redraw = getattr(self._designer, "design", None)
-    if redraw is None or art.whole_card:
+    if art.whole_card:
+        return None
+    if redraw is None:
+        _unredrawn(self, "vehicle", "no_designer")
         return None
 
     def checked(found: bytes) -> tuple[SubjectArt, list[PartMask]] | None:
@@ -920,6 +1032,8 @@ def _redrawn(
         return result is not None
 
     redraw(on_white(art), accept=accept)
+    if not kept:
+        _unredrawn(self, "vehicle", "side")
     return kept[0] if kept else None
 
 
@@ -1344,7 +1458,8 @@ def _made(
         if (made_sheeted is not None and ground_bird and facing in ("left", "right")
                 and current_subject() not in rig_motion.AUTO_BIRD_SUBJECTS):
             # A bird on two legs walks on the model's own legs, found anew where the cut's do
-            # not fit them; a model it cannot walk on leaves the single redraw.
+            # not fit them; a model it cannot walk on is not used (and the cut is shown only
+            # where the redraw is not required).
             legs = _walking_bird(
                 made_sheeted[0], sized_subject(made_sheeted[0], self._size, scale),
                 made_sheeted[1], (),
@@ -1352,6 +1467,7 @@ def _made(
             )
             if legs is None:
                 _LOG.warning("layers_sheet_model_unwalkable")
+                _unredrawn(self, "bird", "unwalkable_model")
                 made_sheeted = None
             else:
                 made_sheeted = (

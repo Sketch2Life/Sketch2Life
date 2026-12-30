@@ -1,0 +1,304 @@
+{
+ "note": "Places built of layers that go by at their own speeds. A thing: art, where it stands along the way (frame widths), how tall (share of the frame's height), and how much of the ground's way it goes (1 = stands on the ground's far edge, less = farther). 'standing': places where a subject that stays in one view is shown before the layers too, not before its one painted picture.",
+ "places": {
+  "garden": "garden",
+  "yard": "garden",
+  "garden_path": "garden",
+  "farm": "home",
+  "meadow": "meadow",
+  "park": "meadow",
+  "field": "meadow",
+  "farmyard": "farmyard"
+ },
+ "layouts": {
+  "home": {
+   "far": "hills",
+   "ground": "sand",
+   "near": "grass",
+   "length": 3.4,
+   "things": [
+    [
+     "pine",
+     0.1,
+     0.4,
+     0.78
+    ],
+    [
+     "tree",
+     0.42,
+     0.5,
+     0.86
+    ],
+    [
+     "house",
+     0.95,
+     0.5,
+     0.9
+    ],
+    [
+     "fence",
+     1.32,
+     0.2,
+     0.95
+    ],
+    [
+     "fence",
+     1.56,
+     0.2,
+     0.95
+    ],
+    [
+     "bush",
+     1.85,
+     0.22,
+     0.97
+    ],
+    [
+     "tree",
+     2.25,
+     0.56,
+     0.86
+    ],
+    [
+     "pine",
+     2.85,
+     0.44,
+     0.78
+    ],
+    [
+     "bush",
+     3.1,
+     0.18,
+     0.97
+    ]
+   ]
+  },
+  "open": {
+   "far": "hills",
+   "ground": "sand",
+   "near": "grass",
+   "length": 3.0,
+   "things": [
+    [
+     "pine",
+     0.15,
+     0.42,
+     0.78
+    ],
+    [
+     "tree",
+     0.6,
+     0.54,
+     0.86
+    ],
+    [
+     "bush",
+     1.05,
+     0.2,
+     0.97
+    ],
+    [
+     "pine",
+     1.8,
+     0.48,
+     0.78
+    ],
+    [
+     "tree",
+     2.2,
+     0.5,
+     0.86
+    ],
+    [
+     "bush",
+     2.6,
+     0.22,
+     0.97
+    ]
+   ]
+  },
+  "garden": {
+   "far": "garden",
+   "ground": "garden",
+   "near": "garden",
+   "length": 3.4,
+   "things": [
+    [
+     "garden_pine",
+     0.1,
+     0.42,
+     0.78
+    ],
+    [
+     "garden_tree",
+     0.45,
+     0.56,
+     0.86
+    ],
+    [
+     "garden_house",
+     1.0,
+     0.48,
+     0.9
+    ],
+    [
+     "garden_fence",
+     1.36,
+     0.2,
+     0.95
+    ],
+    [
+     "garden_fence",
+     1.62,
+     0.2,
+     0.95
+    ],
+    [
+     "garden_bed",
+     1.95,
+     0.22,
+     0.97
+    ],
+    [
+     "garden_tree",
+     2.35,
+     0.6,
+     0.86
+    ],
+    [
+     "garden_pine",
+     2.9,
+     0.46,
+     0.78
+    ],
+    [
+     "garden_bush",
+     3.15,
+     0.2,
+     0.97
+    ]
+   ]
+  },
+  "meadow": {
+   "far": "hills",
+   "ground": "meadow",
+   "near": "meadow",
+   "length": 3.2,
+   "things": [
+    [
+     "meadow_birch",
+     0.15,
+     0.55,
+     0.78
+    ],
+    [
+     "meadow_tree",
+     0.55,
+     0.52,
+     0.86
+    ],
+    [
+     "meadow_flowers",
+     1.0,
+     0.2,
+     0.97
+    ],
+    [
+     "meadow_gate",
+     1.35,
+     0.2,
+     0.95
+    ],
+    [
+     "meadow_birch",
+     1.9,
+     0.48,
+     0.78
+    ],
+    [
+     "meadow_rocks",
+     2.2,
+     0.17,
+     0.97
+    ],
+    [
+     "meadow_tree",
+     2.55,
+     0.46,
+     0.84
+    ],
+    [
+     "meadow_bush",
+     3.0,
+     0.2,
+     0.97
+    ]
+   ]
+  },
+  "farmyard": {
+   "far": "hills",
+   "ground": "farmyard",
+   "near": "farmyard",
+   "length": 2.2,
+   "things": [
+    [
+     "farmyard_tree",
+     0.66,
+     0.5,
+     0.8
+    ],
+    [
+     "farmyard_barn",
+     0.37,
+     0.5,
+     0.9
+    ],
+    [
+     "farmyard_fence",
+     0.57,
+     0.15,
+     0.93
+    ],
+    [
+     "farmyard_hay",
+     0.5,
+     0.16,
+     0.96
+    ],
+    [
+     "farmyard_bush",
+     0.17,
+     0.14,
+     0.98
+    ],
+    [
+     "farmyard_fence",
+     1.02,
+     0.15,
+     0.93
+    ],
+    [
+     "farmyard_tree",
+     1.3,
+     0.46,
+     0.82
+    ],
+    [
+     "farmyard_hay",
+     1.62,
+     0.16,
+     0.96
+    ],
+    [
+     "farmyard_bush",
+     1.9,
+     0.14,
+     0.98
+    ]
+   ]
+  }
+ },
+ "standing": [
+  "farmyard"
+ ]
+}

@@ -144,7 +144,10 @@ from sketch2life.infrastructure.story_video.modal_media_warm_up import _VoiceWar
 from sketch2life.infrastructure.story_video.playback_tokens import build_playback_codec
 from sketch2life.infrastructure.story_video.prepare_ahead import VideoPrepareAhead
 from sketch2life.infrastructure.story_video.sql_source_reader import SqlVideoSourceReader
-from sketch2life.infrastructure.story_video.video_worker import library_studio
+from sketch2life.infrastructure.story_video.video_worker import (
+    library_studio,
+    preview_redraw,
+)
 from sketch2life.infrastructure.story_video.vieneu_narration import narrator
 from sketch2life.interfaces.http.api_conventions import field_errors_from_validation
 from sketch2life.interfaces.http.be1_runtime import build_be1_runtime
@@ -1455,6 +1458,7 @@ def create_app(
                 things=load_reviewed_things(PAINTED_THINGS),
             ),
             library_studio(),
+            preview_redraw(storage_example_settings, storage),
         )
         _LOGGER.info(
             "parent_modal_workers_composed env=%s drawing=true story=true",

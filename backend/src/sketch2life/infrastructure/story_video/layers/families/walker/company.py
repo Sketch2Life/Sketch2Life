@@ -348,14 +348,130 @@ def hose_end(walker: Image.Image) -> tuple[int, int] | None:
     return box[0] + found[0], top + (column[1] + column[3]) // 2
 
 
+_HELD_HOSE: Final = (204, 58, 48)  # the colour ``held.firehose`` draws the hose in
+_HELD_RIM: Final = (146, 36, 34, 255)
+_HELD_SHINE: Final = (232, 110, 96, 255)
+
+
+def hose_run(picture: Image.Image, layer: Image.Image, corner: tuple[int, int]) -> None:
+    """A held hose comes from somewhere: its run along the ground stops (and fades) with the
+    person's own picture, so under it, on the frame, it goes on to the picture's edge. ``layer``
+    is the person as laid at ``corner``; nothing is drawn when no hose lies behind its feet."""
+
+    box = layer.getchannel("A").getbbox()
+    if box is None:
+        return
+    data = np.asarray(layer.convert("RGBA")).astype(np.int16)
+    solid = data[..., 3] > 250
+    hose = solid & (np.abs(data[..., :3] - np.array(_HELD_HOSE)).sum(axis=2) < 24)
+    high = box[3] - box[1]
+    low = box[3] - round(0.09 * high)  # by the feet: the run along the ground
+    hose[:low] = False
+    xs = np.nonzero(hose)[1]
+    head = np.nonzero(solid[box[1]:box[1] + high // 4])[1]
+    if xs.size < 0.15 * high or not head.size:
+        return
+    back = 1 if xs.mean() > head.mean() else -1
+    end = int(xs.max() if back > 0 else xs.min())
+    at = end - back * round(0.04 * high)
+    rows = np.nonzero(solid[low:, at])[0] + low
+    if not rows.size:
+        return
+    middle = (rows.min() + rows.max()) / 2 + corner[1]
+    thick = float(min(max(rows.max() - rows.min() + 1, 4), 0.05 * high))
+    far = picture.width + 40 if back > 0 else -40
+    line = [(float(at + corner[0]), float(middle)), (float(far), float(middle))]
+    draw = ImageDraw.Draw(picture)
+    draw.line(line, fill=_HELD_RIM, width=round(thick))
+    draw.line(line, fill=(*_HELD_HOSE, 255), width=max(1, round(thick) - 2))
+    shine = [(x, y - 0.25 * thick) for x, y in line]
+    draw.line(shine, fill=_HELD_SHINE, width=max(1, round(0.25 * thick)))
+
+
+def back_of(walker: Image.Image) -> tuple[int, int] | None:
+    """The middle of a walker's back, where it is highest behind its head: where the water a
+    trunk throws up comes down. The walker faces left; ``None`` for an empty picture."""
+
+    solid = walker.getchannel("A").point(lambda v: 255 if v > 90 else 0)
+    box = solid.getbbox()
+    if box is None:
+        return None
+    x = box[0] + round(_BACK_AT * (box[2] - box[0]))
+    column = solid.crop((x, box[1], x + 1, box[3])).getbbox()
+    return x, box[1] + (0 if column is None else column[1])
+
+
+_BACK_AT: Final = 0.64  # of a left-facing walker's length from its front: the middle of its back
+_JET: Final = 34  # drops in the air at once
+_WATER_RIM: Final = (52, 120, 200)
+_OVER_HEAD: Final = 0.24  # of the way to the back: how high over the trunk's end the water goes
+
+
+def _jet(
+    picture: Image.Image, tip: tuple[int, int], onto: tuple[int, int], strength: float,
+    seconds: float,
+) -> None:
+    """One arc of round crayon drops from the trunk's ``tip`` that end where they land, ``onto``
+    the back, where a few splash up. No big drop falls on over the body."""
+
+    reach, fall = onto[0] - tip[0], onto[1] - tip[1]
+    rise = max(min(_OVER_HEAD * abs(reach), tip[1] - 24.0), 40.0)  # kept in the picture
+    # x, y, radius, the way it flies (x, y), shade, how much is seen
+    drops: list[tuple[float, float, float, float, float, int, float]] = []
+    for i in range(_JET):
+        u = (seconds * 0.9 + i / _JET) % 1
+        if u > strength:
+            continue
+        spread = 0.86 + 0.28 * ((i * 7) % 11) / 10
+        x = tip[0] + reach * u * (0.94 + 0.06 * spread)
+        y = tip[1] - rise * spread * 4 * u * (1 - u) + fall * u * u
+        # Small and close at the trunk, fatter and apart as they fly.
+        radius = (3.5 + 3.5 * min(1.0, 2 * u)) * (0.75 + 0.5 * ((i * 5) % 7) / 6)
+        vx, vy = reach, fall * 2 * u - rise * spread * 4 * (1 - 2 * u)
+        way = max(math.hypot(vx, vy), 1e-6)
+        drops.append((x, y, radius, vx / way, vy / way, i % 2, min(1.0, 8 * (1 - u))))
+    for i in range(8):  # where it lands it splashes up a little
+        if strength < 0.98:
+            break
+        u = (seconds * 2.2 + i / 8) % 1
+        side = ((i * 5) % 8 - 3.5) / 3.5
+        drops.append((onto[0] + 34 * side * u,
+                      onto[1] - 4 - 26 * 4 * u * (1 - u) * (0.6 + 0.4 * abs(side)),
+                      3.5, 0.6 * side, -0.8, 1, 1 - u))
+    scale = 3  # drawn large and brought down: the drops stay round
+    big = Image.new("RGBA", (picture.width * scale, picture.height * scale))
+    draw = ImageDraw.Draw(big)
+    for x, y, radius, vx, vy, shade, seen in drops:
+        # A drop: round in front, drawn out to a point behind, a darker rim round it so the water
+        # reads on a pale sky as on dark leaves.
+        blue = _WATER[shade]
+        for more, fill in ((1.2, (*_WATER_RIM, round(215 * seen))),
+                           (0.0, (*blue[:3], round(blue[3] * seen)))):
+            cx, cy, r = x * scale, y * scale, (radius + more) * scale
+            tail = (cx - 2.4 * r * vx, cy - 2.4 * r * vy)
+            sides = [(cx - 0.45 * r * vx + turn * 0.89 * r * vy,
+                      cy - 0.45 * r * vy - turn * 0.89 * r * vx) for turn in (1.0, -1.0)]
+            draw.polygon([tail, *sides], fill=fill)
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=fill)
+        r = radius * scale
+        gx, gy, glint = x * scale - 0.3 * r, y * scale - 0.3 * r, 0.22 * r
+        draw.ellipse((gx - glint, gy - glint, gx + glint, gy + glint),
+                     fill=(255, 255, 255, round(220 * seen)))
+    picture.alpha_composite(big.resize(picture.size, Image.Resampling.LANCZOS))
+
+
 def spray(
     picture: Image.Image, tip: tuple[int, int], strength: float, seconds: float,
-    *, forward: bool = False,
+    *, forward: bool = False, onto: tuple[int, int] | None = None,
 ) -> None:
-    """Drops thrown up from the trunk, falling back over its own body to cool it; with
-    ``forward``, shot ahead from a nozzle and falling away from who holds it."""
+    """Water thrown up from the trunk in one arc over its own head, coming down ``onto`` the
+    middle of its back to cool it (never onto its face); with ``forward``, shot ahead from a
+    nozzle and falling away from who holds it."""
 
     if strength <= 0:
+        return
+    if not forward and onto is not None:
+        _jet(picture, tip, onto, strength, seconds)
         return
     drops = Image.new("RGBA", picture.size)
     draw = ImageDraw.Draw(drops)

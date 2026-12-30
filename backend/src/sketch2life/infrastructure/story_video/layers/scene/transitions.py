@@ -151,6 +151,7 @@ class SceneEdge:
     feet: float | None = None  # the ground under the subject there, in pixels from the top
     rain: bool = False  # it rains in this picture
     soft: bool = False  # a walker goes on into another place: the two meet at one narrow line
+    wipe: bool = False  # two different places blend at the cut: a sweep of light takes one away
     # A walker goes on through the cut. ``kept``: things both pictures show: one thing, which
     # goes over from its place in the one to its place in the other. ``spots``: each such
     # thing as this picture shows it, and where (it is not in ``scenery``).

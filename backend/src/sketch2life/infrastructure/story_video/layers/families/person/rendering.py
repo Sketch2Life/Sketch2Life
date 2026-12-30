@@ -9,9 +9,13 @@ from PIL import Image, ImageFilter
 
 from sketch2life.domain.layer_moves import HOME_X
 from sketch2life.domain.layer_scene import LayerScene
+from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
 from sketch2life.infrastructure.story_video.layers.core.setting import Placed
-from sketch2life.infrastructure.story_video.layers.families.person import held
-from sketch2life.infrastructure.story_video.layers.scene.gestures import _OUT_MS, amount_at
+from sketch2life.infrastructure.story_video.layers.families.person import held, poses
+from sketch2life.infrastructure.story_video.layers.scene.gestures import (
+    amount_at,
+    lets_go_at,
+)
 
 if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.families.person.auto_person import (
@@ -31,6 +35,11 @@ _HAND_MOST: Final = 0.3  # nor taller than this, however large its head is drawn
 _HELD_OUT: Final = -0.3  # of the thing's width past the face front; below zero: between the jaws
 _HELD_UP: Final = 0.2  # of the thing's height, above the chin: it is held in the mouth
 _HAND_LOW: Final = 0.55  # of a person's height from the top: where the hanging hands are
+_BEFORE: Final = ("vase_stands", held.CARROT)  # drawn over the person, not behind it
+_CONTAINERS: Final = ("basket", "vegetables")  # what a thing picked is put in, if it stands there
+_FALLS_MS: Final = 340.0  # a thing let go of is in it this long after
+_HOP: Final = 0.05  # of a person's height: how far it goes up first
+_SUNK: Final = 0.42  # of the container's height from its top: as deep the thing comes to lie
 _HAND_OVER: Final = 0.35  # of the thing's width it lies over the side of the body (in the hand)
 
 
@@ -147,9 +156,11 @@ def _stood_anchor(
     walks_tall: float | None = getattr(self, "_walker_height", None)
     if walks_tall is not None:
         small = min(1.0, walks_tall / max(1, self._subject.height))
-    wanted = {}
+    wanted: dict[str, float] = {}
     if "flower_grows" in spans:
-        wanted["flower_grows"] = spans["flower_grows"][1] - _OUT_MS  # the hand is down at it
+        wanted["flower_grows"] = spans["flower_grows"][1]  # the hand is down at it
+    if "hose_lies" in spans:
+        wanted["hose_lies"] = spans["hose_lies"][1]  # where it stands when the hose is up
     if "vase_stands" in spans:
         put = spans.get("vase_full", (0, 0))[0]
         if put > 0:
@@ -167,6 +178,9 @@ def _stood_anchor(
                 home + side * (driver.hand[0] - layer.width / 2) * small,
                 floor - (box[3] - driver.hand[1]) * small, floor, float(driver.size[1]) * small,
             )
+    let_go = lets_go_at(setting.gestures)
+    if let_go is not None and self._put_in() is not None:
+        wanted[held.CARROT] = let_go
     for name, at_ms in wanted.items():
         kept = driver.walk_state
         layer, x, y, _corner = self._pose(scene, float(at_ms), limit)
@@ -180,15 +194,73 @@ def _stood_anchor(
         )
 
 
-def _stood_drawn(self: LayerRenderer, picture: Image.Image, ms: float) -> None:
-    """Draw what stands where the person's hand comes to it (``_stood_anchor``), under the
-    person: the flower in the ground until it is picked, the vase on its table."""
+def _put_in(self: LayerRenderer) -> Placed | None:
+    """The thing of this place that what a person picks standing is put in, or ``None``."""
+
+    setting = self._setting
+    if setting is None or not poses.picks_standing(current_subject()):
+        return None
+    return next((thing for name in _CONTAINERS for thing in setting.things
+                 if thing.name == name and not thing.carried), None)
+
+
+def _let_go(self: LayerRenderer, ms: float) -> float:
+    """1 from when the hand has let go of what it picked, over what that is put in."""
+
+    setting = self._setting
+    at = None if setting is None else lets_go_at(setting.gestures)
+    return float(at is not None and ms >= at and self._put_in() is not None)
+
+
+def _falls_in(
+    self: LayerRenderer, picture: Image.Image, since: float,
+    hand: tuple[float, float], tall: float,
+) -> None:
+    """The thing let go of ``since`` milliseconds ago: it goes in a small bow from the hand into
+    the container and lies there, its lower part behind the rim."""
+
+    box = self._put_in()
+    setting = self._setting
+    if box is None or setting is None or since < 0:
+        return
+    thing, grip = held.picture(held.CARROT, tall)
+    if not setting.mirrored:
+        thing = thing.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        grip = (thing.width - grip[0], grip[1])
+    share = min(since / _FALLS_MS, 1.0)
+    rim = box.corner[1] + _SUNK * box.picture.height
+    ends = (box.corner[0] + box.picture.width / 2 - thing.width / 2, rim - 0.55 * thing.height)
+    begins = (hand[0] - grip[0], hand[1] - grip[1])
+    left = begins[0] + (ends[0] - begins[0]) * share
+    top = begins[1] + (ends[1] - begins[1]) * share**2 - 4 * _HOP * tall * share * (1 - share)
+    seen = thing.height if share < 0.6 else min(thing.height, max(0, round(rim - top)))
+    if seen > 0:
+        thing = thing.crop((0, 0, thing.width, seen))
+        picture.paste(thing, (round(left), round(top)), thing)
+
+
+def _stood_drawn(
+    self: LayerRenderer, picture: Image.Image, ms: float, *, before: bool = False,
+) -> None:
+    """Draw what stands where the person's hand comes to it (``_stood_anchor``): under the
+    person the flower in the ground until it is picked, and ``before`` it the vase on its table,
+    so nothing the person holds hides the flower that was put in it."""
 
     setting = self._setting
     if setting is None:
         return
     for name, (hand_x, hand_y, floor, tall) in getattr(self, "_stood", {}).items():
+        if before != (name in _BEFORE):
+            continue
         up = max(0.0, floor - hand_y)
+        if name == held.CARROT:
+            self._falls_in(picture, ms - (lets_go_at(setting.gestures) or 0.0),
+                           (hand_x, hand_y), tall)
+            continue
+        if name == "hose_lies":
+            if amount_at(setting.gestures, ms, "ready") < poses.STARTED:  # not in the hands yet
+                held.lay_hose(picture, hand_x, floor, tall, -1 if setting.mirrored else 1)
+            continue
         if name == "flower_grows":
             shown = amount_at(setting.gestures, ms, name)
             if shown <= 0.02:

@@ -23,7 +23,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from PIL import Image
 
@@ -112,6 +112,13 @@ def needs_report(path: Path | None = None) -> str:
 _SAME_PLACE = {"yard": ("farmyard",)}
 
 
+# Places that share the foreground painted for another one.
+_FRONT_OF: Final = {
+    "garden_pond": "pond", "stream": "pond", "river": "pond", "crossing": "street",
+    "street_sunset": "street", "bedroom": "living_room", "home": "living_room",
+}
+
+
 class PictureLibrary:
     def __init__(self, folder: Path = LIBRARY, subject: str | None = None) -> None:
         if subject is not None and (subject == SHARED or not _NAME.match(subject)):
@@ -159,6 +166,30 @@ class PictureLibrary:
             return None if path is None else path.read_bytes()
         except OSError:
             return None
+
+    def foreground(self, place: str, *, green: bool = False) -> Image.Image | None:
+        """What stands before the subject in ``place``: its own cut-out, else the one of every
+        green place when it is one."""
+
+        own = self._read(f"foreground.{_FRONT_OF.get(place, place)}.png", "RGBA")
+        if own is None and green:
+            own = self._read("foreground.green.png", "RGBA")
+        return own
+
+    def layer(self, kind: str, code: str) -> Image.Image | None:
+        """One picture of a place built of layers: ``layer.far``, ``layer.ground``,
+        ``layer.near`` or ``mid`` (a thing standing between the far land and the ground)."""
+
+        return self._read(f"{kind}.{code}.png", "RGBA")
+
+    def layouts(self) -> dict[str, Any]:
+        """How the places built of layers are laid out (``layers.json`` of the shared shelf)."""
+
+        note = LIBRARY / "shared" / "layers.json"
+        if not note.is_file():
+            return {}
+        read: dict[str, Any] = json.loads(note.read_text(encoding="utf-8"))
+        return read
 
     def prop(self, code: str) -> Image.Image | None:
         return self._read(f"prop.{code}.png", "RGBA")

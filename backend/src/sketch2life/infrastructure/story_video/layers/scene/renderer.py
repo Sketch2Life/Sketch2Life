@@ -30,6 +30,7 @@ from sketch2life.domain.layer_rig import (
     Walk,
 )
 from sketch2life.domain.layer_scene import INVITATION_TEXT, Box, Event, LayerScene
+from sketch2life.infrastructure.story_video.layers.core import crowd
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
 from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     Backdrop,
@@ -49,6 +50,11 @@ from sketch2life.infrastructure.story_video.layers.core.daylight import (
     Daylight,
     daylit,
     daylit_strip,
+)
+from sketch2life.infrastructure.story_video.layers.core.living import (
+    ROOMS,
+    LivingBackdrop,
+    in_the_sky,
 )
 from sketch2life.infrastructure.story_video.layers.core.mouth import find_mouth
 from sketch2life.infrastructure.story_video.layers.core.parts import PartMask
@@ -72,14 +78,20 @@ from sketch2life.infrastructure.story_video.layers.core.setting import (
     is_toy,
     seen_through,
 )
+from sketch2life.infrastructure.story_video.layers.core.sky_world import SkyWorld, sky_world
 from sketch2life.infrastructure.story_video.layers.core.stage import default_background, draw_effect
+from sketch2life.infrastructure.story_video.layers.core.things import stirred
+from sketch2life.infrastructure.story_video.layers.core.water import (
+    UNDER_WATER,
+    _water_level,
+    _water_span,
+)
 from sketch2life.infrastructure.story_video.layers.core.water import (
     _water_band as _water_band,
 )
 from sketch2life.infrastructure.story_video.layers.core.water import (
     _water_band_level as _water_band_level,
 )
-from sketch2life.infrastructure.story_video.layers.core.water import _water_level, _water_span
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.bird import rendering as renderer_bird
 from sketch2life.infrastructure.story_video.layers.families.bird.wings import (
@@ -110,6 +122,9 @@ from sketch2life.infrastructure.story_video.layers.families.swimmer import (
     rendering as renderer_swimmer,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle import (
+    bell,
+)
+from sketch2life.infrastructure.story_video.layers.families.vehicle import (
     rendering as renderer_vehicle,
 )
 from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import (
@@ -133,16 +148,19 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.tracks impor
 from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel import (
     boarding_party,
     dock_at,
+    funnel_mouth,
     on_deck,
     plume,
     smoke,
     steam,
     wind_in_sail,
 )
+from sketch2life.infrastructure.story_video.layers.families.walker.company import hose_run
 from sketch2life.infrastructure.story_video.layers.scene import crossing as renderer_crossing
 from sketch2life.infrastructure.story_video.layers.scene import labels as renderer_labels
 from sketch2life.infrastructure.story_video.layers.scene import posing as renderer_posing
 from sketch2life.infrastructure.story_video.layers.scene import route as renderer_route
+from sketch2life.infrastructure.story_video.layers.scene import stagecraft, turns
 from sketch2life.infrastructure.story_video.layers.scene import teaching as renderer_teaching
 from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     amount_at,
@@ -189,11 +207,17 @@ _CAMERA_MS: Final = 1_100  # the camera takes this long to come near, and to go 
 _CAMERA_WAIT_MS: Final = 250
 _IDLE_WAG: Final = 0.4
 _ROLL_ON_MS: Final = 2_400.0  # a bike still rolling at the cut brakes to a stop in this long
+_RIDER_BELOW: Final = 0.07  # and the ground under the wheels
 _PLANT_MS: Final = 900.0  # a rider that has stopped puts a foot down in this long
 _PARK_SMALLER: Final = 0.30  # of its size: a bike at the shed's door is smaller than on the road
-_DOCK_BOAT: Final = 0.55  # of its size: a boat moored at a pier is not bigger than the pier
-_BANK_FEET: Final = 0.71  # of the picture's height: the grass at the library pier's bank
-_DOCK_DROP: Final = 0.015  # of the picture's height: out on the water, clear of the captions
+_DOCK_BOAT: Final = 0.8  # of its size: a boat moored at a pier is not bigger than the pier
+_BANK_FEET: Final = 0.07  # of the picture's height below the water's edge: on the pier's planks
+_TOES: Final = 0.12  # of its height: how far over its ground line a bird's drawn toes may end
+_ASHORE_FROM: Final = 0.7  # of the scene: from here on they go over the plank to the pier
+_QUAY: Final = 0.68  # ... where the planks begin in a picture whose water is not found
+_DOCK_SWELL: Final = 0.004  # ... how far the water lifts it there, and in what time
+_DOCK_SWELL_MS: Final = 2_600.0
+_DOCK_CLEAR: Final = 0.012  # ... above that edge: the lowest a hull lies in the water
 _BOAT_LEAST: Final = 0.35  # the share of its rolling a boat keeps when the frame is tight
 _GROUND: Final = 0.80  # the feet stand above the captions
 _FLIGHT_MS: Final = 1_000  # a traveller leaves by one edge, or comes in by the other
@@ -353,14 +377,19 @@ def _blown_out(
 
 
 def _dying(
-    prop: Image.Image, at: tuple[int, int], left: float,
+    prop: Image.Image, at: tuple[int, int], left: float, seconds: float = 0.0,
 ) -> tuple[Image.Image, tuple[int, int]]:
-    """A fire as it dies down: lower and fainter, its foot where it was."""
+    """A fire as it dies down: lower, and fainter only at the end, its foot where it was. Its
+    flames leap and sink all the time, and more once the water is on them."""
 
-    height = max(2, round(prop.height * (0.3 + 0.7 * left)))
-    width = max(2, round(prop.width * (0.55 + 0.45 * left)))
+    hit = min(4.0 * (1.0 - left), 1.0)  # 1 as soon as the water has begun to tell
+    leap = (0.03 + 0.07 * hit) * (0.6 * math.sin(2 * math.pi * 2.3 * seconds)
+                                  + 0.4 * math.sin(2 * math.pi * 3.7 * seconds + 1.0))
+    height = max(2, round(prop.height * (0.22 + 0.78 * left) * (1.0 + leap)))
+    width = max(2, round(prop.width * (0.45 + 0.55 * left) * (1.0 - 0.5 * leap)))
     small = prop.resize((width, height), Image.Resampling.BICUBIC)
-    alpha = small.getchannel("A").point(lambda value: round(value * left))
+    seen = min(left / 0.4, 1.0)
+    alpha = small.getchannel("A").point(lambda value: round(value * seen))
     small.putalpha(alpha)
     return small, (at[0] + (prop.width - width) // 2, at[1] + prop.height - height)
 
@@ -527,6 +556,7 @@ class LayerRenderer:
         # setting there and the one of the runway it came down on.
         self._gate: tuple[float, Setting, Setting] | None = None
         self._stop_at: float | None = None  # where it stands there, once worked out
+        self._bell_spans: tuple[tuple[int, int], ...] = ()  # when the words ring a bicycle's bell
         self.taxis = False  # an aeroplane: on its wheels until it takes off
         self.train = False
         self.smoke_sheet: Smoke | None = None  # a train's smoke as its sheet drew it
@@ -555,6 +585,11 @@ class LayerRenderer:
         self._rim = 0.0  # a clear pale edge round a drawing coloured like its place
         self.hide_text = False
         self.record_text_regions = False
+        # The staging every topic shares (camera, air, sparkles, sweep): the engine turns it on.
+        self.stagecraft = False
+        self._fresh: frozenset[str] = frozenset()  # things this scene shows that the last did not
+        self._light_right: bool | None = None
+        self._seen = stagecraft.View()
         self._text_ms = 0.0
         self._label_event: Event | None = None
         self._selected_labels: dict[str, str | None] = {}
@@ -603,6 +638,7 @@ class LayerRenderer:
         self.report = RenderReport(rig=self._rig_status)
         # A vehicle's journey over this scene: additions to it, or the whole told picture.
         self.ride: VehicleRide | ToldStory | None = None
+        self._turn_views: dict[str, Image.Image] = {}  # a redrawn road vehicle's other views
 
     @property
     def _stage_walk(self) -> tuple[float, Walk] | None:
@@ -657,6 +693,11 @@ class LayerRenderer:
         return 0
 
     _perching_angle = renderer_bird._perching_angle
+
+    def _quay(self) -> float:
+        """Where the water of the pier's picture ends and its planks begin (of the height)."""
+
+        return self._water_bounds[1] if self._water_bounds else _QUAY
 
     def _last_ms(self, scene: LayerScene) -> float:
         return max(round(scene.duration_ms * self.fps / 1000) - 1, 0) * 1000 / self.fps
@@ -811,17 +852,19 @@ class LayerRenderer:
             setting = replace(setting, pan=(setting.pan[0], setting.pan[0]))
         self._setting, self._after, self._lift = setting, 0.0, 0
         self._water_bounds = None
+        self._swim_pace = 0.0
         self._water_span = (0.0, 1.0)
         if self._family in ("boat", "swim"):
             backdrop = self._backdrop if setting is None else setting.backdrop
             if backdrop is not None:
-                band = _water_band(backdrop)
+                under = self._family == "swim" and backdrop.place == "water"
+                band = UNDER_WATER if under else _water_band(backdrop)
                 if band is not None:
                     zoom = 1.0 if setting is None else setting.zoom
                     ground = backdrop.ground_y
                     top, bottom = (ground + (edge - ground) * zoom for edge in band)
                     self._water_bounds = (max(_SAFE, top), min(1 - _SAFE, bottom))
-                    self._water_span = _water_span(backdrop, band)
+                    self._water_span = (0.0, 1.0) if under else _water_span(backdrop, band)
                     self._water_y = sum(self._water_bounds) / 2
                 else:
                     self._water_y = backdrop.ground_y
@@ -902,7 +945,10 @@ class LayerRenderer:
         )
         for index in range(count):
             ms = index * 1000 / self.fps
-            yield self._through_camera(self._frame(scene, ms, self.report.motion_scale), scene, ms)
+            yield self._staged_look(
+                self._through_camera(self._frame(scene, ms, self.report.motion_scale), scene, ms),
+                scene, ms,
+            )
 
     def last_frame(
         self, scene: LayerScene, setting: Setting | None = None, *, start_ms: int = 0,
@@ -912,7 +958,79 @@ class LayerRenderer:
 
         scene, count = self._ready(scene, setting, start_ms=start_ms, enter=enter, leave=leave)
         ms = (count - 1) * 1000 / self.fps
-        return self._through_camera(self._frame(scene, ms, self.report.motion_scale), scene, ms)
+        return self._staged_look(
+            self._through_camera(self._frame(scene, ms, self.report.motion_scale), scene, ms),
+            scene, ms,
+        )
+
+    def _stage_view(self, scene: LayerScene, ms: float) -> stagecraft.View:
+        """Where the shared camera is now. A told journey has its own rolling world and keeps
+        it; a render that records where its text lies is not moved at all."""
+
+        ride = self.ride
+        if (not self.stagecraft or self._setting is None or self.record_text_regions
+                or self.hide_text or isinstance(ride, ToldStory)):
+            return stagecraft.View()
+        if self._setting.swim is not None or self._swim_target() is not None:
+            return stagecraft.View()  # the thing it swims to stays in view beside it
+        return stagecraft.view(
+            scene, self.text_scene, self._start_seconds + ms / 1000, ms,
+            intro_ms=ride.intro_ms if ride is not None else 0.0, width=self.size[0],
+        )
+
+    def _staged_look(self, picture: Image.Image, scene: LayerScene, ms: float) -> Image.Image:
+        """The finished frame as it is shown: sparkles on the scene's beats, the camera, and
+        the air of the place before it."""
+
+        setting, ride = self._setting, self.ride
+        if (not self.stagecraft or setting is None or self.record_text_regions or self.hide_text
+                or isinstance(ride, ToldStory)):
+            return picture  # a told journey keeps the look of its own rolling world
+        intro = ride.intro_ms if ride is not None else 0.0
+        if ms < intro:
+            return picture
+        tall, wide = self._subject.height, self._subject.width
+        box = (self._centre_now - wide / 2, self._feet_now - tall,
+               self._centre_now + wide / 2, self._feet_now)
+        beats = stagecraft.beats_of(scene, setting.things, intro_ms=intro, fresh=self._fresh)
+        picture = stagecraft.sparkled(picture, beats, ms, subject=box)
+        self._clouds_before(scene, ms, picture)
+        if setting.swim is not None:
+            setting.water_world().before(
+                picture, setting.swim.along(self._scenery_progress(scene, ms)))
+        picture = stagecraft.through(
+            picture, self._seen, self._centre_now, self._feet_now, tall,
+            rig_motion.rider_top(self) if self._family == "wheels" else 0.0,
+        )
+        picture = stagecraft.fronted(
+            picture, setting.near, self._seen, self._start_seconds + ms / 1000,
+            room=self.size[1] - self._feet_now - 0.035 * self.size[1], way=setting.near_way,
+        )
+        strength = _ease((ms - intro) / 1200) if intro else 1.0
+        before, after = self._pushes
+        if setting.rain or scene.effect == "rain":
+            strength = 0.0
+        elif setting.rain_ends is not None:
+            strength *= _ease((ms - setting.rain_ends) / 2400)
+        else:
+            if before is not None and before.rain:
+                strength *= _ease(ms / 1500)
+            if after is not None and after.rain:
+                strength *= _ease((self._last_ms(scene) - ms) / 1200)
+        # The air of the room seen, whatever place the scene was staged for: no petals in it.
+        inside = setting.backdrop.place in ROOMS
+        if self.taxis and self._altitude(scene, ms) > 0.0:
+            return picture  # no petals blow up in the clouds
+        kind = stagecraft.air_kind(
+            "room" if inside else setting.stage.place, setting.stage.light,
+            under_water=self._family == "swim",
+        )
+        if self._light_right is None:
+            self._light_right = stagecraft.sun_on_right(setting.backdrop.at(0.0))
+        return stagecraft.air(
+            picture, kind, self._start_seconds + ms / 1000, strength,
+            light_from_right=self._light_right,
+        )
 
     def _told(self, story: ToldStory, scene: LayerScene, ms: float) -> Image.Image:
         """A frame of a ride story: it paints its whole picture."""
@@ -984,7 +1102,7 @@ class LayerRenderer:
             return 1.0
         if self._family == "wings" and (not self._bird or setting.stage.action == "leave"):
             return 1.0
-        if self._swim_target() is not None:
+        if setting.swim is not None or self._swim_target() is not None:
             return 1.0  # the thing it swims to stays where it is laid out, in view beside it
         if scene.reveal or scene.invitation or any(e.template != "move" for e in scene.events):
             return 1.0
@@ -994,7 +1112,13 @@ class LayerRenderer:
         # Back to the whole view before the cut: the next scene begins wide, so a camera that
         # held its zoom to the last frame would jump out at the cut.
         near *= _ease((self._last_ms(scene) - ms) / _CAMERA_MS)
-        return 1.0 + (setting.camera - 1.0) * near
+        nearest = setting.camera
+        if self._family == "wheels" and (over := rig_motion.rider_top(self)) > 0.0:
+            # Never so near that the head of its rider leaves the picture.
+            high = self._subject.height + over + stagecraft.HEAD_ROOM * self.size[1]
+            below = _RIDER_BELOW * self.size[1]
+            nearest = max(1.0, min(nearest, self.size[1] / (high + below)))
+        return 1.0 + (nearest - 1.0) * near
 
     def _through_camera(self, picture: Image.Image, scene: LayerScene, ms: float) -> Image.Image:
         zoom = self._camera_zoom(scene, ms)
@@ -1005,6 +1129,9 @@ class LayerRenderer:
         left = min(max(self._centre_now - wide / 2, 0.0), width - wide)
         # The subject in the middle, its feet and the ground under them always in the picture.
         top = self._feet_now - 0.5 * self._subject.height - tall / 2
+        if self._family == "wheels" and (over := rig_motion.rider_top(self)) > 0.0:
+            head = self._subject.height + over + stagecraft.HEAD_ROOM * height
+            top = min(top, self._feet_now - head)
         top = max(top, self._feet_now + 0.07 * height - tall)
         top = min(max(top, 0.0), height - tall)
         return picture.resize(
@@ -1031,6 +1158,13 @@ class LayerRenderer:
             scene, setting, self._begins_at if start_at is None else start_at,
         )
         return self._way(scene, self._last_ms(scene))
+
+    def flies_at(self, scene: LayerScene, setting: Setting, *, end: bool) -> bool:
+        """Whether a plane is up in the air as the scene begins, or as it ends."""
+
+        self._entry_end, self._exit_start = 0.0, None
+        scene = self._prepare_motion(scene, setting, self._begins_at)
+        return self._altitude(scene, self._last_ms(scene) if end else 0.0) > 0.5
 
     _crossing_window = renderer_crossing._crossing_window
 
@@ -1188,7 +1322,8 @@ class LayerRenderer:
 
     @property
     def _tracks_subject(self) -> bool:
-        if self._family == "swim" and self._swim_target() is not None:
+        if self._family == "swim" and (self._swim_target() is not None or (
+                self._setting is not None and self._setting.swim is not None)):
             return False  # it swims across the picture to the thing it is told to reach
         return self.train or self.taxis or self._family in ("boat", "swim")
 
@@ -1214,6 +1349,37 @@ class LayerRenderer:
         family = self._family if self._rig is None else self._rig.family
         return grounded(scene.motion, family, place)
 
+    def _sky_world(self) -> SkyWorld | None:
+        """The open sky a plane flies through, on the clock of the whole story."""
+
+        if not self.taxis or self._setting is None or not self.stagecraft:
+            return None
+        return sky_world(current_subject(), self.size, self._setting.stage.light,
+                         to_right=scenery_goes_right(self._facing))
+
+    def _clouds_before(self, scene: LayerScene, ms: float, picture: Image.Image) -> None:
+        """The clouds a plane in the air has before it: the one the words name, which it flies
+        through while they are said, and the tops of those below the camera."""
+
+        setting, world = self._setting, self._sky_world()
+        if setting is None or world is None:
+            return
+        if setting.stage.place == "sky":
+            high = 1.0
+        elif setting.stage.place == "airport":
+            high = _ease(self._altitude(scene, ms))
+        else:
+            return
+        if setting.stage.place == "sky" and any(t.name == "cloud" for t in setting.things):
+            begin, end = next(
+                ((float(start), float(stop)) for start, stop, _ in setting.travel),
+                (0.0, 0.5 * scene.duration_ms),
+            )
+            tall = self._subject.height
+            world.through(picture, (ms - begin) / max(end - begin, 1.0),
+                          (self._centre_now, self._feet_now - 0.5 * tall))
+        world.before(picture, self._start_seconds + ms / 1000, high)
+
     def _altitude(self, scene: LayerScene, ms: float) -> float:
         setting = self._setting
         if not self.taxis or setting is None:
@@ -1235,10 +1401,15 @@ class LayerRenderer:
         return (feet[0] / solid.width, low / solid.height,
                 feet[2] / solid.width, box[3] / solid.height)
 
-    def _shadow(self, picture: Image.Image, shown: Rect, opacity: float) -> None:
-        """A soft patch on the ground under the subject, smaller the higher it is."""
+    def _shadow(self, picture: Image.Image, shown: Rect, opacity: float,
+                sole: float | None = None) -> None:
+        """A soft patch on the ground under the subject, smaller the higher it is. ``sole`` is
+        where the drawn feet end, when that is not quite the line it stands on: the patch lies
+        about the toes, not a finger's breadth below them."""
 
         level = self._feet_now
+        if sole is not None and 0 < level - sole < _TOES * (shown[3] - shown[1]):
+            level = sole
         tall = max(shown[3] - shown[1], 1.0)
         near = 1 - 0.45 * min(max(level - shown[3], 0.0) / (0.4 * tall), 1.0)
         across = (shown[2] - shown[0]) * 0.56 * near
@@ -1259,7 +1430,7 @@ class LayerRenderer:
         )
         patch = patch.filter(ImageFilter.GaussianBlur(soft))
         picture.paste((30, 40, 30), (left, top, left + patch.width, top + patch.height), patch)
-        if tall_one or self._walking_bird:
+        if tall_one or self._walking_bird or self.taxis:
             self._shadow_patches.append((patch, (left, top)))
 
     def _shadow_on(self, picture: Image.Image, strip: Image.Image, at: tuple[int, int]) -> None:
@@ -1512,16 +1683,36 @@ class LayerRenderer:
         # What the things on the ground cover in this picture (the ground strip leaves it be).
         self._props_cover = Image.new("L", self.size, 0) if setting is not None else None
         if setting is not None:
-            seconds = ms / 1000 + (self._start_seconds if self._tracks_subject else 0)
-            picture = setting.behind(seconds, progress)
+            # A living place keeps the clock of the whole story: its sky never jumps at a cut.
+            whole = self._tracks_subject or isinstance(setting.backdrop, LivingBackdrop)
+            seconds = ms / 1000 + (self._start_seconds if whole else 0)
+            deep = getattr(setting.backdrop, "deep", False)
+            seen = self._stage_view(scene, ms) if deep else stagecraft.View()
+            look = seen.pan
+            if getattr(setting.backdrop, "tracks", False) and not seen.still:
+                # A place in layers is seen by the camera that moves in on the subject: where
+                # its window stands (the subject as it stood in the frame before; the camera
+                # eases in and out, so nothing steps).
+                box = stagecraft.window(
+                    self.size, seen, self._centre_now, self._feet_now,
+                    float(self._subject.height),
+                    rig_motion.rider_top(self) if self._family == "wheels" else 0.0,
+                )
+                look = (box[0] + box[2] - self.size[0]) / 2
+            open_sky = self._sky_world() if setting.stage.place == "sky" else None
+            if open_sky is not None:
+                seconds = ms / 1000 + self._start_seconds
+                picture = open_sky.behind(seconds)
+            else:
+                picture = setting.behind(seconds, progress, look)
             if self.train:  # the camera rides with it, so the country goes by
                 begun = self._train_clock(scene, 0.0)
                 gone = self._train_clock(scene, ms) - begun
-                whole = max(1e-6, self._train_clock(scene, float(scene.duration_ms)) - begun)
-                picture = _rolled(picture, gone / whole,
+                far = max(1e-6, self._train_clock(scene, float(scene.duration_ms)) - begun)
+                picture = _rolled(picture, gone / far,
                                   to_right=scenery_goes_right(self._facing),
                                   ground=setting.backdrop.ground_y,
-                                  view=1.0 + self._train_speed(scene) * whole)
+                                  view=1.0 + self._train_speed(scene) * far)
         elif self._backdrop is None:
             if self._background is None:
                 self._background = default_background(self.size)
@@ -1541,12 +1732,21 @@ class LayerRenderer:
             if effect == "rain":
                 strength = 0.0 if dry else strength * self._rain_left(scene, ms) * (
                     1.0 if falling is None else falling)
+            if effect == "rain" and setting is not None and setting.painted and self.stagecraft:
+                # The painted sun and blue sky go dull under the rain cloud.
+                # (as grey while a word is shown, when only the drops are held back)
+                # The sky clears only as the last drops fall.
+                picture = stagecraft.overcast(
+                    picture, min(1.0, 2.5 * strength / (1.0 - 0.65 * held)),
+                )
             draw_effect(ImageDraw.Draw(picture), effect, ms / 1000, self.size, strength)
         if setting is not None:
             along = setting.shift(progress)
             sky_order = {"cloud": 0, "rainbow": 1, "raindrops": 3}
             for thing in sorted(setting.things, key=lambda item: sky_order.get(item.name, 2)):
                 helping = thing.eaten is not None and renderer_poultry.feeds_here(setting)
+                if open_sky is not None and thing.name == "cloud":
+                    continue  # it goes by before the plane (``_clouds_before``)
                 if helping or thing.carried:
                     continue  # a helping lies in front of the subject (``_helpings``)
                 if thing.picked and (ended or (crossing is not None and crossing is self._exit)):
@@ -1601,7 +1801,13 @@ class LayerRenderer:
                         self._fire_out = burning <= 0.12  # the water is turned off then
                         if burning <= 0.02:
                             continue
-                        prop, at = _dying(prop, at, burning)
+                        prop, at = _dying(
+                            prop, at, burning, self._start_seconds + ms / 1000)
+                    if thing.name == "pupils":  # a class that listens is not a picture on a wall
+                        prop, moved = crowd.alive(prop, self._start_seconds + ms / 1000)
+                        at = (at[0] - moved[0], at[1] - moved[1])
+                    if not thing.anchored and thing.name not in ("flower", setting.stage.goal):
+                        prop, at = stirred(prop, at, thing.name, self._start_seconds + ms / 1000)
                     if thing.name == "flower" and setting.stage.action in ("stay", "wag", "wave"):
                         angle = _FLOWER_SWAY * math.sin(2 * math.pi * ms / 2200)
                         prop, moved = swayed(prop, angle, _FLOWER_SWAY)
@@ -1619,6 +1825,8 @@ class LayerRenderer:
                         )
                         at = (at[0], at[1] + down)
                     if thing.name == "cloud":
+                        if isinstance(setting.backdrop, LivingBackdrop):
+                            prop = in_the_sky(prop)  # one of the painted sky's clouds
                         direction = -1 if setting.mirrored else 1
                         begun, done = thing.drift
                         drifted = begun + (done - begun) * min(max(progress, 0), 1)
@@ -1703,6 +1911,9 @@ class LayerRenderer:
     _carried = renderer_person._carried
     _stood_anchor = renderer_person._stood_anchor
     _stood_drawn = renderer_person._stood_drawn
+    _let_go = renderer_person._let_go
+    _put_in = renderer_person._put_in
+    _falls_in = renderer_person._falls_in
 
     _foot_shadows = renderer_quadruped._foot_shadows
 
@@ -1775,7 +1986,7 @@ class LayerRenderer:
                     - setting.shift(self._scenery_progress(scene, at)) for at in steps]
             rolling = [at for at, before, after in zip(steps[1:], gone, gone[1:], strict=False)
                        if abs(after - before) > 1.0]
-            stood = self._start_seconds > 0 and not setting.rides_in
+            stood = self._start_seconds > 0 and not setting.rides_in and not setting.ridden[0]
             kept = (setting, stood, rolling[0] if rolling else math.inf,
                     rolling[-1] if rolling else -math.inf, last)
             self._rolls_kept = kept
@@ -1790,6 +2001,8 @@ class LayerRenderer:
 
     def _scenery_progress(self, scene: LayerScene, ms: float) -> float:
         setting = self._setting
+        if setting is not None and setting.swim is not None:
+            return setting.swim.share(ms / max(1.0, self._last_ms(scene)))
         if setting is not None and setting.rides_in:
             left = 1.0 - min(ms / _ROLL_ON_MS, 1.0)  # it brakes evenly to a stop
             return 1.0 - left * left
@@ -1826,7 +2039,11 @@ class LayerRenderer:
         picture = self._scenery(scene, ms, limit, crossing)
         if self.taxis and setting is not None and setting.stage.place == "airport":
             high = self._altitude(scene, ms)
-            if high:
+            world = self._sky_world()
+            if high and world is not None:
+                picture = world.left_below(
+                    picture, self._start_seconds + ms / 1000, _ease(high))
+            elif high:
                 sky = setting._kept.get("flight_sky")
                 if sky is None:
                     sky = setting._kept["flight_sky"] = _flight_sky(self.size)
@@ -1835,7 +2052,20 @@ class LayerRenderer:
         scenery_colour = picture.resize((32, 18)) if self._backing is None else None
         push, share = self._push_at(scene, ms)
         if push is not None and share:
-            picture = Image.blend(picture, push.scenery, share)
+            if (self.stagecraft and push.wipe and not self.record_text_regions
+                    and not self.hide_text):
+                # Another place: a front of light sweeps over, the new place behind it.
+                picture = (
+                    stagecraft.wiped(picture, push.scenery, share) if push is self._pushes[1]
+                    else stagecraft.wiped(push.scenery, picture, 1 - share)
+                )
+            else:
+                picture = Image.blend(picture, push.scenery, share)
+        self._seen = self._stage_view(scene, ms)
+        if (setting is not None and self._on_ground and self._family != "wings"
+                and not self._seen.still
+                and not isinstance(setting.backdrop, LivingBackdrop)):  # (it has real depths)
+            picture = stagecraft.sheared(picture, setting.backdrop.ground_y, self._seen)
         picture = self._carried_over(ms, self._panned(scene, ms, picture), crossing)
         ride = self.ride
         dock, people, boxes = self.boat_load
@@ -1870,6 +2100,14 @@ class LayerRenderer:
             self._pose(scene, ms, limit, bent=bent if active else None)
             if crossing is None else self._crossing_pose(crossing, ms)
         )
+        if (self._turn_views and crossing is None and not introducing and setting is not None
+                and setting.stage.action == "stay"
+                and not any(event.template == "part" for event in scene.events)):
+            # It waits: it turns to show its other sides (a part label needs the side view).
+            layer, spare = turns.turned(
+                layer, self._turn_views, ms, scene.duration_ms,
+                faces_right=self._facing == "right")
+            x, corner = x - spare, (corner[0] - spare, corner[1])
         off_line = False
         if crossing is not None:
             # A walker steps round a flat thing that lies on its way through the cut.
@@ -1933,10 +2171,16 @@ class LayerRenderer:
             draw_wagons(picture, engine, self._facing == "left", kind=self.train_kind or "train",
                         art=self.wagon_art, ran=self._train_way(scene, ms) if self.train else 0.0)
         self._planted = self._foot_down(scene, ms)
+        self._rider_seconds, self._bell_rung = ms / 1000, bell.ringing(self._bell_spans, ms)
         layer, x, y = rig_motion.with_rider(self, layer, x, y)
         if introducing:
             assert ride is not None
-            picture, layer, x, y = ride.intro(picture, layer, x, y, ms, grounded=self.train)
+            picture, layer, x, y = ride.intro(
+                picture, layer, x, y, ms, grounded=self.train,
+                turn=lambda drawn, phase: turns.spun(
+                    drawn, ride.turn_views, phase, faces_right=self._facing == "right",
+                    seconds=0.58 * ride.intro_ms / 1000,
+                    rear=not (self.train or self.wagons)))
         box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
         # Teaching masks use the original rig coordinates throughout the scene.
         if self._walker_height is not None and not any(e.template in _TAUGHT for e in scene.events):
@@ -1966,13 +2210,14 @@ class LayerRenderer:
             x, y = round(centre - layer.width / 2), sole - box[3]
         if self._family == "boat" and getattr(self, "_at_dock", False):
             # By the pier it is no bigger than the pier, and lies in the water, not on the bank.
-            centre, sole = x + layer.width / 2, y + box[3]
+            centre = x + layer.width / 2
             layer = layer.resize((max(1, round(layer.width * _DOCK_BOAT)),
                                   max(1, round(layer.height * _DOCK_BOAT))),
                                  Image.Resampling.LANCZOS)
             box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
             x = round(centre - layer.width / 2)
-            y = sole - box[3] + round(_DOCK_DROP * self.size[1])
+            swell = _DOCK_SWELL * math.sin(math.tau * ms / _DOCK_SWELL_MS)
+            y = round((self._quay() - _DOCK_CLEAR + swell) * self.size[1]) - box[3]
         shown: Rect = (x + box[0], y + box[1], x + box[2], y + box[3])
         self._drawn_at = (x + layer.width / 2, float(y + box[3]))
         if self._part_pose_known:
@@ -2022,8 +2267,15 @@ class LayerRenderer:
                     # A beak that is down at the ground is not one of its feet.
                     left, _top, right, _bottom = self._part_rect(
                         self._feet_box(), corner, None)
+                    if self._turned(scene, ms):  # the pose is drawn the other way round
+                        span = 2 * corner[0] + self._subject.width
+                        left, right = span - right, span - left
                     footing = (left, shown[1], right, shown[3])
-            self._shadow(picture, footing, opacity * self._home_shadow)
+            toes: float | None = None
+            if self._walking_bird:
+                drawn = layer.getchannel("A").point(lambda v: 255 if v > 120 else 0).getbbox()
+                toes = None if drawn is None else y + drawn[3] - 0.012 * layer.height
+            self._shadow(picture, footing, opacity * self._home_shadow, toes)
             if self._walking_bird:  # on two thin legs: the toes touch apart from the body
                 self._foot_shadows(picture, layer, (x, y), opacity * self._home_shadow)
         if self._family == "boat" and setting is not None and limit and not introducing:
@@ -2032,13 +2284,18 @@ class LayerRenderer:
             self._in_water(picture, layer, (x, y), ms, opacity)
         else:
             self._stood_drawn(picture, ms)
+            if setting is not None and any(
+                    name in ("spray", "ready") and start <= ms <= end
+                    for start, end, name in setting.gestures):
+                hose_run(picture, layer, (x, y))
             picture.paste(layer, (x, y), layer)
+            self._stood_drawn(picture, ms, before=True)
         rolling = self._train_clock(scene, ms) - self._train_clock(scene, ms - 100) > 0.02
         if (self.train_kind == "train" and not introducing and rolling
                 and not rig_motion.drawn_smoke(self)):  # none once it has stopped
             top = rig_motion.chimney(self)
             if top is not None:  # out of the drawn chimney's top
-                puff_at = (x + top[0], y + top[1])
+                puff_at = funnel_mouth(layer, (x, y), top)
             else:
                 funnel = shown[0] + (.24 if self._facing == "left" else .76) * (
                     shown[2] - shown[0])
@@ -2051,7 +2308,7 @@ class LayerRenderer:
         called = amount_at(setting.gestures, ms, "call") if setting is not None else 0.0
         if self.train_kind == "train" and not introducing and called > 0.05:
             top = rig_motion.chimney(self)
-            whistle_at = (x + top[0], y + top[1]) if top is not None else (
+            whistle_at = funnel_mouth(layer, (x, y), top) if top is not None else (
                 shown[0] + (.24 if self._facing == "left" else .76) * (shown[2] - shown[0]),
                 shown[1] + .25 * (shown[3] - shown[1]))
             blown = max((start for start, end, name in (setting.gestures if setting else ())
@@ -2078,10 +2335,11 @@ class LayerRenderer:
                       self._start_seconds + ms / 1000, self._facing == "left")
             if not dock and (people or boxes):
                 gone = ms / max(1.0, self._last_ms(scene))
-                walk = _ease(min(max((gone - 0.72) / 0.23, 0.0), 1.0))
+                walk = min(max((gone - _ASHORE_FROM) / (0.97 - _ASHORE_FROM), 0.0), 1.0)
+                pushed = _ease(min(max((gone - _ASHORE_FROM) / 0.05 + 1.0, 0.0), 1.0))
                 on_deck(picture, shown, people=people, boxes=boxes, left=self._facing == "left",
-                        walk=walk if getattr(self, "_at_dock", False) else 0.0,
-                        ground=_BANK_FEET * self.size[1]
+                        walk=walk if getattr(self, "_at_dock", False) else 0.0, plank=pushed,
+                        ground=(self._quay() + _BANK_FEET) * self.size[1]
                         if getattr(self, "_at_dock", False) else None,
                         seconds=self._start_seconds + ms / 1000, body=layer, corner=(x, y))
         if setting is not None and any(
@@ -2089,7 +2347,8 @@ class LayerRenderer:
             for thing in setting.things
         ):
             self._carried(picture, layer, (x, y))
-        if self._on_ground and not self.train and not introducing and not (ride is not None and ride.bridge):
+        bridged = ride is not None and ride.bridge
+        if self._on_ground and not self.train and not introducing and not bridged:
             if setting is not None:
                 front = setting.front(progress)
                 # While the picture goes by, the ground under the feet is two places faded into
@@ -2160,7 +2419,8 @@ class LayerRenderer:
             if last and ms > scene.duration_ms - _BRAKE_END_MS:
                 braking = 1.0
             head = min(1.0, ms / (scene.duration_ms * 0.4)) if ride.sunset else 0.0
-            if not introducing and self.lamps and not self._tracks_subject and self._family == "wheels":
+            if (not introducing and self.lamps and not self._tracks_subject
+                    and self._family == "wheels"):
                 draw_lamps(picture, layer, (x, y), head=head, brake=braking)
         if (crossing is None and not introducing and scene.invitation
                 and scene.invitation[0] <= ms < scene.invitation[1]):

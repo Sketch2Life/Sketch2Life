@@ -187,7 +187,7 @@ export interface ParentApiPort {
   markVideoUnsuitableV1(runId: string, input: ParentVideoUnsuitableRequestV1, actionIdentity: ParentActionIdentity): Promise<ParentStoryRunEnvelopeV1>;
   completeRunV1(runId: string, expectedRevision: number, actionIdentity: ParentActionIdentity): Promise<ParentStoryRunEnvelopeV1>;
   openPlaybackV1(runId: string): Promise<ParentPlaybackSourceV1>;
-  getSceneStillsV1(runId: string, revisionId: string): Promise<unknown>;
+  getSceneStillsV1(runId: string, revisionId: string, redraw?: boolean): Promise<unknown>;
   listProfileShares(profileId: string): Promise<ParentProfileSharePage>;
   createProfileShare(profileId: string, teacherSubject: string): Promise<{ request_id: string; grant: ParentProfileShareGrant }>;
   revokeProfileShare(profileId: string, grantId: string): Promise<{ request_id: string; grant: ParentProfileShareGrant }>;

@@ -202,14 +202,16 @@ _NARRATED_PROPS: Final = {
 def _narrated_props(
     pictures: ScenePictures | None, narration: str, stage_things: Sequence[str],
     size: tuple[int, int], plate_paints: frozenset[str] = frozenset(),
+    present: Sequence[str] = (),
 ) -> ScenePictures | None:
     """``plate_paints``: names the journey's plate already shows (the front gate), so no
-    separate picture of them is asked for."""
+    separate picture of them is asked for. ``present``: who is in the place whatever is said."""
 
     words = narration.casefold()
     spoken = [name for name, pattern in _NARRATED_PROPS.items()
               if name not in plate_paints and re.search(rf"(?<!\w)(?:{pattern})(?!\w)", words)
               and not (name in SKY_THINGS and only_wished(narration, pattern))]
+    spoken += [name for name in present if name not in spoken and name not in plate_paints]
     if not spoken:
         return pictures
     pictures = pictures or ScenePictures()

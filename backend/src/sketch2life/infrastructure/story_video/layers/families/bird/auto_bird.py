@@ -39,6 +39,8 @@ _REACH: Final = 0.21  # half a stride, of the leg's length
 _STEP_UP: Final = 0.11  # how high a swinging foot is lifted, of its leg's length
 _SLACK: Final = 0.985  # a leg is never stretched past this share of its length
 _FULL_SPEED: Final = 0.015  # picture widths per second at which the gait is full
+_CADENCE: Final = 2.6  # steps of one foot a second at the most: going faster, it strides longer
+_LONGEST: Final = 2.2  # ... up to this many times its walking stride (it runs)
 _PHASES: Final = (0.0, 0.5)  # front leg, back leg
 _BLEND: Final = 0.024  # width of the soft join between two bones, of the bird's height
 _PECK_HZ: Final = 2.0
@@ -67,6 +69,17 @@ _WING_LIFT: Final = math.radians(8)  # a flapping cut-out wing is held this far 
 _WING_SWING: Final = math.radians(40)  # and beats this far up and down
 _WING_OPEN: Final = 0.25  # a wing at the top of its beat is spread this much longer
 _CROW_WINGS: Final = 0.0  # a crow keeps the wings folded: the neck and head show it
+# Crowing goes in calls, one after another for as long as the words tell it: a breath in with the
+# head drawn down, the stretch up, the call held trembling, and down again.
+_CROW_SECONDS: Final = 1.5
+_CROW_BREATH: Final = 0.24  # the share of a call that is the breath
+_CROW_RISE: Final = 0.022  # of its height: it goes up on its toes with each call
+# Standing with nothing to do, a fowl looks about in quick jerks and shifts its weight.
+_LOOKS: Final = (0.0, 0.11, 0.11, -0.05, 0.0, 0.07, -0.08, -0.08)  # radians of the neck, in turn
+_LOOK_SECONDS: Final = 0.85  # how long it looks one way
+_JERK_SECONDS: Final = 0.14  # and how fast it turns to the next
+# Of its height: how far it leans over one foot; and the seconds there and back.
+_SHIFT: Final = (0.006, 2.9)
 _FLAP_BOB: Final = 0.022  # the body dips this much on each down-beat, of the bird's height
 
 Affine = np.ndarray  # 3x3
@@ -75,6 +88,25 @@ Affine = np.ndarray  # 3x3
 def _smooth(x: float) -> float:
     x = min(max(x, 0.0), 1.0)
     return x * x * (3 - 2 * x)
+
+
+def _crowing(seconds: float) -> float:
+    """Where a crowing bird is in its call: below 0 drawn down for the breath, 1 stretched up."""
+
+    share = (seconds / _CROW_SECONDS) % 1.0
+    if share < _CROW_BREATH:
+        return -0.45 * math.sin(math.pi * share / _CROW_BREATH)
+    out = (share - _CROW_BREATH) / (1 - _CROW_BREATH)
+    held = _smooth(out / 0.2) * _smooth((1 - out) / 0.24)
+    return held * (1 + 0.05 * math.sin(2 * math.pi * 7.0 * seconds))
+
+
+def _looking(seconds: float) -> float:
+    """The turn of the neck of a fowl that stands and looks about, in radians."""
+
+    at, into = divmod(seconds / _LOOK_SECONDS, 1.0)
+    before, now = (_LOOKS[int(at + step) % len(_LOOKS)] for step in (0, 1))
+    return before + (now - before) * _smooth(into * _LOOK_SECONDS / _JERK_SECONDS)
 
 
 def _turn(angle: float, about: np.ndarray) -> Affine:
@@ -155,6 +187,9 @@ class AutoBirdRig:
         self.told: dict[str, float] = {}
         self._last: tuple[float, float] | None = None
         self._walk = 0.0
+        self._turns: float | None = None  # step cycles gone through, counted frame by frame
+        self._stride = 1.0  # how long its stride is now, of its walking stride
+        self._settling = 0.0  # how fast it is drawing its feet in under itself, 0..1
         self._flap_from: float | None = None
         left, top, right, bottom = joints["extent"]
         self._span = float(bottom - top)
@@ -316,16 +351,20 @@ class AutoBirdRig:
         ``travel`` pixels along. A standing foot goes back exactly as fast as the ground goes by."""
 
         out = []
+        turns = travel / self._cycle if self._turns is None else self._turns
+        reach = self._reach * self._stride
         for offset in _PHASES:
-            p = (travel / self._cycle + offset) % 1.0
+            p = (turns + offset) % 1.0
             if p < _DUTY:
-                x = self._reach * (1 - 2 * p / _DUTY)
-                lift = 0.0
+                x = reach * (1 - 2 * p / _DUTY)
+                # A foot drawn in under a bird that stops is lifted: it steps, it never skates.
+                lift = self._settling * abs(x) / max(reach, 1e-6)
             else:
                 q = (p - _DUTY) / (1 - _DUTY)
-                x = self._reach * (-1 + 2 * _smooth(q))
+                x = reach * (-1 + 2 * _smooth(q))
                 lift = math.sin(math.pi * q)
-            out.append((-walk * x, walk * _STEP_UP * self._leg_length * lift))
+            out.append((-walk * x, max(walk, self._settling) * _STEP_UP * self._leg_length
+                        * lift * min(self._stride, 1.5)))
         # x is toward the front (left): a foot ahead of the hip is a negative x offset
         return out
 
@@ -459,19 +498,23 @@ class AutoBirdRig:
         down = 0.5 + 0.5 * math.cos(2 * math.pi * _FLAP_HZ * seconds)
         sink += _FLAP_BOB * self._span * beating * down
         breathe = 1 + 0.006 * math.sin(2 * math.pi * seconds / 2.6)
-        body = _shift(0.0, sink) @ tipped
+        call = max(told.get("call", 0.0), 0.0) * (1 - walk)
+        crowing = call * _crowing(seconds)
+        aside = _SHIFT[0] * self._span * (1 - walk) * math.sin(2 * math.pi * seconds / _SHIFT[1])
+        sink -= _CROW_RISE * self._span * crowing
+        body = _shift(aside, sink) @ tipped @ _turn(0.05 * crowing, hips)
         body = body @ _grow(breathe, np.array([self._centre[0], self._floor]))
         poses: dict[str, Affine] = {"body": body}
         for i, (leg, (dx, lift)) in enumerate(zip(self._legs, gait, strict=True)):
             poses[f"u{i}"], poses[f"l{i}"], poses[f"f{i}"] = self._solve_leg(leg, body, dx, lift)
 
         # neck and head: the head bobs forward and back as the feet step, and keeps level
-        call = max(told.get("call", 0.0), 0.0)
         listen = max(told.get("listen", 0.0), 0.0)
-        crow = call * (0.88 + 0.12 * math.sin(2 * math.pi * 1.3 * seconds))
-        crow = max(crow, max(told.get("look_up", 0.0), 0.0) * (1 - walk))  # the same, held still
+        lifted = max(told.get("look_up", 0.0), 0.0) * (1 - walk)  # the same, held still
+        crow = crowing if abs(crowing) > lifted else lifted
         bob = 0.07 * math.sin(phase - 0.4) * walk
         idle = 0.02 * math.sin(2 * math.pi * seconds / 3.1)
+        idle += _looking(seconds) * (1 - walk) * (1 - min(1.0, dip + call + lifted + listen))
         # a crow tips the head up about 33 degrees in all, the body stays upright
         n0 = bob - 0.56 * bend * dip + 0.18 * crow + 0.07 * listen + idle
         n1 = 0.5 * bob - 0.44 * bend * dip + 0.15 * crow + 0.05 * listen
@@ -481,7 +524,7 @@ class AutoBirdRig:
         poses["neck1"] = poses["neck0"] @ _turn(n1, self._neck[1])
         poses["head"] = poses["neck1"] @ _turn(n2, self._nape)
         # a crow stretches the neck: head and upper neck slide out along it
-        if crow > 1e-3:
+        if abs(crow) > 1e-3:
             along = self._nape - self._neck[0]
             rot = n0 + 0.5 * n1
             reach = 0.06 * crow * np.array(
@@ -513,12 +556,27 @@ class AutoBirdRig:
 
     def frame(self, seconds: float, distance: float, calm: float = 1.0) -> Image.Image:
         width, _height = self.size
+        before = self._walk
+        going = 0.0  # how much it goes over the ground at this moment (0-1)
         if self._last is not None and seconds > self._last[0] + 1e-6:
-            speed = abs(distance - self._last[1]) / (seconds - self._last[0]) / width
-            target = _smooth(speed / _FULL_SPEED)
+            gone = abs(distance - self._last[1])
+            pace = gone / (seconds - self._last[0])  # pixels a second
+            target = going = _smooth(pace / width / _FULL_SPEED)
             self._walk += (target - self._walk) * 0.5
+            # The ground a planted foot covers is the ground the body goes over: the steps are
+            # counted by the way gone, and a quick bird takes longer ones, not more than a leg
+            # can be seen to take.
+            if gone > 0:
+                stride = min(max(pace / (_CADENCE * self._cycle), 1.0), _LONGEST)
+                self._stride += (stride - self._stride) * 0.35
+            self._turns = (self._turns or 0.0) + gone / (self._cycle * self._stride)
+        elif self._last is None or seconds < self._last[0]:
+            self._turns, self._stride = 0.0, 1.0  # a new scene begins
+        self._settling = min(1.0, 4.0 * abs(self._walk - before)) if self._walk < before else 0.0
         self._last = (seconds, distance)
-        walk = min(max(self._walk, 0.0), 1.0) * min(max(calm, 0.0), 1.0)
+        # A scene eases its subject's own motion in and out at its cuts (``calm``), but a bird
+        # that is going over the ground there still steps: with its legs held it would slide.
+        walk = min(max(self._walk, 0.0), 1.0) * min(max(calm, going, 0.0), 1.0)
         return self.posed(seconds, abs(distance), walk)
 
     def posed(self, seconds: float, travel: float, walk: float) -> Image.Image:

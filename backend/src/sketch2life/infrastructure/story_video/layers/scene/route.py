@@ -61,7 +61,9 @@ _SET_OFF_AT: Final = 0.5  # share of a scene that teaches before the subject goe
 _ROLL_ROOM: Final = 0.07  # of the frame's width: the room a bike keeps for rolling on slowly
 _PROP_GAP: Final = 0.03  # of the frame's width, kept clear between the subject and a thing
 _REACHED_OVER: Final = frozenset({"cooking_pot"})  # what a person's hand works over, close by
-_REACH_NEAR: Final = 0.26  # of the person's width: from its middle to the near end of the thing
+_BLINK_MS: Final = 900.0  # a stop shorter than this, before it walks on, is none
+_BLINK_STEP: Final = 40.0
+_REACH_OVER: Final = 0.21  # of the person's height: from its middle to that of the thing
 _FEET_IN: Final = 0.1  # of a lying thing's width: its feet stand this far along its end at most
 _AIR: Final = 0.07  # a flyer or swimmer rests this far over the ground line
 _NEARER: Final = 0.06  # how much lower a close flyer or swimmer sits
@@ -124,7 +126,12 @@ def _spoken_share(self: LayerRenderer, ms: float) -> float:
     for start, end, pace in setting.travel:
         weight = PACES[pace][0] * (end - start)
         whole += weight
-        gone += weight * _ease((ms - start) / max(end - start, 1))
+        share = min(max((ms - start) / max(end - start, 1), 0.0), 1.0)
+        came, goes, _on = setting.ridden
+        push = 1.0 if came else _PUSH_OFF * goes  # (it sets off with a push of the foot)
+        # A ride told over two scenes has its speed at the cut between them.
+        gone += weight * (
+            _ease(share) + push * share * (1 - share) ** 2 - goes * share * share * (1 - share))
     return gone / whole if whole else 0.0
 
 
@@ -194,6 +201,8 @@ _MOOR_AT = 0.47  # and where it rests by the pier (facing right; mirrored when i
 _MOOR_END = 0.7  # of the scene: it has stopped by then
 _PARK_AT = 0.42  # of the picture's width: where a bike put away in its shed stops
 _ROLL_BACK: Final = 0.05  # of the picture's width: where a plane starts its take-off run
+_PUSH_OFF: Final = 0.7  # of its speed: what a bike that stood has at once when it is ridden off
+_RIDDEN: Final = 0.3  # of a ride's way across the picture: gone in the first of two scenes
 _ROLL_ON: Final = 0.2  # ... how far on from the middle it is by the time it is up and away
 _PARK_BY: Final = 0.7  # of the last scene: a bike that is put away stands by its door
 _LIFT_AT: Final = 0.3  # of the take-off scene: the wheels leave the runway at this moment
@@ -228,9 +237,25 @@ def _sail_x(self: LayerRenderer, scene: LayerScene, ms: float, setting: Setting)
     return 0.5 + side * (along - 0.5)
 
 
+_TAKEN_UP_BY: Final = 0.85  # of its flight: by then a plane is on this scene's own way
+
+
 def _plane_x(self: LayerRenderer, scene: LayerScene, ms: float, action: str) -> float:
     """Where a plane is across the picture: it rolls ahead down the runway before it is up,
-    goes on across the sky, and comes in from behind to stop where it lands."""
+    goes on across the sky, and comes in from behind to stop where it lands. One that was up
+    in the air at the cut before goes on from where it was."""
+
+    here = _plane_at(self, scene, ms, action)
+    if self._start_at is None:
+        return here
+    gate: tuple[float, object, object] | None = getattr(self, "_gate", None)
+    whole = max(1.0, _TAKEN_UP_BY * (self._last_ms(scene) if gate is None else gate[0]))
+    left = 1.0 - _ease(min(ms / whole, 1.0))
+    return here + (self._start_at[0] - _plane_at(self, scene, 0.0, action)) * left
+
+
+def _plane_at(self: LayerRenderer, scene: LayerScene, ms: float, action: str) -> float:
+    """``_plane_x`` for a scene that starts anew."""
 
     side = -1.0 if self._facing == "left" else 1.0
     gate: tuple[float, object, object] | None = getattr(self, "_gate", None)
@@ -306,6 +331,28 @@ def _drift(self: LayerRenderer, scene: LayerScene, ms: float, setting: Setting) 
 
 
 # How far from a fire a person stops, in its own heights (see ``held.firehose``).
+def _on_without_a_stop(self: LayerRenderer, scene: LayerScene) -> tuple[float, float]:
+    """The part of its told way (from, to, as shares of its clock) a person goes when it walks
+    in before it, or out of the picture after it: it goes on as it comes in, and arrives as it
+    sets off again, and does not stand for a blink between two walks."""
+
+    setting = self._setting
+    leaves = self._exit_start
+    if self._family != "person" or setting is None or leaves is None or (
+            setting.stage.action != "go_to"):
+        return 0.0, 1.0
+    # Its way is told on the scene's whole clock, gone between coming in and leaving.
+    last = self._last_ms(scene)
+    first, end = self._path(scene, 0)[0], self._path(scene, last)[0]
+    real = (leaves - (self._entry_end or 0.0)) / max(last, 1.0)
+    sets = next((step * _BLINK_STEP for step in range(1, int(last / _BLINK_STEP) + 1)
+                 if abs(self._path(scene, step * _BLINK_STEP)[0] - first) > 1e-3), 0.0)
+    there = next((step * _BLINK_STEP for step in range(1, int(last / _BLINK_STEP) + 1)
+                  if abs(self._path(scene, step * _BLINK_STEP)[0] - end) < 1e-3), last)
+    return (sets / last if self._entry_end and 0 < sets * real < _BLINK_MS else 0.0,
+            there / last if 0 < (last - there) * real < _BLINK_MS else 1.0)
+
+
 def _rolled_on(first: float, way: float, margin: float) -> float:
     """Where wheels that stand at ``first`` (0-1 across the picture) end when they roll on
     ``way`` further, kept inside the picture; ``first`` itself if that would be backwards."""
@@ -321,6 +368,12 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
     """The staged path, starting where the preceding scene left the drawing."""
     setting = self._setting
     assert setting is not None
+    if setting.swim is not None:
+        # One stretch of water told over several scenes: it goes on from where it was.
+        moment = ms / max(1.0, self._last_ms(scene))
+        self._swim_pace = setting.swim.pace(moment)
+        x, middle = setting.swim.at(setting.swim.share(moment))
+        return x, middle + self._subject.height / (2 * self.size[1])
     if self._tracks_subject:
         if self._family in ("boat", "swim"):
             dock = self._family == "boat" and self.boat_load[0]
@@ -371,7 +424,9 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
         x, base = self._path(scene, self._spoken_time(scene, ms))
         end_x, _ = self._path(scene, self._spoken_time(scene, last_ms))
     else:
-        told_ms = ms
+        whole = self._last_ms(scene)
+        begins, ends = _on_without_a_stop(self, scene)
+        told_ms = whole * begins + ms * (ends - begins)
         if self._family == "wheels" and getattr(self, "_parks", 0) == 2:
             told_ms = min(ms / _PARK_BY, last_ms)  # it stands at its door well before the end
         x, base = self._path(scene, told_ms)
@@ -390,6 +445,8 @@ def _route(self: LayerRenderer, scene: LayerScene, ms: float) -> tuple[float, fl
     if self._family == "wheels" and getattr(self, "_parks", False) and (
             setting.stage.action == "cross"):
         last = _PARK_AT  # a bike that is put away stops at the door, not past it
+    if setting.ridden[2]:
+        last = first + _RIDDEN * (last - first)  # it has a second scene to ride through
     if setting.gone_round() is not None:
         # It does not stop before the thing: it goes on behind it and out at its far side.
         far = half_width + _ROUND_EDGE
@@ -584,9 +641,10 @@ def _beside_things(
             continue
         if thing.name in _REACHED_OVER and self._family == "person":
             # It stands right at the thing its hand works over (a cook at the pot): the ladle
-            # it holds out comes down inside the rim, not in the air beside the pot.
-            near = _REACH_NEAR * self._subject.width / width
-            walls.append((left / width - near, right / width + near))
+            # it holds out comes down in the middle of the pot, not in the air beside it.
+            near = _REACH_OVER * self._subject.height
+            walls.append(((min(middle, middle + moved) - near) / width,
+                          (max(middle, middle + moved) + near) / width))
             continue
         walls.append((left / width - half, right / width + half))
     if not walls:

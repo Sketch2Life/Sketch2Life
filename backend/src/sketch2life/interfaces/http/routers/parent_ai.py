@@ -760,10 +760,12 @@ def read_scene_stills(
     request: Request,
     response: Response,
     story_revision_id: UUID,
+    redraw: bool = False,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
 ) -> ParentSceneStillsV1:
-    """FEAT-099: CPU only. Nothing is stored; with the video-model engine the list is empty."""
+    """FEAT-099: CPU only unless ``redraw``, which shows the redrawn subject (Gemini, kept with
+    the run for the video). With the video-model engine the list is empty."""
 
     _require_parent(db, principal)
     try:
@@ -772,7 +774,7 @@ def read_scene_stills(
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code}) from None
     stills = getattr(request.app.state, "video_scene_stills", None)
     found = (
-        stills.read(str(run_id), str(story_revision_id))
+        stills.read(str(run_id), str(story_revision_id), redraw=redraw)
         if stills is not None and isinstance(record, ParentStoryRunRecord)
         else ()
     )

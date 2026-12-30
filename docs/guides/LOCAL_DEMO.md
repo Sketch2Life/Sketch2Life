@@ -36,3 +36,23 @@ docker compose down -v
 The lesson packs' review files are still drafts; the seed publishes them in the local database only.
 The seed cannot reproduce real AI or video generation, real payments, previous object-store assets
 or real users. Sessions, invitations and monthly credits expire under the product rules.
+
+## Story videos on a local machine
+
+The video worker is off by default (`docker compose --profile video up -d video-worker`) and
+spends Modal, Gemini and VieNeu credit. It reads the repo-root `.env`. A story video redraws the
+drawn subject with Gemini and never shows the raw drawing instead, so the worker needs all of:
+
+- `GEMINI_API_KEY`
+- `SKETCH2LIFE_GEMINI_DRAWING_REDRAW=true`
+- `SKETCH2LIFE_GEMINI_SYNTHETIC_DATA=true` (synthetic drawings only: the drawing is sent to Gemini)
+- the Modal and VieNeu settings listed in `.env.example`
+
+When one is missing the worker logs `video_redraw_unavailable` at start and every video fails
+with `VIDEO_DRAWING_SHEET_UNAVAILABLE`. A subject whose redraw Gemini does not give, or the engine
+does not accept, fails with the same code. `SKETCH2LIFE_STORY_PIPELINE=true` is only needed for
+painted scene backgrounds and props; without it the library pictures are used.
+With `SKETCH2LIFE_STORY_VIDEO_PICTURE_STORE=true` the scene preview also shows the redrawn
+subject (restart `api` too; the first preview is slow and paid) and the video reuses it.
+`SKETCH2LIFE_STORY_VIDEO_SAVED_PICTURES` (local and test only) names a folder of saved redraws
+that are read before Gemini is asked, and alone when no key is set.

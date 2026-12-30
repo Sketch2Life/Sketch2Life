@@ -252,7 +252,9 @@ def _served(
         scenes = range(start, end + 1)
         first = staged[start][2]
         run = [told[i] for i in scenes]
-        if (end > start and first is not None and all(s is not None for s in run)
+        # (a walking bird alone in a place of its own still gets its grain there)
+        alone = end == start and staged[start][0]._walking_bird
+        if ((end > start or alone) and first is not None and all(s is not None for s in run)
                 and (staged[start][0]._walking_bird
                      and all(s is not None and _set_pieces_only(s) for s in run)
                      or _homes_of([s for s in run if s is not None]) is not None)):
@@ -277,6 +279,7 @@ def _serve_run(
 ) -> None:
     # The engine imports this module: its reader of a job's layers is imported here.
     from sketch2life.infrastructure.story_video.layers.scene.engine import _assets_of, _subject_of
+    from sketch2life.infrastructure.story_video.layers.scene.shared_views import SharedView
 
     food = next(
         (thing for scene in told if scene is not None for thing in scene.things
@@ -356,7 +359,14 @@ def _serve_run(
     for i in scenes:
         assets = _assets_of(jobs[i])
         setting = staged[i][2]
-        assert setting is not None and assets.shared is not None
+        assert setting is not None
+        if assets.shared is None:
+            # A scene alone in its place: its own view, with what lies in it.
+            assets = replace(assets, shared=SharedView(
+                setting.things, setting.zoom, setting.pan, setting.camera,
+                setting.horizontal_inset,
+            ))
+        assert assets.shared is not None
         words = next((w for w in jobs[i].words if w.index == jobs[i].scene.index), None)
         goes_home = bool(
             i == last and jobs[i].scene.index == jobs[i].scene_count

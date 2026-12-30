@@ -132,7 +132,7 @@ def way_in_seen(picture: Image.Image) -> WayIn | None:
     door = ((x0 + inset_x) / width, (y0 + inset_y) / height,
             (x1 - inset_x) / width, (y1 - inset_y) / height)
     middle, sill = (x0 + x1) / 2, y1 - inset_y
-    track = _down_from(solid, middle, sill)
+    track = _down_from(solid, middle, sill, 0.5 * (x1 - x0))
     top = (middle / width, min(sill + 2, height - 1) / height)
     if track and track[-1][0] - sill >= _RAMP_LEAST * tall:
         # The foot is where the strip ends, a little up from its very end.
@@ -147,7 +147,9 @@ def way_in_seen(picture: Image.Image) -> WayIn | None:
     return WayIn(door, (top, foot))
 
 
-def _down_from(solid: Image.Image, x: float, y: float) -> list[tuple[int, float]]:
+def _down_from(
+    solid: Image.Image, x: float, y: float, narrowest: float,
+) -> list[tuple[int, float]]:
     """The rows and middles of the run of the picture that goes on down from ``(x, y)``: at each
     row the run that overlaps the one above, nearest its middle.
     """
@@ -171,10 +173,15 @@ def _down_from(solid: Image.Image, x: float, y: float) -> list[tuple[int, float]
         over = [run for run in runs if run[0] <= high and run[1] >= low]
         if not over:
             break
+        # A leg that stands under the floor is thinner than a way in: the ramp goes on.
+        over = [run for run in over if run[1] - run[0] >= narrowest] or over
         middle = (low + high) / 2
-        low, high = min(
+        run = min(
             over, key=lambda run: abs((run[0] + run[1]) / 2 - middle) + 0.2 * (run[1] - run[0]),
         )
+        # A run far wider than the door is the home's body: the way stays under the door.
+        if run[1] - run[0] <= 3 * narrowest:
+            low, high = run
         track.append((row, (low + high) / 2))
     return track
 

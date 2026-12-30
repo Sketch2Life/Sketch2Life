@@ -17,7 +17,7 @@ from sketch2life.infrastructure.story_video.layers.scene.engine import (
     LayersSceneRenderer,
 )
 
-pytestmark = pytest.mark.usefixtures("without_opening")
+pytestmark = pytest.mark.usefixtures("without_opening", "in_a_still_world")
 
 def _jobs(actions, size):
     drawing = Image.new("RGB", (220, 140), "white")

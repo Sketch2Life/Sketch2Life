@@ -86,8 +86,42 @@ def test_a_waving_hand_swings_and_the_rest_of_the_figure_stands_still(mirrored: 
     assert np.array_equal(first[:, middle - 5 : middle + 5], second[:, middle - 5 : middle + 5])
 
 
-def test_an_arm_goes_up_by_way_of_the_reaching_pose() -> None:
-    assert [poses.shown_for("stop", told) for told in (0.1, 0.4, 0.9)] == ["rest", "reach", "stop"]
+@pytest.mark.parametrize("mirrored", [False, True])
+@pytest.mark.parametrize("name", ["wave", "stop", "reach"])
+def test_an_arm_swings_up_from_the_side_of_the_body(name: str, mirrored: bool) -> None:
+    pose = poses.fitted(_sheet(), 400, mirrored)[name]
+    told = [poses.swung(pose, amount / 20) for amount in range(1, 21)]
+    heights = [at.hand[1] for at in told]
+    assert heights == sorted(heights, reverse=True)  # it only goes up
+    assert heights[0] > poses.shoulder(pose)[1]  # from below the shoulder
+    assert heights[-1] == pytest.approx(pose.hand[1], abs=1.0)  # to where it is drawn
+    steps = np.abs(np.diff(heights))
+    assert steps.max() < 0.2 * 400  # and never there at once
+    feet = [round(at.legs) for at in told]
+    for at, middle in zip(told, feet, strict=True):  # the body under it does not move
+        body = np.asarray(at.picture)[250:, middle - 20 : middle + 20, 3] > 96
+        still = np.asarray(told[-1].picture)[250:, feet[-1] - 20 : feet[-1] + 20, 3] > 96
+        assert (body != still).mean() < 0.02
+
+
+def test_a_thing_held_out_at_rest_does_not_hide_the_other_arms() -> None:
+    held = _sheet(rest=(120, 190))  # a cook that stands with the ladle before it
+    assert poses.usable(held) is not None
+    found = poses.fitted(held, 400, False)
+    assert found["reach"].arm is not None
+    assert found["reach"].hand[0] < found["reach"].legs - 0.2 * 400
+
+
+def test_what_hangs_beside_the_shoes_is_no_foot() -> None:
+    plain = _figure(_HANDS["rest"], stride=20)
+    held = Image.new("RGBA", (plain.width + 80, plain.height))
+    held.paste(plain, (80, 0))
+    ImageDraw.Draw(held).ellipse((0, 340, 50, 378), fill=(120, 120, 120, 255))
+    assert poses._spread(held) == pytest.approx(poses._spread(plain), abs=0.01)
+
+
+def test_each_gesture_has_its_pose() -> None:
+    assert [poses.shown_for("stop", told) for told in (0.05, 0.4, 0.9)] == ["rest", "stop", "stop"]
     assert poses.shown_for("wave", 1.0) == "wave"
     assert poses.shown_for("carry", 1.0) == "hold"
     assert poses.shown_for("examine", 0.4) == "reach"
@@ -105,6 +139,7 @@ def test_only_a_person_is_asked_for_its_arm_poses() -> None:
 @pytest.mark.parametrize(("subject", "gesture", "pose"), [
     ("chef", "stir", "hold"), ("chef", "stop", "wave"), ("teacher", "has_book", "hold"),
     ("teacher", "carry", "reach"), ("firefighter", "spray", "hold"), ("doctor", "carry", "hold"),
+    ("doctor", "examine", "hold"), ("doctor", "listen", "rest"),
     (None, "spray", "reach"),
 ])
 def test_the_sixth_pose_is_used_for_what_that_person_holds_in_it(
@@ -174,3 +209,68 @@ def test_a_resting_pose_drawn_mid_step_is_told_from_one_that_stands() -> None:
     assert poses.in_a_step(_figure(None, stride=120), walk)
     assert not poses.in_a_step(_figure(None, stride=40), walk)
     assert not poses.in_a_step(_figure(None, stride=120), ())  # no walk to measure against
+
+
+_SKIN = (230, 180, 150, 255)
+
+
+def _clothed(
+    *, raised: bool, hanging: bool, stride: int, tint: tuple[int, int, int, int],
+) -> Image.Image:
+    """A person looking left, one arm held out before it and one that may hang at its side."""
+
+    picture = Image.new("RGBA", (460, 420))
+    pen = ImageDraw.Draw(picture)
+    pen.ellipse((190, 0, 290, 110), fill=_SKIN)
+    pen.rectangle((225, 100, 262, 140), fill=_SKIN)
+    pen.rectangle((195, 130, 285, 270), fill=tint)
+    for foot in (240 - stride, 240 + stride):
+        pen.line((240, 265, foot, 410), fill=tint, width=30)
+        pen.rectangle((foot - 24, 404, foot + 18, 419), fill=(0, 0, 0, 255))
+    if raised:
+        pen.line((205, 160, 100, 160), fill=tint, width=22)
+        pen.ellipse((80, 146, 108, 174), fill=_SKIN)
+    if hanging:
+        pen.line((250, 150, 250, 250), fill=(10, 40, 20, 255), width=24)
+        pen.ellipse((237, 240, 263, 266), fill=_SKIN)
+    return picture.crop(picture.getbbox())
+
+
+def _hands(figure: Image.Image) -> int:
+    """How much skin is seen at the hip of ``figure``."""
+
+    pixels = np.asarray(figure).astype(int)[round(0.55 * figure.height):]
+    return int(((np.abs(pixels - np.array(_SKIN)).sum(axis=-1) < 30)).sum())
+
+
+@pytest.mark.parametrize("tint", [(40, 150, 60, 255), (60, 80, 200, 255), (240, 240, 236, 255)])
+def test_poses_stand_on_their_own_feet_with_the_hands_they_are_drawn_with(
+    tint: tuple[int, int, int, int],
+) -> None:
+    walk = [_clothed(raised=False, hanging=True, stride=at, tint=tint) for at in (10, 70)]
+    sheet = [_clothed(raised=at > 0, hanging=at != 5, stride=60, tint=tint) for at in range(6)]
+    side = _clothed(raised=False, hanging=True, stride=12, tint=tint)
+    assert poses.in_a_step(sheet[0], walk)
+    whole = poses.made_whole(sheet, walk, [side])
+    assert whole is not None
+    assert not poses.in_a_step(whole[0], walk)
+    # Beside a raised arm the other one hangs as it is drawn: a person has two.
+    assert all(_hands(figure) > 300 for figure in whole[:5])
+    assert _hands(whole[5]) < 60  # drawn with both hands up, it gets no third from the legs
+
+
+def test_poses_mid_step_are_refused_when_the_standing_view_is_another_drawing() -> None:
+    tint = (40, 150, 60, 255)
+    walk = [_clothed(raised=False, hanging=True, stride=at, tint=tint) for at in (10, 70)]
+    sheet = [_clothed(raised=at > 0, hanging=at != 5, stride=60, tint=tint) for at in range(6)]
+    other = Image.new("RGBA", (420, 420), (40, 150, 60, 255))
+    assert poses.made_whole(sheet, walk, [other]) is None
+    assert poses.made_whole(sheet, walk, []) is None
+
+
+def test_two_arms_stay_as_drawn_when_no_pose_shows_the_body_without_the_hand() -> None:
+    tint = (40, 150, 60, 255)
+    sheet = [_clothed(raised=at > 0, hanging=True, stride=12, tint=tint) for at in range(6)]
+    whole = poses.made_whole(sheet, (), [])
+    assert whole is not None
+    assert all(_hands(figure) > 300 for figure in whole)
