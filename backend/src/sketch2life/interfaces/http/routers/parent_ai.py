@@ -379,16 +379,20 @@ def generate_sketch_guide(
     response.headers["X-Request-ID"] = request_id
     try:
         taught = new_subject_guide.find(payload.topic, payload.intended_subject)
-        result = (
-            new_subject_guide.build(taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id)
-            if taught is not None else _catalog_guide(request, db, payload, request_id)
-        )
-        if result is None:
-            result = build_parent_svg_guide(
+        if taught is not None:
+            result = new_subject_guide.build(
+                taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id
+            )
+        else:
+            local_guide = build_parent_svg_guide(
                 topic=payload.topic,
                 intended_subject=payload.intended_subject,
                 request_id=request_id,
             )
+            if local_guide and "GALLERY_DRAWING_ORDER_PRESERVED" in local_guide["quality_gates_passed"]:
+                result = local_guide
+            else:
+                result = _catalog_guide(request, db, payload, request_id) or local_guide
     except ParentSvgGuideUnavailable as exc:
         code = str(exc)
         _SAFE_LOGGER.warning(
@@ -760,10 +764,12 @@ def read_scene_stills(
     request: Request,
     response: Response,
     story_revision_id: UUID,
+    redraw: bool = False,
     principal: VerifiedPrincipal = Depends(get_verified_adult),
     db: Session = Depends(get_db),
 ) -> ParentSceneStillsV1:
-    """FEAT-099: CPU only. Nothing is stored; with the video-model engine the list is empty."""
+    """FEAT-099: CPU only unless ``redraw``, which shows the redrawn subject (Gemini, kept with
+    the run for the video). With the video-model engine the list is empty."""
 
     _require_parent(db, principal)
     try:
@@ -772,7 +778,7 @@ def read_scene_stills(
         raise HTTPException(status_code=exc.status_code, detail={"code": exc.code}) from None
     stills = getattr(request.app.state, "video_scene_stills", None)
     found = (
-        stills.read(str(run_id), str(story_revision_id))
+        stills.read(str(run_id), str(story_revision_id), redraw=redraw)
         if stills is not None and isinstance(record, ParentStoryRunRecord)
         else ()
     )

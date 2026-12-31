@@ -176,8 +176,13 @@ class _LineAudioResult:
         prefix = caption_prefix(self.lane, self.line.speaker_ref, labels)
         clauses = voice_chunks(self.line.text)
         slots = []
+        calls = self.calls or (None,) * len(clauses)
         for position, (clause, duration) in enumerate(zip(clauses, self.clause_durations, strict=True)):
             slot = clause_slot_ms(clause, duration, max_cps=max_cps, prefix=prefix if position == 0 else "")
+            call = calls[position]
+            if call is not None:
+                # The call is heard whole after the words, before anything else is said.
+                slot = max(slot, call.offset_ms(duration) + call.duration_ms)
             if position < len(clauses) - 1 and clause.endswith((".", "!", "?", "…")):
                 slot = max(slot, duration + CLAUSE_GAP_MS + sentence_pause_ms)
             slots.append(slot)
@@ -737,10 +742,8 @@ class VideoPipeline:
             for scene in plan.scenes for line in scene.lines for clause in voice_chunks(line.text)
         ]
         called_at = None
-        invited = True
         if source.call_sound:
             called_at = invitation_index([clause or "" for _, clause in eligible])
-            invited = called_at is not None
             if called_at is None:
                 # The call is heard where the words tell of it, never over a line about
                 # something else.
@@ -763,8 +766,6 @@ class VideoPipeline:
                     if number == called_at and source.call_sound:
                         try:
                             call = prepare_call(source.call_sound, chunk[0])
-                            if call is not None and not invited:
-                                call = replace(call, after_words=True)
                         except ValueError:
                             _LOG.warning("call_sound_skipped code=CALL_SOUND_UNREADABLE")
                     chunks.append(chunk)

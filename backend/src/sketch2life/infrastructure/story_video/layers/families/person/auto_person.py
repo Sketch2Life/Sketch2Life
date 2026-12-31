@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Final
 
 import numpy as np
@@ -23,6 +24,7 @@ from sketch2life.infrastructure.story_video.layers.families.person import (
     bend,
     bvh,
     held,
+    listening,
     poses,
     steps,
 )
@@ -52,6 +54,9 @@ _POSES: Final = {
     "wave": (128.0, 0.0),  # the hand over the head, beating
     "hold": (152.0, 0.0),  # the hand held up and still
     "spray": (84.0, 6.0),  # the arm out level, holding the hose on the fire
+    "ready": (84.0, 6.0),  # ... and before the water comes
+    "show": (86.0, 4.0),  # the arm out level, pointing at what the words tell of
+    "touch": (140.0, 20.0),  # the hand up at the hat
     "stir": (62.0, 30.0),  # the hand forward at the chest, going round
     "write": (80.0, 52.0),  # the hand forward, the wrist shaking
     "listen": (38.0, 92.0),  # the hand brought to the chest, the head bowed to it
@@ -68,11 +73,18 @@ _POSES_ON_BODY: Final = {
     "carry": (35.0, 75.0),  # the hand out at the chest: what it holds stands clear of the face
     "examine": (33.0, 8.0),  # the hand out to the chest of a child, not up to its face
 }
+_TO_BRIM: Final = 22.0  # degrees higher than a waving hand: at the brim of the hat
+_TAPS: Final = 4.0  # degrees the hand at the hat moves to either side
+_TAP_BEATS: Final = 0.9  # ... so many times in a second
+_STIRS: Final = 7.0  # degrees a stirring hand goes to either side
+_OVER_POT: Final = 20.0  # degrees higher than drawn: the arm reaches over the pot's rim
+_STIR_BEATS: Final = 1.1  # ... so many times in a second
+_LOWERED_MOST: Final = 40.0  # degrees the arm with the listening tube is held lower than drawn
 _BEAT: Final = 0.55  # how far a waving forearm beats either way (radians)
 _BEAT_ON_BODY: Final = 0.3  # ... and that of an arm drawn on the body: not into the face
 # Which piece of the drawing a gesture lifts: a waving hand holds nothing, a carried thing is
 # drawn by code (no tool is looked for in the drawing), any other takes along what its hand holds.
-_PIECE: Final = {"wave": "arm", "carry": "carry"}
+_PIECE: Final = {"wave": "arm", "show": "arm", "touch": "arm", "carry": "carry"}
 _RUN_IN: Final = 400  # rounds in which the colours about a lifted hand run in where it was
 _HAND_LINE: Final = 3  # the line drawn round a hand is this many dots wide at most
 _HAND_SPUR: Final = 6  # a thumb drawn thin reaches this many dots out of the hand found
@@ -140,10 +152,21 @@ _HEAD_SHARE: Final = 0.3  # the head and its hair take this much of the height
 _BLACK_HAIR: Final = 0.08  # of the head: with less black ink than this its hair is not black
 _DRAB: Final = 36  # of 255: a line or cloth whose channels differ by no more has no colour
 _DRAB_RING: Final = 0.7  # this much of the ring round a hollow coat has no colour
+_BREATH: Final = 0.007  # of its height: how much a standing person rises as it breathes in
+_BREATH_SECONDS: Final = 2.9
+_SWAYS: Final = 0.009  # of its height: how far its head goes to a side meanwhile
+_SWAY_SECONDS: Final = 4.3
+_BOWL: Final = 0.04  # of its height: the middle of a ladle's bowl is this far in from its rim
+_STRETCH_MOST: Final = 0.75  # of its drawn length: as much longer as an arm reaches to a patient
+_GOES_OVER: Final = 0.17  # seconds from one drawing of a person to another
 _SEQUENTIAL: Final = 0.25  # seconds: a later frame than this is not the next one
+_NO_GROUND: Final = 1e-4  # of its height: less ground than this in a frame is none
+_STILL_FRAMES: Final = 4  # frames on one spot after which a going figure stands
 # When and where its last frame was, how full its stride is, how far its feet have gone, the
-# spot it stands on, its pace, and when it last took a step.
-_Walk = tuple[tuple[float, float] | None, float, float, float, float, float | None]
+# spot it stands on, its pace, when it last took a step, and what it looked like just before.
+_Walk = tuple[
+    tuple[float, float] | None, float, float, float, float, float | None, int, bool,
+    tuple[float, str, Image.Image, float, Image.Image | None] | None]
 _EASE: Final = 0.25  # seconds the walk takes to die away
 _EASE_IN: Final = 0.06  # ... and to come in: a first step is quick, or it slides on still feet
 _CLOSE: Final = 0.12  # ... and to end where it has stopped: the feet come together in a step
@@ -160,6 +183,7 @@ _SLIP: Final = 3.0  # how much faster than the ground the feet may go to keep it
 _TROUSER_COLOUR: Final = 16.0
 _SWAY: Final = 0.03  # of its height: it sways this far about a spot without taking a step
 _STRIDE_LEAST: Final = 0.75  # the walk amount a moving figure has at the least
+_SLOWEST: Final = 1.4  # seconds: two drawn steps never take longer, however slow the walk
 _FULL_CYCLES: Final = 0.9  # most step cycles a second that count as a full gait
 _ASTRIDE: Final = 0.08  # feet drawn this far apart (share of height): the figure is in mid-step
 _STAND_KEEP: Final = 0.34  # the share of that stride its feet keep while it stands
@@ -197,6 +221,12 @@ def _segment_distance(xs: np.ndarray, ys: np.ndarray, a: np.ndarray, b: np.ndarr
 
 
 class AutoPersonRig:
+    _still = 0  # frames on one spot so far, in its drawn steps
+    _look = "rest"  # which drawing of it is shown
+    # The frame before: its time, drawing and picture; since when, and from what, it goes over.
+    _before: tuple[float, str, Image.Image, float, Image.Image | None] | None = None
+    _stood = True  # it stood in the frame before: a walk sets off anew
+
     def __init__(
         self, picture: Image.Image, joints: dict[str, Point], *, gait: str = "walk",
         room: float = _ROOM,
@@ -846,6 +876,8 @@ class AutoPersonRig:
         told_now["carry"] = max((told.get(kind, 0.0) for kind in held.KINDS), default=0.0)
         if told_now["carry"] < 0.05:  # a voice raised (singing) does not wave a hand that holds
             told_now["wave"] = max(told_now["wave"], told.get("call", 0.0))
+        if told_now["spray"] > 0.0:  # the hose is up already: only its water is turned on
+            told_now["spray"] = max(told_now["spray"], told_now["ready"])
         gesture, amount = max(told_now.items(), key=lambda item: item[1])
         if amount > 0.02:
             tag = self._waver
@@ -995,6 +1027,31 @@ class AutoPersonRig:
         return out_x, out_y
 
     def frame(self, seconds: float, distance: float, calm: float = 1.0) -> Image.Image:
+        """The figure at this moment. From one drawing of it to another (standing, a step, bent
+        down) it goes over a few frames: swapped in one, it would jump."""
+
+        self._look = "rest"
+        shown = self._drawn_now(seconds, distance, calm)
+        if not self._drawn_poses:
+            return shown  # one drawing moved by code: there is nothing to go over between
+        if self._look != "step":
+            shown = _breathing(shown, seconds, self._floor + self.skin.margin)
+        before = self._before
+        since, under = -1.0, None
+        if before is not None and 0.0 <= seconds - before[0] <= _SEQUENTIAL:
+            since, under = before[3], before[4]
+            if before[1] != self._look:
+                since, under = before[0], before[2]
+        if under is not None:
+            share = (seconds - since) / _GOES_OVER
+            if share < 1.0 and under.size == shown.size:
+                shown = _between(under, shown, max(share, 0.0), self._floor + self.skin.margin)
+            else:
+                under = None
+        self._before = (seconds, self._look, shown, since, under)
+        return shown
+
+    def _drawn_now(self, seconds: float, distance: float, calm: float) -> Image.Image:
         if self._walk_frames:
             stepping = self._stepping(seconds, distance)
             if stepping is not None:
@@ -1130,7 +1187,7 @@ class AutoPersonRig:
             self._holding(shown, held.LADLE, margin, self._amount)  # no hand stirs a pot empty
         if self._gesturing and self._gesture == "examine" and self._amount > 0.05:
             self._listening(shown, margin, worlds)  # nor listens with none
-        if self._gesturing and self._gesture == "spray" and self._amount > 0.05:
+        if self._gesturing and self._gesture in ("spray", "ready") and self._amount > 0.05:
             shown = self._hosing(shown, margin, seconds)
         return shown
 
@@ -1323,35 +1380,118 @@ class AutoPersonRig:
         if not self._drawn_poses or not self._gesturing or walk > steps.GOING:
             return None
         gesture, amount = self._gesture, self._amount
-        if gesture == "pick" and self._bend is None:
+        subject = current_subject()
+        if gesture == "pick" and self._bend is None and not poses.picks_standing(subject):
             return None
         stopping = self.told.get("stop", 0.0)
         if gesture == "wave" and stopping > 0.02:  # a hand put up to halt somebody does not beat
             gesture, amount = "stop", max(amount, stopping)
-        subject = current_subject()
         thing = max(held.KINDS, key=lambda kind: self.told.get(kind, 0.0))
         if gesture == "carry" and poses.DRAWN.get(subject or "") == thing:
             gesture = thing
         name = poses.shown_for(gesture, amount, subject)
         drawn = poses.DRAWN.get(subject or "") if name == "hold" else None
+        if drawn == "listening_tube" and not self._tube_in_hand:
+            name, drawn = "reach", None  # drawn with empty hands: one arm goes out, with a tube
         beats = name == "wave" and gesture == "wave"
         pose = (poses.waving(self._drawn_poses, seconds, amount) if beats
                 else self._drawn_poses[name])
+        worn: Point | None = None
+        if name == "reach" and gesture == "examine" and self._tube_worn is not None:
+            pose, worn = self._tube_worn  # the tube it wears is taken up into the hand
+        if name == "reach" and gesture == "examine":  # as long an arm as gets to the patient
+            drawn_legs = pose.legs
+            pose = poses.reached(pose, self._short_of_patient(pose) * min(amount / poses.RAISED, 1))
+            if worn is not None:  # (a longer arm needs room before the figure)
+                worn = (worn[0] + pose.legs - drawn_legs, worn[1])
+        if name != "rest":  # the arm swings up to its pose and down again, never swapped
+            tilt = 0.0
+            if gesture == "examine":
+                tilt = self._to_patient(pose)
+            elif gesture == "touch":  # up to the brim of its hat, and a tap on it
+                tilt = -_TO_BRIM + _TAPS * math.sin(2 * math.pi * _TAP_BEATS * seconds)
+            elif gesture == "show":  # the pointing hand is alive
+                tilt = 2.0 * math.sin(2 * math.pi * 0.7 * seconds)
+            elif gesture == "stir":  # round and round in the pot
+                tilt = _STIRS * math.sin(2 * math.pi * _STIR_BEATS * seconds) - _OVER_POT
+            before = pose
+            pose = poses.swung(pose, amount, held=drawn is not None, tilt=tilt,
+                               rest=self._drawn_poses["rest"])
+            if worn is not None:  # (a swung arm needs room before the figure)
+                worn = (worn[0] + pose.legs - before.legs, worn[1])
+                if not listening.held_out(pose, before):  # the tube goes back on the coat
+                    name, pose, worn = "rest", self._drawn_poses["rest"], None
         shown = self._stood_as(pose)
+        self._look = "listens" if worn is not None else name
         margin = self.skin.margin
         if name == "rest":
             return shown
         if self.told.get(thing, 0.0) > 0.05 and drawn != thing:
             self._holding(shown, thing, margin)
+        if gesture == "pick" and poses.picks_standing(subject):
+            # The hand goes up to the stall empty and comes down with what it took.
+            self._took = not self.told.get("let_go", 0.0) and (amount > poses.RAISED or (
+                getattr(self, "_took", False) and amount >= poses.STARTED))
+            if drawn == held.LADLE:  # what it takes lies in the bowl, not on its rim
+                inward = _BOWL * self.size[1]
+                self._hand = self._hand + np.array([-self._facing * inward, 0.0])
+            if self._took:
+                self._holding(shown, held.CARROT, margin, 1.0)
         if gesture == "stir" and drawn != held.LADLE:
             self._holding(shown, held.LADLE, margin, amount)
-        elif gesture == "examine":
+        elif gesture == "examine" and drawn != "listening_tube":
             self._listening(shown, margin, self._worlds(
-                dict.fromkeys(self.names, 0.0), {"a": 0.0, "b": 0.0}, 0.0))
-        elif gesture == "spray":
+                dict.fromkeys(self.names, 0.0), {"a": 0.0, "b": 0.0}, 0.0),
+                None if worn is None else (
+                    self._legs_x + margin - pose.legs + worn[0],
+                    self._floor + margin + 1 - pose.picture.height + worn[1]))
+        elif gesture in ("spray", "ready"):
             shown = self._hosing(shown, margin, seconds,
                                  self._hose_end(pose) if drawn == "hose" else None)
         return shown
+
+    @cached_property
+    def _tube_in_hand(self) -> bool:
+        """Whether its drawn pose of holding has the listening tube in the hand."""
+
+        return listening.in_hand(self._drawn_poses["hold"])
+
+    @cached_property
+    def _tube_worn(self) -> tuple[poses.Pose, Point] | None:
+        """The pose of reaching out with the tube it wears taken up from its coat, and where that
+        leaves the collar; ``None`` when none is drawn on it."""
+
+        return listening.taken_up(self._drawn_poses["reach"])
+
+    def _to_patient(self, pose: poses.Pose) -> float:
+        """How many degrees lower than drawn the hand with the listening tube is held, so its
+        round end lies on the chest of the one examined."""
+
+        if self.patient_at is None:
+            return 0.0
+        tall = float(self.size[1])
+        root = poses.shoulder(pose)
+        ahead, up = self.patient_at
+        drawn = math.atan2(pose.hand[1] - root[1], max(abs(pose.hand[0] - root[0]), 1.0))
+        chest = pose.picture.height - up * tall
+        reach = max(ahead * tall - abs(root[0] - pose.legs), 1.0)
+        wanted = math.degrees(math.atan2(chest - root[1], reach) - drawn)
+        return min(max(wanted, 0.0), _LOWERED_MOST)
+
+    def _short_of_patient(self, pose: poses.Pose) -> float:
+        """How many pixels short of the chest of the one examined the hand of ``pose`` stops."""
+
+        if self.patient_at is None:
+            return 0.0
+        tall = float(self.size[1])
+        root = poses.shoulder(pose)
+        ahead, up = self.patient_at
+        # The patient is told from the middle of the picture, the arm from where its legs stand.
+        ahead += self._facing * (self.size[0] / 2 - self._legs_x) / tall
+        reach = max(ahead * tall - abs(root[0] - pose.legs), 1.0)
+        need = math.hypot(reach, pose.picture.height - up * tall - root[1])
+        long = math.hypot(pose.hand[0] - root[0], pose.hand[1] - root[1])
+        return min(max(need - long, 0.0), _STRETCH_MOST * long)
 
     def _hose_end(self, pose: poses.Pose) -> Point:
         """Where the piece of hose drawn in ``pose`` ends behind the person, on the frame's own
@@ -1374,24 +1514,47 @@ class AutoPersonRig:
         in_turn = self._last is not None and 0.0 < seconds - self._last[0] <= _SEQUENTIAL
         moved = abs(distance - self._last[1]) / max(self.shown, 1e-3) if (
             in_turn and self._last is not None) else 0.0
-        if moved > self._step_cycle / 2:
-            moved = 0.0  # its way is counted anew (a cut)
-        if self.going <= steps.GOING or self.told.get("pick", 0.0) >= bend.HALF:
-            self._gone = self._step_cycle * steps.PASSING[0] / steps.COUNT  # sets off from here
+        anew = moved > self._step_cycle / 2  # its way is counted anew (a cut): no stop
+        if anew:
+            moved = 0.0
+        # A figure that covers no ground stands, whatever pace it was told: frame after frame
+        # on one spot is never a stride held in the air.
+        still = self._still + 1 if in_turn and moved < _NO_GROUND and not anew else 0
+        self._still = still
+        if (self.going <= steps.GOING or self.told.get("pick", 0.0) >= bend.HALF
+                or still > _STILL_FRAMES):
             self._walk = 0.0
+            self._stood = True
             return None
+        if self._stood:  # it sets off with its feet passing each other
+            self._gone = self._step_cycle * steps.PASSING[0] / steps.COUNT
+            self._stood = False
+        # A slow walk takes short steps, not the same long ones in slow motion.
+        lapse = seconds - self._last[0] if in_turn and self._last is not None else 0.0
+        if moved > 0.0:
+            moved = max(moved, min(self.going, 1.0) * self._step_cycle * lapse / _SLOWEST)
         self._gone += moved
         self._last, self._walk = (seconds, distance), 1.0
-        frame = self._walk_frames[steps.at(self._gone, self._step_cycle, self.going)]
+        # While it has just stopped covering ground its feet pass each other, as when it slows.
+        pace = 0.0 if still else self.going
+        frame = self._walk_frames[steps.at(self._gone, self._step_cycle, pace)]
+        self._look = "step"
         margin = self.skin.margin
         shown = Image.new("RGBA", (self.size[0] + 2 * margin, self.size[1] + 2 * margin))
         left = round(self._head_x + margin - frame.head)
         top = round(self._floor + margin + 1 - frame.picture.height)
-        shown.alpha_composite(frame.picture, (max(left, 0), max(top, 0)),
-                              (max(-left, 0), max(-top, 0)))
-        self._hand = np.array([left + frame.hand[0] - margin, top + frame.hand[1] - margin])
         thing = max(held.KINDS, key=lambda kind: self.told.get(kind, 0.0))
-        if self.told.get(thing, 0.0) > 0.05:
+        in_hands: tuple[Image.Image, int] | None = None  # its thing drawn in its hands, over the legs
+        if (self.told.get(thing, 0.0) > 0.05 and self._drawn_poses
+                and poses.DRAWN.get(current_subject() or "") == thing):
+            pose = self._drawn_poses["hold"]
+            in_hands = poses.walking_with(
+                pose, frame.picture, frame.head, steps.head_at(pose.picture))
+        picture, wider = (frame.picture, 0) if in_hands is None else in_hands
+        shown.alpha_composite(picture, (max(left - wider, 0), max(top, 0)),
+                              (max(wider - left, 0), max(-top, 0)))
+        self._hand = np.array([left + frame.hand[0] - margin, top + frame.hand[1] - margin])
+        if in_hands is None and self.told.get(thing, 0.0) > 0.05:
             self._holding(shown, thing, margin)
         return shown
 
@@ -1407,6 +1570,7 @@ class AutoPersonRig:
         if amount < bend.HALF:
             return None
         pose = self._bend[1 if amount >= bend.LOW else 0]
+        self._look = "crouched" if amount >= bend.LOW else "bent"
         margin = self.skin.margin
         shown = Image.new("RGBA", (self.size[0] + 2 * margin, self.size[1] + 2 * margin))
         left = round(self._feet_x + margin - pose.feet)
@@ -1468,11 +1632,13 @@ class AutoPersonRig:
     def walk_state(self) -> _Walk:
         """How its walk stands (kept and given back round a pose looked at ahead of its time)."""
 
-        return self._last, self._walk, self._gone, self._spot, self._pace, self._stepped
+        return (self._last, self._walk, self._gone, self._spot, self._pace, self._stepped,
+                self._still, self._stood, self._before)
 
     @walk_state.setter
     def walk_state(self, kept: _Walk) -> None:
-        self._last, self._walk, self._gone, self._spot, self._pace, self._stepped = kept
+        (self._last, self._walk, self._gone, self._spot, self._pace, self._stepped,
+         self._still, self._stood, self._before) = kept
 
     @property
     def hand(self) -> tuple[float, float]:
@@ -1493,8 +1659,10 @@ class AutoPersonRig:
 
     def _listening(
         self, shown: Image.Image, margin: int, worlds: dict[str, np.ndarray],
+        worn: Point | None = None,
     ) -> None:
-        """A doctor's listening tube in use: from the ears down to the collar, on to the hand and
+        """A doctor's listening tube in use: from the ears (or the collar where the ``worn`` one
+        is) down to the collar, on to the hand and
         out to its round end, which lies on the chest of the one examined (or just past the hand
         when nobody is there). Fades in and out with the arm."""
 
@@ -1507,18 +1675,25 @@ class AutoPersonRig:
 
         height = float(self.size[1])
         hand = (float(self._hand[0]) + margin, float(self._hand[1]) + margin)
-        end = (hand[0] + self._facing * 0.05 * height, hand[1] + 0.02 * height)
-        if self.patient_at is not None:
-            across, up = self.patient_at
-            end = (shown.width / 2 + self._facing * across * height,
-                   self._floor + margin - up * height)
+        # The round end is in the hand, never loose: the arm is what takes it to the patient.
+        end = (hand[0] + self._facing * 0.028 * height, hand[1])
+        fingers = shown.copy()
         tube = held.listening_tube(
-            shown.size, ear=at("head", _EAR_UP, _EAR_BACK), collar=at("torso", 0.94, -0.04),
+            shown.size, ear=None if worn is not None else at("head", _EAR_UP, _EAR_BACK),
+            collar=worn or at("torso", 0.94, -0.04),
             hand=hand, end=end, height=height)
-        weight = min(1.0, self._amount * 2)
+        weight = min(1.0, self._amount * 2) if worn is None else 1.0
         if weight < 1.0:
             tube.putalpha(tube.getchannel("A").point(lambda v: round(v * weight)))
         shown.alpha_composite(tube)
+        # The fingers close over it: the hand behind its middle and under it lies on top.
+        reach = 0.06 * height
+        ys, xs = np.mgrid[0:shown.height, 0:shown.width]
+        grip = (np.hypot(xs - hand[0], ys - hand[1]) < reach) & (
+            ((xs - end[0]) * self._facing < -0.012 * height) | (ys - end[1] > 0.012 * height))
+        fingers.putalpha(Image.fromarray(np.where(grip, np.asarray(fingers.getchannel("A")), 0)
+                                         .astype(np.uint8), "L"))
+        shown.alpha_composite(fingers)
 
     def _hosing(self, shown: Image.Image, margin: int, seconds: float,
                 drawn: Point | None = None) -> Image.Image:
@@ -1534,7 +1709,7 @@ class AutoPersonRig:
             body=margin + float(torso.a[0] + torso.b[0]) / 2, ground=self._floor + margin,
             forward=int(self._facing), height=float(self.size[1]), seconds=seconds,
             land=self._aimed_at(shown.size, margin),
-            water=not self.water_off, drawn=drawn)
+            water=not self.water_off and self._gesture == "spray", drawn=drawn)
         weight = min(1.0, self._amount * 2) if drawn is None else 1.0
         if weight < 1.0:
             for layer in (behind, front):
@@ -1573,6 +1748,53 @@ class AutoPersonRig:
             return
         shown.alpha_composite(thing, (max(at[0], 0), max(at[1], 0)),
                               (max(-at[0], 0), max(-at[1], 0)))
+
+
+def _crown(figure: Image.Image) -> tuple[float, float] | None:
+    """Where the top of the figure is, and the middle of what is just under it (its head): the
+    figure without the thin things it holds up."""
+
+    small = figure.getchannel("A").reduce(4)
+    solid = np.asarray(small.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5)))
+    rows = np.flatnonzero((solid > 128).any(axis=1))
+    if not len(rows):
+        return None
+    head = solid[rows[0]:rows[0] + max(1, round(0.2 * (rows[-1] - rows[0])))] > 128
+    return 4.0 * float(rows[0]), 4.0 * float(np.nonzero(head)[1].mean())
+
+
+def _breathing(figure: Image.Image, seconds: float, floor: float) -> Image.Image:
+    """A person that stands breathes and sways a little over its feet, whatever its arm does."""
+
+    rise = 1.0 + _BREATH * math.sin(2 * math.pi * seconds / _BREATH_SECONDS)
+    lean = _SWAYS * math.sin(2 * math.pi * seconds / _SWAY_SECONDS)
+    return figure.convert("RGBa").transform(
+        figure.size, Image.Transform.AFFINE,
+        (1.0, lean, -lean * floor, 0.0, 1 / rise, floor - floor / rise),
+        resample=Image.Resampling.BICUBIC).convert("RGBA")
+
+
+def _between(before: Image.Image, after: Image.Image, share: float, floor: float) -> Image.Image:
+    """The figure on its way from one drawing to another: its head goes from where it was to where
+    it will be, over the feet that stand, and half way the one drawing gives way to the other.
+    Never both at once: blended, they showed two arms, two ladles and ghost legs."""
+
+    one, two = _crown(before), _crown(after)
+    if one is None or two is None or min(floor - one[0], floor - two[0]) < 1:
+        return after
+    top, side = (a + (b - a) * share for a, b in zip(one, two, strict=True))
+
+    def to(figure: Image.Image, crown: tuple[float, float]) -> Image.Image:
+        tall = (floor - crown[0]) / (floor - top)
+        lean = (side - crown[1]) / (floor - top)
+        # A row at height h over the floor comes from h * tall, shifted by its lean.
+        return figure.convert("RGBa").transform(
+            figure.size, Image.Transform.AFFINE,
+            (1.0, lean, -lean * floor, 0.0, tall, floor - floor * tall),
+            resample=Image.Resampling.BILINEAR)
+
+    shown = to(before, one) if share < 0.5 else to(after, two)
+    return shown.convert("RGBA")
 
 
 def _a_dot_wider(mask: np.ndarray) -> np.ndarray:

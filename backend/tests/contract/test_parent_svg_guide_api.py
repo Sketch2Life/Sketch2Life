@@ -13,6 +13,8 @@ def _client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     application.dependency_overrides[get_verified_adult] = lambda: object()
     application.dependency_overrides[get_db] = lambda: object()
     monkeypatch.setattr(parent_ai, "_require_parent", lambda _db, _principal: None)
+    # No object storage: these routes are read against the drawings bundled with the service.
+    application.state.lesson_library_storage = None
     return TestClient(application)
 
 
@@ -114,4 +116,4 @@ def test_sketch_guide_api_answers_every_level_with_the_one_guide(
     )
 
     assert response.status_code == 200
-    assert response.json()["reference_source"]["asset_id"] == "recipe-dog-simple"
+    assert response.json()["reference_source"]["asset_id"] == "gallery-drawing-dog"

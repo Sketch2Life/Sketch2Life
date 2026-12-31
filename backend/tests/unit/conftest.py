@@ -23,6 +23,24 @@ def without_opening():
         yield
 
 
+@pytest.fixture(scope="module")
+def in_a_still_world():
+    """Keep the camera on the whole plate and the place and its air unmoving: for tests that
+    measure the character alone, frame by frame (camera, living places and the small effects
+    have their own tests)."""
+
+    from sketch2life.infrastructure.story_video.layers.core import living
+    from sketch2life.infrastructure.story_video.layers.scene import stagecraft
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(stagecraft, "view", lambda *args, **kwargs: stagecraft.View())
+        patch.setattr(stagecraft, "air", lambda picture, *args, **kwargs: picture)
+        patch.setattr(stagecraft, "sparkled", lambda picture, *args, **kwargs: picture)
+        patch.setattr(living, "alive", lambda backdrop, **kwargs: backdrop)
+        patch.setattr(living, "standing", lambda backdrop, *args, **kwargs: backdrop)
+        yield
+
+
 @pytest.fixture(autouse=True)
 def stand_in_library_pictures(request, monkeypatch):
     """The picture library holds only approved art, and no scene draws a missing thing in code.
@@ -30,11 +48,13 @@ def stand_in_library_pictures(request, monkeypatch):
     nothing is answered with a plain coloured stand-in, unless the test is marked
     ``real_library`` (the tests of the library itself)."""
 
+    from sketch2life.infrastructure.story_video.layers.core import things
+
     if request.node.get_closest_marker("real_library"):
+        things._art.clear()  # no stand-in an earlier test left: only what the library holds
         return
     from PIL import Image
 
-    from sketch2life.infrastructure.story_video.layers.core import things
     from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 
     real = PictureLibrary.prop

@@ -31,7 +31,7 @@ def _beach(size):
     return image
 
 
-def test_prop_palette_moves_towards_backdrop_and_has_soft_edges():
+def test_a_prop_keeps_its_own_colours_and_has_soft_edges():
     source = prop_picture('flower', 180)
     backdrop = Image.new('RGB', (320, 180), (120, 150, 170))
     prop = PaintedProp('flower', 'right', 'medium', source)
@@ -39,10 +39,10 @@ def test_prop_palette_moves_towards_backdrop_and_has_soft_edges():
                           painted=ScenePictures(background=backdrop, props=(prop,)))
     result = setting.things[0].picture
     raw = source.resize(result.size, Image.Resampling.LANCZOS)
-    def distance(image):
-        mean = ImageStat.Stat(image.convert('RGB'), image.getchannel('A')).mean
-        return sum((mean[i] - (120, 150, 170)[i]) ** 2 for i in range(3))
-    assert distance(result) < distance(raw)
+    # Only a hint of the place's colour: more of it makes a pale sticker of the thing.
+    shown, drawn = (ImageStat.Stat(image.convert('RGB'), image.getchannel('A')).mean[:3]
+                    for image in (result, raw))
+    assert all(abs(a - b) < 12 for a, b in zip(shown, drawn, strict=True)), (shown, drawn)
     assert any(result.getchannel('A').histogram()[1:255])
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import math
 from dataclasses import replace
+from unittest.mock import patch
 
 import pytest
 from PIL import Image, ImageDraw
@@ -88,10 +89,12 @@ def _rendered(
         assert part is not None
         fact = observation_facts(assets.name, [part], count=2)[1]
         beats = scene_beats([(fact["text"], 300, 3_200)], [fact], visible_parts=True)
-    renderer.render(SceneRenderJob(
-        scene=scene(2, frames), keyframe_png=b"", scene_count=5, beats=beats, age_months=60,
-        layers=assets, words=words,
-    ))
+    # What the plant does is measured on the frame itself, before the shared camera moves it.
+    with patch.object(LayerRenderer, "_staged_look", lambda _self, picture, _scene, _ms: picture):
+        renderer.render(SceneRenderJob(
+            scene=scene(2, frames), keyframe_png=b"", scene_count=5, beats=beats, age_months=60,
+            layers=assets, words=words,
+        ))
     return renderer.last_report, encoder.frames
 
 

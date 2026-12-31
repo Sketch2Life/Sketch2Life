@@ -15,6 +15,8 @@ from typing import Final
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
+from sketch2life.infrastructure.story_video.layers.core.woodwork import planks
+
 # The told names (``Setting.gestures``) of the things that can be held.
 KINDS: Final = ("has_book", "has_flower", "has_vase")
 _INK: Final = (62, 52, 48, 255)
@@ -164,11 +166,12 @@ def _tube_end(height: int) -> tuple[Image.Image, tuple[float, float]]:
 
 
 def listening_tube(
-    size: tuple[int, int], *, ear: tuple[float, float], collar: tuple[float, float],
+    size: tuple[int, int], *, ear: tuple[float, float] | None, collar: tuple[float, float],
     hand: tuple[float, float], end: tuple[float, float], height: float,
 ) -> Image.Image:
     """A doctor's listening tube in use, on a picture of ``size``: one line from the ear to the
-    collar, on in a loose bow to the hand, and its round metal end at ``end``."""
+    collar, on in a loose bow to the hand, and its round metal end at ``end``. ``ear`` is ``None``
+    for a tube worn round the neck: it goes on from the collar where the drawn one ends."""
 
     scale = 3
     picture = Image.new("RGBA", (size[0] * scale, size[1] * scale), (0, 0, 0, 0))
@@ -182,13 +185,15 @@ def listening_tube(
                 for t in steps]
 
     thick = max(3.0, 0.013 * height * scale)
-    _stroke(draw, curve(ear, (ear[0], (ear[1] + collar[1]) / 2), collar), thick, _INK)
+    if ear is not None:
+        _stroke(draw, curve(ear, (ear[0], (ear[1] + collar[1]) / 2), collar), thick, _INK)
     sag = (collar[0], max(collar[1], hand[1]) + 0.1 * height)
     _stroke(draw, curve(collar, sag, hand), thick, _INK)
     _stroke(draw, curve(hand, ((hand[0] + end[0]) / 2, max(hand[1], end[1])), end), thick, _INK)
-    plug = 0.011 * height * scale
-    draw.ellipse((ear[0] * scale - plug, ear[1] * scale - plug,
-                  ear[0] * scale + plug, ear[1] * scale + plug), fill=_INK)
+    if ear is not None:
+        plug = 0.011 * height * scale
+        draw.ellipse((ear[0] * scale - plug, ear[1] * scale - plug,
+                      ear[0] * scale + plug, ear[1] * scale + plug), fill=_INK)
     radius = 0.026 * height * scale
     middle = (end[0] * scale, end[1] * scale)
     ring = max(2.0, 0.006 * height * scale)
@@ -212,6 +217,36 @@ def _stroke(draw: ImageDraw.ImageDraw, points: list[tuple[float, float]], width:
     draw.line(points, fill=fill, width=round(width), joint="curve")
     for x, y in points:
         draw.ellipse((x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=fill)
+
+
+def lay_hose(
+    picture: Image.Image, mouth: float, ground: float, height: float, forward: int,
+) -> None:
+    """The hose lying ready on the ground of ``picture``: its nozzle at ``mouth``, the hose off
+    behind it to the edge of the picture, for a person ``height`` pixels tall."""
+
+    scale, back = 2, -forward
+    tube, low = 0.03 * height, ground - 0.012 * height
+    far = picture.width + 40 if back > 0 else -40
+    first = mouth + back * 0.13 * height
+    path = []
+    for step in range(61):
+        t = step / 60
+        bend = 0.022 * height * math.sin(4.2 * math.pi * t) * math.exp(-1.5 * t)
+        path.append(((first + (far - first) * t) * scale, (low + bend) * scale))
+    layer = Image.new("RGBA", (picture.width * scale, picture.height * scale))
+    draw = ImageDraw.Draw(layer)
+    _stroke(draw, path, (tube + 2) * scale, _HOSE_DARK)
+    _stroke(draw, path, tube * scale, _HOSE)
+    _stroke(draw, [(x, y - 0.25 * tube * scale) for x, y in path], tube * 0.25 * scale,
+            (232, 110, 96, 255))
+    wide, thin = 0.026 * height, 0.016 * height
+    cone = [(first * scale, (low - wide) * scale), (mouth * scale, (low - thin) * scale),
+            (mouth * scale, (low + thin) * scale), (first * scale, (low + wide) * scale)]
+    draw.polygon(cone, fill=_BRASS)
+    draw.line([*cone, cone[0]], fill=_INK, width=scale * 2, joint="curve")
+    small = layer.resize(picture.size, Image.Resampling.LANCZOS)
+    picture.paste(small, (0, 0), small)
 
 
 def firehose(
@@ -344,11 +379,37 @@ def firehose(
 LADLE: Final = "ladle"
 # Nor is the end of the tube a doctor listens with: the hand held out to the patient has it.
 TUBE_END: Final = "tube_end"
+# Nor is what a cook takes off a market stall.
+CARROT: Final = "carrot"
+
+
+def _carrot(height: int) -> tuple[Image.Image, tuple[float, float]]:
+    """A carrot held by its greens, hanging from the hand."""
+
+    wide = max(8, round(height * 0.5))
+    size = (wide * _SCALE, height * _SCALE)
+    picture = Image.new("RGBA", size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(picture)
+    neck = (size[0] * 0.5, size[1] * 0.36)
+    for lean in (0.1, 0.32, 0.5, 0.68, 0.9):
+        _stroke(draw, [neck, (size[0] * lean, size[1] * 0.05)], _SCALE * 3, (84, 150, 62, 255))
+    mask = Image.new("L", size, 0)
+    shape = ImageDraw.Draw(mask)
+    shape.ellipse((size[0] * 0.2, size[1] * 0.3, size[0] * 0.8, size[1] * 0.54), fill=255)
+    shape.polygon([(size[0] * 0.2, size[1] * 0.42), (size[0] * 0.8, size[1] * 0.42),
+                   (size[0] * 0.5, size[1] * 0.98)], fill=255)
+    root = _crayon(mask, (242, 136, 44, 255), "carrot")
+    edge = ImageChops.subtract(mask.filter(ImageFilter.MaxFilter(_SCALE * 2 + 1)), mask)
+    root.paste(Image.new("RGBA", size, _INK), mask=edge)
+    picture.alpha_composite(root)
+    return picture.resize((wide, height), Image.Resampling.LANCZOS), (wide * 0.5, height * 0.2)
+
+
 _DRAW: Final = {"has_book": _book, "has_flower": _flower, "has_vase": _vase, LADLE: _ladle,
-                TUBE_END: _tube_end}
+                TUBE_END: _tube_end, CARROT: _carrot}
 # How tall each is, as a share of the person's height.
 _HEIGHT: Final = {"has_book": 0.11, "has_flower": 0.2, "has_vase": 0.17, LADLE: 0.22,
-                  TUBE_END: 0.1}
+                  TUBE_END: 0.1, CARROT: 0.17}
 _CACHE: dict[tuple[str, int], tuple[Image.Image, tuple[float, float]]] = {}
 
 
@@ -388,6 +449,17 @@ def growing(person_height: float, up: float) -> tuple[Image.Image, tuple[float, 
     return grown, grip
 
 
+def _rounded(shape: Image.Image) -> Image.Image:
+    """A flat crayon shape lit from the left: light on its near side, dark towards the right."""
+
+    pixels = np.asarray(shape).astype(np.float32)
+    across = np.linspace(-1.0, 1.0, shape.width, dtype=np.float32)[None, :, None]
+    lit = 1.0 - 0.34 * np.clip(across - 0.05, 0, 1) - 0.12 * np.clip(-across - 0.6, 0, 1)
+    shine = 78.0 * np.exp(-((across + 0.42) / 0.16) ** 2)
+    pixels[..., :3] = np.clip(pixels[..., :3] * lit + shine, 0, 255)
+    return Image.fromarray(pixels.astype(np.uint8), "RGBA")
+
+
 def vase_on_table(
     person_height: float, up: float, full: float,
 ) -> tuple[Image.Image, tuple[float, float]]:
@@ -398,7 +470,7 @@ def vase_on_table(
     bloom, grip = picture("has_flower", person_height)
     high = max(8, round(min(0.26 * person_height, max(0.18 * person_height, 0.5 * up))))
     wide = max(8, round(0.72 * high))
-    board = max(3, round(0.03 * person_height))
+    board = max(3, round(0.05 * person_height))
     table = max(wide * 2, round(0.34 * person_height))
     head = round(grip[1])  # room over the mouth for the flower
     size = (table, head + max(round(up), high + board))
@@ -418,17 +490,29 @@ def vase_on_table(
     shape.rectangle((big[0] * 0.3, big[1] * 0.02, big[0] * 0.7, big[1] * 0.4), fill=255)
     body = _crayon(mask, (92, 146, 214, 255), "vase")
     edge = ImageChops.subtract(mask.filter(ImageFilter.MaxFilter(scale * 2 + 1)), mask)
+    body = _rounded(body)
     body.paste(Image.new("RGBA", big, _INK), mask=edge)
     out.alpha_composite(body.resize((wide, high), Image.Resampling.LANCZOS),
                         (round(mouth[0] - wide / 2), head))
     top = head + high
     draw = ImageDraw.Draw(out)
-    leg = max(3, round(0.022 * person_height))
-    for x in (table * 0.14, table * 0.86 - leg):  # the table: two legs under a board
+    leg = max(3, round(0.04 * person_height))
+    long = size[1] - 1 - top - board
+    plank, post = planks((table - 2, board)), planks((leg, max(long, 1)), upright=True)
+    if plank is not None and post is not None:
+        if long > 0:
+            for x in (round(table * 0.08), round(table * 0.92) - leg):
+                out.alpha_composite(post, (x, top + board))
+                draw.rectangle((x, top + board, x + leg, size[1] - 1), outline=_INK)
+        out.alpha_composite(plank, (1, top))
+        draw.rounded_rectangle((1, top, table - 2, top + board), radius=2, outline=_INK)
+        return out, mouth
+    for left in (table * 0.14, table * 0.86 - leg):  # the table: two legs under a board
         if size[1] - 1 > top + board:
-            draw.rectangle((x, top + board, x + leg, size[1] - 1), fill=_WOOD, outline=_INK)
+            draw.rectangle((left, top + board, left + leg, size[1] - 1), fill=_WOOD, outline=_INK)
     draw.rounded_rectangle((1, top, table - 2, top + board), radius=2, fill=_WOOD, outline=_INK)
     return out, mouth
 
 
-__all__ = ["KINDS", "LADLE", "TUBE_END", "firehose", "growing", "picture", "vase_on_table"]
+__all__ = ["CARROT", "KINDS", "LADLE", "TUBE_END", "firehose", "growing", "picture",
+           "vase_on_table"]

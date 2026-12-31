@@ -10,8 +10,9 @@ import math
 import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Final
+from typing import Any, Final
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 from sketch2life.domain.layer_stage import Stage, things_named
@@ -25,6 +26,12 @@ from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     drawn_backdrop,
     painted_backdrop,
 )
+from sketch2life.infrastructure.story_video.layers.core.day_sky import (
+    SUN_ROOM,
+    Sun,
+    sun_alive,
+    sun_spin,
+)
 from sketch2life.infrastructure.story_video.layers.core.doorway import Doorway, kind_of
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
 from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
@@ -35,7 +42,13 @@ from sketch2life.infrastructure.story_video.layers.core.things import (
     prop_code,
     thing_picture,
 )
-from sketch2life.infrastructure.story_video.layers.core.water import _water_band, _water_span
+from sketch2life.infrastructure.story_video.layers.core.water import (
+    UNDER_WATER,
+    _water_band,
+    _water_span,
+)
+from sketch2life.infrastructure.story_video.layers.core.water_world import SwimWay, WaterWorld
+from sketch2life.infrastructure.story_video.layers.core.woodwork import pot_on_table
 
 VIEW_SIZE: Final = {"wide": 0.62, "medium": 1.0, "close": 1.35}  # of the subject's usual size
 _ZOOM: Final = {"wide": 1.0, "medium": 1.18, "close": 1.7}  # into the picture behind
@@ -83,7 +96,8 @@ _LANDING_FOOT: Final = 0.05  # it stands this far in front of the ground line
 # A thing set down at the feet of whoever fills it (a cook's basket): small, on the ground just
 # ahead of where the subject stands, whatever else the scene shows.
 # (where across the frame, how tall of it). A pot on its stove stands under the cook's ladle.
-_SET_DOWN: Final = {"basket": (0.5, 0.17), "cooking_pot": (0.475, 0.2)}
+_SET_DOWN: Final = {"basket": (0.5, 0.17), "cooking_pot": (0.5, 0.236),
+                    "pupils": (0.77, 0.31)}  # a class, before its teacher and clear of her table
 _BESIDE_AT: Final = 0.70  # where a standing prop is while the subject stays: close beside it
 # Of the frame: the room kept between the thing the subject comes to and the picture's edge, so
 # it is seen whole and the subject stops beside it inside the picture.
@@ -96,6 +110,7 @@ _ROUND_AT: Final = 0.58
 _ROUND_FOOT: Final = 0.03
 # No drawn thing stands in on a painting: a movement to a missing prop becomes one needing none.
 _WITHOUT_GOAL: Final = {"go_to": "cross", "land_on": "enter"}
+_UNDER_WEED: Final = 0.42  # of the frame: how tall a weed told of stands on the bed
 _NO_STRIP: Final = ("water", "sky", "open_water")  # nothing grows in front of the feet there
 
 
@@ -170,9 +185,15 @@ class Setting:
     # A swimmer that the scene before sent to a thing and that this scene does not send anywhere
     # else keeps its place beside that thing (its name) until the words name another.
     beside: str | None = None
+    # Scenes in one stretch of water: the way the swimmer goes over its bed in this one.
+    swim: SwimWay | None = None
 
+    near: Image.Image | None = None  # what stands before the subject, at the foot of the frame
+    near_way: int = 0  # which of the ways of standing it there
     plate: str = ""  # the place code of the picture behind it, whatever place the stage names
     rides_in: bool = False  # a pedalled vehicle still rolling at the cut into this scene
+    # ... that comes from a ride at its speed, still has it at the cut, and rides on after that.
+    ridden: tuple[bool, bool, bool] = (False, False, False)
 
     # When the words say what it does where it stands (lies down, listens, calls): ``gestures``.
     gestures: tuple[tuple[int, int, str], ...] = ()
@@ -207,14 +228,30 @@ class Setting:
             return picture
         return picture.resize(self.size, Image.Resampling.BILINEAR, box=self._window(progress))
 
-    def behind(self, seconds: float, progress: float) -> Image.Image:
-        """The picture behind the subject at one instant (a new image each time)."""
+    def behind(self, seconds: float, progress: float, look: float = 0.0) -> Image.Image:
+        """The picture behind the subject at one instant (a new image each time); ``look`` is
+        how far to the right of its middle the camera stands, which a place with depths shows.
+        """
 
-        still = all(layer.drift == 0 for layer in self.backdrop.layers) or self.blur > 0
+        # What this view leaves out over its top: the sun stands under it, whole.
+        lit = self._sunlit()
+        if lit is not None:
+            lit.cut_above = self._window(progress)[1] if self.zoom > 1.0001 else 0.0
+        if self.swim is not None:
+            return self._afloat(seconds, self.swim.along(progress))
+        still = not self.backdrop.moves or self.blur > 0
         if still:
             plate = self._kept.get("plate")
             if plate is None:
                 plate = self._kept["plate"] = self.backdrop.at(0.0)
+        elif getattr(self.backdrop, "tracks", False):
+            # A place in layers: the scene's own view over it is a camera's way too, so what
+            # is far goes less of that way than the ground does.
+            left, _top, right, _bottom = self._window(progress)
+            own = (left + right - self.size[0]) / 2 if self.zoom > 1.0001 else 0.0
+            plate = self.backdrop.at(seconds, look + own)  # type: ignore[call-arg]
+        elif look and getattr(self.backdrop, "deep", False):
+            plate = self.backdrop.at(seconds, look)  # type: ignore[call-arg]
         else:
             plate = self.backdrop.at(seconds)
         fixed = still and self.pan[0] == self.pan[1]
@@ -226,6 +263,67 @@ class Setting:
         if fixed:
             self._kept["behind"] = picture
         return picture.copy() if fixed or picture is plate and still else picture
+
+    def _sunlit(self) -> Any:
+        """What draws the sun of this place: its sky read by hour, or its layers."""
+
+        day = getattr(self.backdrop, "day", None)
+        return day if day is not None else getattr(self.backdrop, "laid", None)
+
+    def sun_seen(self, progress: float) -> tuple[float, float, float] | None:
+        """The sun as this view shows it: its middle and its radius, in the frame's pixels."""
+
+        lit = self._sunlit()
+        sun: Sun | None = None
+        if lit is not None:
+            sun = getattr(lit, "sun", None) or getattr(lit, "_sun", None)
+        if sun is None or sun.low or self.swim is not None:
+            return None
+        cut = self._window(progress)[1] if self.zoom > 1.0001 else 0.0
+        left, top = (self._window(progress)[:2] if self.zoom > 1.0001 else (0.0, 0.0))
+        zoom = max(self.zoom, 1.0)
+        down = max(sun.y, cut + SUN_ROOM * sun.radius)
+        return (sun.x - left) * zoom, (down - top) * zoom, sun.radius * zoom
+
+    def _afloat(self, seconds: float, gone: float) -> Image.Image:
+        """The water scene ``gone`` along its way: it ripples, and a sun in its sky turns."""
+
+        world = self.water_world()
+        sun: Sun | None = self._kept.get("water_sun")  # type: ignore[assignment]
+        shore: int | None = self._kept.get("water_shore")  # type: ignore[assignment]
+        picture = world.behind(gone, seconds, shore)
+        if sun is not None:
+            at = (sun.x - world.start(round(sun.y), gone, seconds), sun.y)
+            picture = sun_spin(picture, at, sun.radius, seconds)
+            picture = sun_alive(picture, sun, seconds, 1.0, at)
+        return picture
+
+    def water_world(self) -> WaterWorld:
+        world: WaterWorld | None = self._kept.get("water_world")  # type: ignore[assignment]
+        if world is None:
+            assert self.swim is not None
+            # Every scene of the stretch shows the same part of the plate: no jump at a cut.
+            still = replace(self, pan=(0.5, 0.5))
+            day = getattr(self.backdrop, "day", None)
+            if day is not None:
+                day.cut_above = still._window(0.5)[1] if still.zoom > 1.0001 else 0.0
+            world = WaterWorld(still._viewed(self.backdrop.at(0.0), 0.5), self.swim)
+            left, top = (still._window(0.5)[:2] if still.zoom > 1.0001 else (0.0, 0.0))
+            zoom = max(still.zoom, 1.0)
+            sun = None if day is None else day.sun
+            if sun is not None and not sun.low:
+                stands = max(sun.y, day.cut_above + SUN_ROOM * sun.radius)
+                self._kept["water_sun"] = replace(  # type: ignore[assignment]
+                    sun, x=(sun.x - left) * zoom, y=(stands - top) * zoom,
+                    radius=sun.radius * zoom)
+            water = getattr(self.backdrop, "water", None)
+            if water is not None:
+                wet = np.flatnonzero((np.asarray(water) > 127).mean(axis=1) > 0.5)
+                if wet.size:
+                    self._kept["water_shore"] = round(  # type: ignore[assignment]
+                        (float(wet[0]) - top) * zoom)
+            self._kept["water_world"] = world  # type: ignore[assignment]
+        return world
 
     def front(self, progress: float) -> tuple[Image.Image, tuple[int, int]] | None:
         """The visible rows of foreground, resized with the same view as the scenery."""
@@ -252,6 +350,8 @@ class Setting:
     def shift(self, progress: float) -> int:
         """How far, in pixels, the things have moved with the picture behind them."""
 
+        if self.swim is not None:
+            return round(self.swim.way * self.swim.along(progress))
         return round((self._window(0.0)[0] - self._window(progress)[0]) * self.zoom)
 
     def gone_round(self) -> Placed | None:
@@ -397,13 +497,16 @@ def is_toy(name: str) -> bool:
 def _outlined(picture: Image.Image) -> Image.Image:
     """``picture`` with a dark crayon line round it, so it does not sink into the place."""
 
-    line = max(3, round(picture.height / 14))
+    line = max(2, round(picture.height / 32))
     grown = ImageOps.expand(picture, border=line + 1)
     solid = grown.getchannel("A").point(lambda value: 255 if value > 128 else 0)
     edge = solid.filter(ImageFilter.MaxFilter(2 * line + 1))
     grain = random.Random("outline")
-    noise = Image.new("L", edge.size)
-    noise.putdata([grain.randrange(170, 256) for _ in range(edge.width * edge.height)])
+    # Pressed harder here and lighter there, as a hand draws: not a speck by speck line.
+    coarse = (max(2, edge.width // 7), max(2, edge.height // 7))
+    noise = Image.new("L", coarse)
+    noise.putdata([grain.randrange(150, 256) for _ in range(coarse[0] * coarse[1])])
+    noise = noise.resize(edge.size, Image.Resampling.BICUBIC)
     under = Image.new("RGBA", grown.size, (*_TOY_LINE, 0))
     under.putalpha(ImageChops.multiply(edge, noise))
     under.alpha_composite(grown)
@@ -594,7 +697,7 @@ def _standing(
             across = _ROUND_AT
             top = round(height * (ground + _ROUND_FOOT)) - bounds[3]
         if (index == 0 and where == "stand" and code is not None and not toy and not front
-                and not over and not met and not obstacle and code != "cloud"):
+                and not over and not met and not obstacle and code not in ("cloud", "pupils")):
             # The first thing (what the story comes to) stands clear of the edge (see also
             # ``kept_in_view``, which holds it there while the picture moves).
             across = min(across, 1 - _EDGE_ROOM - wide / (2 * width))
@@ -606,6 +709,8 @@ def _standing(
         if mirrored:
             picture = ImageOps.mirror(picture)
             left = width - left - wide
+        if code == "pupils":  # drawn looking right, as she does: they look at their teacher
+            picture = ImageOps.mirror(picture)
         clear = (index == 0 and where == "stand" and code is not None and not toy and not front
                  and not over and not met and not obstacle and code != "cloud")
         placed.append(Placed(
@@ -615,6 +720,18 @@ def _standing(
         targets[side] = (across, (top + 0.2 * tall) / height)
     goal = next((targets[side] for side in ("right", "middle", "left") if side in targets), None)
     return tuple(placed), goal if stage.goal is not None else None
+
+
+def _on_table(pot: Placed) -> list[Placed]:
+    """A cook's pot on a small table: the ladle dips in between its far rim and its front."""
+
+    made = pot_on_table(pot.picture)
+    if made is None:
+        return [pot]
+    whole, before, (across, down) = made
+    corner = (pot.corner[0] - across, pot.corner[1] - down)
+    return [replace(pot, picture=whole, corner=corner),
+            replace(pot, picture=before, corner=corner, over=True, origin=None)]
 
 
 def kept_in_view(setting: Setting) -> Setting:
@@ -776,7 +893,8 @@ def setting_for(
         )
         # Water plants grow within the water, not on the shore's ground line.
         if stage.place in ("water", "pond", "beach", "open_water"):
-            water = _water_band(backdrop)
+            under = swims and painting and stage.place == "water"
+            water = UNDER_WATER if under else _water_band(backdrop)
             if water is not None:
                 # The camera zoom keeps the ground fixed, but moves the water edges.
                 offset = backdrop.ground_y * (1 - 1 / zoom)
@@ -797,6 +915,8 @@ def setting_for(
                         if box:
                             picture = picture.crop(box)  # size the plant, not its empty margin
                         target = min(available, round(height * (water[1] - water[0]) * .9))
+                        if under:  # one plant on the bed, not a wall from bed to surface
+                            target = min(target, round(height * _UNDER_WEED))
                         if target < 1:
                             continue
                         scale = target / picture.height
@@ -892,11 +1012,17 @@ def setting_for(
         placed.append(Placed(name, picture, (left, top), front=toy))
         if name == stage.goal:
             goal = target
+    if backdrop.place == "village_market":  # its painted stalls: one more stands on top of them
+        placed = [item for item in placed if item.name != "market_stall"]
     # Blend painted props with the local backdrop and soften their cut edges.
     background = backdrop.at(0).convert("RGB")
     blended = []
     for item in placed:
-        if item.anchored or is_toy(item.name) or not any(p.name == item.name for p in props):
+        if item.name == "cooking_pot":
+            blended += _on_table(item)
+            continue
+        if (item.name in _SET_DOWN or item.anchored or is_toy(item.name)
+                or not any(p.name == item.name for p in props)):
             blended.append(item)
             continue
         x, y = item.corner
@@ -906,7 +1032,8 @@ def setting_for(
             colour = tuple(round(c) for c in ImageStat.Stat(patch).mean[:3])
             picture = item.picture.copy()
             alpha = picture.getchannel("A")
-            rgb = Image.blend(picture.convert("RGB"), Image.new("RGB", picture.size, colour), .15)
+            # A hint of the place's colour only: more of it makes a pale sticker of the thing.
+            rgb = Image.blend(picture.convert("RGB"), Image.new("RGB", picture.size, colour), .04)
             edge = ImageChops.subtract(alpha, alpha.filter(ImageFilter.MinFilter(3)))
             jitter = random.Random("edge/" + item.name)
             noise = Image.new("L", picture.size)

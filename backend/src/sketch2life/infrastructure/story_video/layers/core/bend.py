@@ -858,6 +858,7 @@ def _shaped(
     contact: Image.Image,
     centre: Point,
     hidden: Image.Image | None = None,
+    paper: Colour | None = None,
 ) -> Bend:
     """The layer of one part and where it turns."""
 
@@ -870,8 +871,14 @@ def _shaped(
         radius = min(right - left, bottom - top) / 2
         middle = ((left + right - 1) / 2, bottom - radius - 0.5)  # it stands on the road
         disc = _wheel_disc(subject.size, middle, radius)
-        # The paper between its strokes and its hub are the wheel's too.
+        # The paper between its strokes and its hub are the wheel's too, also where the cut-out
+        # let the paper inside it go.
         seen = ImageChops.darker(filled_in(mask), disc)
+        if paper is not None:
+            bare = ImageChops.darker(seen, subject.getchannel("A").point([255] * 129 + [0] * 127))
+            subject = subject.copy()
+            subject.paste((*paper, 255), (0, 0), bare)
+            cut = subject.copy()
         seen = ImageChops.darker(seen, subject.getchannel("A").point([0] * 128 + [255] * 128))
         if hidden is not None:
             seen = ImageChops.subtract(seen, hidden)
@@ -1291,7 +1298,7 @@ def build_bending_rig(
             part.concept == "wing" and interior is not None
             and _count(ImageChops.darker(mask, interior)) > .85 * _count(mask)
         )
-        piece = _shaped(subject, part.concept, mask, contact, centre, part.hidden)
+        piece = _shaped(subject, part.concept, mask, contact, centre, part.hidden, paper)
         if foreground_wing and (bounds := mask.getbbox()) is not None:
             left, top, right, bottom = bounds
             inset = .18 if facing == "left" else .82

@@ -35,6 +35,7 @@ from sketch2life.infrastructure.story_video.layers.core.ride_world import (
     smooth,
     star,
 )
+from sketch2life.infrastructure.story_video.layers.scene import turns
 
 
 class Traveller(Protocol):
@@ -89,7 +90,7 @@ _AWAY_LEFT: Final = 60.0
 _BEHIND_PERSON: Final = 0.8  # of the biggest duck: how far a person's back is kept clear
 _NEAR_GRASS: Final = 682.0  # where their feet are on the near grass, still wholly in the picture
 _OUTLINE: Final = (104, 62, 30)  # the crayon line drawn round a walker
-_INTRO_MS: Final = 3_000  # the step out of the drawing; the rest of the first scene is on the road
+_INTRO_MS: Final = 4_000  # the step out of the drawing; the rest of the first scene is on the road
 _PAPER_TOP: Final = 92
 
 
@@ -128,6 +129,45 @@ def _rate(role: str, share: float) -> float:
     return float(np.interp(share, at, speed)) * ROLLS[role]
 
 
+_SHOTS: Final = (0.0, 0.14, 0.05, 0.11)  # how much nearer the camera comes, scene after scene
+_SHOT_IN: Final = (0.10, 0.32)  # the shares of a scene over which it comes nearer
+_SHOT_OUT: Final = (0.76, 0.95)  # ... and goes back, so every cut finds the view as it left it
+_SHOT_TURNS: Final = 0.6  # of the way to the traveller the nearer view turns towards it
+_SHOT_HEAD: Final = 0.1  # of the height stays free over the traveller's head
+
+
+def shot(number: int, count: int, share: float) -> float:
+    """How much nearer than its usual view the camera is at ``share`` of scene ``number`` of
+    ``count``: one scene is seen from nearer, the next from farther off, so a story is not one
+    flat view. The first scene and the last are seen whole, and every scene begins and ends in
+    its usual view."""
+
+    if number <= 1 or number >= count:
+        return 0.0
+    near = _SHOTS[(number - 1) % len(_SHOTS)]
+    return near * smooth(*_SHOT_IN, share) * (1.0 - smooth(*_SHOT_OUT, share))
+
+
+def nearer(
+    box: tuple[float, float, float, float], zoom: float, near: float, traveller: float,
+    head: float, ground: float, size: tuple[int, int],
+) -> tuple[float, float, float, float]:
+    """The window ``box`` of a camera at ``zoom``, come ``near`` nearer: it turns towards the
+    ``traveller`` (its middle, across) as it comes, keeps the ``ground`` row where it is, and
+    comes no nearer than the traveller's ``head`` row leaves room for."""
+
+    wide, high = size
+    room = (ground - _SHOT_HEAD * high) / max(ground - head, 1.0)
+    closer = max(zoom, min(zoom + near, room))
+    if closer <= zoom + 1e-4:
+        return box
+    middle = (box[0] + box[2]) / 2
+    aim = middle + _SHOT_TURNS * min(1.0, (closer - zoom) / _SHOTS[1]) * (traveller - middle)
+    left = min(max(aim - wide / closer / 2, 0.0), wide - wide / closer)
+    top = min(ground, float(high)) * (1 - 1 / closer)
+    return left, top, left + wide / closer, top + high / closer
+
+
 class ToldStory:
     """One scene of a told journey, whatever makes it."""
 
@@ -141,7 +181,9 @@ class ToldStory:
         self.traveller, self.plates = traveller, plates
         self.roles = roles_of(count)
         self.role, self.count = self.roles[index - 1], count
+        self.number = index  # which scene of the story this is, from 1
         self.duration_ms, self.start_ms = duration_ms, start_ms
+        self.turn_views: dict[str, Image.Image] = {}  # seen as it steps out of the drawing
         self.card, self.card_box, self.facing_right = card, card_box, facing_right
         self.world: RideWorld = self._make_world(key)
         self._rubbed: Image.Image | None = None
@@ -190,11 +232,28 @@ class ToldStory:
         if self.role == INTRO and ms < min(_INTRO_MS, 0.5 * self.duration_ms):
             out = min(_INTRO_MS, 0.5 * self.duration_ms)
             return self._intro(ms / out, t).convert("RGB")
-        picture = self._scene(share, ms, t)
+        picture = self._shot(self._scene(share, ms, t), share)
         if self.facing_right:  # the whole world runs the other way round
             picture = picture.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             self.box = (W - self.box[2], self.box[1], W - self.box[0], self.box[3])
         return picture.convert("RGB")
+
+    def _shot(self, picture: Image.Image, share: float) -> Image.Image:
+        """The scene as the camera of this scene sees it: from nearer in some scenes."""
+
+        near = 0.0 if self.role == INTRO else shot(self.number, self.count, share)
+        x0, y0, x1, y1 = self.box
+        whole = (0.0, 0.0, float(W), float(H))
+        window = nearer(whole, 1.0, near, (x0 + x1) / 2, y0, y1, (W, H))
+        if window == whole:
+            return picture
+        left, top, right, _bottom = window
+        zoom = W / (right - left)
+        self.box = (
+            round((x0 - left) * zoom), round((y0 - top) * zoom),
+            round((x1 - left) * zoom), round((y1 - top) * zoom),
+        )
+        return picture.resize(picture.size, Image.Resampling.BICUBIC, box=window)
 
     def _boxed(self, x: float, ground: float, wide: float, tall: float) -> None:
         self.box = (round(x - wide / 2), round(ground - tall), round(x + wide / 2), round(ground))
@@ -360,6 +419,23 @@ class ToldStory:
 
         return GROUND, self.traveller.width
 
+    def _looking_round(
+        self, target: Image.Image, share: float, swept: float, x: float, ground: float,
+        **drawn: Any,
+    ) -> None:
+        """The traveller on ``target``; once it is wholly drawn clean it turns all round."""
+
+        phase = (share - 0.43) / 0.53
+        if swept < 1 or not 0.0 < phase < 1.0 or not self.turn_views:
+            self.traveller.draw(target, x, ground, **drawn)
+            return
+        layer = Image.new("RGBA", target.size)
+        self.traveller.draw(layer, x, ground, **drawn)
+        seconds = 0.53 * min(_INTRO_MS, 0.5 * self.duration_ms) / 1000
+        target.alpha_composite(turns.spun(
+            layer, self.turn_views, phase, faces_right=self.facing_right, seconds=seconds,
+        ).crop((0, 0, *target.size)))
+
     def _intro(self, share: float, t: float) -> Image.Image:
         world = self._opened(t)
         end_ground, end_wide = self._landing()
@@ -411,8 +487,9 @@ class ToldStory:
                 self._rubbed = _erased(table, box, near, turned=turned, sheet=paper,
                                        drawn=self._drawn_box)
             clean = self._rubbed.convert("RGBA")
-            traveller.draw(clean, x, ground, tall=tall, mirrored=self.facing_right,
-                           travelled=rolled, **self._steps(_bump(move) ** 0.5, t))
+            self._looking_round(clean, share, swept, x, ground, tall=tall,
+                                mirrored=self.facing_right, travelled=rolled,
+                                **self._steps(_bump(move) ** 0.5, t))
             if swept < 1:
                 edge = home_x - start / 2 - 60 + (start + 120) * swept
                 ramp = np.clip((edge - np.arange(W, dtype=np.float32)) / 36 + 0.5, 0, 1)
@@ -446,8 +523,9 @@ class ToldStory:
                 picture = _iris(sheet.convert("RGBA"), world, (x, ground - tall / 2),
                                 move ** 1.5 * math.hypot(W, H), edge=False)
             layer = Image.new("RGBA", (W, H))
-            traveller.draw(layer, x, ground, tall=tall, mirrored=self.facing_right,
-                           travelled=rolled, **self._steps(_bump(move) ** 0.5, t))
+            self._looking_round(layer, share, swept, x, ground, tall=tall,
+                                mirrored=self.facing_right, travelled=rolled,
+                                **self._steps(_bump(move) ** 0.5, t))
             picture.alpha_composite(layer)
         sparks = smooth(0.4, 0.5, share) * (1 - smooth(0.62, 0.78, share))  # gone before the road
         for i in range(14):

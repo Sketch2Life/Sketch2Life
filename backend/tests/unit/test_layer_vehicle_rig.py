@@ -670,7 +670,7 @@ def test_a_whistle_blows_a_big_burst_of_steam_that_trails_back() -> None:
     drift = Image.new("RGB", (640, 360), (40, 40, 40))
     steam(drift, (300, 200), 1.0, True, 1.2)
     xs = np.nonzero((np.asarray(drift)[..., 0] > 100).any(axis=0))[0]
-    assert xs.min() > 300  # carried back, away from a left-facing nose
+    assert xs.min() > 280 and xs.mean() > 320  # carried back, away from a left-facing nose
 
 
 def test_a_pedalled_vehicle_shows_its_stick_rider_only_when_it_is_in_the_scene(

@@ -6,9 +6,16 @@ import {
 } from '../../../src/parent/presentation/navigation/sketchGuideFlow';
 
 describe('sketch guide flow', () => {
-  it('looks the guide up by the adult idea when present, otherwise by topic only', () => {
-    expect(sketchGuideRequestSubject('  con bướm ')).toBe('con bướm');
-    expect(sketchGuideRequestSubject('   ')).toBeUndefined();
+  it.each(['con thỏ', 'con vịt', 'xe buýt', 'xe tải', 'phi hành gia', 'bác nông dân'])(
+    'uses the current idea %s after the adult changes the subject',
+    (idea: string) => {
+      expect(sketchGuideRequestSubject(`  ${idea} `, 'con mèo')).toBe(idea);
+    },
+  );
+
+  it('uses the selected subject when the idea is blank and falls back to the topic when both are blank', () => {
+    expect(sketchGuideRequestSubject('   ', '  con mèo ')).toBe('con mèo');
+    expect(sketchGuideRequestSubject('   ', '   ')).toBeUndefined();
   });
 
   it('tells the adult when no reviewed sample exists for the subject', () => {

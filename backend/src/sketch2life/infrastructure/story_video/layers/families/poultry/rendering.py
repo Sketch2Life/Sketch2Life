@@ -97,6 +97,7 @@ _CROW_WINGS: Final = 0.3
 
 # Going home, it walks on after the words until this long before the scene ends, seen inside.
 _HOME_HELD_MS: Final = 900.0
+_HOME_BY: Final = 0.85  # of an unplanned way home across the picture: it is inside by then
 # At a door lower than it stands it bends its legs by this share of their length and leans in.
 _DOOR_CROUCH: Final = 0.7
 _DOOR_LEAN: Final = 14.0
@@ -459,6 +460,9 @@ def _way_home(self: LayerRenderer, scene: LayerScene) -> tuple[float, float] | N
             walked, whole=True, until=last - _HOME_HELD_MS,
         )
         walked = sum(walk.distance for _start, _before, walk in self._stage_walks) or walked
+    # A walk no steps were planned for goes the whole way home all the same: as its way across
+    # the picture goes on, so does its way up the ramp and in (``_homeward``).
+    self._home_across = None if self._stage_walks else end - start
     return start, start + math.copysign(walked, end - start)
 
 
@@ -488,6 +492,10 @@ def _homeward(
     assert setting is not None and self._home_run is not None
     start, end = self._home_run
     walked = (self._walked_centre - start) * math.copysign(1.0, end - start)
+    across: float | None = getattr(self, "_home_across", None)
+    if across:
+        share = (self._walked_centre - start) / across
+        walked = max(walked, abs(end - start) * min(max(share / _HOME_BY, 0.0), 1.0))
     home = next((thing for thing in setting.things if thing.doorway is not None), None)
     if walked <= 0 or home is None or home.doorway is None:
         return layer, x, y, corner

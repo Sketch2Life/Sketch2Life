@@ -6,3 +6,5 @@ Owner requests staging-work integration and a mobile live review after T02 repai
 Integration verified at 12c248a9. See evidence/MOBILE_QA.md for mobile findings and the lesson availability limitation.
 
 Owner authorized adding a second test lesson. Existing private fish lesson shared to the same local Parent; accepted and verified all 15 slides.
+
+The Parent session drawing guide now uses the current subject and gallery drawing source. See `plan/SESSION_GUIDE_FIX.md` for revisions 1–6 and `evidence/SESSION_GUIDE_RELEASE.md` for verification.

@@ -501,7 +501,7 @@ function ParentExpoAppContent({ application }: Props): React.JSX.Element {
       parent.leaveWait('home');
     }}>
       {renderLearningStep(parent, platform, pendingCaptureSource, () => setPendingCaptureSource(null),
-        (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId),
+        (revisionId) => application.learning.getSceneStillsV1(parent.contextRun?.run_id ?? '', revisionId, true),
         videoQuotaSummaryLoaded ? platform.quota : null, openQuota, lessonGuide, lessonBlocks,
         (photoId) => application.learning.guidePhotoSource(photoId),
         (videoId) => application.learning.guideVideoSource(videoId))}

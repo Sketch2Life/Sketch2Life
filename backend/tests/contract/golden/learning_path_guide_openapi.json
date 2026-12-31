@@ -67,6 +67,749 @@
     }
   },
   "schemas": {
+    "GuideClipV1": {
+      "properties": {
+        "clip_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Clip Id"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 320,
+          "minLength": 1,
+          "title": "Text"
+        },
+        "clauses": {
+          "items": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Clauses"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "clip_id",
+        "text",
+        "clauses"
+      ],
+      "title": "GuideClipV1",
+      "description": "Words to read aloud; ``clip_id`` names the recorded audio for them."
+    },
+    "GuideEmbedV1": {
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "youtube",
+            "vimeo"
+          ],
+          "title": "Provider"
+        },
+        "video_ref": {
+          "type": "string",
+          "maxLength": 16,
+          "minLength": 6,
+          "title": "Video Ref"
+        },
+        "label_vi": {
+          "type": "string",
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "Label Vi"
+        },
+        "start": {
+          "type": "integer",
+          "maximum": 36000.0,
+          "minimum": 0.0,
+          "title": "Start"
+        },
+        "end": {
+          "type": "integer",
+          "maximum": 36015.0,
+          "exclusiveMinimum": 0.0,
+          "title": "End"
+        },
+        "embed_url": {
+          "type": "string",
+          "maxLength": 300,
+          "pattern": "^https://",
+          "title": "Embed Url"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "provider",
+        "video_ref",
+        "label_vi",
+        "start",
+        "end",
+        "embed_url"
+      ],
+      "title": "GuideEmbedV1",
+      "description": "A teacher's linked video (YouTube or Vimeo), played in a sandboxed player with related videos off."
+    },
+    "GuideLearningClosingV1": {
+      "properties": {
+        "ask_find_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Ask Find Vi"
+        },
+        "ask_recall_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Ask Recall Vi"
+        },
+        "riddle_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Riddle Vi"
+        },
+        "recap_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Recap Vi"
+        },
+        "say": {
+          "$ref": "#/components/schemas/GuideClipV1"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "ask_find_vi",
+        "ask_recall_vi",
+        "riddle_vi",
+        "recap_vi",
+        "say"
+      ],
+      "title": "GuideLearningClosingV1"
+    },
+    "GuideLearningOverviewV1": {
+      "properties": {
+        "what_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "What Vi"
+        },
+        "group_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Group Vi"
+        },
+        "daily_life_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Daily Life Vi"
+        },
+        "safety_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Safety Vi"
+        },
+        "try_at_home_vi": {
+          "type": "string",
+          "maxLength": 240,
+          "minLength": 1,
+          "title": "Try At Home Vi"
+        },
+        "intro": {
+          "$ref": "#/components/schemas/GuideClipV1"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "what_vi",
+        "group_vi",
+        "daily_life_vi",
+        "safety_vi",
+        "try_at_home_vi",
+        "intro"
+      ],
+      "title": "GuideLearningOverviewV1"
+    },
+    "GuideLearningStepV1": {
+      "properties": {
+        "step_index": {
+          "type": "integer",
+          "maximum": 8.0,
+          "minimum": 1.0,
+          "title": "Step Index"
+        },
+        "term_vi": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Term Vi"
+        },
+        "callout_vi": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Callout Vi"
+        },
+        "region": {
+          "$ref": "#/components/schemas/GuideRegionV1"
+        },
+        "knowledge": {
+          "$ref": "#/components/schemas/GuideStepKnowledgeV1"
+        },
+        "voice": {
+          "$ref": "#/components/schemas/GuideStepVoiceV1"
+        },
+        "photo": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuidePhotoV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "closeup": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuidePhotoV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "videos": {
+          "items": {
+            "$ref": "#/components/schemas/GuideVideoV1"
+          },
+          "type": "array",
+          "maxItems": 3,
+          "title": "Videos"
+        },
+        "embeds": {
+          "items": {
+            "$ref": "#/components/schemas/GuideEmbedV1"
+          },
+          "type": "array",
+          "maxItems": 3,
+          "title": "Embeds"
+        },
+        "tour": {
+          "items": {
+            "$ref": "#/components/schemas/GuideTourStopV1"
+          },
+          "type": "array",
+          "maxItems": 8,
+          "title": "Tour"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "step_index",
+        "term_vi",
+        "callout_vi",
+        "region",
+        "knowledge",
+        "voice"
+      ],
+      "title": "GuideLearningStepV1"
+    },
+    "GuideLearningV1": {
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "sketch2life.guide-learning.v1",
+          "title": "Schema Version",
+          "default": "sketch2life.guide-learning.v1"
+        },
+        "subject_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$",
+          "title": "Subject Id"
+        },
+        "topic_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,47}$",
+          "title": "Topic Id"
+        },
+        "review_status": {
+          "type": "string",
+          "enum": [
+            "DRAFT",
+            "APPROVED"
+          ],
+          "title": "Review Status"
+        },
+        "voice_id": {
+          "type": "string",
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "Voice Id"
+        },
+        "overview": {
+          "$ref": "#/components/schemas/GuideLearningOverviewV1"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/components/schemas/GuideLearningStepV1"
+          },
+          "type": "array",
+          "maxItems": 8,
+          "minItems": 4,
+          "title": "Steps"
+        },
+        "closing": {
+          "$ref": "#/components/schemas/GuideLearningClosingV1"
+        },
+        "photo": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuidePhotoV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "subject_id",
+        "topic_id",
+        "review_status",
+        "voice_id",
+        "overview",
+        "steps",
+        "closing"
+      ],
+      "title": "GuideLearningV1"
+    },
+    "GuidePhotoBoxV1": {
+      "properties": {
+        "x": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "X"
+        },
+        "y": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Y"
+        },
+        "w": {
+          "type": "number",
+          "maximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "W"
+        },
+        "h": {
+          "type": "number",
+          "maximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "H"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "GuidePhotoBoxV1",
+      "description": "A rectangle on the photo, as fractions (0 to 1) of its width and height."
+    },
+    "GuidePhotoMarkV1": {
+      "properties": {
+        "x": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "X"
+        },
+        "y": {
+          "type": "number",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Y"
+        },
+        "w": {
+          "type": "number",
+          "maximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "W"
+        },
+        "h": {
+          "type": "number",
+          "maximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "H"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 140,
+          "title": "Note",
+          "default": ""
+        },
+        "color": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "red",
+                "blue",
+                "green",
+                "purple",
+                "orange",
+                "pink"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Color"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h",
+        "label"
+      ],
+      "title": "GuidePhotoMarkV1",
+      "description": "A circle round one part in the photo, with a word and a short explanation."
+    },
+    "GuidePhotoV1": {
+      "properties": {
+        "photo_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$",
+          "title": "Photo Id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "title": "Title",
+          "default": ""
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 160,
+          "title": "Author",
+          "default": ""
+        },
+        "license": {
+          "type": "string",
+          "maxLength": 60,
+          "title": "License",
+          "default": ""
+        },
+        "license_url": {
+          "type": "string",
+          "maxLength": 300,
+          "title": "License Url",
+          "default": ""
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 300,
+          "title": "Source Url",
+          "default": ""
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "illustration",
+            "teacher",
+            "commons"
+          ],
+          "title": "Origin",
+          "default": "commons"
+        },
+        "aspect": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMaximum": 5.0,
+              "exclusiveMinimum": 0.2
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Aspect"
+        },
+        "focus": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuidePhotoBoxV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "marks": {
+          "items": {
+            "$ref": "#/components/schemas/GuidePhotoMarkV1"
+          },
+          "type": "array",
+          "maxItems": 8,
+          "title": "Marks"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "photo_id"
+      ],
+      "title": "GuidePhotoV1",
+      "description": "The picture of a step: a 2D illustration made from the drawing recipe, or a photo a teacher uploaded.\n\nAuthor, licence and source are empty for both of those: the illustration is original art and a teacher's photo is\ntheirs. They stay in the contract for older packs that credit a Commons photo."
+    },
+    "GuideRegionV1": {
+      "properties": {
+        "x": {
+          "type": "number",
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "X"
+        },
+        "y": {
+          "type": "number",
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Y"
+        },
+        "w": {
+          "type": "number",
+          "maximum": 100.0,
+          "exclusiveMinimum": 0.0,
+          "title": "W"
+        },
+        "h": {
+          "type": "number",
+          "maximum": 100.0,
+          "exclusiveMinimum": 0.0,
+          "title": "H"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "title": "GuideRegionV1",
+      "description": "A rectangle on the 0 to 100 drawing grid."
+    },
+    "GuideStepKnowledgeV1": {
+      "properties": {
+        "core_vi": {
+          "type": "string",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Core Vi"
+        },
+        "more_vi": {
+          "type": "string",
+          "maxLength": 220,
+          "minLength": 1,
+          "title": "More Vi"
+        },
+        "challenge_vi": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Challenge Vi"
+        },
+        "answer_vi": {
+          "type": "string",
+          "maxLength": 160,
+          "title": "Answer Vi",
+          "default": ""
+        },
+        "facts_vi": {
+          "items": {
+            "type": "string",
+            "maxLength": 170,
+            "minLength": 1
+          },
+          "type": "array",
+          "maxItems": 4,
+          "title": "Facts Vi"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "core_vi",
+        "more_vi",
+        "challenge_vi"
+      ],
+      "title": "GuideStepKnowledgeV1"
+    },
+    "GuideStepVoiceV1": {
+      "properties": {
+        "core": {
+          "$ref": "#/components/schemas/GuideClipV1"
+        },
+        "more": {
+          "$ref": "#/components/schemas/GuideClipV1"
+        },
+        "challenge": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuideClipV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuideClipV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "core",
+        "more"
+      ],
+      "title": "GuideStepVoiceV1"
+    },
+    "GuideTourStopV1": {
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Label"
+        },
+        "clip": {
+          "$ref": "#/components/schemas/GuideClipV1"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "label",
+        "clip"
+      ],
+      "title": "GuideTourStopV1",
+      "description": "One circled part the voice explains on its own, after the step's main clip."
+    },
+    "GuideVideoV1": {
+      "properties": {
+        "video_id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$",
+          "title": "Video Id"
+        },
+        "label_vi": {
+          "type": "string",
+          "maxLength": 30,
+          "minLength": 1,
+          "title": "Label Vi"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title"
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Author"
+        },
+        "license": {
+          "type": "string",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "License"
+        },
+        "license_url": {
+          "type": "string",
+          "maxLength": 300,
+          "title": "License Url"
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Source Url"
+        },
+        "aspect": {
+          "type": "number",
+          "exclusiveMaximum": 5.0,
+          "exclusiveMinimum": 0.2,
+          "title": "Aspect"
+        },
+        "seconds": {
+          "type": "number",
+          "maximum": 15.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Seconds"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "video_id",
+        "label_vi",
+        "title",
+        "author",
+        "license",
+        "license_url",
+        "source_url",
+        "aspect",
+        "seconds"
+      ],
+      "title": "GuideVideoV1",
+      "description": "A short silent clip of the subject doing something, with the credit its licence asks for."
+    },
     "HTTPValidationError": {
       "properties": {
         "detail": {
@@ -630,6 +1373,16 @@
         },
         "guide": {
           "$ref": "#/components/schemas/SvgTopicStrokeGuideV1"
+        },
+        "learning": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/GuideLearningV1"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "path_count": {
           "type": "integer",

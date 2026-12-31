@@ -207,6 +207,8 @@ def _crossing_pose(
         gone = self._pan_share(crossing, ms)
         feet += (far - feet) * ((1 - gone) if crossing is self._entry else gone)
     self._feet_now = feet
+    # The camera looks where the scene itself has it, so it does not jump as the walk meets it.
+    self._centre_now = crossing.target if crossing is self._entry else crossing.x
     sole = box[3] if planted_sole is None else planted_sole
     if self._family == "boat":
         y = round(centre_y - layer.height / 2)

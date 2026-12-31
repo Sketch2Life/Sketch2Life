@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -10,6 +11,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 INTRO_MS: Final = 5_000
 _PAPER: Final = (252, 250, 244)
+_ROOM: Final = 24.0  # round the drawn subject, so none of its edge is left on the paper
 _TOP_ROOM: Final = 0.03  # the flying subject keeps this much of the height clear above it
 
 
@@ -75,19 +77,22 @@ class DrawingOpening:
             )
         return self._card_plate
 
-    def _rubbed_out(self, size: tuple[int, int], gone: float) -> Image.Image:
-        """The plate with the drawn subject faded to paper as it leaves."""
+    def _rubbed_out(self, size: tuple[int, int], swept: float) -> Image.Image:
+        """The plate with the drawn subject gone to paper above the line ``swept`` down to."""
 
         plate, box = self._plate(size)
-        if gone <= 0:
+        if swept <= 0:
             return plate.copy()
+        left, top, right, bottom = box
+        top, bottom = top - _ROOM, bottom + _ROOM
         mask = Image.new("L", size, 0)
-        ImageDraw.Draw(mask).rounded_rectangle(box, radius=30, fill=round(255 * gone))
-        return Image.composite(
-            Image.new("RGB", size, _PAPER),
-            plate,
-            mask.filter(ImageFilter.GaussianBlur(14)),
-        )
+        ImageDraw.Draw(mask).rounded_rectangle(
+            (left - _ROOM, top, right + _ROOM, bottom), radius=30, fill=255)
+        mask = mask.filter(ImageFilter.GaussianBlur(14))
+        if swept < 1:  # a hard edge: below it the drawing is whole, above it there is only paper
+            line = max(0, round(top + (bottom - top) * swept))
+            mask.paste(0, (0, line, size[0], size[1]))
+        return Image.composite(Image.new("RGB", size, _PAPER), plate, mask)
 
     def intro(
         self,
@@ -98,6 +103,7 @@ class DrawingOpening:
         ms: float,
         *,
         grounded: bool = False,
+        turn: Callable[[Image.Image, float], Image.Image] | None = None,
     ) -> tuple[Image.Image, Image.Image, int, int]:
         """The picture and the subject at one moment of the opening.
 
@@ -112,7 +118,8 @@ class DrawingOpening:
         _plate, box = self._plate(size)
         fly = _ease((share - 0.3) / 0.2) if grounded else _ease((share - 0.5) / 0.5)
         opening = _ease((share - 0.5) / 0.42)
-        picture = self._rubbed_out(size, _ease((share - 0.23) / 0.15))
+        swept = _ease((share - 0.23) / 0.15)
+        picture = self._rubbed_out(size, swept)
         solid = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
         drawn = layer.crop(solid)
         home_w, home_h = box[2] - box[0], box[3] - box[1]
@@ -138,9 +145,21 @@ class DrawingOpening:
                     width=10,
                 )
         moved = drawn.resize((max(1, round(wide)), max(1, round(tall))), Image.Resampling.BICUBIC)
+        if turn is not None:  # it looks round as it comes down to its place
+            moved = turn(moved, (share - 0.36) / 0.58)
         # The arc never lifts a tall subject (a rider on a bicycle) out over the top edge.
         cy = max(cy, _TOP_ROOM * size[1] + moved.height / 2)
         left, top = round(cx - moved.width / 2), round(cy - moved.height / 2)
+        # A wipe, never a fade: the new figure shows only where the drawing has already gone,
+        # so the two are never seen through each other.
+        if swept < 1:
+            line = round(box[1] - _ROOM + (box[3] - box[1] + 2 * _ROOM) * swept)
+            alpha = moved.getchannel("A")
+            alpha.paste(0, (0, max(0, min(moved.height, line - top)), moved.width, moved.height))
+            moved.putalpha(alpha)
+            if swept > 0:
+                ImageDraw.Draw(picture).line(
+                    (box[0] - _ROOM, line, box[2] + _ROOM, line), fill=(255, 214, 70), width=8)
         glow = _ease((share - 0.15) / 0.2) * (1.0 - _ease((share - 0.7) / 0.25))
         if glow > 0:
             beat = 0.8 + 0.2 * math.sin(ms / 90)
@@ -154,8 +173,6 @@ class DrawingOpening:
             halo = halo.point(lambda value: min(255, round(value * 1.6 * glow * beat)))
             picture.paste((255, 214, 60), (0, 0), halo)
             _sparks(picture, (cx, cy), (moved.width, moved.height), ms, glow)
-        appear = _ease((share - 0.23) / 0.15)
-        moved.putalpha(moved.getchannel("A").point(lambda value: round(value * appear)))
         return picture, moved, left, top
 
 def _sparks(

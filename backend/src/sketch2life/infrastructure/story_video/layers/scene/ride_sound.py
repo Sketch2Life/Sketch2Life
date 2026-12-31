@@ -13,7 +13,7 @@ import math
 import random
 import re
 import wave
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Final
 
 RATE: Final = 24_000
@@ -159,6 +159,14 @@ def _lay_birds(
         at_ms += 4_200 + chance.randrange(3_500)
 
 
+# Beats of the story: (the notes in Hz, seconds from one to the next, how long each rings, how
+# loud). Soft, under the narration.
+_NOTES: Final = {
+    "chime": ((1318.5, 1975.5), 0.11, 0.55, 0.035),
+    "twinkle": ((1046.5, 1318.5, 1568.0, 2093.0, 2637.0), 0.085, 0.5, 0.026),
+}
+
+
 def _effect(kind: str, chance: random.Random) -> list[float]:
     """A train's beat, a duck's quack or a splash of water, made by code."""
 
@@ -179,6 +187,35 @@ def _effect(kind: str, chance: random.Random) -> list[float]:
             * (0.7 + 0.3 * math.sin(2 * math.pi * 70 * i / RATE))
             for i in range(count)
         ]
+    if kind in _NOTES:
+        # A beat of the story: a few bell notes, each ringing out over the next.
+        notes, apart, ring, loud = _NOTES[kind]
+        count = int(RATE * (apart * (len(notes) - 1) + ring))
+        samples = [0.0] * count
+        for k, pitch in enumerate(notes):
+            first = int(RATE * apart * k)
+            for i in range(count - first):
+                t = i / RATE
+                samples[first + i] += loud * math.exp(-t * 5 / ring) * min(1.0, t * 400) * (
+                    math.sin(2 * math.pi * pitch * t) + 0.3 * math.sin(4 * math.pi * pitch * t)
+                )
+        return samples
+    if kind == "pop":
+        count = RATE * 9 // 100
+        return [
+            0.085 * math.sin(math.pi * i / count) ** 2
+            * math.sin(2 * math.pi * (760 - 380 * i / count) * i / RATE)
+            for i in range(count)
+        ]
+    if kind in _TOLD:
+        return _TOLD[kind](chance)
+    if kind == "whoosh":
+        count, low, samples = RATE * 55 // 100, 0.0, []
+        for i in range(count):
+            share = i / count
+            low += (0.05 + 0.3 * share) * (chance.uniform(-1, 1) - low)
+            samples.append(low * 0.085 * math.sin(math.pi * share) ** 2)
+        return samples
     count, high, last = RATE * 9 // 10, [], 0.0  # water
     for i in range(count):
         raw = chance.uniform(-1, 1)
@@ -186,6 +223,167 @@ def _effect(kind: str, chance: random.Random) -> list[float]:
         high.append((raw - last) * 0.09 * swell)
         last = raw
     return high
+
+
+def _noise(count: int, chance: random.Random, soft: float) -> list[float]:
+    """``count`` samples of hiss; the nearer ``soft`` is to 0, the duller and lower it sounds."""
+
+    low, out = 0.0, []
+    for _ in range(count):
+        low += soft * (chance.uniform(-1, 1) - low)
+        out.append(low)
+    return out
+
+
+def _swell(share: float) -> float:
+    return math.sin(math.pi * share) ** 2
+
+
+def _struck(pitches: Sequence[float], seconds: float, loud: float, fall: float) -> list[float]:
+    """One stroke on something that rings: ``pitches`` together, dying away."""
+
+    count = int(RATE * seconds)
+    return [
+        loud * math.exp(-fall * i / RATE) * min(1.0, i / 24) * sum(
+            math.sin(2 * math.pi * pitch * i / RATE) / (k + 1) for k, pitch in enumerate(pitches)
+        )
+        for i in range(count)
+    ]
+
+
+def _laid(strokes: Sequence[tuple[float, list[float]]]) -> list[float]:
+    """``(seconds from the start, a sound)`` mixed into one."""
+
+    out = [0.0] * max(int(RATE * at) + len(sound) for at, sound in strokes)
+    for at, sound in strokes:
+        first = int(RATE * at)
+        for i, value in enumerate(sound):
+            out[first + i] += value
+    return out
+
+
+def _burst(chance: random.Random, seconds: float, loud: float, soft: float) -> list[float]:
+    count = int(RATE * seconds)
+    return [loud * _swell(i / count) * value for i, value in enumerate(_noise(count, chance, soft))]
+
+
+def _thud(chance: random.Random, seconds: float, loud: float, pitch: float) -> list[float]:
+    """A foot or a thing coming down: a low knock that falls in pitch, with a little grit."""
+
+    count = int(RATE * seconds)
+    grit = _noise(count, chance, 0.25)
+    return [
+        loud * math.exp(-5.0 * i / count) * min(1.0, i / 30) * (
+            math.sin(2 * math.pi * pitch * (1 - 0.35 * i / count) * i / RATE) + 0.35 * grit[i])
+        for i in range(count)
+    ]
+
+
+def _siren(_chance: random.Random) -> list[float]:
+    count = int(RATE * 1.4)
+    out = []
+    for i in range(count):
+        t = i / RATE
+        pitch = 560.0 if int(t / 0.35) % 2 == 0 else 760.0
+        out.append(0.05 * min(1.0, i / 600, (count - i) / 1_200) * math.tanh(
+            1.6 * math.sin(2 * math.pi * pitch * t)))
+    return out
+
+
+def _whistle(_chance: random.Random) -> list[float]:
+    count = int(RATE * 0.5)
+    return [
+        0.04 * min(1.0, i / 300, (count - i) / 900)
+        * (0.65 + 0.35 * math.sin(2 * math.pi * 27 * i / RATE))
+        * math.sin(2 * math.pi * 2_350 * i / RATE)
+        for i in range(count)
+    ]
+
+
+def _toot(_chance: random.Random) -> list[float]:
+    one = [
+        0.03 * min(1.0, i / 700, (int(RATE * 0.38) - i) / 1_500) * sum(
+            math.sin(2 * math.pi * pitch * i / RATE) for pitch in (440.0, 554.4, 659.3))
+        for i in range(int(RATE * 0.38))
+    ]
+    return _laid([(0.0, one), (0.46, one)])
+
+
+def _heart(chance: random.Random) -> list[float]:
+    return _laid([
+        (at, _thud(chance, 0.11, loud, 95.0))
+        for at, loud in ((0.0, 0.16), (0.17, 0.11), (0.66, 0.16), (0.83, 0.11))
+    ])
+
+
+def _breath(chance: random.Random) -> list[float]:
+    count = int(RATE * 0.95)
+    hiss = _noise(count, chance, 0.12)
+    return [0.11 * _swell(i / count) * (0.4 + 0.6 * i / count) * hiss[i] for i in range(count)]
+
+
+def _rustle(chance: random.Random) -> list[float]:
+    count = int(RATE * 0.55)
+    hiss, last, out = _noise(count, chance, 0.9), 0.0, []
+    for i, value in enumerate(hiss):
+        crackle = 0.35 + 0.65 * abs(math.sin(2 * math.pi * 31 * i / RATE + 3 * hiss[i // 400 * 400]))
+        out.append(0.05 * _swell(i / count) * crackle * (value - last))
+        last = value
+    return out
+
+
+def _puff(chance: random.Random) -> list[float]:
+    """Air let go as something comes to a stop."""
+
+    count = int(RATE * 0.5)
+    return [
+        0.12 * min(1.0, i / 200) * math.exp(-4.0 * i / count) * value
+        for i, value in enumerate(_noise(count, chance, 0.3))
+    ]
+
+
+_TOLD: Final[dict[str, Callable[[random.Random], list[float]]]] = {
+    # A footfall: a person's shoe, a pet's paw, a heavy animal's foot.
+    "step": lambda chance: _thud(chance, 0.06, 0.075, chance.uniform(120.0, 150.0)),
+    "pat": lambda chance: _thud(chance, 0.035, 0.045, chance.uniform(210.0, 260.0)),
+    "thud": lambda chance: _thud(chance, 0.14, 0.13, chance.uniform(62.0, 74.0)),
+    "thump": lambda chance: _thud(chance, 0.1, 0.09, 100.0),
+    "siren": _siren,
+    "whistle": _whistle,
+    "toot": _toot,
+    "heart": _heart,
+    "breath": _breath,
+    "rustle": _rustle,
+    # A fire bell: its hammer strikes many times a second.
+    "alarm": lambda _chance: _laid([
+        (0.062 * k, _struck((1_250.0, 2_510.0, 3_340.0), 0.3, 0.028, 14.0)) for k in range(14)]),
+    # A bicycle bell: "kính coong".
+    "ring": lambda _chance: _laid([
+        (0.0, _struck((2_217.0, 4_434.0), 0.5, 0.045, 9.0)),
+        (0.2, _struck((1_760.0, 3_520.0), 0.6, 0.045, 7.0))]),
+    # A spoon going round a pot.
+    "stir": lambda _chance: _laid([
+        (0.24 * k, _struck((1_900.0 + 130.0 * (k % 2), 3_150.0), 0.16, 0.04, 30.0))
+        for k in range(3)]),
+    "peck": lambda chance: _struck((chance.uniform(1_500.0, 1_900.0), 3_900.0), 0.045, 0.07, 90.0),
+    # A freewheel ticking as the pedals go round.
+    "tick": lambda _chance: _laid([
+        (0.085 * k, _struck((3_200.0, 5_100.0), 0.02, 0.05, 220.0)) for k in range(6)]),
+    "flap": lambda chance: _laid([(0.115 * k, _burst(chance, 0.08, 0.2, 0.2)) for k in range(4)]),
+    "sniff": lambda chance: _laid([(0.2 * k, _burst(chance, 0.12, 0.09, 0.5)) for k in range(2)]),
+    "page": lambda chance: _burst(chance, 0.26, 0.07, 0.75),
+    "roll": lambda chance: _burst(chance, 0.7, 0.42, 0.035),
+    "puff": _puff,
+    # Bubbles going up: a few rising blips.
+    "bubble": lambda chance: _laid([
+        (0.11 * k, [
+            0.03 * _swell(i / (RATE * 0.06)) * math.sin(
+                2 * math.pi * pitch * (1 + 0.6 * i / (RATE * 0.06)) * i / RATE)
+            for i in range(int(RATE * 0.06))])
+        for k, pitch in enumerate(chance.uniform(380.0, 640.0) for _ in range(4))]),
+}
+KINDS: Final = frozenset(_TOLD) | {
+    "train", "high_speed_train", "quack", "chime", "twinkle", "pop", "whoosh", "water"}
 
 
 def _horn(sound: bytes | None, longest: int) -> list[float]:
@@ -218,4 +416,4 @@ def _horn(sound: bytes | None, longest: int) -> list[float]:
     ]
 
 
-__all__ = ["CALL_MS", "HONKS", "RATE", "air_of", "bed"]
+__all__ = ["CALL_MS", "HONKS", "KINDS", "RATE", "air_of", "bed"]

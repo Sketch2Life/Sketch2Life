@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import os
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -18,10 +19,12 @@ from typing import TYPE_CHECKING, Final
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from sketch2life.infrastructure.story_video.layers.families.vehicle import bell
 from sketch2life.infrastructure.story_video.layers.families.vehicle.landing_gear import GearStyle
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rider import (
     _CHAINRING,
     Rider,
+    _crayon,
     _knee,
 )
 
@@ -54,6 +57,7 @@ _CRANK_TOP: Final = (95.0, 20.0)  # the crank arm's end at the hub
 _CRANK_END: Final = (75.0, 106.0)  # ...and where it meets the plate
 _PLATE_ROWS: Final = 106  # the plate is cut from this row
 _PLATE_TOP: Final = 108.0
+_PLATE_CENTRE: Final = 134.0  # the row through the plate's middle: the pedal turns about it
 _PLATE_MIDDLE: Final = 60.0
 _PLATE_WIDE: Final = 111.0
 
@@ -68,7 +72,15 @@ _PLATE_BELOW: Final = 0.3  # ...and lower than this many crank arms under it (th
 # leave the hub level)
 _WOOD_NEAR: Final = 45.0  # a colour this near the crank's is the pedal's crayon
 _FRINGE: Final = 5  # the plate's pale edge goes with it (pixels)
+_CRANK_STROKE: Final = 0.018  # the thinnest crank arm, of the vehicle drawing's height
 _HEAD_WIDE: Final = 165.0  # the head's diameter on the sheet
+# Standing with a foot down it breathes, rocks a little and looks about: how far the neck moves (of
+# the body's line), how far the head tilts (degrees), and the seconds each takes there and back.
+_BREATH: Final = (0.012, 2.4)
+_ROCK: Final = (0.022, 3.7)
+_NOD: Final = (5.0, 2.9)
+_BELL: Final = 0.13  # the bell's radius, of the head's diameter
+_BELL_AT: Final = (0.36, 0.13)  # where its foot is: ahead of the grip and above it, of the same
 _FACE: Final = (255, 255, 255, 255)
 
 
@@ -239,7 +251,7 @@ class PartsRider(Rider):
         super().__init__(rig, style)
         self.cut = cut
         self.mirror = not self.faces_left
-        self._cache: tuple[tuple[float, float, float], list[_Placed], list[_Placed]] | None = None
+        self._cache: tuple[tuple[float, ...], list[_Placed], list[_Placed]] | None = None
         drawn = rig.skin.picture.height
         self.thick = self._thick(drawn)
         self.sole = _SOLE_ROW - _ANKLE[1]
@@ -285,7 +297,9 @@ class PartsRider(Rider):
         """The pictures (with their corners) behind the vehicle and in front of it, now."""
 
         planted = float(getattr(self.rig, "planted", 0.0))
-        key = (*self.rig.last, planted)
+        rung = self.rig.rung
+        seconds = self.rig.seconds if planted > 0.0 or rung is not None else 0.0
+        key = (*self.rig.last, planted, seconds, -1.0 if rung is None else rung)
         if self._cache is not None and self._cache[0] == key:
             return self._cache[1], self._cache[2]
         cut, forward, size = self.cut, self.forward, self.thick
@@ -294,8 +308,17 @@ class PartsRider(Rider):
         lean = np.array([_NECK[0] - _HIP[0], _NECK[1] - _HIP[1]])
         lean = lean / float(np.hypot(*lean)) * np.array([-forward, 1.0])
         neck = hip + lean * line_long
+        neck = neck + planted * line_long * np.array([
+            _ROCK[0] * math.sin(math.tau * seconds / _ROCK[1]),
+            -_BREATH[0] * math.sin(math.tau * seconds / _BREATH[1]),
+        ])
+        nod = math.radians(_NOD[0]) * planted * math.sin(math.tau * seconds / _NOD[1])
         shoulder = hip + (neck - hip) * (1 - _SHOULDER_AT)
         grip = self.grip()
+        head = _HEAD_WIDE * size
+        belled = grip + np.array([forward * _BELL_AT[0], -_BELL_AT[1]]) * head
+        over = belled + np.array([-forward * 0.05, -0.2]) * head
+        grip = grip + (over - grip) * bell.pressed(rung)
         near_foot, far_foot = self.feet()
         behind: list[_Placed] = []
         front: list[_Placed] = []
@@ -311,7 +334,10 @@ class PartsRider(Rider):
 
         # the body: the line from hip to neck, the head on its end
         add(front, cut.line, hip, neck, size)
-        uniform(front, cut.head, neck, size)
+        one = self._piece(cut.head)
+        front.append(place(one, neck, neck + size * np.array([math.sin(nod), math.cos(nod)]), size))
+        chime, across, down = bell.drawn(_BELL * head, rung)
+        front.append((chime, float(belled[0]) - across, float(belled[1]) - down))
         # the arm: shoulder, elbow bent below the line, the fist on the grip
         reach = float(np.hypot(*(grip - shoulder)))
         natural = (math.hypot(_SHOULDER[0] - _ELBOW[0], _SHOULDER[1] - _ELBOW[1]),
@@ -339,11 +365,16 @@ class PartsRider(Rider):
         at: np.ndarray = self.saddle + np.array([0.0, -self.seat_drop]) - lift
         return at
 
+    def plate_rise(self) -> float:
+        """How far the pedal plate's top, where the sole stands, lies over its middle."""
+
+        return (_PLATE_CENTRE - _PLATE_TOP) * self.plate_thick
+
     def joints(self, hip: np.ndarray, plate: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """The knee and the ankle of the leg from ``hip`` to a pedal plate whose middle is at
         ``plate``: the foot stands flat on the plate, the knee points forward."""
 
-        rise = (_PLATE_MIDDLE - _PLATE_TOP) * self.plate_thick
+        rise = self.plate_rise()
         back = (_ANKLE[0] - _SOLE_MIDDLE) * self.thick * (-1.0 if self.mirror else 1.0)
         ankle = plate - np.array([0.0, rise]) + np.array([back, -self.sole * self.thick])
         return _knee(hip, ankle, self.length, self.forward, self.shin), ankle
@@ -357,7 +388,7 @@ class PartsRider(Rider):
         ground = self.rig.at.get("ground")
         margin = self.rig.skin.margin
         floor = float(ground[1]) + margin if ground is not None else pedal[1] + self.crank
-        down = min(floor, float(hip[1]) + 0.96 * self.leg)
+        down = min(floor, float(hip[1]) + 0.96 * self.leg) + self.plate_rise()  # sole down
         target = np.array([float(hip[0]) + self.forward * 0.12 * self.leg, down])
         stood: np.ndarray = pedal + (target - pedal) * min(planted, 1.0)
         return stood
@@ -369,10 +400,10 @@ class PartsRider(Rider):
 
         cut, size = self.cut, self.thick
         hub = self.hub()
-        rise = (_PLATE_MIDDLE - _PLATE_TOP) * self.plate_thick
+        rise = self.plate_rise()
         top = plate - np.array([0.0, rise])
-        # the crank arm from the hub to the plate's top, the plate upright
-        into.append(place(self._piece(cut.arm), hub, top, self.plate_thick, tint))
+        # the crank arm from the hub to the plate's middle, the plate upright over its end
+        into.append(self._crank_arm(hub, plate, tint))
         one = self._piece(cut.plate)
         into.append(place(one, top, top + np.array([0.0, self.plate_thick]), self.plate_thick,
                           tint))
@@ -386,6 +417,28 @@ class PartsRider(Rider):
             round(v * (1 - tint[0]) * tint[1] + 150 * tint[0]) for v in cut.ink)
         for at in (knee, ankle) if tint else (knee, hip, ankle):
             into.append(self._dot(at, size * 7.0, (joint[0], joint[1], joint[2], 255)))
+
+    def _crank_arm(self, hub: np.ndarray, end: np.ndarray,
+                   tint: tuple[float, float] | None) -> _Placed:
+        """The crank from the hub to its pedal, a line of the drawing's own colour and width, on
+        a round axle: without it the pedal floats beside the chain ring."""
+
+        wide = max(self.style.width, _CRANK_STROKE * self.rig.skin.picture.height, 2.0)
+        pad = math.ceil(2 * wide) + 2
+        left = math.floor(min(hub[0], end[0])) - pad
+        top = math.floor(min(hub[1], end[1])) - pad
+        image = Image.new("RGBA", (math.ceil(max(hub[0], end[0])) + pad - left,
+                                   math.ceil(max(hub[1], end[1])) + pad - top))
+        points = [(float(hub[0] + (end[0] - hub[0]) * i / 8) - left,
+                   float(hub[1] + (end[1] - hub[1]) * i / 8) - top) for i in range(9)]
+        _crayon(image, points, self.style.outline, wide, random.Random(self.style.seed),
+                self.style.wobble * 0.5)
+        ImageDraw.Draw(image).ellipse(
+            (points[0][0] - wide, points[0][1] - wide, points[0][0] + wide, points[0][1] + wide),
+            fill=(*self.style.outline, 255))
+        if tint is not None:
+            image = _tinted(image, *tint)
+        return image, float(left), float(top)
 
     @staticmethod
     def _dot(at: np.ndarray, radius: float, colour: tuple[int, int, int, int]

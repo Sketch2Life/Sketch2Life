@@ -19,6 +19,7 @@ from sketch2life.infrastructure.story_video.layers.core.bend import BendingRig
 from sketch2life.infrastructure.story_video.layers.core.picture_library import current_subject
 from sketch2life.infrastructure.story_video.layers.core.ride_world import glow, paste
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
+from sketch2life.infrastructure.story_video.layers.families.person import greeting, poses
 from sketch2life.infrastructure.story_video.layers.families.walker.jointed import (
     build_jointed,
 )
@@ -58,6 +59,7 @@ _ELEPHANT_SWAY: Final = (2.6, 3.6)
 # A cat's drawn walk is played by the ground it covers, not by its rig's leg length (which left the
 # frames almost on one picture): one run of the sheet's frames per this share of its height.
 _CAT_STRIDE: Final = 0.45
+_TRUNK_TAKEN: Final = 0.22  # how far a trunk has risen when its drawing takes over
 _IDLE_FLAP: Final = 0.9  # ear swings in a second while it only stands
 
 
@@ -150,6 +152,31 @@ def _stepped(still: Image.Image, rig: BendingRig, gait: _Gait, strides: float) -
     ).convert("RGBA")
 
 
+def _feet_at(figure: Image.Image) -> float:
+    """How far right of its picture's middle a figure's feet are, as a share of the height."""
+
+    box = figure.getbbox()
+    if box is None:
+        return 0.0
+    low = round(box[3] - 0.05 * (box[3] - box[1]))
+    feet = figure.getchannel("A").crop((0, low, figure.width, box[3])).point(
+        lambda value: 255 if value > 90 else 0).getbbox()
+    return 0.0 if feet is None else ((feet[0] + feet[2]) / 2 - figure.width / 2) / figure.height
+
+
+def _back_high(figure: Image.Image) -> float:
+    """How high the back of a figure that looks left is over its feet, in pixels."""
+
+    box = figure.getbbox()
+    if box is None:
+        return 1.0
+    wide = box[2] - box[0]
+    back = figure.getchannel("A").crop((
+        box[0] + round(0.58 * wide), 0, box[0] + round(0.8 * wide), box[3])).point(
+        lambda value: 255 if value > 90 else 0).getbbox()
+    return 1.0 if back is None else float(box[3] - back[1])
+
+
 @dataclass(frozen=True)
 class WalkerFrames:
     """The drawn key frames of the character sheet, facing left, all aligned at the feet: the
@@ -159,18 +186,26 @@ class WalkerFrames:
     states: Mapping[str, Image.Image]
     idle: tuple[Image.Image, ...] = ()  # standing with the tail swaying and a blink, on a loop
 
-    def shows(self, moving: float, seconds: float, acts: Mapping[str, float]) -> bool:
+    def shows(
+        self, moving: float, seconds: float, acts: Mapping[str, float], *, idles: bool = True,
+    ) -> bool:
         """Whether these frames have the picture for this moment. Without walk frames (the steps
         are worked out by code) they have only the states the words tell, and an elephant's
-        idle ear flick; everything else is left to the code."""
+        idle ear flick (unless the code ``idles`` for it); everything else is left to the code."""
 
-        if self.walk or (acts.get("call") and "trunk" in self.states):
+        # A trunk that has only begun to rise is still the skeleton's.
+        if self.walk:
             return True
+        if "trunk" in self.states and acts.get("call", 0.0) > (0.0 if idles else _TRUNK_TAKEN):
+            # The drawing of the raised trunk stands: a skeleton that covers ground keeps the
+            # trunk itself and goes on stepping, or the still legs would slide over the ground.
+            if idles or moving <= _WALKING:
+                return True
         if moving > _WALKING:
             return False
         if any(acts.get(name, 0.0) > 0.5 for name in self.states if name != "stand"):
             return True
-        return (current_subject() == "elephant" and "ears" in self.states
+        return (idles and current_subject() == "elephant" and "ears" in self.states
                 and seconds % _ELEPHANT_FLICK[0] < _ELEPHANT_FLICK[1])
 
     def picture(
@@ -183,16 +218,30 @@ class WalkerFrames:
         if wide and moving <= _WALKING and not acts.get("call") and (
                 flaps or (acts.get("ears", 0.0) < 0.2
                           and seconds % _ELEPHANT_FLICK[0] < _ELEPHANT_FLICK[1])):
-            # Its ears swing out and in: the drawn pictures of the standing figure and of the
-            # one with its ears spread, so no ear is cut from one drawing and set on another.
-            rate = _FLAP if flaps else _IDLE_FLAP
-            spread = 0.5 - 0.5 * math.cos(2 * math.pi * rate * seconds) > 0.45
-            return self.states["ears"] if spread else self.states["stand"], _middle(
-                (self.states["stand"],))
+            # Its ears swing out and in on one drawing: told to, on the one with its ears
+            # spread; by itself, a little, on the standing one.
+            if flaps:
+                spread = _spread_ears(self.states["ears"])
+                wave = 0.5 - 0.5 * math.cos(2 * math.pi * _FLAP * seconds)
+                if spread is None:  # not drawn as expected: the two drawings take turns
+                    swung = self.states["ears" if wave > 0.45 else "stand"]
+                else:
+                    swung = _ears_swung(self.states["ears"], spread,
+                                        min(1.0, 2.0 * acts["ears"] - 1.0) * wave)
+            else:
+                at = seconds % _ELEPHANT_FLICK[0] / _ELEPHANT_FLICK[1]
+                swung = _ears_swung(self.states["stand"], _FOLDED_EARS, 1.0 - math.sin(
+                    math.pi * at) ** 2 * (0.5 - 0.5 * math.cos(4 * math.pi * at)))
+            return swung, _middle((self.states["stand"],))
         if wide:
             flaps = False  # on the move the sheet's own steps are shown, nothing cut on to them
         if acts.get("call") and "trunk" in self.states:  # held up for as long as it calls
             held = self.states["trunk"]
+            if wide:  # it swings up and down, it does not appear up
+                held = _trunk_swung(held, _held_up(acts["call"], seconds))
+                # Its ears go gently all the while: it is not a picture with water before it.
+                held = _ears_swung(held, _FOLDED_EARS, 1.0 - 0.45 * acts["call"] * (
+                    0.5 - 0.5 * math.cos(2 * math.pi * _SLOW_FLAP * seconds)))
             if flaps:
                 held = _flapped(held, self.states["stand"], self.states["ears"], seconds)
             return held, _middle((self.states["stand"],))
@@ -293,6 +342,258 @@ def _filled(patch: Image.Image) -> Image.Image:
     return out
 
 
+@dataclass(frozen=True)
+class _Ears:
+    """Where an elephant's two ears are in a drawing that looks left, as shares of the figure's
+    own box, and how narrow each gets when it is folded in."""
+
+    far: tuple[float, float, float]  # its outer edge, and the head's edge: at its top, its foot
+    far_rows: tuple[float, float, float]  # down to where that edge is upright, slants, ends
+    near: tuple[float, float, float]  # where it hangs, its outer edge, and the still body
+    near_foot: float
+    fold: tuple[float, float]  # the far one, the near one
+
+
+_FOLDED_EARS: Final = _Ears(
+    (0.24, 0.33, 0.33), (0.07, 0.08, 0.12), (0.314, 0.522, 0.68), 0.47, (1.0, 0.72))
+
+
+_SPREADS: dict[int, tuple[Image.Image, _Ears | None]] = {}
+
+
+def _spread_ears(figure: Image.Image) -> _Ears | None:
+    """Where the spread ears of ``figure`` are, from the dip in its outline between the far ear
+    and the head. ``None`` when no far ear stands out in front (found once a drawing)."""
+
+    kept = _SPREADS.get(id(figure))
+    if kept is not None and kept[0] is figure:
+        return kept[1]
+    found = None
+    box = figure.getbbox()
+    if box is not None:
+        solid = np.asarray(figure.getchannel("A").crop(box)) > 90
+        top = np.where(solid.any(axis=0), solid.argmax(axis=0), solid.shape[0]) / solid.shape[0]
+        wide = solid.shape[1]
+        ahead = top[: int(0.20 * wide)]
+        ear = int(ahead.argmin())
+        after = top[ear: int(0.30 * wide)]
+        dip = ear + int(after.argmax())
+        near = float(top[dip: int(0.50 * wide)].min())
+        if top[ear] < 0.15 and top[dip] - max(top[ear], near) > 0.04 and top[dip] < 0.35:
+            rows = solid[int(top[ear] * solid.shape[0]): int(0.35 * solid.shape[0])]
+            outer = float(np.flatnonzero(rows.any(axis=0))[0]) / wide
+            edge = dip / wide - 0.01
+            found = _Ears(
+                (outer, edge, edge - 0.10), (float(top[dip]), float(top[dip]) + 0.30,
+                                             float(top[dip]) + 0.38),
+                (0.322, 0.535, 0.68), 0.50, (0.30, 0.66))
+    _SPREADS[id(figure)] = (figure, found)
+    return found
+
+
+@dataclass(frozen=True)
+class _Trunk:
+    """A raised trunk in its drawing: its middle line from the head to its end, how far it
+    reaches to either side of it, and the figure without it."""
+
+    line: np.ndarray
+    half: np.ndarray
+    own: np.ndarray  # premultiplied pixels of the trunk alone
+    rest: Image.Image
+
+
+_TRUNKS: dict[int, tuple[Image.Image, _Trunk | None]] = {}
+_TRUNK_POINTS: Final = 90
+
+
+def _headings(line: np.ndarray) -> np.ndarray:
+    steps = np.gradient(line, axis=0)
+    return np.unwrap(np.arctan2(steps[:, 1], steps[:, 0]))
+
+
+def _trunk_of(figure: Image.Image) -> _Trunk | None:
+    """The trunk of a figure that looks left with it held up, measured in the drawing itself."""
+
+    kept = _TRUNKS.get(id(figure))
+    if kept is not None and kept[0] is figure:
+        return kept[1]
+    found = _measured_trunk(figure)
+    _TRUNKS[id(figure)] = (figure, found)
+    return found
+
+
+def _measured_trunk(figure: Image.Image) -> _Trunk | None:
+    box = figure.getbbox()
+    if box is None:
+        return None
+    solid = np.asarray(figure.getchannel("A")) > 90
+    wide, high = box[2] - box[0], box[3] - box[1]
+    top = np.where(solid.any(axis=0), solid.argmax(axis=0), figure.height)
+    front = slice(box[0], box[0] + int(0.10 * wide))
+    tip_y = int(top[front].min())
+    tip_x = box[0] + int(top[front].argmin())
+    bend_x = tip_x + int(top[tip_x: box[0] + int(0.28 * wide)].argmax())
+    bend_y = int(top[bend_x])
+    if bend_y - tip_y < 0.15 * high or bend_y > box[1] + 0.6 * high:
+        return None  # it is not held up in front of the head
+    column = ~solid[bend_y:, bend_x]
+    thick = min(int(column.argmax()) if column.any() else high, int(0.15 * high))
+    if thick < 0.04 * high:
+        return None
+    middles, halves = [], []
+    for row in range(tip_y + 3, bend_y - thick // 4):
+        filled = np.flatnonzero(solid[row, box[0]: bend_x])
+        if not len(filled):
+            return None
+        ends = np.flatnonzero(np.diff(filled) > 2)
+        last = int(filled[ends[0]] if len(ends) else filled[-1])
+        middles.append((box[0] + (int(filled[0]) + last) / 2, float(row)))
+        halves.append((last - int(filled[0])) / 2 + 1)
+    if len(middles) < 12 or max(halves) > 0.10 * wide:
+        return None
+    foot = np.asarray(middles[-1])
+    joint = np.asarray((bend_x + 0.35 * thick, bend_y + 0.5 * thick))
+    corner = np.asarray((foot[0], joint[1]))
+    u = np.linspace(0, 1, 40)[:, None]
+    round_ = (1 - u) ** 2 * joint + 2 * u * (1 - u) * corner + u ** 2 * foot
+    raw = np.concatenate((round_, np.asarray(middles[::-1])[1:]))
+    widths = np.concatenate((np.linspace(thick / 2, halves[-1], 40), halves[::-1][1:]))
+    span = np.concatenate(((0.0,), np.cumsum(np.hypot(*np.diff(raw, axis=0).T))))
+    even = np.linspace(0, span[-1], _TRUNK_POINTS)
+    line = np.stack([np.interp(even, span, raw[:, axis]) for axis in (0, 1)], axis=1)
+    kernel = np.ones(9) / 9
+    line = np.stack([np.convolve(np.pad(line[:, axis], 4, "edge"), kernel, "valid")
+                     for axis in (0, 1)], axis=1)
+    half = np.interp(even, span, widths) + 4
+    half[-12:] += np.linspace(0, 0.5 * float(half[-1]), 12)  # the end is drawn wider
+    pixels = np.asarray(figure.convert("RGBa"), np.float32)
+    mine = np.zeros(solid.shape, bool)
+    area = (slice(0, min(figure.height, int(bend_y + 2 * thick))), slice(0, int(line[0, 0]) + 2))
+    along, off, near = _beside(line, *np.mgrid[area][::-1])
+    mine[area] = (np.abs(off) <= half[near]) & ((near > 0) | (along >= 0)) & (
+        (near < _TRUNK_POINTS - 1) | (along < 0.1 * high))
+    rest = pixels.copy()
+    rest[mine] = 0
+    rest[:bend_y, :bend_x] = 0  # nothing but the trunk is up there: no speck of its end stays
+    own = np.where(mine[..., None], pixels, 0)
+    return _Trunk(line, half, own, Image.fromarray(rest.astype(np.uint8), "RGBa").convert("RGBA"))
+
+
+def _beside(
+    line: np.ndarray, x: np.ndarray, y: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """For each point: how far along and beside the line's nearest point it is, and which."""
+
+    away = (x[..., None] - line[:, 0]) ** 2 + (y[..., None] - line[:, 1]) ** 2
+    near = away.argmin(axis=-1)
+    turn = _headings(line)[near]
+    dx, dy = x - line[near, 0], y - line[near, 1]
+    return (dx * np.cos(turn) + dy * np.sin(turn), dy * np.cos(turn) - dx * np.sin(turn), near)
+
+
+def _trunk_line(trunk: _Trunk, up: float) -> np.ndarray:
+    """The middle line of a trunk that is ``up`` (0 to 1) of the way from hanging to raised."""
+
+    raised = _headings(trunk.line)
+    share = np.linspace(0, 1, _TRUNK_POINTS)
+    # Hanging: it turns down close to the head, and its end curls back a little.
+    ahead = raised[0]
+    hung = ahead - np.radians(108) * np.clip(share / 0.24, 0, 1) - np.radians(
+        25) * np.clip((share - 0.6) / 0.4, 0, 1)
+    turn = hung + (raised - hung) * min(max(up, 0.0), 1.0)
+    step = float(np.hypot(*np.diff(trunk.line, axis=0).T).mean())
+    line: np.ndarray = trunk.line[0] + np.concatenate((np.zeros((1, 2)), np.cumsum(
+        step * np.stack((np.cos(turn), np.sin(turn)), axis=1)[:-1], axis=0)))
+    return line
+
+
+def _trunk_spot(figure: Image.Image, up: float) -> tuple[float, float] | None:
+    """Where the end of that trunk is: right of the picture's middle, and below its top."""
+
+    trunk = _trunk_of(figure)
+    if trunk is None:
+        return None
+    end = _trunk_line(trunk, up)[-1]
+    return float(end[0]) - figure.width / 2, float(end[1])
+
+
+def _trunk_swung(figure: Image.Image, up: float) -> Image.Image:
+    """``figure``, drawn with its trunk up, with the trunk let down as far as ``up`` is short of
+    1: it bends from the head to its end, straight out half way and hanging at 0."""
+
+    trunk = _trunk_of(figure) if up < 0.995 else None
+    if trunk is None:
+        return figure
+    pad = round(0.25 * figure.width)  # half way it reaches further out than either end does
+    raised = _headings(trunk.line)
+    line = _trunk_line(trunk, up)
+    reach = float(trunk.half.max()) + 0.1 * figure.height
+    left, right = int(line[:, 0].min() - reach), int(line[:, 0].max() + reach)
+    over, under = int(line[:, 1].min() - reach), int(line[:, 1].max() + reach)
+    left, over = max(left, -pad), max(over, 0)
+    right, under = min(right, figure.width), min(under, figure.height)
+    y, x = np.mgrid[over:under, left:right].astype(np.float32)
+    along, off, near = _beside(line, x, y)
+    inside = (np.abs(off) <= trunk.half[near] + 1) & ((near > 0) | (along >= -1.5))
+    way = raised[near]
+    from_x = np.clip(trunk.line[near, 0] + along * np.cos(way) - off * np.sin(way),
+                     0, figure.width - 1.001)
+    from_y = np.clip(trunk.line[near, 1] + along * np.sin(way) + off * np.cos(way),
+                     0, figure.height - 1.001)
+    x0, y0 = from_x.astype(int), from_y.astype(int)
+    fx, fy = (from_x - x0)[..., None], (from_y - y0)[..., None]
+    own = trunk.own
+    mixed = ((own[y0, x0] * (1 - fx) + own[y0, x0 + 1] * fx) * (1 - fy)
+             + (own[y0 + 1, x0] * (1 - fx) + own[y0 + 1, x0 + 1] * fx) * fy)
+    mixed[~inside] = 0
+    out = Image.new("RGBA", (figure.width + 2 * pad, figure.height))
+    out.paste(Image.fromarray(np.round(mixed).astype(np.uint8), "RGBa").convert("RGBA"),
+              (left + pad, over))
+    out.alpha_composite(trunk.rest, (pad, 0))
+    return out
+
+
+def _ears_swung(figure: Image.Image, ears: _Ears, open_: float) -> Image.Image:
+    """``figure`` with its ears folded in towards the head: ``open_`` 1 is as they are drawn.
+    The drawing itself is drawn in and out row by row, so no part is cut out of it."""
+
+    box = figure.getbbox()
+    if box is None or open_ >= 0.999:
+        return figure
+    wide, high = box[2] - box[0], box[3] - box[1]
+    pixels = np.asarray(figure.convert("RGBa"), np.float32)
+    rows = (np.arange(figure.height, dtype=np.float32) - box[1]) / high
+    x = (np.arange(figure.width, dtype=np.float32)[None, :] - box[0]) / wide
+    x = np.repeat(x, figure.height, axis=0)
+    source = x.copy()
+    away = 1.0 - open_
+    # The far ear, before the head's front edge: that edge stays, the ear is drawn in to it.
+    outer, top, foot = ears.far
+    straight, slant, ends = ears.far_rows
+    edge = top + (foot - top) * np.clip((rows - straight) / (slant - straight), 0, 1)
+    held = np.clip((ends - rows) / (ends - slant), 0, 1)
+    scale = (1.0 - (1.0 - ears.fold[0]) * away * held)[:, None]
+    edge = edge[:, None]
+    reach = np.maximum(edge - outer, 0.0)
+    before = edge - x
+    source = np.where(before > 0, edge - np.where(
+        before < reach * scale, before / scale, before + reach * (1 - scale)), source)
+    # The near ear: it hangs by its front edge, and the body behind it is drawn out to follow.
+    hang, rim, still = ears.near
+    held = np.clip((ears.near_foot + 0.14 - rows) / 0.14, 0, 1)
+    scale = (1.0 - (1.0 - ears.fold[1]) * away * held)[:, None]
+    now = hang + (rim - hang) * scale
+    source = np.where((x > hang) & (x <= now), hang + (x - hang) / scale, source)
+    source = np.where((x > now) & (x < still),
+                      rim + (x - now) * (still - rim) / (still - now), source)
+    at = np.clip(source * wide + box[0], 0, figure.width - 1.001)
+    whole = at.astype(int)
+    part = (at - whole)[..., None]
+    down = np.arange(figure.height)[:, None]
+    mixed = pixels[down, whole] * (1 - part) + pixels[down, whole + 1] * part
+    return Image.fromarray(np.round(mixed).astype(np.uint8), "RGBa").convert("RGBA")
+
+
 def _flapped(
     under: Image.Image, stand: Image.Image, ears: Image.Image, seconds: float,
 ) -> Image.Image:
@@ -319,6 +620,15 @@ def _flapped(
     flapped = under.convert("RGBA").copy()
     flapped.alpha_composite(ear, (left, max(0, top - (ear.height - (bottom - top)) // 2)))
     return flapped
+
+
+_SLOW_FLAP: Final = 0.8  # a second: how often its ears go while its trunk is up
+
+
+def _held_up(call: float, seconds: float) -> float:
+    """How far up the trunk is at this moment: held up it sinks a little and rises again."""
+
+    return call * (1.0 - 0.07 * (0.5 - 0.5 * math.cos(2 * math.pi * 0.55 * seconds)))
 
 
 def _looking(seconds: float) -> int:
@@ -356,6 +666,9 @@ class WalkerMover:
     # Where the nose is on the frame last drawn, for its label; only a pet's rig knows it.
     nose_spot: tuple[float, float] | None = None
     going = 0.0  # how full its stride is on the frame now drawn
+    _stands: tuple[float, float] | None = None
+    # Where the end of a lifted trunk is on the frame last drawn, when its drawing is shown.
+    trunk_spot: tuple[float, float] | None = None
 
     def __init__(
         self, renderer: LayerRenderer, views: Mapping[str, Image.Image] | None = None,
@@ -366,6 +679,8 @@ class WalkerMover:
         self.redrawn_pose = frames is not None
         self.renderer = renderer
         self.views = dict(views or {})
+        self._greets: poses.Pose | None = None  # greeting from the front, its arm told apart
+        self._greets_read = False
         self.subject = renderer._subject
         # A skeleton read off the subject's own silhouette bends the whole drawing: the cut-out
         # jointed pieces, whose seams show, are not used for it.
@@ -394,6 +709,21 @@ class WalkerMover:
         if picture is None:
             return self.width * tall / self.height
         return picture.width * tall / picture.height
+
+    def _greeting(
+        self, picture: Image.Image, high: float, seconds: float,
+    ) -> tuple[Image.Image, float]:
+        """The figure greeting from the front with its hand beating, and how high it is drawn:
+        its body as high as the front view's, whatever its hand adds over its head."""
+
+        front = self.views.get("front")
+        if front is not None:
+            high *= picture.height / front.height
+        if not self._greets_read:
+            self._greets, self._greets_read = greeting.pose(picture), True
+        if self._greets is None:
+            return picture, high
+        return poses.waving({"wave": self._greets}, seconds, 1.0).picture, high
 
     def _stride(self) -> float:
         """Ground covered by one stride, in pixels of the subject."""
@@ -448,15 +778,20 @@ class WalkerMover:
         strides = travelled / (self._stride() * scale)
         picture = self.views.get(view) if view != "side" else None
         hop = moving * abs(math.sin(2 * math.pi * strides)) * 0.025 * tall
-        lean = 0.0
+        lean = aside = 0.0
+        spot = None
         fixed = None
         frames = self.frames
+        bends = frames is not None and rig_motion.skeleton_posed(self.renderer)
         if frames is not None and not frames.shows(
-                moving, seconds, gestures if gestures is not None else {"wave": act}):
+                moving, seconds, gestures if gestures is not None else {"wave": act},
+                idles=not bends):  # its own skeleton keeps its ears, trunk and tail moving
             frames = None
         if picture is None and frames is not None:
             acts = gestures if gestures is not None else {"wave": act}
-            if (moving > _WALKING and all(weight <= 0.2 for weight in acts.values())
+            # A skeleton steps and shows what it is told at once (a raised trunk as it walks);
+            # a drawn frame of the gesture has still legs and would slide.
+            if (moving > _WALKING and (bends or all(weight <= 0.2 for weight in acts.values()))
                     and "stand" in self.frames.states
                     and current_subject() not in SHEET_WALK_SUBJECTS):
                 # Walking: its fixed joints move the standing picture.
@@ -464,6 +799,7 @@ class WalkerMover:
                 high = self.height / _middle((stand,))
                 fixed = rig_motion.walker_pose(
                     self, stand, travelled / max(scale * high, 1e-6), seconds,
+                    acts if bends else None,
                 )
         elif (picture is None and frames is None and self.jointed is None
               and self._own_joints()):
@@ -495,11 +831,27 @@ class WalkerMover:
                 strides = travelled / max(_CAT_STRIDE * tall, 1.0)
             key, standing = self.frames.picture(strides, moving, seconds, acts)
             high = self.height / standing
+            matched = bends and current_subject() == "elephant"
+            if matched:  # as big, too, as the bent one it takes over from
+                if self._stands is None:
+                    rest = self._posed(0.0, 0.0, 0.0, 0.0)
+                    self._stands = (_feet_at(rest) * rest.height / self.height,
+                                    _back_high(rest) / self.height)
+                high *= min(max(self._stands[1] * self.height / max(
+                    _back_high(key) * high, 1.0), 0.93), 1.07)
+            if acts.get("call") and "trunk" in frames.states and (
+                    current_subject() == "elephant"):
+                spot = _trunk_spot(
+                    frames.states["trunk"], _held_up(acts["call"], seconds))
+                spot = None if spot is None else (spot[0] * high, spot[1] * high)
             layer = key.resize(
                 (max(1, round(key.width * high)), max(1, round(key.height * high))),
                 Image.Resampling.LANCZOS,
             )
             sole, hop = float(layer.height), 0.0
+            if matched and self._stands is not None:
+                # A drawing that takes over from the bent one stands on the same spot.
+                aside = _feet_at(key) * layer.height - self._stands[0] * self.height
             if moving <= _WALKING:
                 lean, turned, narrow = _standing(acts, seconds)
                 mirrored = mirrored != turned
@@ -521,6 +873,8 @@ class WalkerMover:
             sole = self._sole + (layer.height - self.subject.height) / 2
         else:
             high = self.height * (0.95 if current_subject() == "police_officer" else 1.0)
+            if view == "front_wave":
+                picture, high = self._greeting(picture, high, seconds)
             layer = picture.resize(
                 (max(1, round(picture.width * high / picture.height)), round(high)),
                 Image.Resampling.LANCZOS,
@@ -536,13 +890,15 @@ class WalkerMover:
                 layer.size, Image.Transform.AFFINE, (1, 0, 0, 0, stretch, sole * (1 - stretch)),
                 Image.Resampling.BICUBIC,
             )
-        middle = layer.width / 2
+        middle = layer.width / 2 + aside
+        centre = layer.width / 2
         if abs(scale - 1) > 1e-3:
             layer = layer.resize(
                 (max(1, round(layer.width * scale)), max(1, round(layer.height * scale))),
                 Image.Resampling.BICUBIC,
             )
-            sole, middle = sole * scale, middle * scale
+            sole, middle, centre = sole * scale, middle * scale, centre * scale
+            spot = None if spot is None else (spot[0] * scale, spot[1] * scale)
         if abs(lean) > 0.05:
             if moving <= _WALKING:
                 # Shift the upper body over the feet without tipping either foot up.
@@ -552,12 +908,18 @@ class WalkerMover:
                     (layer.width + 2 * pad, layer.height), Image.Transform.AFFINE,
                     (1, slope, -pad - slope * sole, 0, 1, 0), Image.Resampling.BICUBIC,
                 )
-                middle += pad
+                middle, centre = middle + pad, centre + pad
+                if spot is not None:
+                    spot = (spot[0] + slope * (sole - spot[1]), spot[1])
             else:
                 layer = layer.rotate(lean, Image.Resampling.BICUBIC, center=(middle, sole))
         if mirrored:
             layer = layer.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
             middle = layer.width - middle
+            centre = layer.width - centre
+            spot = None if spot is None else (-spot[0], spot[1])
+        self.trunk_spot = None if spot is None else (
+            x - middle + centre + spot[0], ground - sole - hop + spot[1])
         width = self.view_width(view, tall)
         glow(frame, x, ground - 2, width * 0.42, max(6.0, tall * 0.035), _SHADOW, 0.34, 6)
         paste(frame, layer, x - middle, ground - sole - hop)

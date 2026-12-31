@@ -46,6 +46,7 @@ from sketch2life.domain.layer_stage import (
 )
 from sketch2life.domain.safety_receipt import PictureDecision
 from sketch2life.infrastructure.story_video.ffmpeg_assembler import encode_text_free_pair_clip
+from sketch2life.infrastructure.story_video.layers.core import living
 from sketch2life.infrastructure.story_video.layers.core.art import (
     SubjectArt,
 )
@@ -78,6 +79,7 @@ from sketch2life.infrastructure.story_video.layers.core.safety_grid import (
 from sketch2life.infrastructure.story_video.layers.core.setting import (
     CAMERA,
     GRADED_LIGHTS,
+    Placed,
     Setting,
     evening_sky,
     graded,
@@ -86,6 +88,7 @@ from sketch2life.infrastructure.story_video.layers.core.setting import (
     laid_out_width,
     setting_for,
 )
+from sketch2life.infrastructure.story_video.layers.core.water_world import SwimWay
 from sketch2life.infrastructure.story_video.layers.families import rig_motion
 from sketch2life.infrastructure.story_video.layers.families.person import bend as person_bend
 from sketch2life.infrastructure.story_video.layers.families.plant.parts import (
@@ -101,6 +104,7 @@ from sketch2life.infrastructure.story_video.layers.families.poultry.staging impo
 from sketch2life.infrastructure.story_video.layers.families.quadruped.trunk import (
     trunk_spans,
 )
+from sketch2life.infrastructure.story_video.layers.families.vehicle import bell
 from sketch2life.infrastructure.story_video.layers.families.vehicle.airplane import (
     APRON,
     parks_at,
@@ -118,12 +122,15 @@ from sketch2life.infrastructure.story_video.layers.families.vehicle.vessel impor
 )
 from sketch2life.infrastructure.story_video.layers.families.walker import company as walker_company
 from sketch2life.infrastructure.story_video.layers.families.walker.journey import (
+    OWN_VIEWS,
     WALKER_PLACES,
     WalkStory,
     job_way,
+    own_views,
 )
 from sketch2life.infrastructure.story_video.layers.scene import crossing_plan as engine_crossings
 from sketch2life.infrastructure.story_video.layers.scene import making as engine_making
+from sketch2life.infrastructure.story_video.layers.scene import stagecraft, told_sounds
 from sketch2life.infrastructure.story_video.layers.scene.carrying import (
     carried,
 )
@@ -141,7 +148,9 @@ from sketch2life.infrastructure.story_video.layers.scene.gestures import (
     closing_act,
     done_by_hand,
     gesture_spans,
+    gestures_of,
     held_spans,
+    hose_taken,
     sound_spans,
     sprayed_on,
     vase_kept,
@@ -205,6 +214,7 @@ class LayerAssets:
     shared: SharedView | None = None  # the view kept from the scene before, in the same place
     # Where the scene before left a walker that goes on in the same picture (shares of the frame).
     start_at: tuple[float, float] | None = None
+    stood: tuple[Placed, ...] = ()  # what the scene before laid out, for a walker still there
     goes_home: bool = False  # the scene ends with the subject going into its home
     # A vehicle's drawing as the child made it, for the opening, and where the vehicle is on it.
     card: Image.Image | None = None
@@ -218,6 +228,8 @@ class LayerAssets:
     work: tuple[str, ...] = ()  # the places of a job, the workplace first
     lamps: bool = True  # a vehicle with head and tail lamps to light
     companions: Mapping[str, tuple] | None = None  # code -> (still, walk frames or None)
+    swim: SwimWay | None = None  # the scene's part of a way through one stretch of water
+    fresh: frozenset[str] = frozenset()  # things this scene shows that the one before did not
 
 
 def ride_of(
@@ -262,6 +274,14 @@ def ride_of(
 _CLOSING_ACT: Final = {"chef": "stir"}
 # What a hand does to a thing of the place: with no such thing laid out, the place paints it.
 _AT_PAINTED: Final = frozenset({"stir"})
+_WALKS_IN_MS: Final = 2_000  # a last act told no sooner leaves time to walk in before it
+
+
+def _sprays_here(words: Sequence[SceneWords], at: int, other: int) -> bool:
+    """Whether scene ``at`` turns a hose on a fire, in the place scene ``other`` shows too."""
+
+    return (words[at].setting == words[other].setting and bool(words[at].setting)
+            and "spray" in gestures_of(words[at].narration, person=True))
 
 
 def story_of(
@@ -364,7 +384,7 @@ def _journey(
                 said.index: said.proposed.action if said.proposed else None for said in job.words
             },
             beats=job.beats, companions=assets.companions, setting=setting,
-            brought=_brought(assets, job.words),
+            brought=_brought(assets, job.words), before=assets.stood,
         )
     return story(
         traveller, assets.plates, key=assets.drawing_sha256,
@@ -451,6 +471,22 @@ def _at_the_gate(
     gate = replace(setting, backdrop=backdrop, stage=replace(stage, action="stay"),
                    pan=(0.5, 0.5), things=(), _kept={})
     return boarding, False, (float(at), gate, setting)
+
+
+def _views_of(
+    assets: LayerAssets, words: Sequence[SceneWords], stages: Sequence[Stage],
+) -> list[str | None]:
+    """The view of its own each scene is shown in (see ``own_views``); none for a subject whose
+    journey has its own places, or whose folder holds no views."""
+
+    folder = subject_folder(assets.name)
+    if (folder not in OWN_VIEWS or assets.walker is not None or assets.renderer.train
+            or assets.renderer.taxis or assets.family not in ("legs", "person")):
+        return []
+    library = PictureLibrary(subject=folder)
+    held = [view for view in OWN_VIEWS[folder] if library.background(view, "day") is not None]
+    return own_views(
+        [stage.place for stage in stages], [scene.narration for scene in words], folder, held)
 
 
 def _scenery_for(
@@ -575,11 +611,17 @@ def _swim_leg(setting: Setting, words: Sequence[SceneWords], index: int) -> tupl
 
 def _swim_told_to_go(stage: Any, narration: str) -> Any:
     """A swimmer whose words say it swims to a thing of the scene (``để bơi tới cây rong``)
-    goes there, though the writer left the scene standing: its purpose clause names the place."""
+    goes there, though the writer left the scene standing: its purpose clause names the place.
+    One that is on its way goes to the thing its words name (the white stone), not to another
+    thing of the scene that they do not speak of (the weed it has left)."""
 
+    named = next((name for name in stage.things if said(name, narration)), None)
+    if stage.action in ("go_to", "cross"):
+        if named is None or (stage.goal is not None and said(stage.goal, narration)):
+            return stage
+        return replace(stage, goal=named)
     if stage.action != "stay" or pace_of(narration) is None:
         return stage
-    named = next((name for name in stage.things if said(name, narration)), None)
     return stage if named is None else replace(stage, action="go_to", goal=named)
 
 
@@ -619,6 +661,8 @@ def setting_of(
             base_place=assets.place, family=assets.family, subject=assets.name,
         )
         stages = tuple(replace(stage, place=word.place) for stage, word in zip(stages, heard, strict=True))
+    views = dict(zip((scene.index for scene in words), _views_of(assets, words, stages),
+                     strict=False))
     raining = False
     rained_at: str | None = None
     plane_place = "airport"
@@ -644,13 +688,19 @@ def setting_of(
         if scene.index == index:
             stage = replace(stage, light=light)
             walks_plates = assets.walker is not None and _journey_has_plates(assets, words)
+            found = _with_goal(assets, words, index, size)
+            seen_place = views.get(scene.index) or (found.place if found else None)
             pictures = _with_green_leaves(
-                _narrated_props(_with_goal(assets, words, index, size),
+                _narrated_props(found,
                                 scene.narration, stage.things, size,
-                                _PLATE_PAINTS if walks_plates else frozenset()),
+                                _PLATE_PAINTS if walks_plates else frozenset(),
+                                # A class is never empty before the one who teaches it.
+                                ("pupils",) if (seen_place == "classroom"
+                                                and assets.family == "person"
+                                                and not walks_plates) else ()),
                 scene.narration, size,
             )
-            exact_place = None
+            exact_place = views.get(scene.index)
             if assets.family == "swim":
                 # Show pond and stream stories from below the surface, at the fish's scale.
                 stage = replace(_swim_told_to_go(stage, scene.narration), place="water")
@@ -717,8 +767,8 @@ def setting_of(
                 # What the words say it carries home comes along from the scene it was found in.
                 brought = carried(scene.narration, [prop.name for prop in pictures.reserve])
                 if brought is not None and all(prop.name != brought for prop in props):
-                    found = next(prop for prop in pictures.reserve if prop.name == brought)
-                    pictures = replace(pictures, props=(*props, found))
+                    along = next(prop for prop in pictures.reserve if prop.name == brought)
+                    pictures = replace(pictures, props=(*props, along))
                     props = pictures.props
             toy = next((
                 prop for prop in props
@@ -814,10 +864,22 @@ def setting_of(
                 ):
                     gestures = vase_kept(gestures, duration_ms)
                 gestures = sprayed_on(gestures, duration_ms)
+                at = [w.index for w in words].index(index)
+                gestures = hose_taken(
+                    gestures, duration_ms,
+                    next_sprays=at + 1 < len(words) and _sprays_here(words, at + 1, at),
+                    had=at > 0 and _sprays_here(words, at, at - 1),
+                )
                 if index == words[-1].index:
                     gestures = closing_act(
                         gestures, duration_ms, _CLOSING_ACT.get(current_subject() or "", "wave"),
                     )
+            told = done_by_hand(gestures)
+            if (assets.family == "person" and index == words[-1].index and not spans
+                    and stage.action == "cross" and told and told[0][0] >= _WALKS_IN_MS
+                    and current_subject() in rig_motion.PROFESSIONS):
+                # It comes home first, and does what the words end on when it is there.
+                stage = replace(stage, action="enter", goal=None)
             if gestures and not spans and stage.action in ("cross", "leave"):
                 # The words tell what it does where it stands: it does not walk away meanwhile.
                 stage = replace(stage, action="stay", goal=None)
@@ -859,6 +921,16 @@ def setting_of(
                 s.goal for s in (*stages, stage)
                 if flies and s.action == "land_on" and s.goal and s.goal != "branch"
             )
+            # What is pedalled (a saddle, a crank and a bar for its rider) is ridden while the
+            # words only tell of it, between its first scene and its last: nobody sits on it
+            # with a foot on the ground for a whole scene, and its wheels and pedals are seen to
+            # turn as they are named. Where it has come to a thing, does what the words tell or
+            # has just ended a ride, it stands.
+            pedalled = bool(assets.pedalled and assets.family == "wheels" and duration_ms)
+            rides_by = pedalled and _rides_by(words, stages, index)
+            if rides_by and duration_ms:
+                stage = replace(stage, action="cross")
+                spans = ((0, duration_ms, "walk"),)
             setting = setting_for(
                 stage, index, size, key=assets.drawing_sha256,
                 facing=_facing_of(assets),
@@ -933,6 +1005,23 @@ def setting_of(
                     # pedals to be seen to turn all the while its words are said.
                     setting = replace(setting, travel=((0, duration_ms, "walk"),),
                                       zoom=max(setting.zoom, _RIDE_ZOOM))
+            if pedalled and setting.stage.action == "cross" and setting.travel:
+                came = _rides_by(words, stages, index - 1)
+                goes = rides_by and _rides(words, stages, index + 1)
+                rolls_on = goes or (
+                    index < len(stages) and setting.travel == ((0, duration_ms, "walk"),))
+                setting = replace(setting, ridden=(came, rolls_on, goes))
+                if goes or came:
+                    # One ride over two scenes: one stretch of road, on at the cut from where it
+                    # was, and looked at from nearer so that there is road enough for both.
+                    setting = replace(setting, zoom=max(setting.zoom, _LONG_RIDE_ZOOM))
+                edge = 0.5 / setting.zoom + setting.horizontal_inset
+                begins, ends = (min(max(at, edge), 1 - edge) for at in setting.pan)
+                if goes or came:
+                    begins, ends = (1 - edge, edge) if begins > ends else (edge, 1 - edge)
+                    cut = begins + _RIDE_CUT * (ends - begins)
+                    begins, ends = (begins, cut) if goes else (cut, ends)
+                setting = replace(setting, pan=(begins, ends))
             gestures = _with_pecks(assets.renderer, gestures, beats, duration_ms)
             if assets.family == "swim" and duration_ms:
                 # A fish's tail flick ('quẫy đuôi') is told wide; it swims on meanwhile.
@@ -987,7 +1076,32 @@ def setting_of(
 
 
 _ARRIVING_MS: Final = 1_000  # a walk to a thing, when only what is done there is told
+def _rides(words: Sequence[SceneWords], stages: Sequence[Stage], index: int) -> bool:
+    """Do the words of scene ``index`` take a pedalled vehicle across the picture?"""
+
+    if not 0 < index <= len(stages):
+        return False
+    stage = stages[index - 1]
+    told = next((word.narration for word in words if word.index == index), "")
+    # (a way to a thing that is not shown is a way across)
+    return (stage.action == "cross" or (stage.action == "go_to" and not stage.things)
+            or (travels(stage.action) and pace_of(told) is not None))
+
+
+def _rides_by(words: Sequence[SceneWords], stages: Sequence[Stage], index: int) -> bool:
+    """Is a pedalled vehicle ridden along in scene ``index`` although its words only tell of
+    it? In the middle of the story, with nothing it has come to, and not just after a ride."""
+
+    if not 1 < index < len(stages) or _rides(words, stages, index):
+        return False
+    stage = stages[index - 1]
+    return (stage.action == "stay" and not stage.things and stage.goal is None
+            and stages[index - 2].action != "go_to" and not _rides(words, stages, index - 1))
+
+
 _ROLL_ON: Final = 0.07  # of the picture: the road a bike rolls on over after its ride's cut
+_LONG_RIDE_ZOOM: Final = 1.65  # ... of a ride told over two scenes
+_RIDE_CUT: Final = 0.42  # of its road: gone in the first of the two
 _RIDE_ZOOM: Final = 1.45  # the picture behind a ride: its middle is shown, the rest goes by
 
 
@@ -1030,8 +1144,11 @@ class LayersScenePreparation:
         studio: PictureStudio | None = None,  # FEAT-101: paints a scene's background and props
         designer: Any | None = None,  # ``design(drawing_png) -> png | None``; off unless given
         scenery: Any | None = None,  # ``plates() -> {name: png}``; with it a story is told
+        # The video worker: a subject that has a redraw is never shown as the child's raw cut.
+        require_redraw: bool = False,
     ) -> None:
         self._designer = designer
+        self._require_redraw = require_redraw
         self._people: dict[str, tuple] = {}  # who shares a grown-up's story, once each
         self._scenery = scenery
         self._studio = studio
@@ -1198,6 +1315,11 @@ def _heard_things(ride: WalkStory, job: SceneRenderJob, assets: LayerAssets) -> 
             ("water", beat.start_ms + 160) for beat in job.beats
             if walker_company.SPRAY.search(beat.text) or walker_company.SIP.search(beat.text)
         )
+    if assets.family != "swim":
+        # Its feet are heard as they come down: a shoe, a paw, or the foot of a heavy animal.
+        kind = "step" if ride.person else "thud" if assets.renderer._limb is not None else "pat"
+        with reading_as(_subject_of(assets)):
+            events.extend((kind, at) for at in ride.footfalls() if at < length - 80)
     return events
 
 
@@ -1234,6 +1356,12 @@ class LayersSceneRenderer:
     def soundbed(self, plan: Any, call_sound: bytes | None) -> bytes | None:
         """Mix each scene's air and the sounds of the staged walk into the ambient bed."""
 
+        _LOG.info("layers_soundbed %s", " | ".join(
+            f"scene {scene.index} {self._scene_airs.get(scene.index, 'meadow')}: " + ", ".join(
+                f"{kind}@{(scene.start_ms + offset) / 1000:.2f}"
+                for kind, offset in sorted(self._scene_sounds.get(scene.index, ()), key=lambda e: e[1])
+                if kind not in ("train", "high_speed_train") and offset < scene.duration_ms)
+            for scene in plan.scenes))
         return bed(
             [(scene.start_ms, scene.duration_ms) for scene in plan.scenes],
             roles_of(len(plan.scenes)), call_sound, whole=self._walks,
@@ -1273,6 +1401,8 @@ class LayersSceneRenderer:
         tiles: list[AssetTile] = []
         self._scene_sounds.clear()
         self._scene_airs.clear()
+        place_before: str | None = None
+        things_before: frozenset[str] | None = None
         for job in jobs:
             # The same staging as the drawing of the scene, so the checked set is the composed set.
             renderer, _scene, setting = self._staged(job)
@@ -1300,6 +1430,11 @@ class LayersSceneRenderer:
                           if word.index == job.scene.index), ""),
                     str(renderer.ride.name).removesuffix("_sunset"),
                 )
+            # What the words themselves tell of is heard as they are said, whatever the subject.
+            self._scene_sounds[job.scene.index] = told_sounds.joined(
+                self._scene_sounds.get(job.scene.index, ()),
+                told_sounds.heard(job.beats, job.scene.duration_ms),
+            )
             if isinstance(renderer.ride, ToldStory):
                 self._told_count = renderer.ride.count
                 # The story composes its own places and the redrawn sides, no drawn set.
@@ -1319,6 +1454,22 @@ class LayersSceneRenderer:
                 if assets.design is not None:
                     tiles.append(picture_tile("PROP", assets.design))
                 continue
+            if setting is not None and renderer.stagecraft:
+                # What is heard on the beats the picture shows (the landing, a thing that comes,
+                # a word, another place, the end).
+                ride = renderer.ride
+                place = setting.plate or setting.stage.place
+                beats = stagecraft.beats_of(
+                    _scene, setting.things, intro_ms=ride.intro_ms if ride is not None else 0.0,
+                    new_place=place_before is not None and place != place_before,
+                    fresh=frozenset() if things_before is None
+                    else frozenset(t.name for t in setting.things) - things_before,
+                )
+                place_before = place
+                things_before = frozenset(t.name for t in setting.things)
+                self._scene_sounds.setdefault(job.scene.index, []).extend(
+                    stagecraft.sounds_of(beats, job.scene.duration_ms)
+                )
             backdrop = setting.backdrop if setting is not None else renderer._backdrop
             if backdrop is None:
                 if renderer._background is not None:
@@ -1456,7 +1607,45 @@ class LayersSceneRenderer:
 
     def _staged(self, job: SceneRenderJob) -> tuple[LayerRenderer, LayerScene, Setting | None]:
         with reading_as(_subject_of(_assets_of(job))):
-            return self._staged_as_subject(job)
+            renderer, scene, setting = self._staged_as_subject(job)
+        if (setting is not None and renderer.stagecraft and not setting.blur
+                and not isinstance(renderer.ride, ToldStory)
+                and (renderer.taxis or _assets_of(job).family == "boat")):
+            # An aeroplane's airfield and a vessel's water live too, flat under it: clouds
+            # drift over the one, the water ripples, and the sun turns.
+            lived = living.alive(setting.backdrop)
+            if lived is not setting.backdrop:
+                setting = replace(setting, backdrop=lived, _kept={})
+        if (setting is not None and renderer.stagecraft and not setting.blur
+                and not isinstance(renderer.ride, ToldStory)
+                and not (renderer.train or renderer.taxis)
+                and _assets_of(job).family not in ("swim", "boat", "wings")):
+            # The painted place lives as the road of a ride does: sky, far land and ground.
+            if setting.plate in living.ROOMS and setting.backdrop.place != setting.plate:
+                # The room seen is a room, whatever place the scene was staged for: no grass
+                # grows on its floor and no wind blows in it.
+                setting = replace(
+                    setting, backdrop=replace(setting.backdrop, place=setting.plate), _kept={})
+            dry_day = setting.stage.light == "day" and not setting.rain
+            birds = dry_day and scene.effect != "rain"
+            lived = setting.backdrop
+            if setting.stage.light == "day":
+                # A place the library keeps in layers for a subject that stays in it: the
+                # layers, each going its own way under the camera, not the one flat picture.
+                lived = living.standing(lived, setting.plate or setting.stage.place, birds=birds)
+            lived = living.alive(lived, birds=birds)
+            if lived is not setting.backdrop:
+                setting = replace(setting, backdrop=lived, _kept={})
+            if isinstance(lived, living.LivingBackdrop):
+                place = setting.plate or setting.stage.place
+                near = PictureLibrary(
+                    subject=subject_folder(_assets_of(job).name),
+                ).foreground(place, green=place in living.GREEN)
+                # A corner of a table that stays put before a room reads as stuck on the glass.
+                if near is not None and place not in living.ROOMS:
+                    # Laid out by the place, not the scene: a cut that stays there moves nothing.
+                    setting = replace(setting, near=near, near_way=sum(map(ord, place)))
+        return renderer, scene, setting
 
     def _staged_as_subject(
         self, job: SceneRenderJob,
@@ -1479,7 +1668,14 @@ class LayersSceneRenderer:
         renderer._pushes = assets.pushes
         renderer._begins_at = assets.start_at
         renderer._goes_home = assets.goes_home
+        renderer._turn_views = (
+            dict(assets.views or {}) if assets.family == "wheels" and assets.walker is None
+            and not (renderer.train or renderer.taxis or assets.pedalled) else {})
         renderer.text_scene = job.scene.index
+        renderer._bell_spans = bell.rung_in(beats)
+        renderer.stagecraft = not job.text_free_check
+        renderer._fresh = assets.fresh
+        renderer._light_right = None
         # 2 in the last scene (the bike is put away), 1 in the one before it (it comes to the shed)
         renderer._parks = (
             int(assets.pedalled) * max(0, job.scene.index - job.scene_count + 2)
@@ -1523,6 +1719,8 @@ class LayersSceneRenderer:
                 setting, things=shared_things, zoom=view.zoom, pan=view.pan, camera=view.camera,
                 horizontal_inset=view.horizontal_inset, _kept={},
             )
+        if setting is not None and assets.swim is not None:
+            setting = replace(setting, swim=assets.swim, things=assets.swim.things, _kept={})
         renderer.ride, setting = ride_of(
             assets, scene, setting, job.scene.index, job.scene_count,
             None if setting is None else setting.stage.light,
@@ -1531,6 +1729,8 @@ class LayersSceneRenderer:
         story = story_of(assets, job, setting)
         if story is not None:
             renderer.ride = story
+        if renderer.ride is not None and not assets.pedalled:  # a rider would be left behind
+            renderer.ride.turn_views = dict(assets.views or {})
         if assets.renderer.taxis and setting is not None:
             renderer.boarding, renderer._parked, renderer._gate = _at_the_gate(
                 assets, job, setting, spoken, renderer.boarding, scene.duration_ms)

@@ -64,6 +64,28 @@ def test_a_boat_load_is_two_stick_people_that_move_when_it_walks() -> None:
     assert (_ink(still) != _ink(going)).sum() > 200
 
 
+def test_those_who_leave_a_boat_are_on_the_plank_or_the_pier_never_on_the_water() -> None:
+    hull = Image.new("RGBA", (300, 160), (0, 0, 0, 0))
+    ImageDraw.Draw(hull).polygon([(0, 80), (299, 80), (250, 159), (50, 159)],
+                                 fill=(150, 90, 50, 255))
+    shown = (100.0, 100.0, 400.0, 260.0)
+
+    def sheet(walk: float, plank: float) -> np.ndarray:
+        picture = _canvas()
+        picture.paste(hull, (100, 100), hull)
+        on_deck(picture, shown, people=True, boxes=False, left=True, walk=walk, plank=plank,
+                ground=300.0, body=hull, corner=(100, 100))
+        return np.asarray(picture.convert("RGB")).astype(int)
+
+    aboard = sheet(0.0, 0.0)
+    assert (aboard[262:] == np.array(_SKY[:3])).all()  # nobody and nothing on the water
+    pushed = sheet(0.0, 1.0)
+    assert (pushed[262:] != np.array(_SKY[:3])).any()  # the plank goes down to the pier first
+    ashore = sheet(1.0, 1.0)
+    rows = np.flatnonzero((ashore != pushed).any(axis=(1, 2)))
+    assert rows.max() <= 304  # their feet are on the pier's line
+
+
 def _parked_plane() -> tuple[Image.Image, Image.Image]:
     """A picture with a plane's body on it, nose to the left, and that body's own layer."""
 

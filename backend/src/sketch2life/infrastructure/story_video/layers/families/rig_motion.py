@@ -336,11 +336,24 @@ def with_rider(
         renderer.__dict__["_rider"] = held
     seated = held[1]
     driver.planted = float(renderer.__dict__.get("_planted", 0.0))
+    driver.seconds = float(renderer.__dict__.get("_rider_seconds", 0.0))
+    driver.rung = renderer.__dict__.get("_bell_rung")
     posed = driver.skin.picture.size
     margin = 2 * driver.skin.margin
     if seated is None or layer.size != (posed[0] + margin, posed[1] + margin):
         return layer, x, y
     return seated.on(layer, x, y)
+
+
+def rider_top(renderer: LayerRenderer) -> float:
+    """How far the rider rises over the top of the vehicle shown, in pixels; 0 without one. It is
+    the same in every frame: the camera frames by it, and does not nod with the rider's head."""
+
+    held = renderer.__dict__.get("_rider")
+    seated = None if held is None else held[1]
+    if held is None or seated is None:
+        return 0.0
+    return max(0.0, float(held[0].skin.margin) - float(seated.top()))
 
 
 def rider_on(renderer: LayerRenderer) -> bool:

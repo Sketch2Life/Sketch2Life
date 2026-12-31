@@ -64,6 +64,7 @@ _FOOT_SHADOW: Final = 90
 _FOOT_SHADOW_LIFT: Final = 14.0
 
 _PERSON_SEEN: Final = 0.5  # of a person's width still in the picture at the cut
+_WHEELS_SEEN: Final = 0.3  # of a vehicle's width: still in the picture at the cut
 
 
 def _leg_length(self: LayerRenderer) -> float:
@@ -238,6 +239,11 @@ def _crossing(
         left, right = 0, cut_layer.width  # the wheels can turn past the resting silhouette
     edge_pixel = right if edge == 0 else left
     outside = edge + cut_layer.width / 2 - edge_pixel + (-1 if edge == 0 else 1)
+    if self._family == "wheels":
+        # A vehicle too is still partly in the picture at the cut: an empty road reads as a
+        # picture with nobody in it.
+        seen = _WHEELS_SEEN * (right - left)
+        outside += seen if edge == 0 else -seen
     if self._family == "person":
         # A person is still seen at the cut, half in at the edge it leaves by and half in at the
         # edge it comes by: the picture is never left empty between two scenes.

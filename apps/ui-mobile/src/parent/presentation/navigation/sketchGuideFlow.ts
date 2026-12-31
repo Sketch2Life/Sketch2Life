@@ -1,9 +1,8 @@
 import { ParentApplicationError } from '../../application/ParentApplicationError';
 
-/** The adult's free-text idea narrows the curated lookup; blank means "topic only". */
-export function sketchGuideRequestSubject(idea: string): string | undefined {
-  const trimmed = idea.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+/** The current drawing idea can replace the subject picked earlier in the session. */
+export function sketchGuideRequestSubject(idea: string, selectedSubject = ''): string | undefined {
+  return idea.trim() || selectedSubject.trim() || undefined;
 }
 
 export function sketchGuideFailureMessage(cause: unknown): string {

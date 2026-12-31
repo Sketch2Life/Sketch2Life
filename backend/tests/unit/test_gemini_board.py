@@ -123,7 +123,7 @@ def test_a_figure_drawn_over_the_childs_cut_is_flagged_and_a_fresh_one_is_not() 
 def test_both_boards_ask_for_about_45_percent_new_and_55_percent_true() -> None:
     for made in (False, True):
         words = board.board_all_words("1) level.", made=made)
-        assert "about 45% of it differs from the picture and about 55%" in words
+        assert "at most 45% of it may differ from the picture" in words
         assert "one seventh" not in words
 
 
@@ -165,7 +165,7 @@ def test_the_bicycle_board_words_are_the_owners_chosen_prompt() -> None:
     assert "exactly two horizontal bands" in words and "sails" not in words.lower()
     assert "(riding over a bump)" in words and "Band 2: four figures" in words
     assert "The wheels, basket, handlebar, saddle and every part stay the same" in words
-    assert "about 45% of it differs" in words and "about 55%" in words
+    assert "at most 45% of it may differ" in words and "less is fine" in words
     assert "1 to 5 under band 1 from left to right, then 6 to 9 under band 2" in words
     assert words.endswith("Make the picture square, 1:1.")
     assert "Keep figures 1, 2, 4 and 5 exactly" in board.BICYCLE_REDRAW_WORDS

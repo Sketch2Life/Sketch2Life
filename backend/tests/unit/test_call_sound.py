@@ -6,7 +6,6 @@ import array
 import io
 import math
 import wave
-from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -70,9 +69,8 @@ def test_the_call_keeps_its_bursts_on_its_own_track() -> None:
     first, second = effect.bursts_ms
     assert first[0] == pytest.approx(0, abs=20)
     assert second[0] == pytest.approx(450, abs=20)
-    assert effect.offset_ms(1_000) < 1_000  # under an invitation to listen
-    later = replace(effect, after_words=True)
-    assert 1_000 <= later.offset_ms(1_000) < 1_300  # else in the pause after the words
+    # Heard alone in the pause after the words, also after an invitation to listen.
+    assert 1_000 <= effect.offset_ms(1_000) < 1_300
 
 
 def test_an_unreadable_sound_is_refused() -> None:
@@ -106,9 +104,9 @@ def test_a_long_quiet_call_is_cut_short_and_made_as_loud_as_the_voice() -> None:
     assert max(abs(value) for value in call) > 5_000  # as loud as the voice, not a whisper
 
 def test_a_duck_call_requires_staged_ducks() -> None:
-    ride = SimpleNamespace(said="Đàn vịt.", walkers_seen=False)
+    ride = SimpleNamespace(said="Đàn vịt.", walkers_seen=False, person=False, footfalls=list)
     job = SimpleNamespace(scene=SimpleNamespace(duration_ms=1_200), beats=())
-    assets = SimpleNamespace(renderer=SimpleNamespace(_limb=None), work=())
+    assets = SimpleNamespace(renderer=SimpleNamespace(_limb=None), work=(), family="legs", name="dog")
 
     assert _heard_things(ride, job, assets) == []
     ride.walkers_seen = True

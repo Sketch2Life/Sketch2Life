@@ -62,7 +62,7 @@ def test_a_picked_flower_grows_in_the_ground_until_the_hand_takes_it() -> None:
         [Beat("Cô cúi xuống hái một bông.", 500, 2500)], 6000)}
     grows, in_hand = spans["flower_grows"], spans["has_flower"]
     assert grows[0] < 0  # it stands there from the scene's first picture
-    assert in_hand[0] < grows[1] <= in_hand[0] + 600  # and is gone as the hand has it
+    assert grows[1] == in_hand[0]  # and is gone in the picture the hand has it
 
 
 def test_one_reach_of_the_hand_is_short_however_long_the_words() -> None:

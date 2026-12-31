@@ -37,6 +37,7 @@ def _ease(value: float) -> float:
 class VehicleRide(DrawingOpening):
     """What one scene of a vehicle's story adds to it; a fresh one for every scene."""
 
+    turn_views: dict[str, Image.Image] = field(default_factory=dict)  # seen as it steps out
     bridge: bool = False
     sunset: bool = False
     base: float | None = None  # the road's level under the wheels, kept for the whole scene

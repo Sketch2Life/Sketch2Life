@@ -57,7 +57,7 @@ def _swim_float(
     phase = 2 * math.pi * seconds / 2.15
     # In a place it does not hang in the middle: it swims slowly to and fro in front of it.
     across = (_DRIFT if self._setting else 55) * unit * math.sin(phase / 2)
-    if self._swim_target() is not None:
+    if self._swim_target() is not None or getattr(self._setting, "swim", None) is not None:
         across = 0.0  # it swims to a thing and stays beside it: no to and fro
     wave = amount * math.sin(phase)
     return amount * across, 15 * unit * wave, 3 * wave

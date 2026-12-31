@@ -73,8 +73,8 @@ def test_both_feet_reach_both_pedals_at_every_crank_angle_and_no_leg_is_stretche
             assert math.dist(hip, ankle) < reach  # never stretched straight
             # the foot is on its plate: the ankle is a shoe's height above the side it stands on
             assert abs(ankle[0] - plate[0]) < 1.0 * seated.thick * 90
-            stood_on = plate[1] + (
-                rider_parts._PLATE_TOP - rider_parts._PLATE_MIDDLE) * seated.plate_thick
+            assert seated.plate_rise() > 0  # the plate's top lies over the pedal's axle
+            stood_on = plate[1] - seated.plate_rise()
             assert stood_on - ankle[1] == pytest.approx(seated.sole * seated.thick, abs=0.5)
             # the knee points forward of the line from hip to foot
             side = (knee[0] - (hip[0] + ankle[0]) / 2) * seated.forward
@@ -99,3 +99,14 @@ def test_a_vehicle_without_parts_keeps_the_stick_rider(monkeypatch: pytest.Monke
     assert rig is not None
     seated = rider.seat(rig)
     assert seated is not None and not isinstance(seated, rider_parts.PartsRider)
+
+
+def test_the_height_the_camera_frames_by_stays_while_it_pedals() -> None:
+    rig, seated = _rider()
+    tops, reached = set(), []
+    for index in range(24):
+        rig.frame(index / 24, index * 9.0)
+        tops.add(seated.top())
+        reached.append(seated.body()[2][1] - seated.body()[3])
+    assert len(tops) == 1
+    assert tops.pop() <= min(reached) + 1

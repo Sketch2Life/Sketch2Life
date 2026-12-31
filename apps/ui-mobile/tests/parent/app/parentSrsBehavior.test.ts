@@ -709,7 +709,7 @@ describe('R3 story workflow safety boundaries', () => {
     expect(profileControllerSource).toContain('createRunAfterPhotoV1');
     expect(profileControllerSource).not.toContain('createRunBeforeDrawingV1(');
     expect(profileControllerSource).toContain('if (!guideEnabled || guideBusy) return;');
-    expect(profileControllerSource).toContain('application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(intendedDrawingSubject.trim() || idea))');
+    expect(profileControllerSource).toContain('application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(idea, intendedDrawingSubject))');
     expect(profileControllerSource).toContain('setGuideError(sketchGuideFailureMessage(cause))');
     expect(learningUseCasesSource).toContain("purpose: 'RUN_ARTWORK'");
     expect(learningUseCasesSource).toContain('uploadRunMedia(');

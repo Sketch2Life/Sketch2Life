@@ -15,7 +15,6 @@ from sketch2life.infrastructure.svg import guide_authoring as authoring
 from sketch2life.infrastructure.svg import guide_customization_store as store
 from sketch2life.infrastructure.svg import guide_subject_store as subjects
 from sketch2life.infrastructure.svg import new_subject_guide
-from sketch2life.infrastructure.svg.guide_pack_library import build_learning
 from sketch2life.infrastructure.svg.parent_guide import build_parent_svg_guide
 from sketch2life.interfaces.http.be1_runtime import get_verified_adult
 
@@ -57,8 +56,10 @@ def parent_library_item(
             raise _NOT_FOUND
     except (subjects.SubjectError, store.CustomStoreError):
         raise _NOT_FOUND from None
-    draft = build_parent_svg_guide(topic=guide["subject_id"], intended_subject=guide["subject_id"], request_id=request_id)
+    draft = build_parent_svg_guide(
+        topic=guide["subject_id"], intended_subject=guide["subject_id"], subject_id=guide["subject_id"],
+        request_id=request_id, customization=guide,
+    )
     if draft is None:
         raise _NOT_FOUND
-    draft["learning"] = build_learning(guide["subject_id"], guide)  # this teacher's words, photos and voice over the built-in guide
     return draft

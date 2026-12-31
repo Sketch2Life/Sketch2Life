@@ -93,10 +93,24 @@ def test_standing_foot_does_not_slide() -> None:
     xs = []
     for k in range(5):
         travel = 0.05 * cycle + k * 0.1 * cycle  # leg 0's phase: 0.05 .. 0.45, all in stance
+        rig._turns = travel / cycle  # the steps are counted by the way gone, as frame() does
         poses = rig._poses(0.0, travel, 1.0)
         foot = poses["f0"] @ np.array([*rig._legs[0].ankle, 1.0])
         xs.append(foot[0] - travel)  # the body goes left: a standing foot stays put in the world
     assert max(xs) - min(xs) < 1.0
+
+
+def test_a_bird_that_goes_over_the_ground_steps_also_where_the_scene_calms_it() -> None:
+    def walked(calm: float) -> list[bytes]:
+        rig = auto_bird.build(_chicken())
+        assert rig is not None
+        return [rig.frame(i / 12, 60.0 * i / 12, calm).tobytes() for i in range(24)]
+
+    # The scene's own motion is wholly eased out at a cut: the bird that still goes there steps
+    # as it does anywhere, it is not slid along on legs that stand.
+    stepping = walked(0.0)
+    assert stepping == walked(1.0)
+    assert len(set(stepping)) > 12
 
 
 def test_gestures_change_the_picture() -> None:

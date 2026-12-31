@@ -232,14 +232,9 @@ def test_the_crossing_light_turns_green_for_crossing() -> None:
         PictureLibrary(subject="police_officer").find("background.crossing.day.png"),
     ).convert("RGB")
     stop, go = (journey.walk_light(plate, go=on) for on in (False, True))
-    red = green = 0
-    for x in range(1340, 1430, 3):
-        for y in range(120, 370, 3):
-            r, g, _ = stop.getpixel((x, y))
-            red += r > 220 and g < 120
-            r, g, _ = go.getpixel((x, y))
-            green += g > 220 and r < 150
-    assert red > 20 and green > 20
+    top, bottom = (1021, 212), (1021, 257)  # its red lamp and its green one
+    assert max(stop.getpixel(top)) > 200 > 2 * max(stop.getpixel(bottom)) - 60
+    assert max(go.getpixel(bottom)) > 200 > 2 * max(go.getpixel(top)) - 60
     blank = Image.new("RGB", (1600, 900), "white")
     assert journey.walk_light(blank, go=True) is blank
 

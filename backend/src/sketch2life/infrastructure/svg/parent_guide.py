@@ -19,6 +19,7 @@ from sketch2life.infrastructure.svg.guide_customization_store import published a
 from sketch2life.infrastructure.svg.guide_pack_library import build_learning
 from sketch2life.infrastructure.svg.recipe_guide import build_recipe_guide, find_recipe
 from sketch2life.infrastructure.svg.sanitizer import canonical_json_bytes
+from sketch2life.infrastructure.svg.session_drawing_source import build_session_drawing
 
 
 class ParentSvgGuideUnavailable(ValueError):
@@ -31,6 +32,7 @@ def build_parent_svg_guide(
     intended_subject: str | None,
     request_id: str | None = None,
     subject_id: str | None = None,
+    customization: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """The recipe named by the adult's idea, else by the topic; ``None`` when neither names one."""
     normalized_topic = " ".join(topic.split())
@@ -44,6 +46,10 @@ def build_parent_svg_guide(
     if source_guide is None:
         return None
 
+    layer = customization if customization is not None else published_customization(source_guide.subject_id)
+    session_guide = build_session_drawing(source_guide, layer)
+    drawing_updated = session_guide is not source_guide
+    source_guide = session_guide
     request_id = request_id or str(uuid4())
     generated = source_guide.generated
     document = generated.document.model_dump(mode="json")
@@ -80,10 +86,15 @@ def build_parent_svg_guide(
         document=generated.document,
         document_sha256=document_sha256,
         guide=guide,
-        learning=build_learning(source_guide.subject_id, published_customization(source_guide.subject_id)),
+        learning=build_learning(source_guide.subject_id, layer),
         path_count=len(generated.document.paths),
         stage_count=len(generated.stages),
         quality_gates_passed=[
+            "GALLERY_DRAWING_ORDER_PRESERVED",
+            "ADAPTIVE_4_TO_8_STAGES",
+            "DRAWING_SOURCE_PROVENANCE_INCLUDED",
+            "PRIVATE_DRAFT_REQUIRES_ADULT_REVIEW",
+        ] if drawing_updated else [
             "RECIPE_LEVEL_RULES_PASSED",
             "BIGGEST_PART_FIRST_AND_CONNECTED",
             "INSTRUCTION_NAMES_ITS_PART",

@@ -311,3 +311,12 @@ def test_states_without_walk_frames_are_shown_only_when_the_words_tell_them() ->
     for moving, told, shown in ((0.0, "drink", drink), (0.0, "call", trunk), (1.0, "call", trunk)):
         assert frames.shows(moving, 0.2, {told: 1.0})
         assert frames.picture(0.0, moving, 0.2, {told: 1.0})[0] is shown
+
+
+def test_a_skeleton_that_covers_ground_keeps_the_trunk_and_goes_on_stepping() -> None:
+    stand, trunk = (Image.new("RGBA", (10, 10), (n, 0, 0, 255)) for n in (1, 2))
+    frames = WalkerFrames((), {"stand": stand, "trunk": trunk})
+
+    # The drawing of the raised trunk has still legs: it is shown only to one that stands.
+    assert frames.shows(0.0, 0.2, {"call": 1.0}, idles=False)
+    assert not frames.shows(1.0, 0.2, {"call": 1.0}, idles=False)

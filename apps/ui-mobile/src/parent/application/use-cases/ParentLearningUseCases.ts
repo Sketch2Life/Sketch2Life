@@ -437,10 +437,10 @@ export class ParentLearningUseCases {
   openPlaybackV1(runId: string) { return this.api.openPlaybackV1(runId); }
 
   /** FEAT-099: pictures only help the adult read the script, so a failure shows none. */
-  async getSceneStillsV1(runId: string, revisionId: string): Promise<SceneStills> {
+  async getSceneStillsV1(runId: string, revisionId: string, redraw = false): Promise<SceneStills> {
     if (!runId) return {};
     try {
-      return parseSceneStills(await this.api.getSceneStillsV1(runId, revisionId), revisionId);
+      return parseSceneStills(await this.api.getSceneStillsV1(runId, revisionId, redraw), revisionId);
     } catch {
       return {};
     }

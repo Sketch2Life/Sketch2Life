@@ -53,6 +53,12 @@ class Backdrop:
     # Plain paper standing in for a picture nobody made; whoever shows it reports the gap.
     unreported: bool = False
 
+    @property
+    def moves(self) -> bool:
+        """Whether the picture changes with time."""
+
+        return any(layer.drift for layer in self.layers)
+
     def at(self, seconds: float) -> Image.Image:
         picture = Image.new("RGB", self.size, (255, 255, 255))
         for layer in self.layers:

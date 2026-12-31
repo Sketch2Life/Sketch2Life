@@ -16,6 +16,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 from sketch2life.infrastructure.story_video.layers.core.crayon import crayon
 from sketch2life.infrastructure.story_video.layers.core.picture_library import PictureLibrary
 from sketch2life.infrastructure.story_video.layers.core.render_shared import Rect, _ease
+from sketch2life.infrastructure.story_video.layers.core.woodwork import planks
 from sketch2life.infrastructure.story_video.layers.families.vehicle.landing_gear import _pencil
 from sketch2life.infrastructure.story_video.layers.families.vehicle.rigging import above_hull_point
 from sketch2life.infrastructure.story_video.layers.families.vehicle.stick_people import stick_person
@@ -103,6 +104,28 @@ def plume(picture: Image.Image, point: tuple[float, float], seconds: float, left
         picture.paste(layer, (0, 0), layer)
 
 
+_MOUTH_WIDE: Final = 0.12  # of the body's width: how far from its joint a funnel can reach
+_MOUTH_DEEP: Final = 0.018  # of its height: how far under its rim the opening is
+
+
+def funnel_mouth(
+    body: Image.Image, corner: tuple[float, float], joint: tuple[float, float],
+) -> tuple[float, float]:
+    """The middle of the drawn funnel's opening on the picture, over the ``joint`` its rig has in
+    it (``body`` is laid with its corner at ``corner``): a joint may lie down in the funnel."""
+
+    ink = np.asarray(body.getchannel("A")) > 110
+    at = min(max(round(joint[0]), 0), ink.shape[1] - 1)
+    rows = np.flatnonzero(ink[:max(1, round(joint[1]) + 1), at])
+    if not rows.size:
+        return corner[0] + joint[0], corner[1] + joint[1]
+    rim = int(rows[0]) + round(_MOUTH_DEEP * body.height)
+    reach = round(_MOUTH_WIDE * body.width)
+    near = np.flatnonzero(ink[min(rim, ink.shape[0] - 1), max(0, at - reach):at + reach])
+    middle = max(0, at - reach) + float(near.min() + near.max()) / 2 if near.size else joint[0]
+    return corner[0] + middle, corner[1] + min(float(rim), joint[1])
+
+
 def steam(
     picture: Image.Image, point: tuple[float, float], amount: float, left: bool,
     age: float = 0.0,
@@ -128,8 +151,9 @@ def steam(
         if share >= 1.0:
             continue
         radius = (11 + 28 * share) * unit
-        cx = x + back * ((26 + 70 * share * share) * unit + 0.9 * radius)
-        cy = y - (10 + 190 * share) * unit
+        # Out of the middle of the funnel's mouth: a fresh puff sits on its rim.
+        cx = x + back * (8 * share + 110 * share * share) * unit
+        cy = y - 190 * share * unit - 0.75 * radius
         fade = min(1.0, share * 8) * (1 - share) ** 0.6 * min(1.0, amount * 2)
         alpha = round(255 * min(1.0, 1.6 * fade))
         # A crayon cloud, not a circle: a few lumps, a pale inside and a grey wavering edge.
@@ -203,7 +227,7 @@ def boarding_of(words: str) -> bool:
 
 
 _DOOR_AT: Final = 0.29  # of the plane's length from its nose: the door, ahead of the wing
-_STAIR_RUN: Final = 1.05  # how far the steps go along for what they rise
+_STAIR_RUN: Final = 0.7  # how far the steps go along for what they rise
 _STEP_INK: Final = (74, 84, 112)
 _STEP_FILL: Final = (248, 206, 98)  # the yellow of an airport's steps
 _DOORWAY: Final = (64, 78, 116)  # the dark of the cabin seen through the open door
@@ -314,12 +338,12 @@ def boarding_party(
     else:
         roof, belly = corner[1] + span[0], corner[1] + span[1]
     thick = belly - roof
-    sill, lintel = belly - 0.1 * thick, belly - 0.66 * thick
-    half = max(4, round(0.15 * thick))
+    sill, lintel = belly - 0.08 * thick, belly - 0.9 * thick
+    half = max(4, round(0.2 * thick))
     rise = round(floor - sill)
     if rise < 8:
         return
-    tall = round(max(0.24 * high, min(0.3 * high, 1.15 * (sill - lintel))))
+    tall = round(max(0.3 * high, min(0.42 * high, 0.98 * (sill - lintel))))
     opening = _doorway(half, round(sill - lintel), tall)
     if stairs < 1.0:  # the door opens as the steps come
         opening = opening.copy()
@@ -370,6 +394,7 @@ def dock_at(
 
 
 _RIM_WIDE: Final = 0.8  # of the hull's widest row: a row this wide is the hull, not its sail
+_RIM_GAP: Final = 6  # rows of mast between a sail's foot and the hull, at least
 
 
 def hull_rim(body: Image.Image) -> float | None:
@@ -384,38 +409,113 @@ def hull_rim(body: Image.Image) -> float | None:
     widest = int(low.sum(axis=1).max())
     wide = np.flatnonzero(ink.sum(axis=1) >= _RIM_WIDE * widest)
     wide = wide[wide >= rows[0] + 0.35 * (rows[-1] - rows[0])]  # never a broad sail's foot
-    return float(wide[0]) if wide.size else None
+    if not wide.size:
+        return None
+    # The hull is the lowest block of wide rows: a sail's foot that a rocking boat tilts to
+    # about the hull's width lies above it, past the narrow mast, and is not the deck.
+    first = int(wide[-1])
+    for row in wide[::-1]:
+        if first - int(row) > _RIM_GAP:
+            break
+        first = int(row)
+    return float(first)
+
+
+_INSIDE: Final = 0.07  # of the boat's height: how far inside the hull's edge their feet are
+_FRONT: Final = 0.1  # ... and how much of the hull under its edge is before them
+_WAY_OUT: Final = 0.1  # of the boat's length from its middle to the bow: where the plank begins
+_PLANK_RUN: Final = 0.42  # ... and how far the plank goes along on its way down
+_AFTER: Final = 0.3  # of the way: how much later the second sets off
+
+
+def _gangplank(
+    picture: Image.Image, top: tuple[float, float], foot: tuple[float, float], wide: float,
+    out: float,
+) -> None:
+    """A gangway from the hull's edge down to the pier, ``wide`` enough for both feet of one who
+    walks on it, pushed ``out`` so far (0-1)."""
+
+    drop = foot[1] - top[1]
+    tall, across = round(drop * out), max(8, round(wide))
+    if tall < 4:
+        return
+    wood = planks((across, max(8, round(drop))))
+    if wood is None:
+        return
+    wood = wood.convert("RGBA")
+    draw = ImageDraw.Draw(wood)
+    ink, line = (70, 46, 28, 255), max(2, round(across / 26))
+    treads = max(3, round(drop / (0.3 * across)))
+    for tread in range(1, treads):
+        y = round(wood.height * tread / treads)
+        draw.line((0, y, across, y), fill=ink, width=max(1, line - 1))
+    draw.rectangle((0, 0, across - 1, wood.height - 1), outline=ink, width=line)
+    wood = wood.crop((0, wood.height - tall, across, wood.height))  # its far end comes first
+    slope = (foot[0] - top[0]) / drop
+    lean = abs(slope) * tall
+    size = (across + math.ceil(lean) + 2, tall)
+    back = 0.0 if slope > 0 else lean
+    leant = wood.transform(size, Image.Transform.AFFINE, (1, -slope, -back, 0, 1, 0),
+                           Image.Resampling.BICUBIC)
+    picture.paste(leant, (round(top[0] - across / 2 - back), round(top[1])), leant)
 
 
 def on_deck(
     picture: Image.Image, shown: Rect, *, people: bool, boxes: bool, left: bool,
     walk: float = 0.0, ground: float | None = None, seconds: float = 0.0,
     body: Image.Image | None = None, corner: tuple[float, float] = (0.0, 0.0),
+    plank: float = 0.0,
 ) -> None:
-    """The load on the deck, on the side the boat faces away from. ``walk`` (0 to 1) takes it
-    off the deck towards the pier, which lies on that side: bigger than a speck, in front of the
-    sail, and stepping on to the planks."""
+    """The load on the deck, on the side the boat faces away from, inside the hull. At a pier
+    (``ground``: the row of its planks) a plank is pushed out (``plank``, 0-1) from the hull's
+    edge down to it, and ``walk`` (0-1) takes the people over it, one after the other: they are on
+    the deck, on the plank or on the pier, never on the water."""
 
-    near, top, far, bottom = shown
-    unit = picture.height / 720 * (2.3 + 1.1 * walk)  # they grow as they come, never at once
-    # A boat that faces left has its stern on the right: the load stands by the stern.
-    stern = .78 if left else .22
-    reach = (.5 if left else -.5) * (far - near) * walk
-    if ground is not None:
-        # At the pier they walk the other way: to the bow side, where the planks are, and a
-        # little past the hull so that they stand on the planks, not on the water.
-        reach = (-1.05 if left else 1.05) * (far - near) * walk
-    feet = bottom - (.34 - .12 * math.sin(math.pi * walk)) * (bottom - top)
+    near, _top, far, bottom = shown
+    high, wide = bottom - shown[1], far - near
+    unit = picture.height / 720 * 2.5
+    ahead = -1 if left else 1  # the side of the bow, where the plank goes down
+    deck = near + (.78 if left else .22) * wide
     rim = hull_rim(body) if body is not None else None
-    if rim is not None:
-        # On the boat's own hull, where its picture has it: their feet just inside its edge,
-        # never in the air over it.
-        stand = corner[1] + rim + 0.02 * (bottom - top)
-        feet = stand - .12 * math.sin(math.pi * walk) * (bottom - top)
+    edge = bottom - .34 * high if rim is None else corner[1] + rim
+    feet = edge + (_INSIDE * high if rim is not None else 0.0)
+    if boxes:
+        _load(picture, (deck, feet), unit, False, True)
+    out = (near + (0.5 + ahead * _WAY_OUT) * wide, edge)
+    foot = (out[0] + ahead * _PLANK_RUN * wide, edge if ground is None else ground)
+    ashore = []
+    # The one nearer the plank goes first.
+    order = sorted(range(2), key=lambda who: -ahead * (-36, -6)[who]) if people else []
+    for turn, who in enumerate(order):
+        gone = 0.0 if ground is None else min(max(
+            walk * (1 + _AFTER) - _AFTER * turn, 0.0), 1.0)
+        begins = (deck + (-36, -6)[who] * unit, feet)
+        way = [begins, out, foot, (foot[0] + ahead * (74 - 40 * turn) * unit, foot[1])]
+        spans = [math.dist(a, b) for a, b in itertools.pairwise(way)]
+        left_to_go, at, leg = gone * sum(spans), begins, 0
+        for leg, ((ax, ay), (bx, by), long) in enumerate(  # noqa: B007
+                zip(way, way[1:], spans, strict=False)):
+            share = min(left_to_go / max(long, 1e-6), 1.0)
+            at = (ax + (bx - ax) * share, ay + (by - ay) * share)
+            if left_to_go <= long:
+                break
+            left_to_go -= long
+        tall = (44 + 3 * who) * unit * (1 + 0.25 * gone)  # nearer to us as they come
+        ashore.append((leg, who, at, tall, gone, gone * sum(spans)))
+
+    def person(one: tuple[int, int, tuple[float, float], float, float, float]) -> None:
+        _leg, who, at, tall, gone, travelled = one
+        stick_person(picture, at, tall, ahead=ahead, travelled=travelled + 9 * unit * who,
+                     moving=0.0 < gone < 1.0, seconds=seconds, who=who)
+
+    for one in ashore:
+        if one[0] == 0:
+            person(one)
+    if rim is not None and body is not None:  # the side of the hull is before their legs
+        side = body.crop((0, round(rim), body.width, round(rim + _FRONT * high)))
+        picture.paste(side, (round(corner[0]), round(corner[1]) + round(rim)), side)
     if ground is not None:
-        # ``ground`` is the picture's bank line (in pixels): the load steps on to it and stays
-        # there, no longer riding the rocking boat.
-        feet = feet * (1 - walk) + ground * walk
-    _load(picture, (near + stern * (far - near) + reach, feet), unit, people, boxes,
-          ahead=1 if left else -1, travelled=abs(reach), moving=0.0 < walk < 1.0,
-          seconds=seconds)
+        _gangplank(picture, out, (foot[0], foot[1] + 0.02 * high), 25 * unit, plank)
+    for one in sorted(ashore, key=lambda each: each[2][1]):
+        if one[0] > 0:
+            person(one)

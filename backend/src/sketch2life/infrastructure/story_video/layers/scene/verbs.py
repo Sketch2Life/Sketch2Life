@@ -27,6 +27,7 @@ TRAVEL_VERBS: Final = {
     "đi bộ": "walk", "bước đi": "walk", "đi tới": "walk", "đi đến": "walk", "đi tiếp": "walk",
     "đi về phía": "walk", "đi qua": "walk", "đi ra": "walk", "đi vào": "walk", "đi tìm": "walk",
     "đi khắp": "walk", "tiến tới": "walk", "tiến đến": "walk", "lại gần": "walk",
+    "đi về": "walk",
     "đi thật": "walk", "đi cẩn thận": "walk", "đi chậm": "walk", "đi từ từ": "walk",
     "đi thong thả": "walk", "đi nhẹ nhàng": "walk", "đi chầm chậm": "walk", "đi lên": "walk",
     "đi xuống": "walk", "đi theo": "walk", "đi dọc": "walk", "đi quanh": "walk",

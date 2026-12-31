@@ -102,7 +102,9 @@ def test_a_step_does_not_move_on_without_ground() -> None:
     rig = _walker()
     rig.going = 1.0
     first = [rig.frame(index / 24, 0.0).tobytes() for index in range(12)]
-    assert len(set(first)) == 1
+    # Its legs never cycle on the spot: it holds one figure, then stands.
+    assert len(set(first)) <= 2
+    assert len(set(first[6:])) == 1
 
 
 def test_without_a_sheet_the_code_still_walks() -> None:
@@ -136,3 +138,62 @@ def test_a_person_strides_by_the_way_it_covers() -> None:
     assert stride_share(0.0) == 0.0
     assert stride_share(0.05) == 1.0
     assert 0.0 < stride_share(0.001) < stride_share(0.002) < 1.0
+
+
+def test_it_sets_off_with_its_feet_passing_each_other() -> None:
+    rig = _walker()
+    passing = {frame.picture.width for at, frame in enumerate(rig._walk_frames)
+               if at in steps.PASSING}
+    wide = max(frame.picture.width for frame in rig._walk_frames)
+    rig.going = 0.0
+    rig.frame(0.0, 0.0)
+    gone, widths = 0.0, []
+    for index in range(1, 16):  # it gathers pace over half a second, as on leaving the paper
+        rig.going = min(1.0, index / 12)
+        gone += 6.0 * rig.going
+        box = rig.frame(index / 24, gone).getbbox()
+        assert box is not None
+        widths.append(box[2] - box[0])
+    first = widths[1:4]  # it is under way: a stride drawn wide is not the first one shown
+    assert max(first) <= max(passing) + 2 < wide
+
+
+def test_a_slow_walk_still_takes_its_steps() -> None:
+    rig = _walker()
+    rig.going = 1.0
+    seen, held, last = 1, 0, b""
+    for index in range(48):  # hardly any ground in two seconds
+        now = rig.frame(index / 24, index * 1.0).tobytes()
+        held = held + 1 if now == last else 0
+        seen += now != last
+        last = now
+        assert held < 8  # no figure of the walk is held for a third of a second
+    assert seen > 8
+
+
+def test_a_way_counted_anew_does_not_break_the_stride() -> None:
+    rig = _walker()
+    rig.going = 1.0
+    count = round(rig._step_cycle * rig.shown / 6.0)  # one whole cycle of steps
+    for index in range(count):
+        rig.frame(index / 24, index * 6.0)
+    kept = rig._gone
+    assert kept > 0.0
+    # The next part of the scene counts its way from nought: the same stride is still shown.
+    rig.frame(count / 24, 0.0)
+    assert rig._gone == kept
+    assert rig._walk == 1.0
+    assert rig._stood is False
+
+
+def test_a_look_ahead_leaves_the_walk_as_it_was() -> None:
+    rig = _walker()
+    rig.going = 1.0
+    for index in range(6):
+        rig.frame(index / 24, index * 6.0)
+    kept = rig.walk_state
+    rig.going = 0.0
+    rig.frame(6 / 24, 36.0)
+    rig.walk_state = kept
+    assert rig._stood is False
+    assert rig.walk_state == kept

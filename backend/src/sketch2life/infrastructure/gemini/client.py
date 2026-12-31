@@ -16,7 +16,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Final
 from urllib.parse import urlsplit
 
 from sketch2life.application.video_pipeline.ports import PictureRequest, VideoPipelineError
@@ -90,6 +90,18 @@ def picture_jobs() -> ModuleType:
     return worker_module("video_pictures")
 
 
+# What the video engine needs of a painted picture and the shared catalogue does not say: a thing
+# is cut from its paper (an opening must stay paper), and a painted sun is lifted off and turned.
+_FOR_PROP: Final = (
+    " Wherever the thing has an opening (under a roof, between legs or rails), the plain white "
+    "paper shows through and is left blank. No white paint anywhere else."
+)
+_FOR_BACKGROUND: Final = (
+    " If a sun shows, it is one round sun with short straight rays, whole, in the upper third, "
+    "away from every edge, cloud and tree."
+)
+
+
 def _job(request: PictureRequest) -> tuple[str, int, str]:
     if type(request) is not PictureRequest:
         raise VideoPipelineError("GEMINI_INVALID_SCENE")
@@ -101,6 +113,7 @@ def _job(request: PictureRequest) -> tuple[str, int, str]:
         text, seed, width, height = pictures.job_of(item)
         if type(text) is not str or not text.strip() or type(seed) is not int:
             raise ValueError
+        text += _FOR_PROP if request.kind == "prop" else _FOR_BACKGROUND
         return text, seed, "1:1" if width == height else "16:9"
     except Exception:
         raise VideoPipelineError("GEMINI_INVALID_SCENE") from None
