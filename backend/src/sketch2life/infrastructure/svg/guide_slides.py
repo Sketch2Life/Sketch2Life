@@ -15,10 +15,10 @@ from typing import Any, Final
 from sketch2life.infrastructure.svg.guide_customization_store import published as published_customization
 from sketch2life.infrastructure.svg.guide_pack_library import build_learning, pack_of, subject_ids_with_pack
 from sketch2life.infrastructure.svg.recipe_guide import recipe_for_subject
+from sketch2life.infrastructure.svg.session_drawing_source import automatic_drawing_steps
 
 AGE_GROUPS: Final = ("3_4", "5_6")
 _MAX_POINTS: Final = 120
-_AUTO_STEPS: Final = Path(__file__).resolve().parents[2] / "resources" / "guide_drawings" / "auto_steps.json"
 
 
 @lru_cache(maxsize=1)
@@ -69,13 +69,6 @@ def _downsample(points: list[list[float]]) -> list[list[float]]:
     return [points[round(index * step)] for index in range(_MAX_POINTS)]
 
 
-def _auto_steps(subject_id: str) -> list[list[list[list[float]]]]:
-    try:
-        return json.loads(_AUTO_STEPS.read_text(encoding="utf-8")).get(subject_id, [])
-    except (OSError, ValueError):
-        return []
-
-
 def _stroke_list(strokes: list[Any]) -> list[list[list[float]]]:
     shaped = [
         _downsample([[round(float(point[0]), 2), round(float(point[1]), 2)] for point in stroke])
@@ -94,7 +87,7 @@ def _draw_block(subject_id: str) -> dict[str, Any] | None:
         for step in layer.get("steps", [])[:12]
     ]
     if not steps:
-        steps = [{"text": "", "strokes": _stroke_list(strokes)} for strokes in _auto_steps(subject_id)[:12]]
+        steps = [{"text": "", "strokes": _stroke_list(strokes)} for strokes in automatic_drawing_steps(subject_id)[:12]]
     if not steps:
         recipe = recipe_for_subject(subject_id)
         if recipe is None:

@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Path, Polygon, Text as SvgText } from 'react-native-svg';
+import Svg, { G, Path } from 'react-native-svg';
 import type {
   ProgressiveStrokeGuideV1,
   SvgDocumentV1,
   SvgReferenceIllustrationDocumentV1,
 } from '../../domain/svgGuide';
-import { estimateSvgPathLength, orderedVisiblePathIds, stageStartMarkers } from '../../domain/svgGuide';
+import { estimateSvgPathLength, orderedVisiblePathIds } from '../../domain/svgGuide';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const CURRENT_STROKE = '#3867F6';
 const COMPLETED_STROKE = '#17243E';
-const START_MARK = '#12924F';
 
 type Props = Readonly<{
   document: SvgDocumentV1;
@@ -88,15 +87,6 @@ export function ProgressiveSvgGuide({
     return () => sequence.stop();
   }, [guide.guide_id, stageIndex, replayCount, currentStageComplete, sourceExactPathSequence]);
 
-  const startMarkers = stageStartMarkers(
-    (currentStage?.animation_order ?? []).flatMap((pathId) => {
-      const path = pathById.get(pathId);
-      return path ? [path] : [];
-    }),
-    canvasSize,
-  );
-  const markedPaths = new Set(startMarkers.map((item) => item.pathId));
-
   const canvasStyle = {
     width: '100%' as const,
     aspectRatio: 1,
@@ -131,17 +121,14 @@ export function ProgressiveSvgGuide({
           return <Path key={path.path_id} {...shared} stroke={COMPLETED_STROKE} strokeWidth={path.stroke_width} />;
         }
         const length = estimateSvgPathLength(path.d);
-        // A dot has no start mark and is too small to read as dashes: it is drawn solid.
-        const hasMarker = markedPaths.has(path.path_id);
         return (
           <G key={path.path_id}>
-            {/* SRS 6.2.1: the new stroke stays dashed and highlighted; the solid line shows how it is drawn. */}
+            {/* Preview the highlighted stroke while the animation traces it. */}
             <Path
               {...shared}
               stroke={CURRENT_STROKE}
               strokeOpacity={currentStageComplete ? 1 : 0.35}
               strokeWidth={path.stroke_width}
-              strokeDasharray={hasMarker ? [canvasSize * 0.03, canvasSize * 0.025] : undefined}
             />
             {currentStageComplete ? null : <AnimatedPath
               {...shared}
@@ -150,30 +137,6 @@ export function ProgressiveSvgGuide({
               strokeDasharray={[length, length]}
               strokeDashoffset={getDashOffset(path.path_id)}
             />}
-          </G>
-        );
-      })}
-      {startMarkers.map(({ pathId, marker, number }) => {
-        const size = canvasSize * 0.04;
-        const tip = {
-          x: marker.arrow.x + size * 0.6 * Math.cos(marker.angle),
-          y: marker.arrow.y + size * 0.6 * Math.sin(marker.angle),
-        };
-        const wings = [0.55, -0.55].map((spread) => (
-          `${tip.x - size * Math.cos(marker.angle + spread)},${tip.y - size * Math.sin(marker.angle + spread)}`
-        ));
-        return (
-          <G key={`start-${pathId}`}>
-            <Polygon points={`${tip.x},${tip.y} ${wings.join(' ')}`} fill={START_MARK} />
-            <Circle cx={marker.start.x} cy={marker.start.y} r={canvasSize * 0.027} fill={START_MARK} />
-            {number === null ? null : <SvgText
-              x={marker.start.x}
-              y={marker.start.y + canvasSize * 0.013}
-              fontSize={canvasSize * 0.038}
-              fontWeight="bold"
-              fill="#FFFFFF"
-              textAnchor="middle"
-            >{number}</SvgText>}
           </G>
         );
       })}

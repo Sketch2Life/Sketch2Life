@@ -1124,7 +1124,7 @@ export function useParentController(application: ParentApplicationModule) {
     try {
       const draft = pathLesson
         ? await application.learning.getPathGuide(pathLesson.pack_key)
-        : await application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(intendedDrawingSubject.trim() || idea));
+        : await application.learning.generateSketchGuide(guideTopic, sketchGuideRequestSubject(idea, intendedDrawingSubject));
       setGuideDraft(draft);
       setStep('sketch-guide');
     } catch (cause) {

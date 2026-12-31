@@ -74,8 +74,10 @@ def get_learning_path_guide(
     for _, topic, entries in TOPICS:
         for subject, title in entries:
             if pack_key == f"rv3.{subject}":
+                # The older path key keeps its public spelling, while the guide gallery uses police.
+                guide_subject = "police" if subject == "police_officer" else subject
                 guide = build_parent_svg_guide(
-                    topic=topic, intended_subject=title, subject_id=subject
+                    topic=topic, intended_subject=title, subject_id=guide_subject
                 )
                 if guide is not None:
                     return guide

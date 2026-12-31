@@ -379,16 +379,20 @@ def generate_sketch_guide(
     response.headers["X-Request-ID"] = request_id
     try:
         taught = new_subject_guide.find(payload.topic, payload.intended_subject)
-        result = (
-            new_subject_guide.build(taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id)
-            if taught is not None else _catalog_guide(request, db, payload, request_id)
-        )
-        if result is None:
-            result = build_parent_svg_guide(
+        if taught is not None:
+            result = new_subject_guide.build(
+                taught, topic=payload.topic, intended_subject=payload.intended_subject, request_id=request_id
+            )
+        else:
+            local_guide = build_parent_svg_guide(
                 topic=payload.topic,
                 intended_subject=payload.intended_subject,
                 request_id=request_id,
             )
+            if local_guide and "GALLERY_DRAWING_ORDER_PRESERVED" in local_guide["quality_gates_passed"]:
+                result = local_guide
+            else:
+                result = _catalog_guide(request, db, payload, request_id) or local_guide
     except ParentSvgGuideUnavailable as exc:
         code = str(exc)
         _SAFE_LOGGER.warning(

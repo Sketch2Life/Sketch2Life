@@ -85,22 +85,17 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
     <Modal visible={visible} animationType="fade" transparent onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          <ScrollView contentContainerStyle={{ gap: 12 }}>
+          <ScrollView contentContainerStyle={styles.content}>
             <View style={styles.head}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.term}>{step.term_vi}</Text>
-                {position && position.count > 1 ? (
-                  <View style={styles.dots}>
-                    {Array.from({ length: position.count }, (_, i) => (
-                      <View key={i} style={[styles.dot, i === position.index && styles.dotOn]} />
-                    ))}
-                  </View>
-                ) : null}
+                {position ? <Text style={styles.position}>{`Bước ${position.index + 1} / ${position.count}`}</Text> : null}
+                <Text accessibilityRole="header" style={styles.term}>{step.term_vi}</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Đóng" onPress={onClose} style={styles.x}>
                 <Ionicons name="close" size={22} color={palette.violetDeep} accessible={false} />
               </Pressable>
             </View>
+            <Text style={styles.explanation}>{step.knowledge.core_vi}</Text>
             {showVideo && embed ? (
               <View style={{ gap: 6 }}>
                 <View style={[styles.frame, { aspectRatio: 16 / 9 }]}>
@@ -211,10 +206,12 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
                 <Text style={styles.ghostLabel}>Nghe lại</Text>
               </Pressable>
             </View>
-            <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
-              <Text style={styles.closeLabel}>Đóng</Text>
-            </Pressable>
           </ScrollView>
+          <View style={styles.footer}>
+            <Pressable accessibilityRole="button" onPress={onClose} style={styles.close}>
+              <Text style={styles.closeLabel}>Tiếp tục vẽ</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </Modal>
@@ -222,13 +219,14 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(30,20,50,0.6)', justifyContent: 'center', padding: 16 },
-  sheet: { maxHeight: '92%', backgroundColor: '#fff', borderRadius: 20, padding: 16 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(23,36,62,0.52)', justifyContent: 'flex-end' },
+  sheet: { maxHeight: '88%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  content: { gap: 14, padding: 18 },
+  footer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: '#E6EDF7' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  term: { color: palette.ink, fontSize: 26, fontWeight: '800' },
-  dots: { flexDirection: 'row', gap: 5, marginTop: 6, flexWrap: 'wrap' },
-  dot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: palette.line },
-  dotOn: { width: 22, backgroundColor: palette.violet },
+  term: { color: palette.ink, fontSize: 24, lineHeight: 30, fontWeight: '800' },
+  position: { color: '#385B92', fontSize: 13, lineHeight: 20, fontWeight: '700' },
+  explanation: { color: '#263B5C', fontSize: 16, lineHeight: 24, padding: 12, borderRadius: 12, backgroundColor: '#F0F5FF' },
   x: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: palette.lavender, alignItems: 'center', justifyContent: 'center' },
   frame: { width: '100%', maxHeight: 380, borderRadius: radius.m, overflow: 'hidden', backgroundColor: '#000' },
   light: { backgroundColor: palette.lavender },

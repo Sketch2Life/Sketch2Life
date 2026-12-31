@@ -8,6 +8,8 @@ import { palette, radius } from './ui';
 
 type Props = Readonly<{
   learning: GuideLearningV1;
+  openOnAdvance: boolean;
+  stepIndex: number;
   stageIndex: number;
   stageCount: number;
   audioSource?: (clipId: string) => Promise<{ uri: string; headers: Record<string, string> }>;
@@ -59,28 +61,23 @@ function useClipPlayer(audioSource: Props['audioSource'], stopKey: number) {
 }
 
 /** What the part just drawn is and does, with a little more on request (FEAT-113). */
-export function GuideLearningCard({ learning, stageIndex, stageCount, audioSource, photoSource, videoSource }: Props): React.JSX.Element | null {
-  // The lesson opens only because the child asked: tapping the button, or moving to another step.
-  // Arriving on the screen shows the card alone.
+export function GuideLearningCard({ learning, openOnAdvance, stepIndex, stageIndex, stageCount, audioSource, photoSource, videoSource }: Props): React.JSX.Element | null {
   const [open, setOpen] = useState(false);
   const [spoken, setSpoken] = useState(false);
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
   const [adult, setAdult] = useState(false);
-  const arrived = useRef(true);
   useEffect(() => {
     setSpoken(false);
     setActiveLabel(null);
-    if (arrived.current) { arrived.current = false; return; }
-    setOpen(true);
-  }, [stageIndex]);
-  const shown = learning.steps[stageIndex]?.photo ?? learning.photo;
+    setOpen(openOnAdvance);
+  }, [openOnAdvance, stageIndex, stepIndex]);
+  const shown = learning.steps[stepIndex]?.photo ?? learning.photo;
   const [muted, setMuted] = useState(false);
   const voice = useClipPlayer(audioSource, stageIndex);
-  const step: GuideLearningStepV1 | undefined = learning.steps[stageIndex];
+  const step: GuideLearningStepV1 | undefined = learning.steps[stepIndex];
   const clipsFor = (item: GuideLearningStepV1) => (stageIndex === 0
     ? [learning.overview.intro, item.voice.core]
     : [item.voice.core]);
-  // Each new step reads itself out; the child does not have to press anything.
   // The step is told in order: what it is, then each circled part on its own, then its clips appear.
   const narration = useRef(0);
   const tell = (item: GuideLearningStepV1) => {
@@ -111,7 +108,7 @@ export function GuideLearningCard({ learning, stageIndex, stageCount, audioSourc
     if (!audioSource || muted) { const timer = setTimeout(() => setSpoken(true), 2500); return () => clearTimeout(timer); }
     tell(step);
     return () => { narration.current += 1; };
-  }, [stageIndex, muted, open]);
+  }, [stageIndex, stepIndex, muted, open]);
   if (!step) return null;
   const last = stageIndex === stageCount - 1;
   const { overview, closing } = learning;
@@ -121,17 +118,19 @@ export function GuideLearningCard({ learning, stageIndex, stageCount, audioSourc
   return (
     <View style={styles.wrap}>
       <View style={styles.tile}>
-        <View style={styles.tileText}>
-          <Text style={styles.count}>{`${stageIndex + 1}/${stageCount}`}</Text>
-          <Text style={styles.term} numberOfLines={2}>{step.term_vi}</Text>
-        </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Xem bài: ${step.term_vi}`}
+          accessibilityLabel={`Xem chi tiết: ${step.term_vi}. ${step.knowledge.core_vi}`}
           onPress={() => setOpen(true)}
-          style={styles.play}
+          style={styles.preview}
         >
-          <Ionicons name="play" size={24} color={palette.actionText} style={styles.playGlyph} accessible={false} />
+          <View style={styles.tileText}>
+            <Text style={styles.term} numberOfLines={2}>{step.term_vi}</Text>
+            <Text style={styles.summary} numberOfLines={3}>{step.knowledge.core_vi}</Text>
+          </View>
+          <View style={styles.play} accessible={false}>
+            <Text style={styles.chevron}>›</Text>
+          </View>
         </Pressable>
         {audioSource ? (
           <Pressable
@@ -203,20 +202,21 @@ export function GuideLearningCard({ learning, stageIndex, stageCount, audioSourc
 const styles = StyleSheet.create({
   wrap: { gap: 10, marginTop: 12 },
   tile: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 20,
-    backgroundColor: palette.lavender, paddingVertical: 10, paddingLeft: 16, paddingRight: 10,
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14,
+    backgroundColor: '#F5F8FF', borderWidth: 1, borderColor: '#DCE5F7',
+    paddingVertical: 12, paddingLeft: 14, paddingRight: 8,
   },
-  tileText: { flex: 1, gap: 0 },
-  count: { color: palette.muted, fontSize: 13, fontWeight: '700' },
-  term: { color: palette.ink, fontSize: 24, lineHeight: 30, fontWeight: '800' },
+  preview: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tileText: { flex: 1, gap: 4 },
+  term: { color: palette.ink, fontSize: 18, lineHeight: 24, fontWeight: '800' },
+  summary: { color: '#344463', fontSize: 14, lineHeight: 20 },
+  chevron: { color: '#214B9A', fontSize: 26, lineHeight: 30, fontWeight: '700' },
   play: {
-    width: 56, height: 56, borderRadius: radius.full, backgroundColor: palette.violet,
-    borderBottomWidth: 3, borderBottomColor: palette.violetDeep,
+    width: 44, height: 44, borderRadius: 12, backgroundColor: '#E6EFFF',
     alignItems: 'center', justifyContent: 'center',
   },
-  playGlyph: { marginLeft: 3 },
   speaker: {
-    width: 48, height: 48, borderRadius: radius.full, backgroundColor: '#fff',
+    width: 44, height: 44, borderRadius: 12, backgroundColor: '#fff',
     alignItems: 'center', justifyContent: 'center',
   },
   speakerOff: { opacity: 0.55 },
