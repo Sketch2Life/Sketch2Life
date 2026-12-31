@@ -220,7 +220,7 @@ export function GuideLessonModal({ visible, step, photo, closeup, spoken, active
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(23,36,62,0.52)', justifyContent: 'flex-end' },
-  sheet: { maxHeight: '88%', backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, overflow: 'hidden' },
+  sheet: { maxHeight: '88%', backgroundColor: '#fff', borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' },
   content: { gap: 14, padding: 18 },
   footer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 24, borderTopWidth: 1, borderTopColor: '#E6EDF7' },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },

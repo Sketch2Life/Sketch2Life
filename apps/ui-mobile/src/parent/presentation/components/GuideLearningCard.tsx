@@ -202,7 +202,7 @@ export function GuideLearningCard({ learning, openOnAdvance, stepIndex, stageInd
 const styles = StyleSheet.create({
   wrap: { gap: 10, marginTop: 12 },
   tile: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 14,
+    flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12,
     backgroundColor: '#F5F8FF', borderWidth: 1, borderColor: '#DCE5F7',
     paddingVertical: 12, paddingLeft: 14, paddingRight: 8,
   },
