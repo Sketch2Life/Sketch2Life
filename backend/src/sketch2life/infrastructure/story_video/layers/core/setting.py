@@ -10,8 +10,9 @@ import math
 import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Final
+from typing import Any, Final
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 from sketch2life.domain.layer_stage import Stage, things_named
@@ -24,6 +25,12 @@ from sketch2life.infrastructure.story_video.layers.core.backdrop import (
     backdrop_for,
     drawn_backdrop,
     painted_backdrop,
+)
+from sketch2life.infrastructure.story_video.layers.core.day_sky import (
+    SUN_ROOM,
+    Sun,
+    sun_alive,
+    sun_spin,
 )
 from sketch2life.infrastructure.story_video.layers.core.doorway import Doorway, kind_of
 from sketch2life.infrastructure.story_video.layers.core.painted import PaintedProp, ScenePictures
@@ -226,8 +233,12 @@ class Setting:
         how far to the right of its middle the camera stands, which a place with depths shows.
         """
 
+        # What this view leaves out over its top: the sun stands under it, whole.
+        lit = self._sunlit()
+        if lit is not None:
+            lit.cut_above = self._window(progress)[1] if self.zoom > 1.0001 else 0.0
         if self.swim is not None:
-            return self.water_world().behind(self.swim.along(progress))
+            return self._afloat(seconds, self.swim.along(progress))
         still = not self.backdrop.moves or self.blur > 0
         if still:
             plate = self._kept.get("plate")
@@ -253,13 +264,64 @@ class Setting:
             self._kept["behind"] = picture
         return picture.copy() if fixed or picture is plate and still else picture
 
+    def _sunlit(self) -> Any:
+        """What draws the sun of this place: its sky read by hour, or its layers."""
+
+        day = getattr(self.backdrop, "day", None)
+        return day if day is not None else getattr(self.backdrop, "laid", None)
+
+    def sun_seen(self, progress: float) -> tuple[float, float, float] | None:
+        """The sun as this view shows it: its middle and its radius, in the frame's pixels."""
+
+        lit = self._sunlit()
+        sun: Sun | None = None
+        if lit is not None:
+            sun = getattr(lit, "sun", None) or getattr(lit, "_sun", None)
+        if sun is None or sun.low or self.swim is not None:
+            return None
+        cut = self._window(progress)[1] if self.zoom > 1.0001 else 0.0
+        left, top = (self._window(progress)[:2] if self.zoom > 1.0001 else (0.0, 0.0))
+        zoom = max(self.zoom, 1.0)
+        down = max(sun.y, cut + SUN_ROOM * sun.radius)
+        return (sun.x - left) * zoom, (down - top) * zoom, sun.radius * zoom
+
+    def _afloat(self, seconds: float, gone: float) -> Image.Image:
+        """The water scene ``gone`` along its way: it ripples, and a sun in its sky turns."""
+
+        world = self.water_world()
+        sun: Sun | None = self._kept.get("water_sun")  # type: ignore[assignment]
+        shore: int | None = self._kept.get("water_shore")  # type: ignore[assignment]
+        picture = world.behind(gone, seconds, shore)
+        if sun is not None:
+            at = (sun.x - world.start(round(sun.y), gone, seconds), sun.y)
+            picture = sun_spin(picture, at, sun.radius, seconds)
+            picture = sun_alive(picture, sun, seconds, 1.0, at)
+        return picture
+
     def water_world(self) -> WaterWorld:
         world: WaterWorld | None = self._kept.get("water_world")  # type: ignore[assignment]
         if world is None:
             assert self.swim is not None
             # Every scene of the stretch shows the same part of the plate: no jump at a cut.
             still = replace(self, pan=(0.5, 0.5))
+            day = getattr(self.backdrop, "day", None)
+            if day is not None:
+                day.cut_above = still._window(0.5)[1] if still.zoom > 1.0001 else 0.0
             world = WaterWorld(still._viewed(self.backdrop.at(0.0), 0.5), self.swim)
+            left, top = (still._window(0.5)[:2] if still.zoom > 1.0001 else (0.0, 0.0))
+            zoom = max(still.zoom, 1.0)
+            sun = None if day is None else day.sun
+            if sun is not None and not sun.low:
+                stands = max(sun.y, day.cut_above + SUN_ROOM * sun.radius)
+                self._kept["water_sun"] = replace(  # type: ignore[assignment]
+                    sun, x=(sun.x - left) * zoom, y=(stands - top) * zoom,
+                    radius=sun.radius * zoom)
+            water = getattr(self.backdrop, "water", None)
+            if water is not None:
+                wet = np.flatnonzero((np.asarray(water) > 127).mean(axis=1) > 0.5)
+                if wet.size:
+                    self._kept["water_shore"] = round(  # type: ignore[assignment]
+                        (float(wet[0]) - top) * zoom)
             self._kept["water_world"] = world  # type: ignore[assignment]
         return world
 

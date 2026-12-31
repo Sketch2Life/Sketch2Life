@@ -177,6 +177,8 @@ from sketch2life.infrastructure.story_video.layers.scene.set_pieces import (
 )
 from sketch2life.infrastructure.story_video.layers.scene.subject_look import (
     _BACKING_PAD,
+    _body_of,
+    _body_tint,
     _gaps_closed,
     _hue_alike,
     _pale_backing,
@@ -205,11 +207,15 @@ _CLOSING_FADE_MS: Final = 900  # the last picture of a story goes dark over this
 _FLOWER_SWAY: Final = 4.0  # degrees to either side
 _CAMERA_MS: Final = 1_100  # the camera takes this long to come near, and to go back
 _CAMERA_WAIT_MS: Final = 250
+_SUN_SHOWN: Final = 1.6  # of its radius: what of a sun and its rays a near view keeps
 _IDLE_WAG: Final = 0.4
 _ROLL_ON_MS: Final = 2_400.0  # a bike still rolling at the cut brakes to a stop in this long
 _RIDER_BELOW: Final = 0.07  # and the ground under the wheels
 _PLANT_MS: Final = 900.0  # a rider that has stopped puts a foot down in this long
 _PARK_SMALLER: Final = 0.30  # of its size: a bike at the shed's door is smaller than on the road
+_PARK_IN: Final = 0.6  # of the last scene: by then the bike stands in its shed
+_PARK_DEEPER: Final = 0.18  # ... smaller again as it goes in
+_PARK_RISE: Final = 0.13  # ... and higher in the picture, as a thing farther off is
 _DOCK_BOAT: Final = 0.8  # of its size: a boat moored at a pier is not bigger than the pier
 _BANK_FEET: Final = 0.07  # of the picture's height below the water's edge: on the pier's planks
 _TOES: Final = 0.12  # of its height: how far over its ground line a bird's drawn toes may end
@@ -583,6 +589,7 @@ class LayerRenderer:
         self._own_share: tuple[float, Image.Image | None] = (-1.0, None)
         self._backing: float | None = None
         self._rim = 0.0  # a clear pale edge round a drawing coloured like its place
+        self._tint: tuple[int, int, int] | None = None  # the pale under its body, of its crayon
         self.hide_text = False
         self.record_text_regions = False
         # The staging every topic shares (camera, air, sparkles, sweep): the engine turns it on.
@@ -1122,9 +1129,18 @@ class LayerRenderer:
 
     def _through_camera(self, picture: Image.Image, scene: LayerScene, ms: float) -> Image.Image:
         zoom = self._camera_zoom(scene, ms)
+        width, height = self.size
+        setting = self._setting
+        sun = None if setting is None else setting.sun_seen(self._scenery_progress(scene, ms))
+        crown = 0.0  # the top of the sun: the camera never comes so near that it is cut
+        if sun is not None:
+            x, y, radius = sun
+            crown = max(y - _SUN_SHOWN * radius, 0.0)
+            floor = min(self._feet_now + 0.07 * height, height)
+            if floor > crown:
+                zoom = max(1.0, min(zoom, height / (floor - crown)))
         if zoom <= 1.0005:
             return picture
-        width, height = self.size
         wide, tall = width / zoom, height / zoom
         left = min(max(self._centre_now - wide / 2, 0.0), width - wide)
         # The subject in the middle, its feet and the ground under them always in the picture.
@@ -1133,6 +1149,11 @@ class LayerRenderer:
             head = self._subject.height + over + stagecraft.HEAD_ROOM * height
             top = min(top, self._feet_now - head)
         top = max(top, self._feet_now + 0.07 * height - tall)
+        if sun is not None:
+            top = min(top, crown)
+            half = _SUN_SHOWN * radius
+            left = max(min(left, x - half), x + half - wide)
+            left = min(max(left, 0.0), width - wide)
         top = min(max(top, 0.0), height - tall)
         return picture.resize(
             self.size, Image.Resampling.BICUBIC, box=(left, top, left + wide, top + tall)
@@ -2204,6 +2225,11 @@ class LayerRenderer:
                     ) if parks == 1 else 1.0
             shrink = 1.0 - _PARK_SMALLER * near
             centre, sole = x + layer.width / 2, y + box[3]
+            if parks == 2:
+                # Put away, it goes on in under the shed's roof, up to where the racks stand.
+                gone = _ease(min(ms / max(1.0, _PARK_IN * self._last_ms(scene)), 1.0))
+                shrink *= 1.0 - _PARK_DEEPER * gone
+                sole -= round(_PARK_RISE * gone * self.size[1])
             layer = layer.resize((max(1, round(layer.width * shrink)),
                                   max(1, round(layer.height * shrink))), Image.Resampling.LANCZOS)
             box = layer.getchannel("A").getbbox() or (0, 0, layer.width, layer.height)
@@ -2246,6 +2272,10 @@ class LayerRenderer:
         if self._rim > .02 and opacity > 0:
             rim = _rim(layer.getchannel("A"), self._rim * opacity, self.size[0] / 960)
             picture.paste((255, 250, 236), (x - _BACKING_PAD, y - _BACKING_PAD), rim)
+            if self._tint is None:
+                self._tint = _body_tint(self._subject)
+            body = _body_of(rim, layer.getchannel("A"), self.size[0] / 960)
+            picture.paste(self._tint, (x - _BACKING_PAD, y - _BACKING_PAD), body)
         if self._backing > .02 and opacity > 0:
             glow = _pale_backing(layer.getchannel("A"), self._backing, self.size[0] / 960)
             if opacity < 1:
@@ -2275,7 +2305,11 @@ class LayerRenderer:
             if self._walking_bird:
                 drawn = layer.getchannel("A").point(lambda v: 255 if v > 120 else 0).getbbox()
                 toes = None if drawn is None else y + drawn[3] - 0.012 * layer.height
+            road = self._feet_now
+            if parks == 2:  # in its shed it stands higher: the shadow goes with it
+                self._feet_now = float(y + box[3])
             self._shadow(picture, footing, opacity * self._home_shadow, toes)
+            self._feet_now = road
             if self._walking_bird:  # on two thin legs: the toes touch apart from the body
                 self._foot_shadows(picture, layer, (x, y), opacity * self._home_shadow)
         if self._family == "boat" and setting is not None and limit and not introducing:

@@ -14,6 +14,8 @@ if TYPE_CHECKING:
     from sketch2life.infrastructure.story_video.layers.core.setting import Placed
 
 _FAR_PACE: Final = 0.5  # how fast the far water goes by, of the pace of the bed under the things
+_CURRENT: Final = 7.0  # pixels a second the water carries the world on by itself
+_LONGEST: Final = 60.0  # seconds: longer than any story
 _BED_FROM: Final = 0.66  # of the height: below this the plate shows the open bed
 _THINGS_AT: Final = 0.93  # the row where the things of the story stand: they go with the bed
 _NEAR_PACE: Final = 1.6
@@ -68,7 +70,7 @@ class WaterWorld:
         climb = (1.0 - _FAR_PACE) / (_THINGS_AT - _BED_FROM)
         self.pace = _FAR_PACE + climb * np.maximum(rows - _BED_FROM, 0.0)
         self.bed = int(_BED_FROM * tall)
-        room = int(way.whole * float(self.pace[-1])) + wide + 4
+        room = int((way.whole + _CURRENT * _LONGEST) * float(self.pace[-1])) + wide + 4
         self.long = _looped(np.asarray(plate.convert("RGB")), room, _JOIN_SOFT)
         self.room = self.long.shape[1] - wide - 2
         weed = max(way.things, key=lambda thing: thing.picture.height, default=None)
@@ -84,9 +86,26 @@ class WaterWorld:
         starts: np.ndarray = np.clip(ahead, 0.0, self.room)
         return starts
 
-    def behind(self, gone: float) -> Image.Image:
+    def start(self, row: int, gone: float, seconds: float = 0.0) -> float:
+        """The column of the long picture at the left edge of ``row``."""
+
+        row = min(max(row, 0), self.size[1] - 1)
+        return float(self._starts(gone + _CURRENT * min(seconds, _LONGEST))[row])
+
+    def behind(self, gone: float, seconds: float = 0.0,
+               shore: int | None = None) -> Image.Image:
+        """The world ``gone`` along the way. The water carries it on a little by itself as
+        ``seconds`` pass, and from the row ``shore`` down it ripples."""
+
         wide, tall = self.size
-        starts = self._starts(gone)
+        starts = self._starts(gone + _CURRENT * min(seconds, _LONGEST))
+        if shore is not None and shore < tall:
+            rows_down = np.arange(tall - shore, dtype=np.float64)
+            depth = rows_down / max(tall - shore, 1)
+            swell = (0.8 + 3.2 * depth) * np.sin(rows_down * 0.23 - seconds * 4.2)
+            swell *= np.minimum(rows_down / 12.0, 1.0)  # the shore line holds still
+            starts = starts.copy()
+            starts[shore:] = np.clip(starts[shore:] + swell, 0.0, self.room)
         whole = np.floor(starts).astype(int)
         part = np.round((starts - whole) * 256).astype(np.uint16)
         columns = whole[:, None] + np.arange(wide)[None, :]

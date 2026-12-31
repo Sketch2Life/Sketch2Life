@@ -430,9 +430,13 @@ def done_by_hand(spans: Sequence[Gesture]) -> tuple[Gesture, ...]:
 
 def closing_act(spans: Sequence[Gesture], duration_ms: int, act: str) -> tuple[Gesture, ...]:
     """The last scene of a person's story ends on something it does (``act``): where its hands do
-    nothing in the end of it and hold nothing, it does that then."""
+    nothing in the end of it and hold nothing, it does that then. A book it has only been
+    holding is put away first: the story does not end on a still."""
 
     from_ms = round(_CLOSING_FROM * duration_ms)
+    spans = tuple((start, min(end, from_ms) if name == "has_book" else end, name)
+                  for start, end, name in spans
+                  if name != "has_book" or start < from_ms)
     if any(end > from_ms and start < duration_ms - _SHORTEST_MS
            for start, end, name in spans if name not in _STANDS):
         return tuple(spans)

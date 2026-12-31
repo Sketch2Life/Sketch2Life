@@ -310,7 +310,18 @@ def with_gear(
     columns = [left + at + strut for at, _, _, strut in wheels]
     hangs, winged = [], []
     for index, (x, (_, row, piece, _)) in enumerate(zip(columns, wheels, strict=True)):
-        belly = _belly(layer, x, max(2, piece.width // 8))
+        band = max(2, piece.width // 8)
+        belly = _belly(layer, x, band)
+        if belly is None:
+            # A plane with its nose up has no body over the wheel's own column: the wheel hangs
+            # from the nearest belly there is, it is never left standing apart from the plane.
+            for away in range(band, 3 * piece.width, band):
+                near = next((x + side * away for side in (1, -1)
+                             if _belly(layer, x + side * away, band) is not None), None)
+                if near is not None:
+                    x = columns[index] = near
+                    belly = _belly(layer, x, band)
+                    break
         hangs.append(top + row if belly is None else belly - tuck)
         winged.append(bool(index) and _under_wing(layer, x, piece.width / 2))
     # Every wheel's foot is on one line: the lowest one a wheel reaches from where it hangs. A

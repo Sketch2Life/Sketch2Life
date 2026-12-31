@@ -27,6 +27,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOp
 
 from sketch2life.infrastructure.story_video.layers.core.backdrop import Backdrop
 from sketch2life.infrastructure.story_video.layers.core.day_sky import (
+    SUN_ROOM,
     DaySky,
     Sun,
     day_sky,
@@ -79,6 +80,9 @@ _WET: Final = ("pond", "stream", "river", "dock", "beach")  # places with water 
 NOT_ALIVE: Final = frozenset({
     "water", "open_water", "sky", "sky_clouds", "beach", "dock", "lake_surface", "lake_bottom",
 })
+
+
+_AFLOAT: Final = frozenset({"open_water", "lake_surface", "dock"})
 
 
 def _sky_like(rgb: np.ndarray) -> np.ndarray:
@@ -754,6 +758,8 @@ def in_the_sky(cloud: Image.Image) -> Image.Image:
 def alive(backdrop: Backdrop, *, birds: bool = False) -> Backdrop:
     """The same painted place, living; the backdrop itself where it cannot be read as one."""
 
+    if backdrop.place in _AFLOAT and not isinstance(backdrop, LivingBackdrop):
+        return _sunlit_water(backdrop)
     if (isinstance(backdrop, LivingBackdrop) or backdrop.place in NOT_ALIVE
             or len(backdrop.layers) != 1 or backdrop.layers[0].drift):
         return backdrop
@@ -785,6 +791,24 @@ def alive(backdrop: Backdrop, *, birds: bool = False) -> Backdrop:
         seam=made.seam,
         birds=birds and made.sky is not None, shift=made.shift, water=made.water,
         light=made.light, day=made.day,
+    )
+
+
+def _sunlit_water(backdrop: Backdrop) -> Backdrop:
+    """A water a vessel goes on, or its landing: nothing is cut apart, its painted sun turns
+    (and stands whole under a near camera) and its water ripples."""
+
+    if len(backdrop.layers) != 1 or backdrop.layers[0].image.size != backdrop.size:
+        return backdrop
+    plate = backdrop.layers[0].image
+    read = day_sky(plate.convert("RGB"), backdrop.place, backdrop.ground_y)
+    if not read.outdoors or read.painted_night:
+        return backdrop
+    level = round(backdrop.ground_y * backdrop.size[1])
+    water = _water(np.asarray(plate.convert("RGB")), skyline(plate, level))
+    return LivingBackdrop(
+        backdrop.place, backdrop.ground_y, backdrop.size, backdrop.layers, backdrop.front,
+        backdrop.unreported, shift=0.0, water=water, day=read,
     )
 
 
@@ -962,6 +986,7 @@ class LayeredPlace:
         self._sky: _Band | None = None
         self._sun: Sun | None = None
         self._disc: Image.Image | None = None
+        self.cut_above = 0.0  # rows a near view leaves out at its top: the sun stands under them
         read = day_sky(once, None, feet / high)
         if read.sun is not None:
             self._sun = read.sun
@@ -1047,7 +1072,8 @@ class LayeredPlace:
         else:
             frame.paste(far, (0, 0))
         if self._sun is not None and self._disc is not None:
-            _turning(frame, self._disc, (self._sun.x + gone(_FAR_GOES), self._sun.y), seconds)
+            down = max(self._sun.y, self.cut_above + SUN_ROOM * self._sun.radius)
+            _turning(frame, self._disc, (self._sun.x + gone(_FAR_GOES), down), seconds)
         for piece, at, depth, foot in self._things:
             sway = 1.5 * math.sin(seconds * 1.1 + at) if piece.height > 0.3 * high else 0.0
             x = (at + gone(depth)) % self._length - piece.width + sway

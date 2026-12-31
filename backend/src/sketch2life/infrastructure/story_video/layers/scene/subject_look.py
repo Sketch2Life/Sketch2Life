@@ -25,6 +25,7 @@ _MAX_HEIGHT: Final = 0.60
 _SLIT: Final = 0.007  # of the frame's width: slits of paper this narrow stay paper
 _BACKING_PAD: Final = 10  # room round the drawing for the pale backing
 _RAMP_MS: Final = 300
+_PAPER: Final = (255, 250, 236)  # the pale of the paper a drawing is parted from its place with
 
 
 def _hue_alike(subject: Image.Image, place: Sequence[float]) -> float:
@@ -59,6 +60,32 @@ def _rim(alpha: Image.Image, strength: float, unit: float) -> Image.Image:
     grow = max(3, round(_RIM_WIDTH * unit)) | 1
     edge = wide.filter(ImageFilter.MaxFilter(grow)).filter(ImageFilter.GaussianBlur(unit))
     return edge.point(lambda value: round(value * strength * _RIM_STRENGTH))
+
+
+_OWN_COLOUR: Final = 0.6  # of its crayon's colour in the pale under its body: never paper white
+
+
+def _body_tint(subject: Image.Image) -> tuple[int, int, int]:
+    """The pale colour laid under the drawing's own body where it gets a pale edge: paper with a
+    share of the drawing's crayon in it, so a lightly hatched body keeps the child's colour and
+    is not washed out to white."""
+
+    drawn = subject.getchannel("A").point(lambda value: 255 if value > 128 else 0)
+    if drawn.getbbox() is None:
+        return _PAPER
+    crayon = ImageStat.Stat(subject.convert("RGB"), drawn).median[:3]
+    mixed = [round(p + (c - p) * _OWN_COLOUR) for p, c in zip(_PAPER, crayon, strict=True)]
+    return (mixed[0], mixed[1], mixed[2])
+
+
+def _body_of(rim: Image.Image, alpha: Image.Image, unit: float) -> Image.Image:
+    """The part of ``rim`` that lies under the drawing's body (its hatching closed), not round
+    it."""
+
+    reach = max(3, round(_RIM_WIDTH * unit)) | 1
+    wide = ImageOps.expand(alpha, _BACKING_PAD, 0).point(lambda value: 255 if value > 128 else 0)
+    body = wide.filter(ImageFilter.MaxFilter(reach)).filter(ImageFilter.MinFilter(reach))
+    return ImageChops.darker(rim, body.filter(ImageFilter.GaussianBlur(unit)))
 
 
 def _pale_backing(alpha: Image.Image, strength: float, unit: float) -> Image.Image:

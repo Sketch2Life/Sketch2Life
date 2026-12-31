@@ -765,6 +765,8 @@ def _sheet_subject(
             drawn = cut_subject(picture, mask)
             if drawn.whole_card:
                 return False
+            if not made:  # a living thing's crayon is as strong as the child drew it
+                drawn = replace(drawn, image=as_strong(drawn.image, art.image))
             model[:] = [(
                 replace(drawn, paper=(255, 255, 255)),
                 carried_masks(masks, art.image, drawn.image),
@@ -779,6 +781,8 @@ def _sheet_subject(
         cut = sheet_cells(picture, *SHEET_SHAPES[name], masked)
         if cut is None:
             return False
+        if not made:
+            cut = [as_strong(frame, art.image) for frame in cut]
         if name == SUBJECT_MOTION[kind]:
             reference = model[0][0].image
             for frame in cut:

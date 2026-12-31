@@ -196,7 +196,8 @@ def _action_time(self: LayerRenderer, scene: LayerScene, ms: float) -> float:
 
 _SAIL_FROM = 0.4  # of the picture's width: where a boat starts its way across the lake
 _SAIL_TO = 0.8  # ... and where it is at the end of the last scene on the lake: still all in view
-_MOOR_FROM = -0.3  # where a boat coming to the bank starts: out of the picture, the way it came
+_MOOR_FROM = -0.13  # where a boat coming to the bank starts: its bow at the picture's edge, the way
+# it came, so the bank is not seen empty while it is still far off
 _MOOR_AT = 0.47  # and where it rests by the pier (facing right; mirrored when it faces left)
 _MOOR_END = 0.7  # of the scene: it has stopped by then
 _PARK_AT = 0.42  # of the picture's width: where a bike put away in its shed stops

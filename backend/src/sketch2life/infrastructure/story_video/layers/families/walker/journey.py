@@ -2495,6 +2495,18 @@ class WalkStory(told_story.ToldStory):
                     go = max(go, min(last + 0.1, 1.0))
                 else:
                     until = min(until, max(first - 0.03, go))
+        if not self.person and start != end and not go:
+            # Told later in the scene that it goes somewhere ("rồi đi thật khẽ tới đống lá"), an
+            # animal stands until those words and walks while they are said: it has not got
+            # there before it is told to go.
+            spans = _spans(self.said, heard)
+            for at, (sentence, first, last) in enumerate(spans):
+                if not _SETS_OFF.search(sentence):
+                    continue
+                if at and first > _WALKS_FIRST:
+                    go = first - 0.02
+                    until = max(until, min(max(last + 0.1, go + 0.2), 0.95))
+                break
         pace = _PACE.get(current_subject() or "", _WALK_PACE)
         self._slow_roll = 1.0
         if not self.person and pace < _WALK_PACE:  # a shorter way, never a hurried one
@@ -2962,6 +2974,10 @@ _PILE_AT: Final = 0.1  # of the pet's width: the found pile's near edge, ahead o
 _OFF_PILE: Final = 0.75  # of its own width: how far from a pile's edge a pet stands to look
 _BALL: Final = re.compile(r"(?<!bong )(?<!\w)bóng(?!\w)(?! bay| râm| đá| tối)", re.IGNORECASE)
 _HALTS: Final = re.compile(r"đứng|dừng")
+# the words that send a walker somewhere: "đi thật khẽ tới đống lá", "chạy về nhà"
+_SETS_OFF: Final = re.compile(
+    r"\b(đi|bước|chạy|rón rén|lon ton|tiến)\b[^.!?,]*\b(tới|đến|về|ra|vào|lại gần|theo)\b",
+    re.IGNORECASE)
 # A thing in the way that the walker moves off it, and the words that move it.
 _HALTS_TRAFFIC: Final = re.compile(r"xe (dừng|đứng lại)|cho xe", re.IGNORECASE)
 _DUCK_WORDS: Final = re.compile(r"(?<!\w)vịt(?!\w)", re.IGNORECASE)

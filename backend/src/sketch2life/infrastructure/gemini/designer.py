@@ -446,6 +446,8 @@ _WALK_RULES: Final = {
         "at the knee as a walking person's does. The arms swing against the legs, bent a little "
         "at the elbow. A hand that holds something in the picture holds the same thing in the "
         "same way in all eight frames, and that arm stays up with it: only the free arm swings. "
+        "A tool keeps the same end up as in the picture: a ladle or a spoon whose bowl hangs "
+        "below the hand keeps its bowl below the hand, never turned upside down. "
         "An empty hand stays empty. "
     ),
 }

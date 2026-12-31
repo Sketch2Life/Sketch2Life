@@ -82,6 +82,9 @@ def _by_night(tone: np.ndarray) -> bool:
     return bool(tone.sum() < 270 and tone[2] > tone[1])
 
 
+SUN_ROOM: Final = 2.6  # of its radius: the room over its middle a sun and its rays take
+
+
 def find_sun(plate: Image.Image) -> Sun | None:
     """The painted sun of an outdoor plate, or ``None``.
 
@@ -383,6 +386,7 @@ class DaySky:
         self.bare = rgb  # the plate without its sun, for a sky that drifts
         self.sprite: Image.Image | None = None
         self._erase: Image.Image | None = None
+        self.cut_above = 0.0  # rows of the plate the view leaves out at its top (a near camera)
         self._erased_at = (0, 0)
         self.horizon = round(high * 0.45)
         if self.outdoors:
@@ -471,9 +475,14 @@ class DaySky:
         evening, night = smooth(0.0, 1.0, tod), smooth(1.0, 2.0, tod)
 
         day = base.copy()
+        # A view that leaves out the top of the plate would cut its sun in half: the sun then
+        # stands lower in the sky, whole in the picture.
+        lowered = 0.0
+        if self.sun is not None and not self.sun.low and self.sprite is not None:
+            lowered = max(0.0, self.cut_above + SUN_ROOM * self.sun.radius - self.sun.y)
         if self.sun is not None and painted_sun and self._erase is not None:
             # The painted sun goes as the moving one takes over: no copy stays behind.
-            gone = smooth(0.0, 0.04, tod)
+            gone = 1.0 if lowered else smooth(0.0, 0.04, tod)
             if gone > 0:
                 left, top = self._erased_at[0] + shift, self._erased_at[1]
                 part = day.crop((left, top, left + self._erase.width, top + self._erase.height))
@@ -509,8 +518,8 @@ class DaySky:
         self._night_things(above, tod, seconds)
         stands = self.sun_at(tod)
         if self.sun is not None and stands is not None:
-            place = (stands[0] + shift, stands[1])
-            moving = painted_sun and tod <= 0
+            place = (stands[0] + shift, stands[1] + lowered * (1 - smooth(0.0, 1.0, tod)))
+            moving = painted_sun and tod <= 0 and not lowered
             sinking = smooth(0.0, 1.0, tod)
             fade = 1 - smooth(1.15, 1.45, tod)
             if self.sprite is not None and fade > 0 and not moving:
@@ -522,7 +531,7 @@ class DaySky:
                 ))
                 glide, at = _moved(low, *place)
                 above.paste(glide, at, glide)
-            if tod <= 0:
+            if tod < 1.0:  # by day: a day that goes on a little by itself still turns it
                 above = sun_spin(above, place, self.sun.radius, seconds)
             above = sun_alive(above, self.sun, seconds, fade * (1 - 0.35 * sinking), place)
         # Everything in the sky shows only where the sky does: the land hides it.

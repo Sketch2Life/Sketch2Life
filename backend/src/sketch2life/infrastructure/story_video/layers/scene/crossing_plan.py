@@ -255,12 +255,30 @@ def _prepare_crossings(
                 _assets_of(jobs[i + 1]), start_at=staged[i][0].end_position(staged[i][1], here),
             ))
             staged[i + 1] = self._staged(jobs[i + 1])
+    # A person who stays at one place is not sent out by one edge and back in by the other:
+    # over the same scenery that reads as a jump. The next scene sets off where it stood.
+    settled = [
+        jobs[i + 1].scene.index == jobs[i].scene.index + 1 and not held[i]
+        and _assets_of(jobs[i]).family == _assets_of(jobs[i + 1]).family == "person"
+        and (here := staged[i][2]) is not None and (there := staged[i + 1][2]) is not None
+        and here.stage.place == there.stage.place
+        and not _differ(here.backdrop.at(0), there.backdrop.at(0))
+        for i in range(len(jobs) - 1)
+    ]
+    for i in range(len(jobs) - 1):
+        here = staged[i][2]
+        if settled[i] and not waiter[i] and not moved[i] and here is not None:
+            stood = staged[i][0].end_position(staged[i][1], here)
+            jobs[i + 1] = replace(jobs[i + 1], layers=replace(
+                _assets_of(jobs[i + 1]), start_at=stood,
+            ))
+            staged[i + 1] = self._staged(jobs[i + 1])
     cuts = []
     for i in range(len(jobs) - 1):
         a, b = staged[i], staged[i + 1]
         aa, bb = _assets_of(jobs[i]), _assets_of(jobs[i + 1])
         cuts.append(bool(
-            not held[i] and not moved[i] and not rolling[i] and
+            not held[i] and not moved[i] and not rolling[i] and not settled[i] and
             jobs[i + 1].scene.index == jobs[i].scene.index + 1
             and a[2] is not None and b[2] is not None
             and aa.family in _TRAVELLERS and aa.family == bb.family
@@ -362,7 +380,7 @@ def _prepare_crossings(
                     way = -1 if facing == "left" else 1
             if (family == "wheels" and a[0]._blocked_ahead(a[2])) or moved[i]:
                 way = 0  # it waits where it stands while the pictures blend
-            if rolling[i]:
+            if rolling[i] or settled[i]:
                 # It stays where it stopped while the pictures of its one place blend.
                 way = 0
                 one = a[2].stage.light == b[2].stage.light

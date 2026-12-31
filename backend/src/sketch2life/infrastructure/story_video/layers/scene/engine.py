@@ -1610,6 +1610,14 @@ class LayersSceneRenderer:
             renderer, scene, setting = self._staged_as_subject(job)
         if (setting is not None and renderer.stagecraft and not setting.blur
                 and not isinstance(renderer.ride, ToldStory)
+                and (renderer.taxis or _assets_of(job).family == "boat")):
+            # An aeroplane's airfield and a vessel's water live too, flat under it: clouds
+            # drift over the one, the water ripples, and the sun turns.
+            lived = living.alive(setting.backdrop)
+            if lived is not setting.backdrop:
+                setting = replace(setting, backdrop=lived, _kept={})
+        if (setting is not None and renderer.stagecraft and not setting.blur
+                and not isinstance(renderer.ride, ToldStory)
                 and not (renderer.train or renderer.taxis)
                 and _assets_of(job).family not in ("swim", "boat", "wings")):
             # The painted place lives as the road of a ride does: sky, far land and ground.
