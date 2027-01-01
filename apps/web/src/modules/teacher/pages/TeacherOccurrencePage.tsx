@@ -2,9 +2,11 @@ import { TeacherEmptyState as EmptyState } from "../components/TeacherEmptyState
 import { entryLinks } from "../services/teacherRunLogic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { History, RefreshCw, Upload, FileText, ClipboardList, CalendarDays, Check, ChevronDown, Plus } from "lucide-react";
+import { History, RefreshCw, Upload, FileText, ClipboardList, Check, ChevronDown, Plus } from "lucide-react";
 import { PageHeading } from "../../../shared/components/FeatureAvailability";
 import { Alert, Button, DateField, FormField, Select, StatusBadge, formatDateDdMmYyyy, formatDateTimeDdMmYyyy } from "../../../shared/ui";
+import { OccurrenceCalendar, todayDay } from "../components/OccurrenceCalendar";
+import { TeacherModal } from "../components/TeacherModal";
 import { TeacherSearch } from "../components/TeacherDirectory";
 import { matchesTeacherSearch } from "../services/teacherDirectorySearch";
 import { FormActionBar } from "../components/FormActionBar";
@@ -34,12 +36,16 @@ import {
   type JobStatus,
   type LessonVersionRef,
   type Occurrence,
+  type OccurrencePage,
   type OccurrenceState,
   type OccurrenceUploadKeys,
   type PlanRevision,
   type PlanRevisionSummary,
   type SourceDocument,
 } from "../../../shared/api/teacherOccurrenceApi";
+
+const AUTO_PAGE_LIMIT = 20;
+const LIST_STEP = "Tải danh sách buổi dạy";
 
 const OCCURRENCE_STATE_LABEL: Record<OccurrenceState, string> = {
   DRAFT: "Bản nháp", DOCUMENT_REVIEW: "Rà soát tài liệu", PLAN_REVIEW: "Rà soát kế hoạch", APPROVED: "Đã duyệt",
@@ -153,6 +159,9 @@ export function TeacherOccurrencePage() {
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
   const [selectedLessonId, setSelectedLessonId] = useState("");
   const [occurrences, setOccurrences] = useState<Occurrence[]>([]);
+  const [browsedDay, setBrowsedDay] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [unscheduledOpen, setUnscheduledOpen] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [occurrence, setOccurrence] = useState<Occurrence | null>(null);
   const [documents, setDocuments] = useState<SourceDocument[]>([]);
@@ -193,6 +202,7 @@ export function TeacherOccurrencePage() {
   const uploadIdentity = useRef<UploadIdentity | null>(null);
   const occurrenceIdRef = useRef("");
   const classIdRef = useRef("");
+  const listRequestRef = useRef(0);
   const accountUidRef = useRef<string | null>(null);
   const assignmentClassIdsRef = useRef<string[]>([]);
   const dataEpochRef = useRef(0);
@@ -200,6 +210,7 @@ export function TeacherOccurrencePage() {
   const busy = busyCount > 0;
   const organizationId = configuredOrganizationId();
   const occurrenceId = occurrence?.occurrence_id ?? "";
+  const calendarDay = browsedDay ?? occurrence?.scheduled_date ?? todayDay();
   const selectedClass = classes.find((item) => item.class_id === selectedClassId) ?? null;
   const selectedDocument = documents.find((item) => item.source_document_id === selectedDocumentId) ?? null;
   const headRevisionNo = selectedDocument?.head_revision_no;
@@ -297,22 +308,47 @@ export function TeacherOccurrencePage() {
   }, [clearAccountScopedData, organizationId]);
 
   const refreshOccurrences = useCallback(async (classId: string, cursor?: string) => {
+    const request = ++listRequestRef.current;
+    const stale = () => classIdRef.current !== classId || request !== listRequestRef.current;
     if (!classId) { setOccurrences([]); setNextCursor(null); setOccurrence(null); return; }
-    const query = new URLSearchParams({ limit: "25", class_id: classId });
-    if (cursor) query.set("cursor", cursor);
-    const page = await withRequestContext(
-      { step: "Tải danh sách buổi dạy", method: "GET", path: `/v1/lesson-occurrences?${query}` },
-      () => teacherOccurrenceApi.list(classId, { cursor }),
-    );
-    if (classIdRef.current !== classId) return; // the Teacher switched class while this page was loading
-    if (failureStepRef.current === "Tải danh sách buổi dạy") {
-      failureStepRef.current = null;
-      setError("");
-      setDiagnostic(null);
+
+    // Only expose a manual cursor once automatic loading stops or a page needs retrying.
+    const pageLimit = cursor ? 1 : AUTO_PAGE_LIMIT;
+    let currentCursor = cursor;
+    setNextCursor(null);
+    for (let index = 0; index < pageLimit; index += 1) {
+      const query = new URLSearchParams({ limit: "25", class_id: classId });
+      if (currentCursor) query.set("cursor", currentCursor);
+      let page: OccurrencePage;
+      try {
+        page = await withRequestContext(
+          { step: LIST_STEP, method: "GET", path: `/v1/lesson-occurrences?${query}` },
+          () => teacherOccurrenceApi.list(classId, { cursor: currentCursor }),
+        );
+      } catch (cause) {
+        if (stale()) return;
+        setNextCursor(currentCursor ?? null);
+        throw cause;
+      }
+      if (stale()) return;
+      if (failureStepRef.current === LIST_STEP) {
+        failureStepRef.current = null;
+        setError("");
+        setDiagnostic(null);
+      }
+      if (!currentCursor) {
+        setOccurrences(page.items);
+        setOccurrence((current) => page.items.find((item) => item.occurrence_id === current?.occurrence_id) ?? page.items[0] ?? null);
+      } else {
+        setOccurrences((items) => {
+          const known = new Set(items.map((item) => item.occurrence_id));
+          return [...items, ...page.items.filter((item) => !known.has(item.occurrence_id))];
+        });
+      }
+      if (!page.next_cursor) return;
+      currentCursor = page.next_cursor;
     }
-    setNextCursor(page.next_cursor);
-    setOccurrences((items) => cursor ? [...items, ...page.items.filter((item) => !items.some((known) => known.occurrence_id === item.occurrence_id))] : page.items);
-    if (!cursor) setOccurrence((current) => page.items.find((item) => item.occurrence_id === current?.occurrence_id) ?? page.items[0] ?? null);
+    setNextCursor(currentCursor ?? null);
   }, []);
 
   const refreshOccurrence = useCallback(async (id: string) => {
@@ -378,8 +414,9 @@ export function TeacherOccurrencePage() {
 
   useEffect(() => {
     let current = true;
+    setBrowsedDay(null);
     refreshOccurrences(selectedClassId).catch((cause: unknown) => { if (current) showFailure(cause); });
-    return () => { current = false; };
+    return () => { current = false; listRequestRef.current += 1; };
   }, [selectedClassId, refreshOccurrences, showFailure]);
 
   useEffect(() => {
@@ -469,18 +506,21 @@ export function TeacherOccurrencePage() {
       if (!detail.current_version.content || detail.current_version.review_state !== "APPROVED") throw new Error("Chỉ có thể ghim phiên bản giáo án đã được duyệt.");
       lessonVersionRef = { lesson_id: detail.lesson_id, version_id: detail.current_version.version_id, content_sha256: detail.current_version.structured_content_hash };
     }
-    const input = { class_id: selectedClassId, title: title.trim(), scheduled_date: scheduledDate || null, lesson_version_ref: lessonVersionRef };
+    const input = { class_id: selectedClassId, title: title.trim(), scheduled_date: scheduledDate, lesson_version_ref: lessonVersionRef };
     const created = await withRequestContext(
       { step: "Tạo buổi dạy", method: "POST", path: "/v1/lesson-occurrences" },
       () => keyedWrite(createOccurrenceIdentity, input, (key) => teacherOccurrenceApi.create(input, key)),
     );
     setTitle(""); setScheduledDate(""); setSelectedLessonId("");
     setOccurrences((items) => [created, ...items.filter((item) => item.occurrence_id !== created.occurrence_id)]);
+    setBrowsedDay(created.scheduled_date ? null : calendarDay);
     setOccurrence(created); setNotice("Đã tạo buổi dạy.");
-    document.getElementById("occurrence-create-panel")?.removeAttribute("open");
+    setCreateOpen(false);
   });
 
   const selectOccurrence = (item: Occurrence) => runAction(async () => {
+    setUnscheduledOpen(false);
+    setBrowsedDay(item.scheduled_date ? null : calendarDay);
     setOccurrence(item); setSelectedPlan(null);
     await refreshOccurrence(item.occurrence_id);
   });
@@ -622,6 +662,29 @@ export function TeacherOccurrencePage() {
   });
 
   const visibleOccurrences = occurrences.filter((item) => (!sessionState || item.state === sessionState) && matchesTeacherSearch(sessionQuery, item.title));
+  const searching = sessionQuery.trim().length > 0;
+  const listed = searching ? visibleOccurrences : visibleOccurrences.filter((item) => item.scheduled_date === calendarDay);
+  const unscheduled = searching ? [] : visibleOccurrences.filter((item) => item.scheduled_date === null);
+  // The heading or group above a row already names its date; only search results mix dates.
+  const renderSession = (item: Occurrence) => (
+    <button
+      key={item.occurrence_id}
+      type="button"
+      className="teacher-session-row"
+      disabled={busy}
+      aria-current={item.occurrence_id === occurrenceId ? "true" : undefined}
+      onClick={() => void selectOccurrence(item)}
+    >
+      <strong>{item.title}</strong>
+      <small>
+        <span className={`teacher-session-badge tone-${item.state === "SAMPLE_USED" ? "violet" : item.state === "APPROVED" ? "green" : "grey"}`}>
+          {OCCURRENCE_STATE_LABEL[item.state]}
+        </span>
+        {searching && formatDateDdMmYyyy(item.scheduled_date, "Chưa đặt ngày")}
+      </small>
+    </button>
+  );
+
   return (
     <div className="s2l-page teacher-workspace teacher-occurrence-page">
       <PageHeading
@@ -631,7 +694,7 @@ export function TeacherOccurrencePage() {
         action={<div className="teacher-page-actions">
           <Button type="button" variant="ghost" className="is-ghost" onClick={() => navigate("/teacher/t09-history")}><History size={16} aria-hidden="true" />Lịch sử buổi dạy</Button>
           <Button type="button" onClick={() => void refreshAll()} disabled={busy}><RefreshCw size={16} aria-hidden="true" />Làm mới</Button>
-          <Button type="button" variant="primary" onClick={() => { const panel = document.getElementById("occurrence-create-panel") as HTMLDetailsElement | null; if (panel) { panel.open = !panel.open; if (panel.open) panel.scrollIntoView?.({ block: "nearest" }); } }}><Plus size={16} aria-hidden="true" />Tạo buổi dạy</Button>
+          <Button type="button" variant="primary" aria-haspopup="dialog" onClick={() => { setScheduledDate(calendarDay); setCreateOpen(true); }}><Plus size={16} aria-hidden="true" />Tạo buổi dạy</Button>
         </div>}
       />
       {error && !(diagnostic?.method === "POST" && diagnostic.path === "/v1/lesson-occurrences") && <div className="s2l-alert teacher-occurrence-error" role="alert">
@@ -651,15 +714,14 @@ export function TeacherOccurrencePage() {
       {unmappedIssues.length > 0 && <ul className="s2l-alert" aria-label="Trường chưa hợp lệ">{unmappedIssues.map((issue) => <li key={`${issue.field}:${issue.code}`}>{fieldIssueText(issue)}</li>)}</ul>}
       {notice && <Alert tone="success">{notice}</Alert>}
       {!hasFirebaseAuthBridge() && <Alert tone="danger">Chưa có phiên đăng nhập giáo viên.</Alert>}
-<details id="occurrence-create-panel" className="teacher-panel teacher-occurrence-create-disclosure"><summary>Tạo buổi dạy</summary>
+{createOpen && <TeacherModal title="Tạo buổi dạy" onClose={() => setCreateOpen(false)}>
             <form onSubmit={(event) => { event.preventDefault(); void createOccurrence(); }} className="teacher-occurrence-create cozy-form-stack">
               <div className="tp-form-column">
-                <h2><CalendarDays size={18} aria-hidden="true" /> Tạo buổi dạy</h2>
                 <div className="cozy-form-grid">
                   <FormField className="cozy-span-2" label="Tên buổi dạy" htmlFor="occurrence-title" required help="Tên ngắn giúp dễ nhận biết buổi học." error={issueFor("title")}>
                     <input id="occurrence-title" className="cozy-input" value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={200} placeholder="Ví dụ: Buổi vẽ lá cây" />
                   </FormField>
-                  <FormField className="cozy-span-2" label="Ngày dự kiến" htmlFor="occurrence-date" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("scheduled_date")}>
+                  <FormField className="cozy-span-2" label="Ngày dự kiến" htmlFor="occurrence-date" required error={issueFor("scheduled_date")}>
                     <DateField id="occurrence-date" type="date" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} />
                   </FormField>
                   <FormField className="cozy-span-2" label="Ghim giáo án đã duyệt" htmlFor="occurrence-lesson" labelAction={<span className="cozy-form-optional">(không bắt buộc)</span>} error={issueFor("lesson_version_ref")}>
@@ -672,11 +734,11 @@ export function TeacherOccurrencePage() {
                 {error && diagnostic?.method === "POST" && diagnostic.path === "/v1/lesson-occurrences" && (
                   <Alert tone="danger">{error}</Alert>
                 )}
-                <FormActionBar hint={!busy && (!selectedClassId || !title.trim()) ? "Nhập tên buổi dạy để bật nút tạo buổi." : undefined}>
-                  <Button type="submit" variant="primary" loading={busy} disabled={busy || !selectedClassId || !title.trim()} className="teacher-occurrence-submit">Tạo buổi dạy</Button>
+                <FormActionBar hint={!busy && (!selectedClassId || !title.trim() || !scheduledDate) ? "Nhập tên và chọn ngày để bật nút tạo buổi." : undefined}>
+                  <Button type="submit" variant="primary" loading={busy} disabled={busy || !selectedClassId || !title.trim() || !scheduledDate} className="teacher-occurrence-submit">Tạo buổi dạy</Button>
                 </FormActionBar>
               </div>
-            </form></details>
+            </form></TeacherModal>}
       {loading ? <Alert>Đang tải lớp và giáo án được cấp quyền…</Alert> : (
         <div className="teacher-session-workspace teacher-split">
           <div className="teacher-panel-stack">
@@ -706,8 +768,24 @@ export function TeacherOccurrencePage() {
               </Select>
               </div>
               {classes.length === 0 && <div className="teacher-directory-status"><p className="s2l-note">Tài khoản chưa có lớp được phân công.</p></div>}
-              {visibleOccurrences.map((item) => <button key={item.occurrence_id} type="button" className="teacher-session-row" disabled={busy} aria-current={item.occurrence_id === occurrenceId ? "true" : undefined} onClick={() => void selectOccurrence(item)}><strong>{item.title}</strong><small><span className={`teacher-session-badge tone-${item.state === "SAMPLE_USED" ? "violet" : item.state === "APPROVED" ? "green" : "grey"}`}>{OCCURRENCE_STATE_LABEL[item.state]}</span>{item.scheduled_date ? formatDateDdMmYyyy(item.scheduled_date) : "Chưa đặt ngày"}</small></button>)}
-              {visibleOccurrences.length === 0 && <EmptyState title={occurrences.length ? "Không có buổi dạy phù hợp." : "Chưa có buổi dạy trong lớp này."} />}
+              <OccurrenceCalendar selectedDay={calendarDay} onSelectDay={setBrowsedDay} occurrences={visibleOccurrences} />
+              <h3 className="teacher-calendar-list-heading">
+                {searching ? "Kết quả tìm kiếm" : formatDateDdMmYyyy(calendarDay)} · {listed.length} buổi
+              </h3>
+              {listed.length > 0 && <div className="teacher-calendar-sessions">{listed.map(renderSession)}</div>}
+              {listed.length === 0 && (
+                <p className="s2l-note">{searching ? "Không có buổi dạy phù hợp." : "Ngày này chưa có buổi dạy."}</p>
+              )}
+              {unscheduled.length > 0 && (
+                <Button type="button" variant="secondary" className="teacher-calendar-unscheduled" aria-haspopup="dialog" onClick={() => setUnscheduledOpen(true)}>
+                  Chưa đặt ngày · {unscheduled.length}
+                </Button>
+              )}
+              {unscheduledOpen && unscheduled.length > 0 && (
+                <TeacherModal title={`Chưa đặt ngày · ${unscheduled.length}`} className="teacher-session-picker" onClose={() => setUnscheduledOpen(false)}>
+                  {unscheduled.map(renderSession)}
+                </TeacherModal>
+              )}
               {nextCursor && <div className="teacher-directory-footer"><Button type="button" variant="secondary" disabled={busy} onClick={() => void runAction(() => refreshOccurrences(selectedClassId, nextCursor))}>Tải thêm buổi dạy</Button></div>}
             </section>
 

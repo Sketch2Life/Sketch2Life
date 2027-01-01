@@ -241,6 +241,9 @@ html[data-cozy="1"][data-portal="teacher"] .tp-form-action-bar {
   padding-top: 16px;
   border-top: 1px solid var(--s2l-ui-rule);
 }
+/* A step with nothing between its title and its button needs one rule, not two. */
+html[data-cozy="1"][data-portal="teacher"] .tp-form-column .tp-form-section-intro + .tp-form-action-bar { padding-top: 0; border-top: 0; }
+
 html[data-cozy="1"][data-portal="teacher"] .tp-form-action-bar-lead {
   display: flex;
   min-width: 0;

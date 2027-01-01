@@ -1,0 +1,11 @@
+.teacher-modal-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgb(12 6 24 / .6); }
+.teacher-modal { box-sizing: border-box; display: flex; flex-direction: column; width: min(560px, 100%); max-height: min(720px, calc(100dvh - 32px)); border: 1px solid var(--s2l-ui-rule); border-radius: 20px; background: var(--s2l-ui-paper); color: var(--s2l-ui-ink); box-shadow: var(--s2l-ui-shadow-hover); font-family: var(--s2l-ui-font); }
+.teacher-modal:focus { outline: none; }
+.teacher-modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 0; }
+.teacher-modal-header h2 { margin: 0; font-size: 18px; color: var(--s2l-ui-ink); }
+.teacher-modal-close { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 1px solid var(--s2l-ui-rule); border-radius: 12px; background: transparent; color: var(--s2l-ui-ink-soft); cursor: pointer; }
+.teacher-modal-close:focus-visible { outline: 3px solid var(--s2l-ui-focus); outline-offset: 2px; }
+.teacher-modal-body { overflow-y: auto; overscroll-behavior: contain; padding: 14px 20px 20px; }
+/* A popup is narrow: one field per line, above the page form grid rules. */
+html[data-portal="teacher"] .teacher-modal .teacher-modal-body .cozy-form-grid { display: flex; flex-direction: column; align-items: stretch; }
+html[data-portal="teacher"] .teacher-modal .teacher-modal-body .cozy-form-grid > * { width: 100%; }
