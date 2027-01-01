@@ -1,0 +1,28 @@
+html[data-cozy="1"] .s2l-date-field-wrap { display: grid; gap: 4px; min-width: 0; }
+html[data-cozy="1"] .s2l-date-native { position: absolute !important; width: 1px !important; height: 1px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; opacity: 0 !important; clip-path: inset(50%) !important; overflow: hidden !important; }
+html[data-cozy="1"] button.s2l-date-trigger { display: flex; width: 100%; min-width: 0; min-height: 44px; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 13px; border: 1px solid color-mix(in srgb, var(--s2l-ui-ink) 18%, var(--s2l-ui-rule)); border-radius: 12px; background: var(--s2l-ui-paper); color: var(--s2l-ui-ink); font: 500 14px/1.5 var(--s2l-ui-font, ui-sans-serif, sans-serif); text-align: left; cursor: pointer; }
+html[data-cozy="1"] .s2l-date-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-cozy="1"] .s2l-date-trigger > svg, html[data-cozy="1"] .s2l-date-placeholder { color: var(--s2l-ui-ink-soft); }
+html[data-cozy="1"] button.s2l-date-trigger:hover:not(:disabled) { border-color: var(--s2l-ui-primary); }
+html[data-cozy="1"] button.s2l-date-trigger:focus-visible, html[data-cozy="1"] button.s2l-date-trigger[aria-expanded="true"] { outline: 2px solid var(--s2l-ui-focus); outline-offset: 2px; }
+html[data-cozy="1"] button.s2l-date-trigger:disabled { cursor: not-allowed; opacity: .55; }
+html[data-cozy="1"] .s2l-date-echo { margin: 0; }
+html[data-cozy="1"] .s2l-date-popup { position: fixed; z-index: 1100; box-sizing: border-box; overflow: auto; padding: 12px; border: 1px solid var(--s2l-ui-rule); border-radius: 12px; background: var(--s2l-ui-paper); color: var(--s2l-ui-ink); box-shadow: 0 12px 30px color-mix(in srgb, var(--s2l-ui-primary) 18%, transparent); font: 14px/1.5 var(--s2l-ui-font, ui-sans-serif, sans-serif); }
+html[data-cozy="1"] .s2l-date-popup button, html[data-cozy="1"] .s2l-date-popup select, html[data-cozy="1"] .s2l-date-popup input { color: var(--s2l-ui-ink); font: inherit; }
+html[data-cozy="1"] .s2l-date-popup button { border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+html[data-cozy="1"] .s2l-date-popup button:hover:not(:disabled), html[data-cozy="1"] .s2l-date-popup button:focus-visible { background: var(--s2l-ui-primary-soft); outline-color: var(--s2l-ui-focus); }
+html[data-cozy="1"] .s2l-date-popup button:disabled { opacity: .35; cursor: not-allowed; }
+html[data-cozy="1"] .s2l-date-header, html[data-cozy="1"] .s2l-date-navigation, html[data-cozy="1"] .s2l-date-time, html[data-cozy="1"] .s2l-date-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html[data-cozy="1"] .s2l-date-header button { display: grid; place-items: center; width: 36px; height: 36px; }
+html[data-cozy="1"] .s2l-date-title { font-weight: 700; }
+html[data-cozy="1"] .s2l-date-navigation { margin: 6px 0; }
+html[data-cozy="1"] .s2l-date-navigation select, html[data-cozy="1"] .s2l-date-navigation input, html[data-cozy="1"] .s2l-date-time select { min-width: 0; padding: 5px; border: 1px solid var(--s2l-ui-rule); border-radius: 8px; background: var(--s2l-ui-paper); }
+html[data-cozy="1"] .s2l-date-navigation input { width: 85px; }
+html[data-cozy="1"] .s2l-date-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+html[data-cozy="1"] .s2l-date-row > span { padding: 6px 0; color: var(--s2l-ui-ink-soft); font-size: 12px; }
+html[data-cozy="1"] .s2l-date-row button { width: 100%; min-height: 36px; }
+html[data-cozy="1"] .s2l-date-row button.is-muted { color: var(--s2l-ui-ink-soft); }
+html[data-cozy="1"] .s2l-date-row button.is-selected { background: var(--s2l-ui-primary); color: var(--s2l-ui-on-primary, #fff); font-weight: 700; }
+html[data-cozy="1"] .s2l-date-time, html[data-cozy="1"] .s2l-date-actions { margin-top: 10px; }
+html[data-cozy="1"] .s2l-date-time label { display: flex; align-items: center; gap: 6px; }
+html[data-cozy="1"] .s2l-date-actions button { padding: 6px 10px; color: var(--s2l-ui-primary-ink, var(--s2l-ui-primary)); font-weight: 650; }
