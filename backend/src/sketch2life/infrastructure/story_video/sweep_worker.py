@@ -28,10 +28,11 @@ import threading
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import FrameType
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session, sessionmaker
@@ -194,7 +195,34 @@ def run_loop(
             return passes
 
 
+def _drain_lifecycle(run_once: Callable[[], str | None], batch: int) -> Mapping[str, int]:
+    counts: dict[str, int] = {}
+    for _ in range(batch):
+        outcome = run_once()
+        if outcome is None:
+            break
+        counts[outcome] = counts.get(outcome, 0) + 1
+    return counts
+
+
 def _steps_for(settings: Settings, engine: Engine) -> tuple[SweepStep, ...]:
+    from sketch2life.infrastructure.ai_jobs.sql.repository import SqlParentLifecycleNoticeStore
+    from sketch2life.infrastructure.persistence.be1_lifecycle_consumer import (
+        Be1LifecycleConsumer,
+        ConsumerConfig,
+        SqlLifecycleAuditWriter,
+        SqlLifecycleReceiptStore,
+    )
+    from sketch2life.infrastructure.persistence.child_media_retention import (
+        delete_pending_profiles,
+        expire_runs,
+    )
+    from sketch2life.infrastructure.persistence.core_lifecycle_store import (
+        SqlCoreRunAssetPurge,
+        SqlCoreRunUploadClose,
+    )
+    from sketch2life.infrastructure.persistence.outbox import PostgresOutbox
+    from sketch2life.infrastructure.persistence.story_lifecycle_store import SqlStoryLifecycleStore
     from sketch2life.infrastructure.storage.s3_compatible import Boto3S3CompatibleObjectStorage
 
     session_factory = create_core_session_factory(engine)
@@ -205,12 +233,49 @@ def _steps_for(settings: Settings, engine: Engine) -> tuple[SweepStep, ...]:
         access_key=access.get_secret_value() if access else None,
         secret_key=secret.get_secret_value() if secret else None,
     )
-    return build_sweep_steps(
+    story = SqlStoryLifecycleStore(session_factory)
+    consumer = Be1LifecycleConsumer(
+        outbox=PostgresOutbox(session_factory),
+        receipts=SqlLifecycleReceiptStore(session_factory),
+        audit=SqlLifecycleAuditWriter(),
+        uploads=SqlCoreRunUploadClose(session_factory),
+        notices=SqlParentLifecycleNoticeStore(engine, clock=lambda: datetime.now(UTC)),
+        assets=SqlCoreRunAssetPurge(session_factory, storage),
+        story=story,
+        story_refs=story,
+        config=ConsumerConfig(worker_id=f"story-sweep-{uuid4().hex}"),
+    )
+
+    def lifecycle(_now: datetime, batch: int) -> Mapping[str, int]:
+        return _drain_lifecycle(consumer.run_once, batch)
+
+    steps = build_sweep_steps(
         session_factory,
         build_story_video_adapters(settings, session_factory=session_factory),
         lease=timedelta(seconds=settings.story_sweep_task_lease_seconds),
         port_timeout_seconds=settings.story_video_port_timeout_seconds,
         storage=storage,
+    )
+
+    def retention(now: datetime, batch: int) -> Mapping[str, int]:
+        with session_factory.begin() as session:
+            return expire_runs(session, now, batch, settings.child_media_retention_days)
+
+    def profiles(now: datetime, batch: int) -> Mapping[str, int]:
+        with session_factory.begin() as session:
+            return delete_pending_profiles(session, now, batch)
+
+    def recover_missing_events(_now: datetime, batch: int) -> Mapping[str, int]:
+        # Legacy cancellations can leave a profile waiting without an outbox event.
+        missing = story.delete_pending_runs_without_event(limit=batch)
+        return {"queued": sum(story.insert_reconciliation_event(ref) for ref in missing)}
+
+    return (
+        *steps,
+        SweepStep("profiles", profiles),
+        SweepStep("retention", retention),
+        SweepStep("recover_missing_events", recover_missing_events),
+        SweepStep("lifecycle", lifecycle),
     )
 
 

@@ -69,7 +69,6 @@ S10_RUN_COLUMNS: tuple[str, ...] = (
     "result_sha256",
     "raw_body_sha256",
     "child_age_months",
-    "profile_ref",
     "provider_job_id",
     "provider_attempt_id",
     "understanding_revision",
@@ -280,6 +279,8 @@ class SqlStoryLifecycleStore:
                     .where(_RUNS.c.run_id == run_id, _RUNS.c.run_state == "DELETE_PENDING")
                     .values(
                         run_state="DELETED",
+                        # Keep the profile linked until storage verification and finalization.
+                        profile_ref=None,
                         revision=new_revision,
                         version=snapshot.version + 1,
                         updated_at=now,

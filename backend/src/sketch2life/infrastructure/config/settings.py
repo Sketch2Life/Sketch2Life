@@ -137,6 +137,7 @@ class Settings(BaseSettings):
     # defaults are safe, not licensed, and local/test shorten or disable them by environment. The
     # task lease is bounded by the 6 h AI job deadline, the only number the SRS licenses (l.615).
     story_sweep_enabled: bool = True
+    child_media_retention_days: int = Field(default=30, ge=0)
     story_sweep_interval_seconds: int = Field(default=300, ge=1, le=3600)
     story_sweep_batch_size: int = Field(default=50, ge=1, le=200)
     story_sweep_task_lease_seconds: int = Field(default=21_600, ge=60, le=21_600)

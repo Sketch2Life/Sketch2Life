@@ -26,8 +26,8 @@ from sketch2life.application.parent_subject_roles import (
     apply_subject_roles,
     approved_subjects,
     present_candidate,
-    secondary_limit,
     relabel_main_subject,
+    secondary_limit,
 )
 from sketch2life.application.ports.identity import VerifiedPrincipal
 from sketch2life.application.ports.lesson_documents import scanner_identity_sha256
@@ -1035,9 +1035,6 @@ class SqlParentStoryRunRepository:
 
         is_cancel = operation == "CANCEL_RUN"
         run, access = self._owned_run_access(principal, run_id, lock=True, teacher_capable=True)
-        owner_kind = str(run["actor_scope_kind"])
-        owner_ref = str(run["actor_scope_ref"])
-        owner_organization = owner_ref if owner_kind == TEACHER_COMMAND_SCOPE_KIND else None
         key_hash = _idempotency_key_hash(idempotency_key)
         fingerprint = _sha256_json(
             {"run_id": run_id, "expected_revision": expected_revision}
@@ -1114,102 +1111,14 @@ class SqlParentStoryRunRepository:
                 raise ParentStoryRunError(409, "INVALID_STATE_TRANSITION")
 
             now = datetime.now(UTC)
-            new_revision = current_revision + 1
-            new_version = int(run["version"]) + 1
-            changed = cast(
-                CursorResult[Any],
-                self._session.execute(
-                    update(story_tables.story_runs)
-                    .where(
-                        _live_run(run_id),
-                        story_tables.story_runs.c.revision == current_revision,
-                    )
-                    .values(
-                        run_state="DELETE_PENDING",
-                        active_owner_parent_account_id=None,
-                        revision=new_revision,
-                        version=new_version,
-                        updated_at=now,
-                    )
-                ),
-            )
-            if changed.rowcount != 1:
-                raise ParentStoryRunError(409, "INVALID_STATE_TRANSITION")
-            # Receipts live and die with the run (BR-26): removed in the same transaction.
-            SqlSafetyReceiptRepository(self._session).purge_run(run_id=run_id)
-            request_id = lifecycle_request_id(run_id)
-            event_type = CANCEL_EVENT_TYPE if is_cancel else DELETE_EVENT_TYPE
-            self._upsert_run_aggregate(
-                run_id=run_id,
-                scope_kind=owner_kind,
-                scope_ref=owner_ref,
-                revision=new_revision,
-                now=now,
-            )
-            payload = {
-                "run_ref": run_id,
-                "lifecycle_request_ref": request_id,
-                "actor_ref": principal_scope,
-                "reason_code": _lifecycle_reason_code(is_cancel, teacher=self._is_teacher),
-            }
-            if is_cancel:
-                payload["expected_revision"] = str(expected_revision)
-            self._session.execute(
-                pg_insert(_OUTBOX)
-                .values(
-                    event_id=lifecycle_event_id(request_id, event_type),
-                    event_type=event_type,
-                    organization_id=owner_organization,
-                    owner_scope_kind=owner_kind,
-                    owner_scope_ref=owner_ref,
-                    aggregate_id=run_id,
-                    aggregate_revision=new_revision,
-                    payload=payload,
-                    status="pending",
-                    attempt_count=0,
-                    available_at=now,
-                    created_at=now,
-                )
-                .on_conflict_do_nothing(index_elements=["event_id"])
-            )
-            action = AUDIT_CANCEL_ACCEPTED if is_cancel else AUDIT_DELETE_ACCEPTED
-            self._session.execute(
-                pg_insert(_AUDIT)
-                .values(
-                    audit_id=lifecycle_audit_id(request_id, action),
-                    organization_id=owner_organization,
-                    owner_scope_kind=owner_kind,
-                    owner_scope_ref=owner_ref,
-                    actor_ref=principal_scope,
-                    action=action,
-                    resource_type=AUDIT_RESOURCE_TYPE,
-                    resource_id=run_id,
-                    decision="accepted:" + request_id,
-                    created_at=now,
-                )
-                .on_conflict_do_nothing(index_elements=["audit_id"])
-            )
-            body = lifecycle_projection_body(
-                run_id=run_id,
-                run_state="DELETE_PENDING",
-                revision=new_revision,
-                version=new_version,
-            )
-            self._store_idempotency_receipt(
-                principal=principal,
-                operation=operation,
-                scope_kind="STORY_RUN",
-                scope_ref=run_id,
-                key_hash=key_hash,
-                fingerprint=fingerprint,
-                run_id=run_id,
-                resource_version=new_version,
-                response_body=body,
-                now=now,
-                response_status=202,
+            result = self._write_lifecycle(
+                run=run, now=now, operation=operation, expected_revision=expected_revision,
+                principal_scope=command_ref, command_kind=command_kind,
+                reason_code=_lifecycle_reason_code(is_cancel, teacher=self._is_teacher),
+                key_hash=key_hash, fingerprint=fingerprint,
             )
             self._session.commit()
-            return ParentStoryLifecycleRecord.from_body(body)
+            return result
         except ParentStoryRunError:
             self._session.rollback()
             raise
@@ -1221,6 +1130,136 @@ class SqlParentStoryRunRepository:
             self._session.rollback()
             _log_lifecycle_store_failure(exc)
             raise ParentStoryRunError(503, "PARENT_STORY_RUN_STORE_UNAVAILABLE") from None
+
+    def queue_system_lifecycle(
+        self, run: Mapping[str, Any], *, now: datetime, profile_deletion: bool
+    ) -> None:
+        """Caller holds the run lock and owns the transaction."""
+        state = run["run_state"]
+        cancel = state in CANCEL_ELIGIBLE_STATES and (
+            profile_deletion or state == "INPUT_PROCESSING"
+        )
+        if not cancel and state not in DELETE_ELIGIBLE_STATES:
+            raise ParentStoryRunError(409, "INVALID_STATE_TRANSITION")
+        run_id = str(run["run_id"])
+        actor = "system:profile-deletion" if profile_deletion else "system:media-retention"
+        revision = int(run["revision"]) if cancel else None
+        self._write_lifecycle(
+            run=run, now=now, operation="CANCEL_RUN" if cancel else "DELETE_RUN",
+            expected_revision=revision, principal_scope=actor,
+            command_kind=str(run["actor_scope_kind"]),
+            reason_code="PROFILE_DELETION" if profile_deletion else "MEDIA_RETENTION",
+            key_hash=_sha256_json({"actor": actor, "run_id": run_id}),
+            fingerprint=_sha256_json({"run_id": run_id, "expected_revision": revision}),
+        )
+
+    def _write_lifecycle(
+        self, *, run: Mapping[str, Any], now: datetime, operation: str,
+        expected_revision: int | None, principal_scope: str, command_kind: str,
+        reason_code: str, key_hash: str, fingerprint: str,
+    ) -> ParentStoryLifecycleRecord:
+        run_id = str(run["run_id"])
+        current_revision = int(run["revision"])
+        is_cancel = operation == "CANCEL_RUN"
+        owner_kind = str(run["actor_scope_kind"])
+        owner_ref = str(run["actor_scope_ref"])
+        owner_organization = owner_ref if owner_kind == TEACHER_COMMAND_SCOPE_KIND else None
+        new_revision = current_revision + 1
+        new_version = int(run["version"]) + 1
+        changed = cast(
+            CursorResult[Any],
+            self._session.execute(
+                update(story_tables.story_runs)
+                .where(
+                    _live_run(run_id),
+                    story_tables.story_runs.c.revision == current_revision,
+                )
+                .values(
+                    run_state="DELETE_PENDING",
+                    active_owner_parent_account_id=None,
+                    revision=new_revision,
+                    version=new_version,
+                    updated_at=now,
+                )
+            ),
+        )
+        if changed.rowcount != 1:
+            raise ParentStoryRunError(409, "INVALID_STATE_TRANSITION")
+        # Receipts live and die with the run (BR-26): removed in the same transaction.
+        SqlSafetyReceiptRepository(self._session).purge_run(run_id=run_id)
+        request_id = lifecycle_request_id(run_id)
+        event_type = CANCEL_EVENT_TYPE if is_cancel else DELETE_EVENT_TYPE
+        self._upsert_run_aggregate(
+            run_id=run_id,
+            scope_kind=owner_kind,
+            scope_ref=owner_ref,
+            revision=new_revision,
+            now=now,
+        )
+        payload = {
+            "run_ref": run_id,
+            "lifecycle_request_ref": request_id,
+            "actor_ref": principal_scope,
+            "reason_code": reason_code,
+        }
+        if is_cancel:
+            payload["expected_revision"] = str(expected_revision)
+        self._session.execute(
+            pg_insert(_OUTBOX)
+            .values(
+                event_id=lifecycle_event_id(request_id, event_type),
+                event_type=event_type,
+                organization_id=owner_organization,
+                owner_scope_kind=owner_kind,
+                owner_scope_ref=owner_ref,
+                aggregate_id=run_id,
+                aggregate_revision=new_revision,
+                payload=payload,
+                status="pending",
+                attempt_count=0,
+                available_at=now,
+                created_at=now,
+            )
+            .on_conflict_do_nothing(index_elements=["event_id"])
+        )
+        action = AUDIT_CANCEL_ACCEPTED if is_cancel else AUDIT_DELETE_ACCEPTED
+        self._session.execute(
+            pg_insert(_AUDIT)
+            .values(
+                audit_id=lifecycle_audit_id(request_id, action),
+                organization_id=owner_organization,
+                owner_scope_kind=owner_kind,
+                owner_scope_ref=owner_ref,
+                actor_ref=principal_scope,
+                action=action,
+                resource_type=AUDIT_RESOURCE_TYPE,
+                resource_id=run_id,
+                decision="accepted:" + request_id,
+                created_at=now,
+            )
+            .on_conflict_do_nothing(index_elements=["audit_id"])
+        )
+        body = lifecycle_projection_body(
+            run_id=run_id,
+            run_state="DELETE_PENDING",
+            revision=new_revision,
+            version=new_version,
+        )
+        self._store_idempotency_receipt(
+            principal=None,
+            command_scope=(command_kind, principal_scope),
+            operation=operation,
+            scope_kind="STORY_RUN",
+            scope_ref=run_id,
+            key_hash=key_hash,
+            fingerprint=fingerprint,
+            run_id=run_id,
+            resource_version=new_version,
+            response_body=body,
+            now=now,
+            response_status=202,
+        )
+        return ParentStoryLifecycleRecord.from_body(body)
 
     def _upsert_run_aggregate(
         self, *, run_id: str, scope_kind: str, scope_ref: str, revision: int, now: datetime
@@ -6370,7 +6409,8 @@ class SqlParentStoryRunRepository:
     def _store_idempotency_receipt(
         self,
         *,
-        principal: VerifiedPrincipal,
+        principal: VerifiedPrincipal | None,
+        command_scope: tuple[str, str] | None = None,
         operation: str,
         scope_kind: str,
         scope_ref: str,
@@ -6383,7 +6423,11 @@ class SqlParentStoryRunRepository:
         response_status: int,
     ) -> str:
         receipt_id = str(uuid4())
-        command_kind, command_ref = self._command_scope(principal)
+        if command_scope is None:
+            if principal is None:
+                raise ValueError("Missing receipt actor")
+            command_scope = self._command_scope(principal)
+        command_kind, command_ref = command_scope
         self._session.execute(
             insert(story_tables.story_command_receipts).values(
                 receipt_id=receipt_id,

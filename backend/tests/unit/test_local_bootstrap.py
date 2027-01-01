@@ -18,7 +18,7 @@ def _script() -> ScriptDirectory:
 
 def test_bootstrap_revisions_skip_the_legacy_parent_line_and_keep_the_live_heads() -> None:
     revisions = local_bootstrap.bootstrap_revisions(_script())
-    assert "20261123_parent_topic_rotation" in revisions
+    assert "20270101_child_media_retention" in revisions  # follows topic rotation
     assert "20261125_vp_0001" in revisions  # the tip that follows 20261123_rv_0001
     assert "20261123_vnpay_cancel" in revisions
     for legacy in (

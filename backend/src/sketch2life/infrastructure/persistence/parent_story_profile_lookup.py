@@ -97,7 +97,7 @@ class SqlParentStoryProfileLookup:
                     ParentChildProfileModel.owner_subject == principal.subject,
                     ParentChildProfileModel.state == "ACTIVE",
                     ParentChildProfileModel.deleted_at.is_(None),
-                )
+                ).with_for_update(read=True)
             )
             if profile is None:
                 return None
