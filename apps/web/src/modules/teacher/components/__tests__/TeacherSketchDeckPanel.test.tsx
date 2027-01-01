@@ -366,16 +366,17 @@ function setupPinned(deck = emptyDeck) {
 }
 
 describe("pinned lesson prefill", () => {
-  it("fills the pinned content, leaving placements and review empty", async () => {
+  it("fills the pinned content, defaulting placements and leaving review empty", async () => {
     const create = setupPinned();
     const getLesson = vi.spyOn(lessonApi, "getLessonVersion").mockResolvedValue(lesson);
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-    expect(await screen.findByText("Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và bổ sung vị trí từng bước.")).toBeTruthy();
+    expect(await screen.findByText("Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và sửa vị trí từng bước.")).toBeTruthy();
     expect(getLesson).toHaveBeenCalledWith(expect.any(String), "lesson-1", "version-1");
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("Tree");
     expect((screen.getByLabelText("Thao tác bước 2") as HTMLTextAreaElement).value).toBe("Body");
     expect((screen.getByLabelText("Thao tác bước 4") as HTMLTextAreaElement).value).toBe("");
-    expect((screen.getByLabelText("Vị trí bước 1") as HTMLTextAreaElement).value).toBe("");
+    expect((screen.getByLabelText("Vị trí bước 1") as HTMLTextAreaElement).value).toBe("trên trang vẽ");
+    expect((screen.getByLabelText("Vị trí bước 4") as HTMLTextAreaElement).value).toBe("");
     expect((screen.getByLabelText("Ghi chú 2") as HTMLTextAreaElement).value).toBe("Leaves");
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
     expect(create).not.toHaveBeenCalled();

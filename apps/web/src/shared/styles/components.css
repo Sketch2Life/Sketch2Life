@@ -164,6 +164,8 @@ html[data-cozy="1"] .s2l-status-tag:is(.is-pending, .is-warning, .is-warn) { bor
 html[data-cozy="1"] .s2l-status-tag:is(.is-error, .is-danger, .is-rejected) { border-color: var(--s2l-ui-coral-300); background: var(--s2l-ui-danger-soft); color: var(--s2l-ui-danger-ink); }
 html[data-cozy="1"] :is(.s2l-note, .s2l-source-scope) { display: flex; min-width: 0; align-items: flex-start; gap: 9px; padding: 12px 14px; border: 1px solid var(--s2l-ui-primary-300); border-radius: var(--s2l-radius-md); background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-hover); font-size: var(--s2l-text-xs); line-height: var(--s2l-leading-body); }
 html[data-cozy="1"] .s2l-alert { padding: 12px 14px; border: 1px solid var(--s2l-ui-coral-300); border-radius: var(--s2l-radius-md); background: var(--s2l-ui-danger-soft); color: var(--s2l-ui-danger-ink); font-size: var(--s2l-text-xs); line-height: var(--s2l-leading-body); }
+/* A list inside the alert box keeps its bullets inside the border. */
+html[data-cozy="1"] ul.s2l-alert { margin: 0; padding-left: 32px; }
 :is(html[data-cozy="1"][data-portal="teacher"], html[data-cozy="1"][data-portal="school-be1"]) .s2l-app-shell :is(.s2l-note, .s2l-alert, .manager-business-alert, .manager-business-success) { margin-block: 0; }
 :is(html[data-cozy="1"][data-portal="teacher"], html[data-cozy="1"][data-portal="school-be1"]) .s2l-app-shell :is(.s2l-data-card, .tw-card, .manager-business-card, .manager-review-detail) :is(h2, h3):first-child { margin-block-start: 0; }
 
@@ -275,20 +277,6 @@ html[data-cozy="1"] .cozy-form-section-head { display: flex; flex-wrap: wrap; al
 html[data-cozy="1"] .cozy-form-section-head > :is(h2, h3, strong) { margin: 0; color: var(--s2l-ui-ink); font-size: var(--s2l-text-lg); font-weight: 750; line-height: var(--s2l-leading-snug); }
 
 /* Date field (shared/ui/DateField.tsx) and progress. */
-html[data-cozy="1"] .s2l-date-field-wrap { display: grid; gap: 4px; min-width: 0; }
-html[data-cozy="1"] .s2l-date-field { position: relative; min-width: 0; }
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-fields-wrapper,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-text,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-month-field,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-day-field,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-year-field,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-hour-field,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-minute-field,
-html[data-cozy="1"] .s2l-date-field.is-empty-idle .s2l-date-input::-webkit-datetime-edit-ampm-field { color: transparent !important; }
-html[data-cozy="1"] .s2l-date-placeholder { position: absolute; inset: 0 38px 0 12px; display: flex; align-items: center; overflow: hidden; color: var(--s2l-ui-ink-soft); font-size: var(--s2l-text-sm); pointer-events: none; text-overflow: ellipsis; white-space: nowrap; }
-html[data-cozy="1"] .s2l-date-echo { margin: 0; }
 html[data-cozy="1"] .cozy-progress { display: block; width: 100%; height: 10px; overflow: hidden; border: 1px solid var(--s2l-ui-rule); border-radius: var(--s2l-radius-pill); background: var(--s2l-ui-paper-muted); accent-color: var(--s2l-ui-primary); }
 html[data-cozy="1"] .cozy-progress::-webkit-progress-bar { border-radius: var(--s2l-radius-pill); background: var(--s2l-ui-paper-muted); }
 html[data-cozy="1"] .cozy-progress::-webkit-progress-value { border-radius: var(--s2l-radius-pill); background: var(--s2l-ui-primary); }

@@ -15,6 +15,7 @@ import { Button, FormField, Select } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "./FormActionBar";
 import { TeacherDeckPresentation } from "./TeacherDeckPresentation";
+import { DEFAULT_PLACEMENT } from "../services/lessonAiDraft";
 import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
 import { toTeacherSketchDeck } from "../services/teacherSketchDeckAdapter";
 
@@ -99,8 +100,13 @@ function validateInput(
     errors.push("Cần 4–8 bước vẽ.");
   }
   steps.forEach((step, index) => {
-    if (!step.action.trim() || !step.placement.trim() || textLength(step.action.trim()) > MAX_TEXT_LENGTH || textLength(step.placement.trim()) > MAX_TEXT_LENGTH || step.action.includes("\0") || step.placement.includes("\0")) {
-      errors.push(`Bước ${index + 1}: thao tác và vị trí cần có từ 1 đến 240 ký tự.`);
+    const wrong = ([["thao tác", step.action], ["vị trí", step.placement]] as const)
+      .filter(([, value]) => !value.trim() || textLength(value.trim()) > MAX_TEXT_LENGTH || value.includes("\0"));
+    if (wrong.length) {
+      const missing = wrong.filter(([, value]) => !value.trim()).map(([name]) => name);
+      errors.push(missing.length
+        ? `Bước ${index + 1}: chưa nhập ${missing.join(" và ")}.`
+        : `Bước ${index + 1}: ${wrong.map(([name]) => name).join(" và ")} dài tối đa ${MAX_TEXT_LENGTH} ký tự.`);
     }
   });
   if (notes.length < 1 || notes.length > MAX_KNOWLEDGE_ITEMS || notes.some((note) => !note.trim() || note.includes("\0"))) {
@@ -225,7 +231,11 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
       const notes = limitLines(splitLessonLines(lesson.content.subject_learning_notes), MAX_KNOWLEDGE_ITEMS);
       if (!topicValue && !actions.length && !notes.length) return;
       setTopic(topicValue);
-      setDrawingSteps(Array.from({ length: Math.max(MIN_STEPS, actions.length) }, (_, index) => parseLessonDrawingStep(actions[index] ?? "")));
+      setDrawingSteps(Array.from({ length: Math.max(MIN_STEPS, actions.length) }, (_, index) => {
+        const parsed = parseLessonDrawingStep(actions[index] ?? "");
+        // A lesson line without a position gets the same default as an AI draft; the teacher can edit it.
+        return parsed.action && !parsed.placement ? { ...parsed, placement: DEFAULT_PLACEMENT } : parsed;
+      }));
       setSubjectKnowledge(notes.length ? notes : [""]);
       setPrefilled(true);
     }).catch(() => { settled = true; });
@@ -405,7 +415,7 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
           </summary>
         <form className="teacher-sketch-deck-form cozy-form-stack" onSubmit={(event) => void submit(event)} noValidate>
           <p className="s2l-note">Tạo từ kế hoạch đã xác nhận · Phiên bản {plan.revision_no}. Các thay đổi cần được rà soát lại trước khi tạo.</p>
-          {prefilled && <p className="s2l-note">Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và bổ sung vị trí từng bước.</p>}
+          {prefilled && <p className="s2l-note">Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và sửa vị trí từng bước.</p>}
           <FormField
             label="Nhóm tuổi mục tiêu"
             htmlFor="sketch-deck-age-band"
