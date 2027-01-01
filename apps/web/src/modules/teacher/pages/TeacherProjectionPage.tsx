@@ -10,6 +10,7 @@ import { readTeacherPlayback } from "../../../shared/api/teacherPlayback";
 import { teacherRunApi, type ProjectionReceipt, type TeacherRun } from "../../../shared/api/teacherRunApi";
 import { ActionKeys } from "../services/actionKeys";
 import { recalledSampleRun } from "../services/lastSampleRun";
+import { forgetConfirmation, recalledConfirmation, rememberConfirmation } from "../services/projectionMemory";
 import { copy, projectionCopy as text, projectionError } from "../services/teacherRunCopy";
 
 export function TeacherProjectionPage() {
@@ -74,7 +75,10 @@ function ProjectionForOccurrence({ id }: { id: string }) {
   const slotAvailable = occ?.sample_video.slot_state === "AVAILABLE";
   const slotUsable = slotAvailable || (run?.run_state === "VIDEO_READY" && claimedForRun) || claimAfterComplete;
   const ready = !!occ && !!run && run.occurrence_id === id && uuid.test(run.run_id) && ["VIDEO_READY", "COMPLETED"].includes(run.run_state) && run.video?.playback.state === "AVAILABLE" && !!run.video.current_generation_id && uuid.test(run.video.current_generation_id) && slotUsable && ["APPROVED", "SAMPLE_AVAILABLE", "SAMPLE_USED"].includes(occ.state);
-  const confirmed = ready && receipt?.run_id === run.run_id && receipt.generation_id === run.video?.current_generation_id;
+  const generationId = run?.video?.current_generation_id ?? "";
+  const fresh = ready && receipt?.run_id === run.run_id && receipt.generation_id === generationId ? receipt : null;
+  const confirmation = fresh ?? (ready ? recalledConfirmation(id, run.run_id, generationId) : null);
+  const confirmed = ready && !!confirmation;
   const videoPending = !!run && run.occurrence_id === id && ["VIDEO_ADMISSION_PENDING", "VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state);
   async function refresh() {
     if (lock.current) return;
@@ -89,7 +93,7 @@ function ProjectionForOccurrence({ id }: { id: string }) {
     const fingerprint = [id, occ.revision, run.run_id, run.video.current_generation_id];
     try {
       const result = await teacherRunApi.projectionConfirm(id, occ.revision, run.run_id, run.video.current_generation_id, keys.current.key(...fingerprint));
-      keys.current.settled(fingerprint); setReceipt(result); setAck(false); await load();
+      keys.current.settled(fingerprint); rememberConfirmation(id, run.run_id, run.video.current_generation_id, result); setReceipt(result); setAck(false); await load();
     } catch (cause) {
       keys.current.settled(fingerprint, cause); fail(cause);
       if (cause instanceof BackendApiError && cause.status === 409 && cause.code === "STALE_REVISION") { setReceipt(null); setAck(false); clearVideo(); try { await load(); } catch (next) { fail(next); } }
@@ -99,7 +103,13 @@ function ProjectionForOccurrence({ id }: { id: string }) {
     if (!confirmed || !run || lock.current) return;
     lock.current = true; setBusy(true); setError(""); clearVideo(); const c = new AbortController(); controller.current = c;
     try { const blob = await readTeacherPlayback(run.run_id, c.signal, () => teacherRunApi.projectionToken(id)); if (!c.signal.aborted && alive.current) { objectUrl.current = URL.createObjectURL(blob); setUrl(objectUrl.current); } }
-    catch (cause) { if (!c.signal.aborted) fail(cause); }
+    catch (cause) {
+      if (!c.signal.aborted) {
+        // A refused playback means the remembered confirmation no longer holds: ask again.
+        if (cause instanceof BackendApiError && [403, 404, 409].includes(cause.status)) { forgetConfirmation(id, run.run_id, generationId); setReceipt(null); }
+        fail(cause);
+      }
+    }
     finally { lock.current = false; if (alive.current) setBusy(false); }
   }
   const deadEnd = !!occ && !!run && run.occurrence_id === id && claimBeforeComplete;
@@ -148,10 +158,10 @@ function ProjectionForOccurrence({ id }: { id: string }) {
                     <div className="tp-form-section-intro">
                       <h3>Phát video cho lớp</h3>
                     </div>
-                    {receipt && (
+                    {confirmation && (
                       <div className="cozy-form-stack">
-                        <p className="s2l-note">{text.confirmedCurrent} {formatDateTimeDdMmYyyy(receipt.confirmed_at)}</p>
-                        {!receipt.plan.is_current && <Alert tone="warning">{text.planNote}</Alert>}
+                        <p className="s2l-note">{text.confirmedCurrent} {formatDateTimeDdMmYyyy(confirmation.confirmed_at)}</p>
+                        {!confirmation.plan.is_current && <Alert tone="warning">{text.planNote}</Alert>}
                       </div>
                     )}
                     <FormActionBar>

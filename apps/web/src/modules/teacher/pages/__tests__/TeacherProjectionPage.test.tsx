@@ -21,7 +21,7 @@ function setup(o: unknown = occurrence, r: unknown = run, byId: unknown = run) {
   const view = render(<MemoryRouter initialEntries={[`/?occurrence=${id}`]}><TeacherProjectionPage /></MemoryRouter>);
   return { get, getRun, confirm, view };
 }
-afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.sketch2lifeAuth = undefined; });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); window.sessionStorage.clear(); window.sketch2lifeAuth = undefined; });
 describe("class projection", () => {
   it("shows an empty state with a session picker for a missing occurrence", () => { render(<MemoryRouter><TeacherProjectionPage /></MemoryRouter>); expect(screen.getByRole("region", { name: "Chọn buổi dạy" })).toBeTruthy(); expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeTruthy(); expect(screen.getByRole("link", { name: /Buổi dạy/ }).getAttribute("href")).toBe("/teacher/t04-session-sketch-deck"); });
   it.each([null, { ...run, occurrence_id: "another" }, { ...run, run_state: "DRAFT" }, { ...run, video: { ...run.video, playback: { state: "PENDING" } } }])("does not offer confirmation for an ineligible run %#", async value => { setup(occurrence, value); await screen.findByText(text.unavailable); expect(screen.queryByRole("button", { name: text.confirm })).toBeNull(); });
@@ -76,4 +76,25 @@ it("marks the confirmed projection panel, but not its confirmation step", async 
   expect(document.querySelector('[data-s2l-presenting="true"]')).toBeNull();
   await acknowledge(); await screen.findByRole("button", { name: text.play });
   expect(document.querySelector('[data-s2l-presenting="true"]')).toBeTruthy();
+});
+
+it("does not ask again when the page is reopened for the same video", async () => {
+  const first = setup(); await acknowledge(); await screen.findByRole("button", { name: text.play });
+  first.view.unmount();
+  setup();
+  expect(await screen.findByRole("button", { name: text.play })).toBeTruthy();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+});
+
+it("asks again after the video was regenerated", async () => {
+  const first = setup(); await acknowledge(); await screen.findByRole("button", { name: text.play });
+  first.view.unmount();
+  setup(occurrence, { ...run, video: { ...run.video, current_generation_id: "12345678-1234-1234-1234-123456789abf" } });
+  expect(await screen.findByRole("checkbox")).toBeTruthy();
+});
+
+it("forgets a remembered confirmation that the server refuses to play", async () => {
+  setup(); vi.spyOn(teacherRunApi, "projectionToken").mockRejectedValue(new BackendApiError("raw", "INVALID_STATE_TRANSITION", 409));
+  await acknowledge(); fireEvent.click(await screen.findByRole("button", { name: text.play }));
+  expect(await screen.findByRole("checkbox")).toBeTruthy();
 });
