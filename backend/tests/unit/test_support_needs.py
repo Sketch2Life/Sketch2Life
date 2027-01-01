@@ -457,6 +457,7 @@ _ALLOWED_MENTIONS = {
     "domain/profile_sharing.py",  # the refused-field list: support needs are never shareable
     "infrastructure/persistence/be1_models.py",
     "infrastructure/persistence/be1_profile_purge.py",  # the lifecycle purge deletes the record
+    "infrastructure/persistence/child_media_retention.py",  # profile deletion removes the record
     "infrastructure/persistence/parent_models.py",
     "infrastructure/persistence/support_needs_repository.py",
     "infrastructure/security/support_needs_crypto.py",

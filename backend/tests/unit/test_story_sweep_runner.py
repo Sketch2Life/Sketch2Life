@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -33,6 +34,48 @@ from sketch2life.infrastructure.story_video.sweep_worker import (
 
 NOW = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
 PROBE_ID = "11111111-2222-3333-4444-555555555555"
+
+
+def test_worker_uses_application_storage_and_claims_all_run_scopes() -> None:
+    settings = Settings(_env_file=None, s3_bucket="private-test")  # type: ignore[call-arg]
+    engine = Mock()
+    with (
+        patch(
+            "sketch2life.infrastructure.storage.s3_compatible.Boto3S3CompatibleObjectStorage"
+        ) as storage,
+        patch("sketch2life.infrastructure.persistence.outbox.PostgresOutbox.claim_ready",
+              autospec=True, return_value=[]) as claim,
+    ):
+        steps = sweep_worker._steps_for(settings, engine)
+        assert next(step for step in steps if step.name == "lifecycle").run(NOW, 1) == {}
+        assert claim.call_args.args[0]._sessions.kw["bind"] is engine
+        assert claim.call_args.kwargs["aggregate_ids"] is None
+        assert storage.call_args.kwargs["bucket"] == "private-test"
+        store = (
+            "sketch2life.infrastructure.persistence.story_lifecycle_store.SqlStoryLifecycleStore"
+        )
+        with (
+            patch(store + ".delete_pending_runs_without_event", return_value=(PROBE_ID,)) as page,
+            patch(store + ".insert_reconciliation_event", return_value=True) as recover,
+        ):
+            recovery = next(step for step in steps if step.name == "recover_missing_events")
+            assert recovery.run(NOW, 3) == {"queued": 1}
+            page.assert_called_once_with(limit=3)
+            recover.assert_called_once_with(PROBE_ID)
+
+
+def test_lifecycle_drain_is_bounded_and_counts_consumer_outcomes() -> None:
+    outcomes = iter(("deferred", "completed", "completed"))
+    assert sweep_worker._drain_lifecycle(lambda: next(outcomes), 2) == {
+        "deferred": 1,
+        "completed": 1,
+    }
+    assert next(outcomes) == "completed"
+
+
+def test_lifecycle_drain_stops_when_outbox_is_empty() -> None:
+    outcomes = iter(("completed", None))
+    assert sweep_worker._drain_lifecycle(lambda: next(outcomes), 5) == {"completed": 1}
 
 
 class Recorder:

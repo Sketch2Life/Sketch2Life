@@ -159,6 +159,7 @@ export function VideoScreen(props: Props): React.JSX.Element {
           )}
           {props.playback ? <SecondaryButton label="Mở lại video" disabled={working} onPress={props.onPlay} /> : null}
           <Text style={styles.metaText}>Lời kể và một phần hình ảnh trong video do AI tạo.</Text>
+          <Text style={styles.metaText}>Tranh và video được tự động xoá sau 30 ngày kể từ khi buổi học kết thúc.</Text>
         </Card>
       ) : null}
 

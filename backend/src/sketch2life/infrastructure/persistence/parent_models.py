@@ -37,6 +37,10 @@ class ParentChildProfileModel(ParentPersistenceBase):
             name="ck_parent_child_profiles_current_revision_no_positive",
         ),
         CheckConstraint(
+            "current_revision_no IS NOT NULL OR (state = 'DELETED' AND deleted_at IS NOT NULL)",
+            name="ck_parent_profile_revision_or_tombstone",
+        ),
+        CheckConstraint(
             "data_origin = 'SYNTHETIC_DEV'",
             name="ck_parent_child_profiles_data_origin_synthetic_dev",
         ),
@@ -63,7 +67,7 @@ class ParentChildProfileModel(ParentPersistenceBase):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
-    current_revision_no: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    current_revision_no: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     data_origin: Mapped[str] = mapped_column(
         String(32), nullable=False, server_default=text("'SYNTHETIC_DEV'")
     )

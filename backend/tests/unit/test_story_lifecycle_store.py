@@ -116,7 +116,6 @@ def test_s10_columns_are_the_dtr_list_and_exclude_identity_scope_state_and_versi
         "result_sha256",
         "raw_body_sha256",
         "child_age_months",
-        "profile_ref",
         "provider_job_id",
         "provider_attempt_id",
         "understanding_revision",
@@ -247,6 +246,7 @@ def test_finalize_writes_deleted_the_aggregate_and_the_completed_audit(
     dialect: Any = postgresql.dialect
     run_params = dict(session.statements[0].compile(dialect=dialect()).params)
     assert run_params["run_state"] == "DELETED"
+    assert run_params["profile_ref"] is None
     assert run_params["revision"] == 4 and run_params["version"] == 5
     audit = dict(session.statements[2].compile(dialect=dialect()).params)
     assert audit["audit_id"] == lifecycle_audit_id(REQUEST, "lifecycle.completed")

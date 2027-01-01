@@ -175,6 +175,26 @@ def _full_purge(core: MemoryCore, plan: RunAssetPurgePlan) -> None:
     core.delete_rows(plan, frozenset())
 
 
+def test_run_media_and_unregistered_pictures_are_removed_without_shared_assets() -> None:
+    assets, storage = artwork_world()
+    prefix = f"parent/{RUN}/"
+    for suffix in ("voice/original", "video/generation/output.mp4",
+                   "video/generation/output-0123456789abcdef.mp4"):
+        assets.add(prefix + suffix)
+        storage.objects.add(prefix + suffix)
+    shared = {"library/pictures/v1/place.png", "parent/other/video/generation/output.mp4"}
+    storage.objects.update(shared | {
+        prefix + "pictures/v1/subject.png",
+        prefix + "pictures/v2/scenes/still.jpg",
+        prefix + "upload/parts/1",
+    })
+    core = MemoryCore(assets, storage)
+    _full_purge(core, _plan(core))
+    assert core.verify_run_purged(SCOPE, RUN).complete
+    assert storage.objects == shared
+    assert not assets.rows
+
+
 def test_the_two_artwork_assets_of_a_run_are_removable_and_purged() -> None:
     assets, storage = artwork_world()
     core = MemoryCore(assets, storage)

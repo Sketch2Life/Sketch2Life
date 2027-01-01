@@ -175,5 +175,6 @@ describe('the video screen (FEAT-101)', () => {
       new URL('../../../src/parent/presentation/screens/VideoScreen.tsx', import.meta.url), 'utf8',
     );
     expect(screen).toContain('Lời kể và một phần hình ảnh trong video do AI tạo.');
+    expect(screen).toContain('Tranh và video được tự động xoá sau 30 ngày kể từ khi buổi học kết thúc.');
   });
 });
