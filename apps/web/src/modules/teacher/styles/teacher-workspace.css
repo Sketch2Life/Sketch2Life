@@ -461,3 +461,6 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-slide-preview .tp-slide-prev
 .tsl-rail-menu button { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--s2l-ui-ink); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .tsl-rail-menu button:hover:not(:disabled) { background: var(--s2l-ui-paper-muted); }
 .tsl-rail-menu button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* The header buttons of Buổi dạy live in one wrapper, which needs its own spacing. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-occurrence-page .teacher-page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }

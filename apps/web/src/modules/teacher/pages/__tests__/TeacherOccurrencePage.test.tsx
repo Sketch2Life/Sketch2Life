@@ -85,6 +85,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   window.sketch2lifeAuth = undefined;
   window.sketch2lifeConfig = undefined;
@@ -98,8 +99,7 @@ afterEach(() => {
 async function opened() {
   await screen.findByRole("heading", { name: "Buổi vẽ con mèo" });
   await waitFor(() => expect(teacherOccurrenceApi.listPlans).toHaveBeenCalled());
-  const create = document.getElementById("occurrence-create-panel") as HTMLDetailsElement;
-  if (!create.open) fireEvent.click(screen.getAllByRole("button", { name: "Tạo buổi dạy" })[0]);
+  if (!screen.queryByRole("dialog", { name: "Tạo buổi dạy" })) fireEvent.click(screen.getAllByRole("button", { name: "Tạo buổi dạy" })[0]);
   const documents = document.getElementById("teacher-occurrence-documents") as HTMLDetailsElement;
   if (documents && !documents.open) fireEvent.click(documents.querySelector("summary")!);
 }
@@ -150,7 +150,7 @@ describe("TeacherOccurrencePage: list and create", () => {
     expect(list).toHaveBeenCalledTimes(1);
   });
 
-  it("shows concise form guidance and keeps creation disabled until a title is entered", async () => {
+  it("shows concise form guidance and keeps creation disabled until a title and a date are entered", async () => {
     mockBackend();
     render(<TeacherOccurrencePage />);
     await opened();
@@ -164,9 +164,11 @@ describe("TeacherOccurrencePage: list and create", () => {
 
     fireEvent.change(title, { target: { value: "Buổi mới" } });
     expect(createButton.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Ngày dự kiến/), { target: { value: "" } });
+    expect(createButton.disabled).toBe(true);
   });
 
-  it("creates an occurrence with the optional date, the exact lesson pin and one key; a retry after a network failure reuses the key", async () => {
+  it("creates an occurrence with the chosen date, the exact lesson pin and one key; a retry after a network failure reuses the key", async () => {
     mockBackend();
     const create = vi.spyOn(teacherOccurrenceApi, "create")
       .mockRejectedValueOnce(new BackendApiError("Không kết nối được dịch vụ.", "NETWORK_ERROR", 0))
@@ -174,13 +176,15 @@ describe("TeacherOccurrencePage: list and create", () => {
     render(<TeacherOccurrencePage />);
     await opened();
     fireEvent.change(screen.getByLabelText("Tên buổi dạy"), { target: { value: "Buổi mới" } });
-    fireEvent.change(screen.getByLabelText("Ngày dự kiến"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText(/Ngày dự kiến/), { target: { value: "2026-12-01" } });
     fireEvent.click(screen.getByRole("combobox", { name: /Ghim giáo án đã duyệt/ }));
     fireEvent.click(screen.getByRole("option", { name: "Con mèo" }));
     fireEvent.click(document.querySelector<HTMLButtonElement>(".teacher-occurrence-submit")!);
     expect((await screen.findByRole("alert")).textContent).toContain("Không kết nối được dịch vụ.");
     fireEvent.click(document.querySelector<HTMLButtonElement>(".teacher-occurrence-submit")!);
     expect(await screen.findByRole("heading", { name: "Buổi mới" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "01/12/2026 · 1 buổi" })).toBeTruthy();
+    expect(screen.getByText("Tháng 12, 2026")).toBeTruthy();
     expect(create).toHaveBeenCalledTimes(2);
     const [firstInput, firstKey] = create.mock.calls[0];
     const [secondInput, secondKey] = create.mock.calls[1];
@@ -190,7 +194,7 @@ describe("TeacherOccurrencePage: list and create", () => {
     expect(firstInput).toEqual({ class_id: "class-1", title: "Buổi mới", scheduled_date: "2026-12-01", lesson_version_ref: { lesson_id: "lesson-1", version_id: "version-2", content_sha256: "b".repeat(64) } });
   });
 
-  it("creates an occurrence without date or pin as null fields", async () => {
+  it("prefills the date with the day shown on the calendar and sends no pin as null", async () => {
     mockBackend();
     const create = vi.spyOn(teacherOccurrenceApi, "create").mockResolvedValue(occurrenceOf("occ-9", "Chỉ tên"));
     render(<TeacherOccurrencePage />);
@@ -198,7 +202,7 @@ describe("TeacherOccurrencePage: list and create", () => {
     fireEvent.change(screen.getByLabelText("Tên buổi dạy"), { target: { value: "Chỉ tên" } });
     fireEvent.click(document.querySelector<HTMLButtonElement>(".teacher-occurrence-submit")!);
     await waitFor(() => expect(create).toHaveBeenCalled());
-    expect(create.mock.calls[0][0]).toEqual({ class_id: "class-1", title: "Chỉ tên", scheduled_date: null, lesson_version_ref: null });
+    expect(create.mock.calls[0][0]).toEqual({ class_id: "class-1", title: "Chỉ tên", scheduled_date: "2026-11-25", lesson_version_ref: null });
   });
 
   it("filters the sessions by status with the custom dropdown", async () => {
@@ -215,15 +219,134 @@ describe("TeacherOccurrencePage: list and create", () => {
     expect(list.getByRole("button", { name: /Buổi tô màu/ })).toBeTruthy();
   });
 
-  it("loads the next page of occurrences with the cursor", async () => {
-    const { list } = mockBackend();
-    list.mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-1", "Buổi một")], next_cursor: "cursor-2" })
-      .mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-2", "Buổi hai")], next_cursor: null });
+  it("shows the filtered count on the calendar as well as in the list", async () => {
+    mockBackend({ occurrences: Array.from({ length: 5 }, (_, index) =>
+      occurrenceOf(`occ-${index}`, `Buổi ${index}`, { state: index === 0 ? "APPROVED" : "DRAFT" }),
+    ) });
     render(<TeacherOccurrencePage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Tải thêm buổi dạy" }));
-    expect(await screen.findByText("Buổi hai")).toBeTruthy();
+    const list = within(await screen.findByRole("region", { name: "Danh sách buổi dạy" }));
+    const day = await list.findByRole("button", { name: "25/11/2026 · 5 buổi" });
+    expect(day.querySelectorAll("i")).toHaveLength(3);
+    expect(list.getByRole("heading", { name: "25/11/2026 · 5 buổi" })).toBeTruthy();
+    fireEvent.click(list.getByRole("combobox", { name: "Lọc theo trạng thái" }));
+    fireEvent.click(screen.getByRole("option", { name: "Đã duyệt" }));
+    expect(list.getByRole("button", { name: "25/11/2026 · 1 buổi" }).querySelectorAll("i")).toHaveLength(1);
+    expect(list.getByRole("heading", { name: "25/11/2026 · 1 buổi" })).toBeTruthy();
+  });
+
+  it("navigates a Monday-first calendar across months by keyboard without changing the detail", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 14, 12));
+    mockBackend({ occurrences: [occurrenceOf("occ-1", "Vẽ cây", { scheduled_date: "2026-11-30" })] });
+    render(<TeacherOccurrencePage />);
+    const start = await screen.findByRole("button", { name: "30/11/2026 · 1 buổi" });
+    const grid = within(screen.getByRole("grid", { name: "Lịch buổi dạy" }));
+    expect(grid.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["T2", "T3", "T4", "T5", "T6", "T7", "CN"]);
+    expect(grid.getAllByRole("gridcell")[0].firstElementChild?.getAttribute("aria-label")).toBe("26/10/2026 · 0 buổi");
+    expect(grid.getAllByRole("button").filter((button) => button.tabIndex === 0)).toEqual([start]);
+    start.focus();
+    fireEvent.keyDown(start, { key: "ArrowRight" });
+    expect(screen.getByText("Tháng 12, 2026")).toBeTruthy();
+    expect(document.activeElement).toBe(grid.getByRole("button", { name: "01/12/2026 · 0 buổi" }));
+    expect(screen.getByText("Ngày này chưa có buổi dạy.")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Vẽ cây" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(grid.getByRole("button", { name: "08/12/2026 · 0 buổi" }));
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(grid.getByRole("button", { name: "30/11/2026 · 1 buổi" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tháng trước" }));
+    expect(screen.getByText("Tháng 10, 2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tháng sau" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hôm nay" }));
+    const today = grid.getByRole("button", { name: "14/11/2026 · 0 buổi", current: "date" });
+    expect(today.parentElement?.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByText(/Chưa đặt ngày ·/)).toBeNull();
+  });
+
+  it("opens the undated group on today and searches across dates without duplicating matches", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 14, 12));
+    mockBackend({ occurrences: [
+      occurrenceOf("a", "Vẽ cá", { scheduled_date: null }),
+      occurrenceOf("b", "Vẽ voi"),
+      occurrenceOf("c", "Vẽ chim", { scheduled_date: "2027-02-12" }),
+      occurrenceOf("d", "Tô màu"),
+    ] });
+    render(<TeacherOccurrencePage />);
+    const list = within(await screen.findByRole("region", { name: "Danh sách buổi dạy" }));
+    const unscheduled = await list.findByRole("button", { name: "Chưa đặt ngày · 1" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(list.getByRole("heading", { name: "14/11/2026 · 0 buổi" })).toBeTruthy();
+    fireEvent.click(unscheduled);
+    const popup = screen.getByRole("dialog", { name: "Chưa đặt ngày · 1" });
+    expect(within(popup).getByRole("button", { name: /Vẽ cá/ })).toBeTruthy();
+    fireEvent.keyDown(popup, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(list.getByRole("button", { name: "25/11/2026 · 2 buổi" }));
+    expect(list.getByRole("button", { name: /Vẽ voi/ })).toBeTruthy();
+    expect(list.queryByText("Vẽ chim")).toBeNull();
+
+    const search = list.getByRole("searchbox", { name: "Tìm buổi dạy" });
+    fireEvent.change(search, { target: { value: "ve" } });
+    expect(list.getByRole("heading", { name: "Kết quả tìm kiếm · 3 buổi" })).toBeTruthy();
+    expect(list.queryByText("Chưa đặt ngày · 1")).toBeNull();
+    expect(list.getByRole("button", { name: /Vẽ cá/ })).toBeTruthy();
+    expect(list.getByRole("button", { name: "25/11/2026 · 1 buổi" })).toBeTruthy();
+    fireEvent.click(list.getByRole("button", { name: /Vẽ chim/ }));
+    expect(await screen.findByRole("heading", { name: "Vẽ chim" })).toBeTruthy();
+    fireEvent.change(search, { target: { value: "" } });
+    expect(list.getByRole("heading", { name: "12/02/2027 · 1 buổi" })).toBeTruthy();
+    expect(list.getByText("Tháng 2, 2027")).toBeTruthy();
+    expect(list.getByRole("button", { name: "Chưa đặt ngày · 1" })).toBeTruthy();
+  });
+
+  it("automatically follows the cursor and counts later days without duplicate occurrences", async () => {
+    const { list } = mockBackend();
+    const first = occurrenceOf("occ-1", "Buổi một");
+    const second = occurrenceOf("occ-2", "Buổi hai", { scheduled_date: "2026-11-26" });
+    list.mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [first], next_cursor: "cursor-2" })
+      .mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [first, second], next_cursor: null });
+    render(<TeacherOccurrencePage />);
+    fireEvent.click(await screen.findByRole("button", { name: "26/11/2026 · 1 buổi" }));
+    expect(screen.getByRole("button", { name: /Buổi hai/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "25/11/2026 · 1 buổi" })).toBeTruthy();
     expect(list).toHaveBeenLastCalledWith("class-1", { cursor: "cursor-2" });
     expect(screen.queryByRole("button", { name: "Tải thêm buổi dạy" })).toBeNull();
+  });
+
+  it("stops automatic loading after twenty pages and lets the teacher fetch the remainder", async () => {
+    const { list } = mockBackend();
+    list.mockImplementation(async (_classId, options) => {
+      const page = Number(options?.cursor ?? 1);
+      return {
+        contract: "LessonOccurrencePageV1",
+        items: [occurrenceOf(`occ-${page}`, `Buổi ${page}`)],
+        next_cursor: page < 21 ? String(page + 1) : null,
+      };
+    });
+    render(<TeacherOccurrencePage />);
+    const more = await screen.findByRole("button", { name: "Tải thêm buổi dạy" });
+    expect(list).toHaveBeenCalledTimes(20);
+    expect(screen.getByRole("heading", { name: "25/11/2026 · 20 buổi" })).toBeTruthy();
+    fireEvent.click(more);
+    expect(await screen.findByText("Buổi 21")).toBeTruthy();
+    expect(list).toHaveBeenLastCalledWith("class-1", { cursor: "21" });
+    expect(screen.queryByRole("button", { name: "Tải thêm buổi dạy" })).toBeNull();
+  });
+
+  it("preserves loaded sessions and retries a failed continuation with the same cursor", async () => {
+    const { list } = mockBackend();
+    list.mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("a", "Buổi đầu")], next_cursor: "retry" })
+      .mockRejectedValueOnce(new BackendApiError(NOT_FOUND_OR_NO_ACCESS, "RESOURCE_NOT_FOUND", 404))
+      .mockResolvedValueOnce({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("b", "Buổi sau")], next_cursor: null });
+    render(<TeacherOccurrencePage />);
+    expect((await screen.findByRole("alert")).textContent).toContain("cursor=retry");
+    expect(screen.getByRole("button", { name: /Buổi đầu/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tải thêm buổi dạy" }));
+    expect(await screen.findByText("Buổi sau")).toBeTruthy();
+    expect(list).toHaveBeenLastCalledWith("class-1", { cursor: "retry" });
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
 
@@ -473,22 +596,36 @@ describe("TeacherOccurrencePage: switching context", () => {
     expect((screen.getByLabelText(/Hướng dẫn cho giáo viên/) as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("ignores an occurrence page that arrives after the Teacher switched class", async () => {
-    mockBackend();
+  it.each(["first", "continuation"])("ignores a late %s page after switching class", async (pending) => {
+    const { list } = mockBackend();
     vi.spyOn(backendApi, "assignments").mockResolvedValue({ contract: "Be1AdultAssignmentsV1", subject: "s", organization_id: "org-test", assignments: [{ role: "teacher", class_id: "class-1", active: true }, { role: "teacher", class_id: "class-2", active: true }] } as never);
     vi.spyOn(backendApi, "classes").mockResolvedValue({ items: [{ contract: "Be1ClassV1", class_id: "class-1", display_name: "Lớp Mầm" }, { contract: "Be1ClassV1", class_id: "class-2", display_name: "Lớp Chồi" }] } as never);
-    let releaseFirst: (page: Awaited<ReturnType<typeof teacherOccurrenceApi.list>>) => void = () => undefined;
-    const list = vi.spyOn(teacherOccurrenceApi, "list").mockImplementation((classId) => classId === "class-1"
-      ? new Promise((resolve) => { releaseFirst = resolve; })
-      : Promise.resolve({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-b", "Buổi lớp Chồi", { class_id: "class-2" })], next_cursor: null }));
+    let release: (page: Awaited<ReturnType<typeof teacherOccurrenceApi.list>>) => void = () => undefined;
+    list.mockImplementation(async (classId, options) => {
+      if (classId === "class-2") {
+        const item = occurrenceOf("occ-b", "Buổi lớp Chồi", { class_id: classId, scheduled_date: "2027-01-09" });
+        return { contract: "LessonOccurrencePageV1", items: [item], next_cursor: null };
+      }
+      if (pending === "continuation" && !options?.cursor) {
+        return { contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-1", "Buổi đầu")], next_cursor: "next" };
+      }
+      return new Promise((resolve) => { release = resolve; });
+    });
     render(<TeacherOccurrencePage />);
-    await waitFor(() => expect(list).toHaveBeenCalledWith("class-1", expect.anything()));
+    const cursor = pending === "first" ? undefined : "next";
+    await waitFor(() => expect(list).toHaveBeenCalledWith("class-1", { cursor }));
+    expect(screen.queryByRole("button", { name: "Tải thêm buổi dạy" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tháng trước" }));
     fireEvent.click(screen.getByRole("combobox", { name: "Lớp được phân công" }));
     fireEvent.click(await screen.findByRole("option", { name: "Lớp Chồi" }));
     expect(await screen.findByRole("heading", { name: "Buổi lớp Chồi" })).toBeTruthy();
-    releaseFirst({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-a", "Buổi lớp Mầm")], next_cursor: "stale-cursor" });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(screen.queryByText("Buổi lớp Mầm")).toBeNull();
+    await act(async () => {
+      release({ contract: "LessonOccurrencePageV1", items: [occurrenceOf("occ-a", "Buổi lớp Mầm")], next_cursor: "stale-cursor" });
+    });
+    expect(screen.getByRole("heading", { name: "09/01/2027 · 1 buổi" })).toBeTruthy();
+    expect(screen.getByText("Tháng 1, 2027")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "1 buổi dạy" })).toBeTruthy();
+    expect(list).not.toHaveBeenCalledWith("class-1", { cursor: "stale-cursor" });
     expect(screen.queryByRole("button", { name: "Tải thêm buổi dạy" })).toBeNull();
   });
 
