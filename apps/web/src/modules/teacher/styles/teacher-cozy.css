@@ -367,6 +367,12 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-quota-balance {
 html[data-cozy="1"][data-portal="teacher"] .teacher-quota-balance > strong { color: var(--s2l-ui-ink); font-size: 34px; font-weight: 800; line-height: 1; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-quota-balance.is-empty { color: var(--s2l-ui-ink); font-weight: 650; }
 /* Compact drawing step rows; labels remain associated with their controls. */
+/* The browser's own fieldset frame reads as a stray white box inside the checklist. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form fieldset { min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--s2l-ui-rule); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend { float: left; width: 100%; padding: 0; font-size: 15px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend + * { clear: left; }
+/* The checklist already orders the work, so the standalone step label is not repeated. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-body .teacher-sketch-deck-panel > .teacher-occurrence-step-label { display: none; }
 .sketch-step-list { display: grid; gap: 10px; min-width: 0; }
 .sketch-step-columns, .sketch-step-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 10px; align-items: start; }
 .sketch-step-columns { color: var(--s2l-ui-ink-soft); font-size: 13px; font-weight: 700; }

@@ -414,15 +414,15 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
             <small>Chủ đề, các bước vẽ và ghi chú</small>
           </summary>
         <form className="teacher-sketch-deck-form cozy-form-stack" onSubmit={(event) => void submit(event)} noValidate>
-          <p className="s2l-note">Tạo từ kế hoạch đã xác nhận · Phiên bản {plan.revision_no}. Các thay đổi cần được rà soát lại trước khi tạo.</p>
+          {!prefilled && <p className="s2l-note">Tạo từ kế hoạch đã xác nhận · Phiên bản {plan.revision_no}. Các thay đổi cần được rà soát lại trước khi tạo.</p>}
           {prefilled && <p className="s2l-note">Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và sửa vị trí từng bước.</p>}
           <FormField
             label="Nhóm tuổi mục tiêu"
             htmlFor="sketch-deck-age-band"
             required={needsTeacherAgeBand}
             help={needsTeacherAgeBand
-              ? "Chọn nhóm tuổi để xác nhận cho kế hoạch chưa có nguồn bài học trong thư viện."
-              : "Tùy chọn nếu bài học đã ghim chưa có nhóm tuổi được hỗ trợ; nếu nguồn đã có nhóm tuổi, xác nhận phải khớp."}
+              ? "Chọn nhóm tuổi cho kế hoạch này."
+              : "Có thể bỏ trống. Nếu chọn, phải khớp nhóm tuổi của bài học (nếu có)."}
           >
             <Select id="sketch-deck-age-band" value={teacherConfirmedAgeBandRef} aria-required={needsTeacherAgeBand} onChange={(event) => changeTeacherAgeBand(event.target.value)}>
               <option value="">Chọn nhóm tuổi</option>
@@ -454,9 +454,9 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
 
           <fieldset className="cozy-form-stack">
             <legend className="cozy-form-label">Ghi chú về chủ đề <span className="cozy-form-required" aria-hidden="true">*</span></legend>
-            <p className="cozy-form-hint">Nhập từ 1 đến 8 ghi chú; tổng độ dài tối đa 10.000 ký tự.</p>
+            <p className="cozy-form-hint">Nhập từ 1 đến 8 ghi chú. Đã dùng {subjectKnowledge.reduce((total, item) => total + textLength(item.trim()), 0)} / {MAX_KNOWLEDGE_LENGTH} ký tự.</p>
             {subjectKnowledge.map((note, index) => <div key={index} className="flex min-w-0 items-start gap-2">
-              <FormField error={touchedFields.errorFor(`note-${index}`, !note.trim(), "Nhập ghi chú, không để trống.")} className="min-w-0 flex-1" label={`Ghi chú ${index + 1}`} htmlFor={`sketch-deck-note-${index}`} required help={`${subjectKnowledge.reduce((total, item) => total + textLength(item.trim()), 0)} / ${MAX_KNOWLEDGE_LENGTH} ký tự`}>
+              <FormField error={touchedFields.errorFor(`note-${index}`, !note.trim(), "Nhập ghi chú, không để trống.")} className="min-w-0 flex-1" label={`Ghi chú ${index + 1}`} htmlFor={`sketch-deck-note-${index}`} required>
                 <textarea onBlur={() => touchedFields.touch(`note-${index}`)} id={`sketch-deck-note-${index}`} className="cozy-textarea" rows={2} value={note} onChange={(event) => changeKnowledge(index, event.target.value)} />
               </FormField>
               {subjectKnowledge.length > 1 && <Button type="button" variant="ghost" size="sm" className="mt-7 shrink-0" aria-label={`Bỏ ghi chú ${index + 1}`} onClick={() => { setSubjectKnowledge((items) => items.filter((_, itemIndex) => itemIndex !== index)); markEdited(); }}><Trash2 size={16} aria-hidden="true" /></Button>}
@@ -464,8 +464,8 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
             {subjectKnowledge.length < MAX_KNOWLEDGE_ITEMS && <Button type="button" variant="secondary" iconLeft={<Plus size={16} aria-hidden="true" />} onClick={() => { setSubjectKnowledge((items) => [...items, ""]); markEdited(); }}>Thêm ghi chú</Button>}
           </fieldset>
 
-          <label className="flex min-w-0 items-start gap-3 text-sm text-slate-800">
-            <input className="mt-1 h-4 w-4 shrink-0" type="checkbox" checked={reviewConfirmed} onChange={(event) => { setReviewConfirmed(event.target.checked); setAttempted(false); setValidationErrors([]); }} />
+          <label className="cozy-form-checkbox-card">
+            <input type="checkbox" checked={reviewConfirmed} onChange={(event) => { setReviewConfirmed(event.target.checked); setAttempted(false); setValidationErrors([]); }} />
             <span>Tôi đã rà soát chủ đề, các bước vẽ và ghi chú{needsTeacherAgeBand || teacherConfirmedAgeBandRef ? ", đồng thời xác nhận nhóm tuổi mục tiêu" : ""} trước khi tạo Sketch Deck.</span>
           </label>
           {issues.length > 0 && <ul className="s2l-alert" role="alert" aria-label="Thông tin Sketch Deck chưa hợp lệ">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
