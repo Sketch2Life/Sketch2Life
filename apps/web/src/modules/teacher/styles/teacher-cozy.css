@@ -518,7 +518,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-sample-waiting { width:100%;
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-loader { width:min(100%,520px); text-align:center; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-wait-note { margin:12px 0 0; color:var(--s2l-ui-ink-soft); font-size:14px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer { border-radius:999px; }
-html[data-cozy="1"][data-portal="teacher"] .teacher-sample-progress { display:grid; gap:4px; margin-top:12px; color:var(--s2l-ui-ink); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-stage { display:grid; gap:4px; margin-top:12px; color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions { position:relative; height:32px; margin-top:12px; font-weight:600; color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span { position:absolute; inset:0; opacity:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span:first-child { opacity:1; }
@@ -727,6 +727,13 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-sta
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:is(.teacher-sample-run-main,.teacher-occurrence-main) > :is(.teacher-directory,.teacher-panel) { height:auto; }
 /* A notice in the stack keeps its own height; equal-height rows stretched it to the tallest panel. */
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack:has(> [role="alert"]) { grid-auto-rows:auto; align-content:start; }
+/* Projection: one centred stage, video first, its controls right under it. */
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-stage { box-sizing:border-box; width:100%; max-width:min(960px, calc(62vh * 16 / 9 + 48px)); margin-inline:auto; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-body { display:grid; gap:14px; min-width:0; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-body .tp-run-video, html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-screen { box-sizing:border-box; width:100%; aspect-ratio:16/9; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-screen { display:grid; place-items:center; padding:20px; text-align:center; border:1px solid var(--s2l-ui-rule); border-radius:14px; background:var(--s2l-ui-paper-muted); color:var(--s2l-ui-ink-soft); }
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-projection-page .teacher-projection-bar .s2l-note { flex:1 1 240px; margin:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-panel-stack > [role="alert"] { align-items:center; padding:13px 16px; border-color:var(--s2l-ui-coral-300); border-left:4px solid var(--s2l-ui-danger-ink); border-radius:14px; font-size:13px; font-weight:500; line-height:1.5; box-shadow:0 1px 2px rgba(30,20,60,.06); }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-sample-step { color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"][data-theme="dark"] .teacher-sample-player { background:#1a1024; border:1px solid var(--s2l-ui-rule); }

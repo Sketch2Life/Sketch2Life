@@ -45,7 +45,7 @@ function SampleVideoWaiting({ text, progress }: { text: string; progress?: Video
     <div className="teacher-sample-runner"><picture><source media="(prefers-reduced-motion: reduce)" srcSet={runnerStill} /><img src={runner} alt="" /></picture></div>
     <div className="teacher-sample-shimmer"><i /></div>
     {progress
-      ? <div className="teacher-sample-progress"><strong>{videoStageText(progress)}</strong><span>{videoEtaText(progress.eta_seconds)}</span></div>
+      ? <div className="teacher-sample-stage"><strong>{videoStageText(progress)}</strong><span>{videoEtaText(progress.eta_seconds)}</span></div>
       : <div className="teacher-sample-captions">{WAITING_CAPTIONS.map((c) => <span key={c}>{c}</span>)}</div>}
     <p className="teacher-sample-wait-note">Bạn có thể để trang này mở và làm việc khác.</p>
   </div></div>;
