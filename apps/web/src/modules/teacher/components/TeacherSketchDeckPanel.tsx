@@ -11,10 +11,12 @@ import {
   type TeacherConfirmedAgeBandRef,
   type TeacherDrawingStep,
 } from "../../../shared/api/teacherOccurrenceApi";
+import { AutoGrowTextarea } from "./AutoGrowTextarea";
 import { Button, FormField, Select } from "../../../shared/ui";
 import { useTouchedFields } from "../../../shared/ui/useTouchedFields";
 import { FormActionBar } from "./FormActionBar";
 import { TeacherDeckPresentation } from "./TeacherDeckPresentation";
+import { TeacherModal } from "./TeacherModal";
 import { DEFAULT_PLACEMENT } from "../services/lessonAiDraft";
 import { parseLessonDrawingStep } from "../services/lessonDrawingSteps";
 import { toTeacherSketchDeck } from "../services/teacherSketchDeckAdapter";
@@ -46,6 +48,8 @@ const TEACHER_AGE_BAND_OPTIONS: ReadonlyArray<{
 ];
 
 const textLength = (value: string) => Array.from(value).length;
+// The character count stays hidden until the field is in use or close to its limit.
+const stepFieldClass = (value: string) => textLength(value.trim()) > MAX_TEXT_LENGTH - 40 ? "sketch-step-field is-near-limit" : "sketch-step-field";
 const blankSteps = (): TeacherDrawingStep[] => Array.from({ length: MIN_STEPS }, () => ({ action: "", placement: "" }));
 const splitLessonLines = (text: string): string[] => text
   .replace(/(^|\s)(\d+[.)])\s+/g, "\n$2 ")
@@ -148,8 +152,8 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
   const [prefilled, setPrefilled] = useState(false);
   const [generationClock, setGenerationClock] = useState(() => Date.now());
   const [presentationOpen, setPresentationOpen] = useState(false);
-  // null = follow the default: the long form is folded while a deck is ready to present.
-  const [formOpenChoice, setFormOpenChoice] = useState<boolean | null>(null);
+  // The long form lives in a popup so the session page stays short.
+  const [formOpen, setFormOpen] = useState(false);
   const submissionLock = useRef(false);
   const activeRequest = useRef(0);
   const keyedRequest = useRef<KeyedRequest | null>(null);
@@ -209,7 +213,7 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
     setNotice("");
     setAttempted(false);
     setValidationErrors([]);
-    setFormOpenChoice(null);
+    setFormOpen(false);
   }, [occurrenceId]);
 
   useEffect(() => {
@@ -333,6 +337,7 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
       const revision = await teacherOccurrenceApi.createSketchDeck(occurrenceId, input, key);
       keyedRequest.current = null;
       await reload();
+      setFormOpen(false);
       setNotice(revision.state === "GENERATING" ? "Yêu cầu đang được xử lý. Làm mới trạng thái để kiểm tra." : `Đã nhận bản Sketch Deck ${revision.revision_no}.`);
     } catch (cause) {
       if (cause instanceof BackendApiError && cause.status >= 400 && cause.status < 500) keyedRequest.current = null;
@@ -363,19 +368,9 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
   const presentationDeck = current ? toTeacherSketchDeck(current, plan?.activities) : null;
   const presentable = Boolean(current && revision?.state === "READY" && current.presentable && !stale && presentationDeck);
   const issues = attempted ? validationErrors : [];
-  const formOpen = formOpenChoice ?? !presentable;
-
-  return (
+  const formTitle = revision ? "Soạn bản Sketch Deck mới" : "Soạn Sketch Deck";
+  const status = (
     <>
-      <section id="teacher-occurrence-sketch-deck" className="s2l-data-card teacher-sketch-deck-panel" aria-labelledby="teacher-sketch-deck-title">
-        <p className="teacher-occurrence-eyebrow teacher-occurrence-step-label">Bước 3 · Tạo và trình chiếu</p>
-        <div className="teacher-occurrence-section-title">
-          <h2 id="teacher-sketch-deck-title"><Presentation size={18} aria-hidden="true" /> Sketch Deck</h2>
-          <Button type="button" variant="secondary" disabled={loading || submitting || !approvedRevisionNo} onClick={() => void reload()} iconLeft={<RefreshCw size={16} aria-hidden="true" />}>Làm mới trạng thái</Button>
-        </div>
-
-        {!approvedRevisionNo && <p className="s2l-note">Cần có kế hoạch đã xác nhận trước khi tạo Sketch Deck.</p>}
-        {loading && <p className="s2l-note" role="status">Đang tải kế hoạch và trạng thái Sketch Deck…</p>}
         {error && <div className="s2l-alert" role="alert">
           <p>{error.message}</p>
           <details className="teacher-occurrence-error-details">
@@ -391,6 +386,21 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
           </details>
         </div>}
         {notice && <p className="s2l-note" role="status">{notice}</p>}
+    </>
+  );
+
+  return (
+    <>
+      <section id="teacher-occurrence-sketch-deck" className="s2l-data-card teacher-sketch-deck-panel" aria-labelledby="teacher-sketch-deck-title">
+        <p className="teacher-occurrence-eyebrow teacher-occurrence-step-label">Bước 3 · Tạo và trình chiếu</p>
+        <div className="teacher-occurrence-section-title">
+          <h2 id="teacher-sketch-deck-title"><Presentation size={18} aria-hidden="true" /> Sketch Deck</h2>
+          <Button type="button" variant="secondary" disabled={loading || submitting || !approvedRevisionNo} onClick={() => void reload()} iconLeft={<RefreshCw size={16} aria-hidden="true" />}>Làm mới trạng thái</Button>
+        </div>
+
+        {!approvedRevisionNo && <p className="s2l-note">Cần có kế hoạch đã xác nhận trước khi tạo Sketch Deck.</p>}
+        {loading && <p className="s2l-note" role="status">Đang tải kế hoạch và trạng thái Sketch Deck…</p>}
+        {!(formOpen && plan) && status}
 
         {!loading && plan && current?.current_revision === null && <p className="s2l-note" role="status">Chưa có Sketch Deck cho buổi dạy này.</p>}
         {revision && <div className="tw-row tw-wrap tw-gap-2" aria-label="Trạng thái Sketch Deck">
@@ -408,11 +418,9 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
         {revision?.state === "READY" && !stale && current?.presentable && !presentationDeck && <p className="s2l-note" role="status">Nội dung này chưa khớp định dạng trình chiếu hiện có.</p>}
         {revision && presentable && <Button type="button" variant="primary" onClick={() => setPresentationOpen(true)}>Mở trình chiếu</Button>}
 
-        {plan && <details className="teacher-sketch-deck-editor" open={formOpen} onToggle={(event) => setFormOpenChoice(event.currentTarget.open)}>
-          <summary>
-            <span>{revision ? "Soạn bản Sketch Deck mới" : "Soạn Sketch Deck"}</span>
-            <small>Chủ đề, các bước vẽ và ghi chú</small>
-          </summary>
+        {plan && <Button type="button" variant="secondary" onClick={() => setFormOpen(true)}>{formTitle}</Button>}
+        {plan && formOpen && <TeacherModal title={formTitle} className="teacher-sketch-deck-modal" onClose={() => setFormOpen(false)}>
+        {status}
         <form className="teacher-sketch-deck-form cozy-form-stack" onSubmit={(event) => void submit(event)} noValidate>
           {!prefilled && <p className="s2l-note">Tạo từ kế hoạch đã xác nhận · Phiên bản {plan.revision_no}. Các thay đổi cần được rà soát lại trước khi tạo.</p>}
           {prefilled && <p className="s2l-note">Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và sửa vị trí từng bước.</p>}
@@ -440,11 +448,11 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
               <div className="sketch-step-columns" aria-hidden="true"><span></span><span>Thao tác</span><span>Vị trí</span><span></span></div>
               {drawingSteps.map((step, index) => <section key={index} className="sketch-step-row">
                 <h3 className="sketch-step-number"><span className="sketch-visually-hidden">Bước </span>{index + 1}</h3>
-                  <FormField error={touchedFields.errorFor(`action-${index}`, !step.action.trim() || textLength(step.action.trim()) > MAX_TEXT_LENGTH, `Nhập thao tác từ 1 đến ${MAX_TEXT_LENGTH} ký tự.`)} className="sketch-step-field" label={`Thao tác bước ${index + 1}`} htmlFor={`sketch-deck-action-${index}`} required help={`${textLength(step.action.trim())} / ${MAX_TEXT_LENGTH}`}>
-                  <textarea onBlur={() => touchedFields.touch(`action-${index}`)} id={`sketch-deck-action-${index}`} className="cozy-textarea" rows={2} value={step.action} onChange={(event) => changeStep(index, "action", event.target.value)} />
+                  <FormField error={touchedFields.errorFor(`action-${index}`, !step.action.trim() || textLength(step.action.trim()) > MAX_TEXT_LENGTH, `Nhập thao tác từ 1 đến ${MAX_TEXT_LENGTH} ký tự.`)} className={stepFieldClass(step.action)} label={`Thao tác bước ${index + 1}`} htmlFor={`sketch-deck-action-${index}`} required help={`${textLength(step.action.trim())} / ${MAX_TEXT_LENGTH}`}>
+                  <AutoGrowTextarea onBlur={() => touchedFields.touch(`action-${index}`)} id={`sketch-deck-action-${index}`} value={step.action} onValueChange={(value) => changeStep(index, "action", value)} />
                 </FormField>
-                <FormField error={touchedFields.errorFor(`placement-${index}`, !step.placement.trim() || textLength(step.placement.trim()) > MAX_TEXT_LENGTH, `Nhập vị trí từ 1 đến ${MAX_TEXT_LENGTH} ký tự.`)} className="sketch-step-field" label={`Vị trí bước ${index + 1}`} htmlFor={`sketch-deck-placement-${index}`} required help={`${textLength(step.placement.trim())} / ${MAX_TEXT_LENGTH}`}>
-                  <textarea onBlur={() => touchedFields.touch(`placement-${index}`)} id={`sketch-deck-placement-${index}`} className="cozy-textarea" rows={2} value={step.placement} onChange={(event) => changeStep(index, "placement", event.target.value)} />
+                <FormField error={touchedFields.errorFor(`placement-${index}`, !step.placement.trim() || textLength(step.placement.trim()) > MAX_TEXT_LENGTH, `Nhập vị trí từ 1 đến ${MAX_TEXT_LENGTH} ký tự.`)} className={stepFieldClass(step.placement)} label={`Vị trí bước ${index + 1}`} htmlFor={`sketch-deck-placement-${index}`} required help={`${textLength(step.placement.trim())} / ${MAX_TEXT_LENGTH}`}>
+                  <AutoGrowTextarea onBlur={() => touchedFields.touch(`placement-${index}`)} id={`sketch-deck-placement-${index}`} value={step.placement} onValueChange={(value) => changeStep(index, "placement", value)} />
                 </FormField>
                 {drawingSteps.length > MIN_STEPS && <Button type="button" variant="ghost" size="sm" aria-label={`Bỏ bước ${index + 1}`} onClick={() => { setDrawingSteps((items) => items.filter((_, itemIndex) => itemIndex !== index)); markEdited(); }}>Bỏ</Button>}
               </section>)}
@@ -457,7 +465,7 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
             <p className="cozy-form-hint">Nhập từ 1 đến 8 ghi chú. Đã dùng {subjectKnowledge.reduce((total, item) => total + textLength(item.trim()), 0)} / {MAX_KNOWLEDGE_LENGTH} ký tự.</p>
             {subjectKnowledge.map((note, index) => <div key={index} className="flex min-w-0 items-start gap-2">
               <FormField error={touchedFields.errorFor(`note-${index}`, !note.trim(), "Nhập ghi chú, không để trống.")} className="min-w-0 flex-1" label={`Ghi chú ${index + 1}`} htmlFor={`sketch-deck-note-${index}`} required>
-                <textarea onBlur={() => touchedFields.touch(`note-${index}`)} id={`sketch-deck-note-${index}`} className="cozy-textarea" rows={2} value={note} onChange={(event) => changeKnowledge(index, event.target.value)} />
+                <AutoGrowTextarea onBlur={() => touchedFields.touch(`note-${index}`)} id={`sketch-deck-note-${index}`} value={note} onValueChange={(value) => changeKnowledge(index, value)} />
               </FormField>
               {subjectKnowledge.length > 1 && <Button type="button" variant="ghost" size="sm" className="mt-7 shrink-0" aria-label={`Bỏ ghi chú ${index + 1}`} onClick={() => { setSubjectKnowledge((items) => items.filter((_, itemIndex) => itemIndex !== index)); markEdited(); }}><Trash2 size={16} aria-hidden="true" /></Button>}
             </div>)}
@@ -478,7 +486,7 @@ export function TeacherSketchDeckPanel({ occurrenceId, approvedRevisionNo }: Pro
             </Button>
           </FormActionBar>
         </form>
-        </details>}
+        </TeacherModal>}
       </section>
 
       {presentationOpen && presentable && presentationDeck && <TeacherDeckPresentation deck={presentationDeck} onClose={() => setPresentationOpen(false)} />}

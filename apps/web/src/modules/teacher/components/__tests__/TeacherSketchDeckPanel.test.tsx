@@ -86,8 +86,19 @@ function setup(deck: CurrentSketchDeck) {
   return vi.spyOn(teacherOccurrenceApi, "createSketchDeck").mockResolvedValue(revision("GENERATING"));
 }
 
+// The form is in a popup; opening it again is a no-op.
+async function openForm() {
+  if (screen.queryByRole("dialog")) return;
+  fireEvent.click(await screen.findByRole("button", { name: /^Soạn (bản )?Sketch Deck/ }));
+}
+
+async function topicField() {
+  await openForm();
+  return screen.getByLabelText("Chủ đề");
+}
+
 async function fillAndSubmit(teacherAgeBandRef: string | null = "age-36-71-months-v1") {
-  await screen.findByLabelText("Chủ đề");
+  await openForm();
   // Loading the plan resets the confirmations in an effect; let it run before filling the form.
   await act(async () => {});
   const ageBandField = screen.queryByRole("combobox", { name: /Nhóm tuổi mục tiêu/ });
@@ -143,7 +154,7 @@ describe("TeacherSketchDeckPanel", () => {
       contract: "SketchDeckCurrentV1", occurrence_id: "occ-1", current_revision: null, steps: [], stale: false, presentable: false,
     });
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-    await screen.findByLabelText("Chủ đề");
+    await openForm();
     fireEvent.change(screen.getByLabelText("Chủ đề"), { target: { value: "A tree" } });
     for (let index = 1; index <= 4; index += 1) {
       fireEvent.change(screen.getByLabelText(new RegExp(`Thao tác bước ${index}`)), { target: { value: `Draw part ${index}` } });
@@ -159,7 +170,7 @@ describe("TeacherSketchDeckPanel", () => {
   it("shows the required count message when the drawing rows are empty", async () => {
     const create = setup(emptyDeck);
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-    await screen.findByLabelText("Chủ đề");
+    await openForm();
     fireEvent.change(screen.getByLabelText("Chủ đề"), { target: { value: "A tree" } });
     fireEvent.change(screen.getByLabelText("Ghi chú 1"), { target: { value: "Trees have roots." } });
     fireEvent.click(screen.getByRole("checkbox"));
@@ -174,6 +185,7 @@ describe("TeacherSketchDeckPanel", () => {
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
 
     expect(await screen.findByText(/Lần tạo Sketch Deck không thành công/)).toBeTruthy();
+    await openForm();
     expect(screen.getByRole("button", { name: "Tạo Sketch Deck" })).toBeTruthy();
   });
 
@@ -191,6 +203,7 @@ describe("TeacherSketchDeckPanel", () => {
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
 
     expect(await screen.findByText("Chưa có Sketch Deck cho buổi dạy này.")).toBeTruthy();
+    await openForm();
     expect(screen.getByRole("button", { name: "Tạo Sketch Deck" })).toBeTruthy();
   });
 
@@ -230,6 +243,7 @@ describe("TeacherSketchDeckPanel", () => {
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
 
     expect(await screen.findByText(/nút tạo được khóa trong 15 phút/)).toBeTruthy();
+    await openForm();
     expect(screen.getByRole("button", { name: "Tạo Sketch Deck" }).hasAttribute("disabled")).toBe(true);
   });
 
@@ -238,6 +252,7 @@ describe("TeacherSketchDeckPanel", () => {
     setup({ ...oldGenerating, current_revision: { ...oldGenerating.current_revision!, created_at: new Date(Date.now() - 16 * 60_000).toISOString() } });
     const { unmount } = render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
     expect(await screen.findByText(/đã kéo dài hơn 15 phút/)).toBeTruthy();
+    await openForm();
     expect(screen.getByRole("button", { name: "Tạo Sketch Deck" }).hasAttribute("disabled")).toBe(false);
     unmount();
     cleanup();
@@ -246,6 +261,7 @@ describe("TeacherSketchDeckPanel", () => {
     setup(staleGenerating);
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
     await screen.findByText(/Deck đã cũ/);
+    await openForm();
     expect(screen.getByRole("button", { name: "Tạo Sketch Deck" }).hasAttribute("disabled")).toBe(false);
   });
 
@@ -344,7 +360,8 @@ it.each([0, 7])("blocks deck creation for %i approved activities", async (count)
   const create = setup(current({ current_revision: null, steps: [], presentable: false }));
   vi.mocked(teacherOccurrenceApi.getPlan).mockResolvedValue({ data: { ...plan, activities: Array.from({ length: count }, (_, index) => ({ ...plan.activities[0], order: index + 1 })) }, etag: null, notModified: false });
   render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-  const button = await screen.findByRole("button", { name: "Tạo Sketch Deck" }) as HTMLButtonElement;
+  await openForm();
+  const button = screen.getByRole("button", { name: "Tạo Sketch Deck" }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
   const message = screen.getByText("Giáo án cần có từ 1 đến 6 hoạt động. Hãy thêm hoạt động rồi duyệt lại giáo án.");
   expect(button.getAttribute("aria-describedby")).toBe(message.id);
@@ -370,7 +387,9 @@ describe("pinned lesson prefill", () => {
     const create = setupPinned();
     const getLesson = vi.spyOn(lessonApi, "getLessonVersion").mockResolvedValue(lesson);
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
+    await openForm();
     expect(await screen.findByText("Đã điền sẵn từ giáo án đã ghim. Hãy rà soát và sửa vị trí từng bước.")).toBeTruthy();
+    await openForm();
     expect(getLesson).toHaveBeenCalledWith(expect.any(String), "lesson-1", "version-1");
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("Tree");
     expect((screen.getByLabelText("Thao tác bước 2") as HTMLTextAreaElement).value).toBe("Body");
@@ -386,7 +405,9 @@ describe("pinned lesson prefill", () => {
     setupPinned();
     vi.spyOn(lessonApi, "getLessonVersion").mockResolvedValue({ ...lesson, content: { ...lesson.content, drawing_subject: "", drawing_steps_text: Array.from({ length: 10 }, (_, i) => `${i + 1}. Step ${i + 1}`).join("\n"), subject_learning_notes: Array.from({ length: 10 }, (_, i) => `Note ${i + 1}`).join("\n") } });
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
+    await openForm();
     await screen.findByText(/Đã điền sẵn từ giáo án/);
+    await openForm();
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("Nature");
     expect((screen.getByLabelText("Thao tác bước 8") as HTMLTextAreaElement).value).toBe("Step 8\nStep 9\nStep 10");
     expect((screen.getByLabelText("Ghi chú 8") as HTMLTextAreaElement).value).toBe("Note 8\nNote 9\nNote 10");
@@ -397,7 +418,7 @@ describe("pinned lesson prefill", () => {
     let resolve!: (value: lessonApi.LessonVersionDetail) => void;
     vi.spyOn(lessonApi, "getLessonVersion").mockReturnValue(new Promise((done) => { resolve = done; }));
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-    fireEvent.change(await screen.findByLabelText("Chủ đề"), { target: { value: "My topic" } });
+    fireEvent.change(await topicField(), { target: { value: "My topic" } });
     await act(async () => resolve(lesson));
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("My topic");
     expect(screen.queryByText(/Đã điền sẵn từ giáo án/)).toBeNull();
@@ -410,6 +431,7 @@ describe("pinned lesson prefill", () => {
     setupPinned(current({ presentable: false }));
     const getLesson = vi.spyOn(lessonApi, "getLessonVersion");
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
+    await openForm();
     await screen.findByDisplayValue("A tree");
     expect(getLesson).not.toHaveBeenCalled();
     expect(screen.queryByText(/Đã điền sẵn từ giáo án/)).toBeNull();
@@ -421,6 +443,7 @@ describe("pinned lesson prefill", () => {
     render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
     await screen.findByText("Chưa có Sketch Deck cho buổi dạy này.");
     await act(async () => {});
+    await openForm();
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText(/Đã điền sẵn từ giáo án/)).toBeNull();
@@ -431,10 +454,11 @@ describe("pinned lesson prefill", () => {
     let resolve!: (value: lessonApi.LessonVersionDetail) => void;
     vi.spyOn(lessonApi, "getLessonVersion").mockReturnValue(new Promise((done) => { resolve = done; }));
     const { rerender } = render(<TeacherSketchDeckPanel occurrenceId="occ-1" approvedRevisionNo={2} />);
-    fireEvent.change(await screen.findByLabelText("Chủ đề"), { target: { value: "Previous session" } });
+    fireEvent.change(await topicField(), { target: { value: "Previous session" } });
     vi.mocked(teacherOccurrenceApi.getPlan).mockResolvedValue({ data: { ...plan, occurrence_id: "occ-2" }, etag: null, notModified: false });
     rerender(<TeacherSketchDeckPanel occurrenceId="occ-2" approvedRevisionNo={2} />);
     await screen.findByText("Chưa có Sketch Deck cho buổi dạy này.");
+    await openForm();
     await act(async () => resolve(lesson));
     expect((screen.getByLabelText("Chủ đề") as HTMLInputElement).value).toBe("");
   });

@@ -141,58 +141,48 @@ function ProjectionForOccurrence({ id }: { id: string }) {
       )}
       {error && <Alert tone="danger">{error}</Alert>}
       {occ && (
-        <div className="teacher-split teacher-projection-workspace">
-          <section className="teacher-panel" aria-label="Chiếu cho lớp">
-            <h2>{occ.title}</h2>
-            {deadEnd ? (
-              <Alert tone="warning">{text.deadEnd}</Alert>
-            ) : !ready ? (
-              <div className="cozy-form-stack">
-                <Alert>{videoPending ? text.waiting : text.unavailable}</Alert>
-                {videoPending && <Button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? text.refreshing : text.refresh}</Button>}
-              </div>
-            ) : (
-              <div className="teacher-panel-stack">
-                {checking && <Alert>{text.checking}</Alert>}
-                {!checking && !confirmed && (
-                  <div className="teacher-projection-gate cozy-form-stack">
-                    <div className="tp-form-section-intro">
-                      <h3>1. Xác nhận video hiện tại</h3>
-                      <p>{text.confirmationRequired}</p>
-                    </div>
-                    <label className="cozy-form-checkbox-card">
-                      <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-                      <span>{text.acknowledgement}</span>
-                    </label>
-                    <FormActionBar hint={!ack ? "Đánh dấu xác nhận ở trên để bật nút chiếu cho lớp." : undefined}>
-                      <Button type="button" variant="primary" disabled={!ack || busy} onClick={() => void confirm()}>{text.confirm}</Button>
-                    </FormActionBar>
+        <section className="teacher-panel teacher-projection-stage" aria-label="Chiếu cho lớp">
+          <h2>{occ.title}</h2>
+          {deadEnd ? (
+            <Alert tone="warning">{text.deadEnd}</Alert>
+          ) : !ready ? (
+            <div className="cozy-form-stack">
+              <Alert>{videoPending ? text.waiting : text.unavailable}</Alert>
+              {videoPending && <Button type="button" disabled={busy} onClick={() => void refresh()}>{busy ? text.refreshing : text.refresh}</Button>}
+            </div>
+          ) : (
+            <div className="teacher-projection-body">
+              {url
+                ? <video className="tp-run-video" controls controlsList="nodownload noremoteplayback" disablePictureInPicture src={url} />
+                : <div className="teacher-projection-screen">{busy ? "Đang tải…" : confirmed ? "Video sẽ hiện ở đây" : "Xác nhận video trước khi phát"}</div>}
+              {checking && <Alert>{text.checking}</Alert>}
+              {!checking && !confirmed && (
+                <div className="teacher-projection-gate cozy-form-stack">
+                  <div className="tp-form-section-intro">
+                    <h3>1. Xác nhận video hiện tại</h3>
+                    <p>{text.confirmationRequired}</p>
                   </div>
-                )}
-                {confirmed && (
-                  <div className="teacher-projection-gate cozy-form-stack" data-s2l-presenting="true">
-                    <div className="tp-form-section-intro">
-                      <h3>Phát video cho lớp</h3>
-                    </div>
-                    <div className="cozy-form-stack">
-                      <p className="s2l-note">{fresh ? `${text.confirmedCurrent} ${formatDateTimeDdMmYyyy(fresh.confirmed_at)}` : text.alreadyConfirmed}</p>
-                      {fresh && !fresh.plan.is_current && <Alert tone="warning">{text.planNote}</Alert>}
-                    </div>
-                    <FormActionBar>
-                      <Button type="button" variant="primary" disabled={busy} onClick={() => void play()}>{text.play}</Button>
-                    </FormActionBar>
+                  <label className="cozy-form-checkbox-card">
+                    <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                    <span>{text.acknowledgement}</span>
+                  </label>
+                  <FormActionBar hint={!ack ? "Đánh dấu xác nhận ở trên để bật nút chiếu cho lớp." : undefined}>
+                    <Button type="button" variant="primary" disabled={!ack || busy} onClick={() => void confirm()}>{text.confirm}</Button>
+                  </FormActionBar>
+                </div>
+              )}
+              {confirmed && (
+                <>
+                  {fresh && !fresh.plan.is_current && <Alert tone="warning">{text.planNote}</Alert>}
+                  <div className="teacher-projection-bar" data-s2l-presenting="true">
+                    <p className="s2l-note">{fresh ? `${text.confirmedCurrent} ${formatDateTimeDdMmYyyy(fresh.confirmed_at)}` : text.alreadyConfirmed}</p>
+                    <Button type="button" variant="primary" disabled={busy} onClick={() => void play()}>{text.play}</Button>
                   </div>
-                )}
-                {url && <video className="tp-run-video" controls controlsList="nodownload noremoteplayback" disablePictureInPicture src={url} />}
-              </div>
-            )}
-          </section>
-          <aside className="teacher-panel">
-            <h2>Buổi dạy</h2>
-            <p className="teacher-panel-copy">{occ.title}</p>
-            <Link className="teacher-row-action" to="/teacher/t04-session-sketch-deck">{copy.back}</Link>
-          </aside>
-        </div>
+                </>
+              )}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );
