@@ -108,8 +108,10 @@ class PipelineVideoRenderer:
         except VideoPipelineCancelled:
             return _failed(CANCELLED_CODE)
         except AssetHashMismatch as mismatch:
+            _log_stop(request, mismatch.code)
             return _blocked(mismatch.code)
         except VideoPipelineError as error:
+            _log_stop(request, error.code)
             if error.code in _SAFETY_CODES:
                 return _blocked(error.code)
             return _failed(error.code)
@@ -126,6 +128,7 @@ class PipelineVideoRenderer:
                     drawn_text_check=self._drawn_text_check,
                 )
             except VideoPipelineError as error:
+                _log_stop(request, error.code)
                 return _blocked(error.code)
             except Exception as error:  # noqa: BLE001 - without evidence nothing is published
                 _LOG.warning("video_evidence_failed kind=%s", type(error).__name__)
@@ -207,6 +210,14 @@ def _scenes_at(result: PipelineResult, moments_ms: tuple[int, ...]) -> list[int]
         next((s.index for s in reversed(scenes) if s.start_ms <= moment), scenes[0].index)
         for moment in moments_ms
     })
+
+
+def _log_stop(request: VideoRenderRequest, code: str) -> None:
+    """The closed code that ended this video; never any picture, word or provider text."""
+
+    _LOG.warning(
+        "video_pipeline_stopped generation=%s code=%s", getattr(request, "generation_id", "-"), code
+    )
 
 
 def _blocked(code: str) -> VideoRenderResult:

@@ -933,7 +933,7 @@ html[data-cozy="1"][data-portal="teacher"] .tp-crayon-dots { display: inline-fle
 html[data-cozy="1"][data-portal="teacher"] .tp-crayon-dots i { width: 8px; height: 12px; border-radius: 4px; background: var(--s2l-ui-primary-400); animation: tp-crayon-bounce 1s ease-in-out infinite alternate; }
 html[data-cozy="1"][data-portal="teacher"] .tp-crayon-dots i:nth-child(2) { animation-delay: .2s; }
 html[data-cozy="1"][data-portal="teacher"] .tp-crayon-dots i:nth-child(3) { animation-delay: .4s; }
-html[data-cozy="1"][data-portal="teacher"] .tp-upload-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid var(--s2l-ui-rule); border-top-color: var(--s2l-ui-primary-400); border-radius: 50%; animation: tp-upload-spin .8s linear infinite; }
+html[data-cozy="1"][data-portal="teacher"] .tp-upload-spinner { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -3px; box-sizing: border-box; border: 2px solid var(--s2l-ui-rule); border-top-color: var(--s2l-ui-primary-400); border-radius: 50%; animation: tp-upload-spin .8s linear infinite; }
 @keyframes tp-crayon-bounce { to { transform: translateY(-5px) rotate(12deg); } }
 @keyframes tp-upload-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { html[data-cozy="1"][data-portal="teacher"] .tp-crayon-dots i, html[data-cozy="1"][data-portal="teacher"] .tp-upload-spinner { animation: none; } }

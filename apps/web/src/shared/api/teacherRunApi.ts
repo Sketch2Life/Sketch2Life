@@ -12,6 +12,7 @@ export interface ChildSelection {
 }
 export interface SubjectRole { entity_id: string; label: string; role: "main" | "secondary" | "excluded" }
 export interface SubjectEntity { entity_id: string; label: string; suggested_role: "main" | "secondary"; suggested_included?: boolean }
+export interface VideoProgress { stage: "PLANNING" | "PREPARING_SCENES" | "RENDERING" | "NARRATING" | "ASSEMBLING" | "CHECKING"; scene_index: number | null; scene_count: number; eta_seconds: number }
 export interface TeacherRun {
   run_id: string; occurrence_id: string | null; run_state: string; run_revision: number;
   context_revision: number; context_snapshot_sha256: string | null; context_confirmed: boolean;
@@ -25,7 +26,7 @@ export interface TeacherRun {
   story_confirmation_required?: boolean;
   artwork_retake_available?: boolean | null;
   timeline?: Array<{ event: string; at: string }>;
-  video: { state: string; current_generation_id: string | null; video_requests_used: number; video_requests_remaining: number; job?: { job_id: string; state: string; stage: string | null; retryable: boolean; error_code: string | null } | null; playback: { state: string }; history: Array<{ state: string }> } | null;
+  video: { state: string; progress?: VideoProgress | null; current_generation_id: string | null; video_requests_used: number; video_requests_remaining: number; job?: { job_id: string; state: string; stage: string | null; retryable: boolean; error_code: string | null } | null; playback: { state: string }; history: Array<{ state: string }> } | null;
 }
 export type UnsuitableReason = "SCARY" | "WRONG_CONTENT" | "DOES_NOT_MATCH_DRAWING" | "LOW_QUALITY" | "OTHER";
 export interface Lifecycle { run_id: string; run_state: "DELETE_PENDING" | "DELETED"; revision: number; version: number; lifecycle_request_ref: string; purge_state: string }

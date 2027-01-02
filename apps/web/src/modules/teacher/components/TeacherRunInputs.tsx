@@ -57,6 +57,11 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
   const keys = useRef(new ActionKeys());
   const locked = useRef(false);
   const actions = availableActions(run);
+  // The server takes another drawing only once it has finished reading the first one, and says so.
+  const canReplace = run.artwork_retake_available === true;
+  // A refused drawing asks for another one straight away.
+  const hasDrawing = run.job_state !== "FAILED" && (drawingSubmitted || canReplace);
+  const [replacing, setReplacing] = useState(false);
 
   const readTranscript = useCallback(async (signal?: AbortSignal) => {
     const value = await teacherRunApi.transcript(run.run_id, signal);
@@ -170,7 +175,7 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
     await execute(["drawing", run.run_id, run.run_revision, fileAttempt.command], async (key) => {
       const { ref } = await upload(drawing, "RUN_ARTWORK");
       const result = await teacherRunApi.attachArtwork(run.run_id, ref, run.run_revision, key);
-      if (!("lifecycle" in result)) { setDrawing(null); setDrawingSubmitted(true); }
+      if (!("lifecycle" in result)) { setDrawing(null); setDrawingSubmitted(true); setReplacing(false); }
       return result;
     });
   }
@@ -253,10 +258,10 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
           : "idea";
 
   const scriptChoice = (
-    <fieldset className="tp-field">
-      <legend><strong>{c.scriptSource}</strong></legend>
-      <label><input type="radio" name={scriptName} checked={!readyScript} onChange={() => setReadyScript(false)} /> {c.scriptByAi}</label>
-      <label><input type="radio" name={scriptName} checked={readyScript} onChange={() => setReadyScript(true)} /> {c.scriptReady}</label>
+    <fieldset className="cozy-form-stack">
+      <legend className="cozy-form-label">{c.scriptSource}</legend>
+      <label className="cozy-form-checkbox-card"><input type="radio" name={scriptName} checked={!readyScript} onChange={() => setReadyScript(false)} /> <span>{c.scriptByAi}</span></label>
+      <label className="cozy-form-checkbox-card"><input type="radio" name={scriptName} checked={readyScript} onChange={() => setReadyScript(true)} /> <span>{c.scriptReady}</span></label>
       <small>{c.scriptSourceHint}</small>
     </fieldset>
   );
@@ -269,8 +274,12 @@ export function TeacherRunInputs({ run, refresh, fail, lifecycle }: Props) {
         {uploadFeedback.purpose === "RUN_ARTWORK" ? (uploadFeedback.state === "loading" ? "Đang tải ảnh lên." : uploadFeedback.state === "success" ? "Tải ảnh thành công." : "Tải ảnh thất bại.") : (uploadFeedback.state === "loading" ? "Đang tải tệp ghi âm lên." : uploadFeedback.state === "success" ? "Tải tệp ghi âm thành công." : "Tải tệp ghi âm thất bại.")}
         {uploadFeedback.state === "error" && <> {uploadFeedback.reason && <>{uploadFeedback.reason}. </>}Hãy chọn tệp và thử lại.</>}
       </p>}
-      {actions.artwork && drawingSubmitted && <p className="s2l-note">Đã gửi tranh. <button type="button" className="s2l-button" onClick={() => setDrawingSubmitted(false)}>Thay tranh</button></p>}
-      {actions.artwork && !drawingSubmitted && (
+      {actions.artwork && hasDrawing && !replacing && <p className="s2l-note">
+        {canReplace
+          ? <>Đã gửi tranh. <button type="button" className="s2l-button" onClick={() => setReplacing(true)}>Thay tranh</button></>
+          : "Đã gửi tranh. Đọc tranh xong thì mới thay được."}
+      </p>}
+      {actions.artwork && (!hasDrawing || replacing) && (
         <section className="cozy-form-section cozy-form-stack tp-run-section">
           <div className="tp-form-section-intro"><h3>1. Tải tranh vẽ của bé</h3></div>
           <div className="teacher-file-field">

@@ -12,6 +12,7 @@ digest differs. The real audio is not transcribed.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
 from hashlib import sha256
@@ -46,6 +47,8 @@ from sketch2life.domain.video_manifest import (
 NARRATION_TEXT_MISMATCH = "G4_NARRATION_TEXT_MISMATCH"
 CAPTION_TEXT_MISMATCH = "G4_CAPTION_TEXT_MISMATCH"
 _SECTIONS = ("opening", "middle", "ending")
+
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +154,11 @@ def build_video_evidence(
         log_dropped_label_count(checked, omitted=result.dropped_labels)
         if checked.refusal_code or checked.dropped_label_indices or result.drawn_text is None:
             # Anything in the records was already drawn and can no longer be omitted.
+            _LOG.warning(
+                "drawn_text_refused refused=%s labels_dropped=%d records_missing=%s",
+                checked.refusal_code is not None, len(checked.dropped_label_indices),
+                result.drawn_text is None,
+            )
             raise VideoPipelineError(G4_DRAWN_TEXT_MISMATCH)
         drawn_text_sha256 = _framed_digest(
             b"s2l.drawn-text.v1",

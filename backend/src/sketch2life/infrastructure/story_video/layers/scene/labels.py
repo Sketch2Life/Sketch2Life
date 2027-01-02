@@ -21,7 +21,7 @@ from sketch2life.domain.layer_rig import (
     PART_CONCEPTS,
     concept_of_part,
 )
-from sketch2life.domain.layer_scene import Box, Event, LayerScene, stacked
+from sketch2life.domain.layer_scene import MOVE_WORDS, Box, Event, LayerScene, stacked
 from sketch2life.infrastructure.story_video.layers.core.bend import (
     Bend,
     Source,
@@ -747,6 +747,15 @@ def _label(
     self._draw_pill(draw, text, selected, free, font, box, pad)
 
 
+def _names_part(event: Event) -> bool:
+    """Whether ``event``'s tag names a part of the drawing. A move badge that says no movement
+    (the sail of a boat, the fin of a fish) names one."""
+
+    return event.template in _TAUGHT or (
+        event.template == "move" and event.label not in MOVE_WORDS
+    )
+
+
 def _part_text(self: LayerRenderer, text: str) -> str | None:
     event = self._label_event
     if (self.expected_drawn_text is not None and event is not None
@@ -754,7 +763,7 @@ def _part_text(self: LayerRenderer, text: str) -> str | None:
             and text != self.expected_drawn_text.subject):
         self.report.dropped_labels.add(event)
         return None
-    if self.expected_drawn_text is None or event is None or event.template not in _TAUGHT:
+    if self.expected_drawn_text is None or event is None or not _names_part(event):
         return text
     if text not in self._selected_labels:
         words = (
@@ -846,6 +855,8 @@ def _draw_pill(
     kind = "invitation" if event is None else event.template
     if kind in ("use", "change", "compare"):
         kind = "subject" if self.expected_drawn_text is not None else "name"
+    elif event is not None and kind == "move" and _names_part(event):
+        kind = "part"
     self._record_text(kind, shown_text, free)
     self._mask_text((left, top, left + size[0], top + size[1]))
     self.report.labels += 1

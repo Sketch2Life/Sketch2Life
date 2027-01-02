@@ -9,6 +9,7 @@ from typing import Final
 from PIL import Image, ImageChops, ImageFilter, ImageOps, ImageStat
 
 from sketch2life.infrastructure.story_video.layers.core.art import SubjectArt
+from sketch2life.infrastructure.story_video.layers.core.morphology import grown, shrunk
 from sketch2life.infrastructure.story_video.layers.core.render_shared import _ease
 
 _ALIKE_HUE: Final = 25.0  # degrees: a crayon nearer than this to the hue of its place sinks in
@@ -58,7 +59,7 @@ def _rim(alpha: Image.Image, strength: float, unit: float) -> Image.Image:
 
     wide = ImageOps.expand(alpha, _BACKING_PAD, 0).point(lambda value: 255 if value > 128 else 0)
     grow = max(3, round(_RIM_WIDTH * unit)) | 1
-    edge = wide.filter(ImageFilter.MaxFilter(grow)).filter(ImageFilter.GaussianBlur(unit))
+    edge = grown(wide, grow).filter(ImageFilter.GaussianBlur(unit))
     return edge.point(lambda value: round(value * strength * _RIM_STRENGTH))
 
 
@@ -84,7 +85,7 @@ def _body_of(rim: Image.Image, alpha: Image.Image, unit: float) -> Image.Image:
 
     reach = max(3, round(_RIM_WIDTH * unit)) | 1
     wide = ImageOps.expand(alpha, _BACKING_PAD, 0).point(lambda value: 255 if value > 128 else 0)
-    body = wide.filter(ImageFilter.MaxFilter(reach)).filter(ImageFilter.MinFilter(reach))
+    body = shrunk(grown(wide, reach), reach)
     return ImageChops.darker(rim, body.filter(ImageFilter.GaussianBlur(unit)))
 
 
@@ -95,13 +96,13 @@ def _pale_backing(alpha: Image.Image, strength: float, unit: float) -> Image.Ima
     """
 
     wide = ImageOps.expand(alpha, _BACKING_PAD, 0)
-    soft = wide.filter(ImageFilter.MaxFilter(5)).filter(
+    soft = grown(wide, 5).filter(
         ImageFilter.GaussianBlur(max(2.0, 4 * unit))
     ).point(lambda value: round(min(255, value * 1.6) * strength * _SOFT_BACKING))
     # A scribbled area is one body: close its gaps, then keep what is broad.
-    body = wide.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))
-    broad = body.filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(13))
-    thin = ImageChops.subtract(wide, broad).filter(ImageFilter.MaxFilter(5)).filter(
+    body = shrunk(grown(wide, 9), 9)
+    broad = grown(shrunk(body, 9), 13)
+    thin = grown(ImageChops.subtract(wide, broad), 5).filter(
         ImageFilter.GaussianBlur(max(1.0, 1.5 * unit))
     ).point(lambda value: round(min(255, value * 1.5) * _THIN_BACKING))
     return ImageChops.lighter(soft, thin)
@@ -138,9 +139,9 @@ def _gaps_closed(subject: Image.Image, frame_width: int) -> Image.Image:
 
     reach = max(3, round(_SLIT * frame_width)) | 1
     solid = subject.getchannel("A").point(lambda value: 255 if value >= 128 else 0)
-    closed = solid.filter(ImageFilter.MaxFilter(reach)).filter(ImageFilter.MinFilter(reach))
+    closed = shrunk(grown(solid, reach), reach)
     # Only a slit deep inside the shape: a shallow notch along the outline stays as drawn.
-    inner = closed.filter(ImageFilter.MinFilter(reach))
+    inner = shrunk(closed, reach)
     slits = ImageChops.darker(ImageChops.subtract(closed, solid), inner)
     if slits.getbbox() is None:
         return subject

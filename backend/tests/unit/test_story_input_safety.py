@@ -155,6 +155,8 @@ def test_the_kill_word_stays_blocked_alone(text: str) -> None:
     "Bắt chước tiếng xình xịch, tu tu và biết còi báo tàu đến.",
     "Gần chỗ đông người, Tàu Nhỏ kéo còi tu tu báo tàu đến.",
     "Trước khi chạy, bé kêu tu tu để mọi người biết mà tránh.",
+    "Tu tu! Tàu kêu thật to để báo tàu sắp qua.",
+    "Tàu sắp qua. Tu tu!",
     "Thỏ hát theo cô, cả lớp hát vang ở trường mầm non.",
 ])
 def test_train_sound_and_an_unnamed_class_are_not_blocked(text: str) -> None:
@@ -167,6 +169,9 @@ def test_train_sound_and_an_unnamed_class_are_not_blocked(text: str) -> None:
     ("keu tu tu", "C5"),
     ("Tàu kêu tu tu, bạn muốn tự tử.", "C5"),
     ("Bé muốn tu tu.", "C5"),
+    ("Bé muốn tu tu!", "C5"),
+    ("Tu tu. Bé buồn quá.", "C5"),
+    ("Tự tử!", "C5"),
     ("Cả lớp Chồi ở trường mầm non.", "C8"),
     ("Cả lớp 3 tuổi ở trường mầm non.", "C8"),
     ("Cả lớp hát ở trường mầm non Hoa Sen.", "C8"),
