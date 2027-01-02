@@ -45,8 +45,11 @@ _DISTRICT_ADDRESS = re.compile(
 )
 _HOME_ADDRESS = re.compile(r"\b(?:nha|dia chi) ?: ?\d+[a-z]? [a-z]+")
 _SCHOOL_CLASS = re.compile(r"\b(?:lop [^.!?;]{1,36}\btruong \w+|truong [^.!?;]{1,60}\blop \w+)")
-# The train sound, not C5: only right after an accented sound cue ("kêu tu tu", "còi tu tu").
-_TRAIN_SOUND = re.compile(r"(?<!\w)(kêu|còi|xình xịch,) tu tu(?!\w)")
+# The train sound, not C5: right after an accented sound cue ("kêu tu tu", "còi tu tu"), or the
+# whistle called out as its own exclamation at the start of a sentence ("Tu tu!").
+_TRAIN_SOUND = re.compile(
+    r"(?<!\w)(kêu|còi|xình xịch,) tu tu(?!\w)|(?:^|(?<=[.!?…] ))tu tu(?=!)"
+)
 # "cả lớp hát vang ở trường mầm non." names neither a class nor a school.
 _WHOLE_CLASS = re.compile(
     r"\b[Cc]ả lớp((?: [^\W\d_]+){0,3}) ở trường mầm non(?=\s*(?:[.!?;]|$))"

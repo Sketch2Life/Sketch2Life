@@ -368,6 +368,8 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-quota-balance > strong { col
 html[data-cozy="1"][data-portal="teacher"] .teacher-quota-balance.is-empty { color: var(--s2l-ui-ink); font-weight: 650; }
 /* Compact drawing step rows; labels remain associated with their controls. */
 /* The browser's own fieldset frame reads as a stray white box inside the checklist. */
+html[data-cozy="1"][data-portal="teacher"] .tp-run-section fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+html[data-cozy="1"][data-portal="teacher"] .tp-run-section legend { padding: 0; margin-bottom: 8px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form fieldset { min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--s2l-ui-rule); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend { float: left; width: 100%; padding: 0; font-size: 15px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend + * { clear: left; }
@@ -516,6 +518,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-sample-waiting { width:100%;
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-loader { width:min(100%,520px); text-align:center; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-wait-note { margin:12px 0 0; color:var(--s2l-ui-ink-soft); font-size:14px; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-shimmer { border-radius:999px; }
+html[data-cozy="1"][data-portal="teacher"] .teacher-sample-progress { display:grid; gap:4px; margin-top:12px; color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions { position:relative; height:32px; margin-top:12px; font-weight:600; color:var(--s2l-ui-ink); }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span { position:absolute; inset:0; opacity:0; }
 html[data-cozy="1"][data-portal="teacher"] .teacher-sample-captions span:first-child { opacity:1; }

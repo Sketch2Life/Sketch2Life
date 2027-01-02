@@ -82,10 +82,14 @@ def check_drawn_text(
         text = record.text
         if record.kind == "caption":
             captions.append(index)
+        if record.kind == "caption":
+            # The safety rules read the joined narration below: a cut inside a sentence can
+            # part a sound from the word that explains it ("kêu | tu tu thật vang").
+            if not text.strip():
+                refused.add(index)
+            continue
         if not text.strip() or hard_rule_categories(text):
             refused.add(index)
-            continue
-        if record.kind == "caption":
             continue
         if record.numeric_badge:
             limit = expected.numeric_badge_limits.get(record.scene, 0)
@@ -104,7 +108,7 @@ def check_drawn_text(
     ordered_captions = sorted(captions, key=lambda index: records[index].start_ms)
     shown_narration = " ".join(records[index].text for index in ordered_captions)
     bad_narration = shown_narration != expected.approved_narration or (
-        len(captions) > 1 and bool(hard_rule_categories(shown_narration))
+        bool(captions) and bool(hard_rule_categories(shown_narration))
     )
     if bad_narration:
         refused.update(captions)
@@ -164,6 +168,8 @@ def _tokens(text: str, choices: Collection[str], *, ignore_case: bool = False) -
 
 def longest_part_word(phrase: str, closed_part_words: Collection[str]) -> str | None:
     tokens = _tokens(phrase, closed_part_words)
+    if "buồm" in tokens and "cánh buồm" in phrase.lower():
+        tokens = [token for token in tokens if token != "cánh"]  # a sail, not a wing
     return min(tokens, key=lambda token: (-len(token.split()), -len(token)), default=None)
 
 

@@ -11,9 +11,11 @@ from __future__ import annotations
 import copy
 import logging
 import multiprocessing
+import os
 import pickle
 import re
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
@@ -1523,9 +1525,16 @@ class LayersSceneRenderer:
             _assets_of(job)
         jobs = self._prepare_crossings(jobs)
         clips: dict[int, SceneClip] = {}
+        started = time.monotonic()
 
         def finished(index: int, clip: SceneClip) -> None:
             clips[index] = clip
+            # Seconds since the batch began: scenes drawn side by side share this clock.
+            _LOG.info(
+                "layers_scene_drawn scene=%d done=%d/%d elapsed_s=%.1f processes=%d cpus=%s",
+                index, len(clips), len(jobs), time.monotonic() - started,
+                self._processes, os.cpu_count(),
+            )
             if on_done is not None:
                 on_done(index)
 

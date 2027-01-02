@@ -14,6 +14,8 @@ import { teacherStatusMeta } from "../services/teacherStatus";
 import { BackendApiError, configuredOrganizationId } from "../../../shared/api/backendApi";
 import { teacherOccurrenceApi, type Occurrence, type PlanRevision } from "../../../shared/api/teacherOccurrenceApi";
 import { teacherRunApi, type ChildSelection, type RunResponse, type TeacherRun } from "../../../shared/api/teacherRunApi";
+import type { VideoProgress } from "../../../shared/api/teacherRunApi";
+import { videoEtaText, videoStageText } from "../services/videoWait";
 import { teacherQuotaApi } from "../../../shared/api/teacherQuotaApi";
 import { ActionKeys } from "../services/actionKeys";
 import { shownChildName } from "../../../shared/api/teacherRosterApi";
@@ -38,11 +40,13 @@ const WAITING_CAPTIONS = [
   "Sắp xong rồi, chờ một chút nhé!",
 ];
 
-function SampleVideoWaiting({ text }: { text: string }) {
+function SampleVideoWaiting({ text, progress }: { text: string; progress?: VideoProgress | null }) {
   return <div className="teacher-sample-waiting"><span className="teacher-sample-live" role="status">{text}</span><div className="teacher-sample-loader" aria-hidden="true">
     <div className="teacher-sample-runner"><picture><source media="(prefers-reduced-motion: reduce)" srcSet={runnerStill} /><img src={runner} alt="" /></picture></div>
     <div className="teacher-sample-shimmer"><i /></div>
-    <div className="teacher-sample-captions">{WAITING_CAPTIONS.map((c) => <span key={c}>{c}</span>)}</div>
+    {progress
+      ? <div className="teacher-sample-progress"><strong>{videoStageText(progress)}</strong><span>{videoEtaText(progress.eta_seconds)}</span></div>
+      : <div className="teacher-sample-captions">{WAITING_CAPTIONS.map((c) => <span key={c}>{c}</span>)}</div>}
     <p className="teacher-sample-wait-note">Bạn có thể để trang này mở và làm việc khác.</p>
   </div></div>;
 }
@@ -429,7 +433,7 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                 <Link className="s2l-button" to={`/teacher/t06-sample-story-run?occurrence=${encodeURIComponent(run.occurrence_id)}`}>{copy.openOther}</Link>
               </div>
             )}
-            {isOwnRun && !["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING", "STORY_GENERATING", "SCRIPT_GENERATING", "SCRIPT_GENERATION_UNKNOWN", "INPUT_PROCESSING"].includes(run.run_state) && !(run.run_state === "VIDEO_READY" && run.story && run.video?.current_generation_id && planFenceRunId !== run.run_id) && (
+            {isOwnRun && run.run_state === "COMPLETED" && (
               <p className="s2l-note" role="status">Buổi này đã có video mẫu. Bấm "Chiếu cho lớp" để phát.</p>
             )}
             {isOwnRun && (run.story_revision_no === null || !run.story) && (run.run_state === "SCRIPT_GENERATING" || waitingForFirstStory(run)) && (
@@ -437,8 +441,8 @@ function SampleRunForOccurrence({ id }: { id: string }) {
                 {run.run_state === "SCRIPT_GENERATING" ? copy.generatingStory : waitingForFirstStory(run) ? copy.waitingStory : copy.firstStory}
               </p>
             )}
-            {isOwnRun && (["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? <SampleVideoWaiting text={stateLabel(run.run_state)} /> : (["STORY_GENERATING", "SCRIPT_GENERATING", "SCRIPT_GENERATION_UNKNOWN"].includes(run.run_state) || (run.run_state === "INPUT_PROCESSING" && ["QUEUED", "RUNNING"].includes(run.job_state ?? ""))) && <TeacherRunWaiting text={stateLabel(run.run_state)} />)}
-            {isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <p>Video đang được tạo, thường mất vài phút</p>}
+            {isOwnRun && (["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) ? <SampleVideoWaiting text={stateLabel(run.run_state)} progress={run.video?.progress} /> : (["STORY_GENERATING", "SCRIPT_GENERATING", "SCRIPT_GENERATION_UNKNOWN"].includes(run.run_state) || (run.run_state === "INPUT_PROCESSING" && ["QUEUED", "RUNNING"].includes(run.job_state ?? ""))) && <TeacherRunWaiting text={stateLabel(run.run_state)} />)}
+            {isOwnRun && ["VIDEO_QUEUED", "VIDEO_GENERATING", "VIDEO_SAFETY_VALIDATING"].includes(run.run_state) && <p>Video đang được tạo, có thể mất hơn 10 phút</p>}
             {isOwnRun && run.run_state === "COMPLETED" && (
               <FormActionBar>
                 <Link className="s2l-button" to={`/teacher/t07-video-presentation-confirmation?occurrence=${encodeURIComponent(id)}`}>Chiếu cho lớp</Link>

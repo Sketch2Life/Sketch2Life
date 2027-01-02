@@ -86,3 +86,14 @@ def test_missing_source_and_failed_checks_are_reported() -> None:
         pipeline=_Pipeline(_result(ValidationReport(safety_ok=False, finding_codes=("X",)))), reader=_Reader()  # type: ignore[arg-type]
     ).render(REQUEST)
     assert not blocked.safety_passed and blocked.safety_finding_codes == ("X",)
+
+
+def test_a_blocked_video_logs_its_closed_code(caplog) -> None:
+    renderer = PipelineVideoRenderer(
+        pipeline=_Pipeline(VideoPipelineError("G4_DRAWN_TEXT_MISMATCH")),  # type: ignore[arg-type]
+        reader=_Reader(),
+    )
+
+    renderer.render(REQUEST)
+
+    assert "video_pipeline_stopped generation=gen-1 code=G4_DRAWN_TEXT_MISMATCH" in caplog.messages

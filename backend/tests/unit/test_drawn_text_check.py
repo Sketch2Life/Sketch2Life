@@ -273,3 +273,17 @@ def test_punctuation_breaks_multiword_entry() -> None:
     expected = replace(_EXPECTED, scene_part_words={0: ("vây",)},
                        subject_part_words=("vây",), scene_narrations={0: "vây, lưng"})
     assert select_drawn_part_label("vây, lưng", 0, expected, ("vây", "vây lưng")) == "vây"
+
+
+def test_a_cut_inside_a_sentence_does_not_part_the_train_sound_from_its_cue() -> None:
+    result = check_drawn_text(
+        [
+            _record("caption", "Nào, mình cùng kêu"),
+            _record("caption", "tu tu thật vang nhé.", start_ms=100),
+        ],
+        replace(_EXPECTED, approved_narration="Nào, mình cùng kêu tu tu thật vang nhé."),
+        closed_part_words=_PART_WORDS,
+        text_composed=True,
+    )
+
+    assert result.refusal_code is None
