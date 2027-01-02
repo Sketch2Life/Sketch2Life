@@ -375,6 +375,13 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend { fl
 html[data-cozy="1"][data-portal="teacher"] .teacher-sketch-deck-form legend + * { clear: left; }
 /* The checklist already orders the work, so the standalone step label is not repeated. */
 html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-body .teacher-sketch-deck-panel > .teacher-occurrence-step-label { display: none; }
+/* Session page: the list column keeps its own height and follows the scroll. */
+@media (min-width: 901px) {
+  html[data-cozy="1"][data-portal="teacher"] .teacher-session-workspace > .teacher-panel-stack:first-child { align-self:start; grid-auto-rows:auto; position:sticky; top:14px; max-height:calc(100dvh - 28px); overflow-y:auto; }
+  html[data-cozy="1"][data-portal="teacher"] .teacher-workspace .teacher-session-workspace > .teacher-panel-stack:first-child > .teacher-directory { height:auto; }
+}
+html[data-cozy="1"][data-portal="teacher"] .teacher-modal.teacher-sketch-deck-modal { width:min(880px, 100%); max-height:calc(100dvh - 32px); }
+.sketch-step-field:not(:focus-within):not(.is-near-limit) .cozy-form-hint { display:none; }
 .sketch-step-list { display: grid; gap: 10px; min-width: 0; }
 .sketch-step-columns, .sketch-step-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr) 52px; gap: 10px; align-items: start; }
 .sketch-step-columns { color: var(--s2l-ui-ink-soft); font-size: 13px; font-weight: 700; }
@@ -382,7 +389,7 @@ html[data-cozy="1"][data-portal="teacher"] .teacher-checklist-body .teacher-sket
 .sketch-step-row:nth-child(3n) .sketch-step-number { background: var(--s2l-ui-hero-wash); }
 .sketch-visually-hidden, .sketch-step-field .cozy-form-label-group { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .sketch-step-field { min-width: 0; }
-.sketch-step-field .cozy-textarea { min-height: 52px; }
+.sketch-step-field .cozy-textarea { min-height: 44px; }
 .teacher-lesson-section-number { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-right: 12px; border-radius: 14px; background: var(--s2l-ui-primary-soft); color: var(--s2l-ui-primary-hover); font-size: 20px; vertical-align: middle; }
 .teacher-lesson-heading .teacher-lesson-sticky-bar { position: static; margin: 0; }
 @media (max-width: 600px) {
